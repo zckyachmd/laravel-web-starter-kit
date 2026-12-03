@@ -9,7 +9,7 @@ Status: specification baseline only. All implementation items NOT STARTED; IDs a
 | M02 | Design system and shell | Real shared components, showcase, responsive/motion/error/email foundations |
 | M03 | Authentication and personal account | Config matrix incl TOTP/passkeys and account revocation verified |
 | M04 | Users and access | Catalog, protected roles, admin workflows and authorization verified |
-| M05 | Application administration | Navigation, palette, settings, public readiness and guides verified |
+| M05 | Application administration | Navigation, palette, settings, public layout/SEO boundary and guides verified |
 | M06 | Audit and observability | Context, event integration, retention and UI verified |
 | M07 | Spreadsheet | Bounded XLSX/CSV flows, secure files, benchmarks |
 | M08 | Recovery and operations | Actual local backup/restore, health, scheduler and runbook evidence |
@@ -23,7 +23,7 @@ Each row is an issue candidate; scope, dependencies, acceptance and requirement 
 | M00-01 | Publish specification repository and backlog | — | Initial docs commit, verified remote, issues mapped to keys, owner scope signoff; no app code | All |
 | M01-01 | Compatibility and runtime assessment | M00-01 | Verify Laravel/PHP/Fortify/passkey, Spatie, OpenSpout, restore and frontend candidates; choose DB/restore path and test tools; cite official docs, resolve blockers and update DECISIONS | P01,P02,P14,P17 |
 | M01-02 | Initialize Laravel and reproducible DX/CI | M01-01 | Clean install, env example, native DB/session/cache/queue, migrations/provisioning plan, factories, build/test/static analysis/format/audit CI; baseline commands | P01,P20,P21 |
-| M01-03 | Cross-cutting contracts | M01-02 | Locale EN/ID, request context/header early middleware, security defaults, identifier/lifecycle/listing conventions, local logical disks, public/admin boundary, configuration fallback; tests incl direct auth errors and redaction; future readiness doc only | P09–P13,P15,P16,P21 |
+| M01-03 | Cross-cutting contracts | M01-02 | Locale EN/ID, request context/header early middleware, security defaults, identifier/lifecycle/listing conventions, local logical disks, first-class public/admin boundary, configuration fallback; tests incl direct auth errors and redaction; future readiness doc only | P09–P13,P15,P16,P21 |
 | M01-04 | Benchmark baseline and acceptance plan | M01-03 | Record reference host, fixtures, budgets and reproducible measurement commands; no unmeasured claims | P19,P20 |
 | M02-01 | Tokens and primitive components | M01-04 | Neutral theme, semantic tokens, variants/states, accessible controls, density/appearance/motion, token recolor and reduced-motion evidence | P08 |
 | M02-02 | Composite components and listing patterns | M02-01 | Tables/forms/filters/dialogs/drawers/dropdowns/feedback, URL-driven pattern, keyboard and mobile evidence | P08,P10 |
@@ -36,7 +36,7 @@ Each row is an issue candidate; scope, dependencies, acceptance and requirement 
 | M04-02 | Users administration | M04-01 | URL list, create/view/edit/disable/enable/reset/assign roles, protected last admin and privilege checks incl concurrency, secure provisioning UX | P04,P10,P16 |
 | M04-03 | Roles administration | M04-02 | Grouped localized permission labels/descriptions, read-only/configurable mutations, impact/diff, effective access caveat, conflict and audit contracts | P05,P16 |
 | M05-01 | Navigation catalog and visibility | M04-03 | All registered entries managed; show/hide group/item only; stable order, no gaps, group restores child state, palette all eligible regardless of hide, unauthorized entries absent, sync preserves overrides | P06,P08 |
-| M05-02 | Runtime application settings and public SEO | M05-01 | Typed singleton, allowed fields/UI, audited cache invalidation, branding/email/fallback, contrast, root redirect, protected noindex, public indexing default off | P07,P09,P16 |
+| M05-02 | Runtime application settings and public SEO | M05-01 | Typed singleton, allowed fields/UI, audited cache invalidation, branding/email/fallback, contrast, replaceable default root redirect, public metadata and guest/protected isolation, protected noindex, public indexing default off | P07,P09,P16 |
 | M05-03 | Bilingual Guides and contextual help | M05-02 | EN/ID guide structure and current module articles, feature/permission-aware access, system info entry; update later articles alongside M06–M08 | P11,P18 |
 | M06-01 | Complete correlation and security logging | M05-03 | Request/context/jobs/exceptions and safe metadata, duration/config, redaction, auth/security events and alerts; no per-request DB logging | P15,P16 |
 | M06-02 | Activity/audit persistence and viewer | M06-01 | Explicit events across existing modules (retrofit only missing hooks), transactional mutation audit, localized diff, indexed filters, retention/cleanup, correlation investigation | P15,P16,P19 |

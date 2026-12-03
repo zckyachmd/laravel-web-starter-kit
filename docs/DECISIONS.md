@@ -19,12 +19,13 @@ Approved = product scope from discussion; proposed = implementation detail to va
 | D13 | Approved | Actual local DB and included file backup/restore; scheduled backups configurable, restore CLI, no automatic production restore. |
 | D14 | Approved | Docker, Redis, external object storage, remote backups, multi-node readiness only; no V1 provisioning, SDK integration, Dockerfile/compose or topology tests. No unverified support claims. |
 | D15 | Approved | Performance release blocker; complete docs for users/developers/agents, CI and E2E, independent review. |
-| D16 | Proposed | Private repo name laravel-internal-starter-kit; main plus optional develop, owner approves branch workflow and template conversion at release. |
+| D16 | Proposed | Private repo name laravel-web-starter-kit; main plus optional develop, owner approves branch workflow and template conversion at release. |
 | D17 | Proposed | Default EN/fallback EN; TOTP available not enforced, registration/verification/passkeys off, role mutations off; exact flags and dependencies verified in M01. |
 | D18 | Pending | Exact PHP/package versions, supported DB engine(s), restore library/native utilities, passkey/TOTP semantics, Chart.js/Lucide, Pest/PHPUnit choice; M01-01 verifies and records evidence before coding. |
 | D19 | Proposed | Typed singleton schema, logical disk names, narrow UUID/file helpers, profile optional field list; validate implementation in relevant milestones, avoid collecting unnecessary personal data. |
 | D20 | Proposed | Numeric design tokens, browser matrix and performance budgets/reference host; validate and calibrate with evidence, owner approves material deviation. |
 | D21 | Pending | Licensing and repository release policy; no license assigned without owner choice. |
+| D22 | Approved | General-purpose Laravel web application starter kit for public-facing, internal and hybrid products. Supersedes internal-first product framing; public and protected presentation/access boundaries are first-class. Existing V1 scope, default root redirect, admin workspace, public layout/SEO readiness, no CMS and future-infrastructure-only boundaries remain unchanged. Repository name updated in proposed D16; remote not created. |
 
 ## Change record format
 Date, decision ID, proposed change, motivation, affected requirements/dependencies, alternatives/tradeoffs, security/UX/performance consequences, evidence, owner approval and updated docs/issue links. Never silently overwrite scope in a PR.

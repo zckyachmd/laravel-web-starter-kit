@@ -1,8 +1,8 @@
-# Laravel Internal Starter Kit
+# Laravel Web Starter Kit
 
 **Status:** V1 scope approved; specification baseline; implementation not started.
 
-An opinionated, security-first, performance-conscious Laravel web application foundation for internal systems. Server-rendered Blade, a complete reusable design system, configurable identity and access, integrated audit/observability, lightweight spreadsheets, and verified local recovery. Public-ready without a CMS.
+An opinionated, security-first, performance-conscious starter kit for Laravel web applications: public-facing websites with a protected administration workspace, internal business applications, or hybrid applications serving both audiences. Server-rendered Blade, a reusable design system across public and authenticated surfaces, configurable identity and access, integrated audit/observability, lightweight spreadsheets, and local backup/recovery are the V1 targets. The default installation provides a protected workspace and redirects the root to login or dashboard; public domain pages can be added without restructuring the application. No CMS or public business features are bundled by default.
 
 ## Start here
 

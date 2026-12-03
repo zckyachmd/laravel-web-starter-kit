@@ -7,7 +7,7 @@ This repository starts with consolidated specification files to avoid a forest o
 | README | Actual prerequisites, installation commands, env, provisioning, run/test/build, deployment links, current limitations |
 | AGENTS.md | Source-of-truth map, constraints, repository conventions, real verification commands and completion rules |
 | DESIGN.md | Theme/tokens/components, variants/states, responsive/interaction/accessibility/UX rules, actual showcase and usage examples |
-| Product/architecture | Scope, acceptance, information architecture, data model/lifecycle/UUID, config/access/navigation/storage, decisions, public/SEO boundary, infrastructure readiness only |
+| Product/architecture | Scope, acceptance, information architecture, data model/lifecycle/UUID, config/access/navigation/storage, decisions, public/protected architecture and SEO boundary, default root replacement and public page extension recipe, infrastructure readiness only |
 | Features/workflows | Fortify config matrix incl passkeys/2FA, profile/preferences, user/role management, navigation and palette, settings, logs/audit, spreadsheets, local backup/restore; outcomes and failures |
 | Development | Conventions, adding a module, permission, navigation item, component, translation, audit event, import/export; factories, testing, troubleshooting by request ID |
 | Operations | Traditional deployment, mail/worker/scheduler, health, backup retention, recovery runbook, local storage, future Docker/Redis/S3/multi-node adoption and validation checklist (unimplemented) |
