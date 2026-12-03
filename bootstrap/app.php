@@ -22,9 +22,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn () => Route::has('login') ? route('login') : null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->render(function (AuthenticationException $error) {
+        $shouldRenderJson = fn (Request $request) => $request->is('api/*') || $request->expectsJson();
+
+        $exceptions->render(function (AuthenticationException $error, Request $request) use ($shouldRenderJson) {
             if (! Route::has('login')) {
-                return response(__('app.unauthenticated'), 401);
+                return $shouldRenderJson($request)
+                    ? response()->json(['message' => __('app.unauthenticated')], 401)
+                    : response(__('app.unauthenticated'), 401);
             }
 
             return null;
@@ -41,7 +45,5 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return false;
         });
-        $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
-        );
+        $exceptions->shouldRenderJsonWhen($shouldRenderJson);
     })->create();

@@ -10,12 +10,20 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table): void {
-            $table->uuid('uuid')->nullable()->unique();
-        });
+        if (! Schema::hasColumn('users', 'uuid')) {
+            Schema::table('users', function (Blueprint $table): void {
+                $table->uuid('uuid')->nullable();
+            });
+        }
 
-        foreach (DB::table('users')->select('id')->lazyById() as $user) {
-            DB::table('users')->where('id', $user->id)->update(['uuid' => (string) Str::uuid7()]);
+        if (! Schema::hasIndex('users', ['uuid'], 'unique')) {
+            Schema::table('users', function (Blueprint $table): void {
+                $table->unique('uuid');
+            });
+        }
+
+        foreach (DB::table('users')->whereNull('uuid')->select('id')->lazyById() as $user) {
+            DB::table('users')->where('id', $user->id)->whereNull('uuid')->update(['uuid' => (string) Str::uuid7()]);
         }
 
         Schema::table('users', function (Blueprint $table): void {

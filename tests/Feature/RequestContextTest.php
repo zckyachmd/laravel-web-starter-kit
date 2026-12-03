@@ -33,4 +33,15 @@ class RequestContextTest extends TestCase
         ]);
         Log::shouldHaveReceived('info')->once();
     }
+
+    public function test_health_check_has_a_request_id_but_skips_completion_logging(): void
+    {
+        config(['observability.request_completion' => true]);
+        Log::spy();
+
+        $this->get('/up?probe=1')->assertOk()->assertHeader('X-Request-ID');
+        Log::shouldNotHaveReceived('info');
+        $this->get('/missing')->assertNotFound();
+        Log::shouldHaveReceived('info')->once();
+    }
 }

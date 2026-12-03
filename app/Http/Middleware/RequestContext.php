@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Closure;
+use Illuminate\Foundation\Http\HealthCheck;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Log;
@@ -35,7 +36,7 @@ class RequestContext
 
             $response->headers->set('X-Robots-Tag', 'noindex');
 
-            if (config('observability.request_completion') && ! $request->routeIs('health')) {
+            if (config('observability.request_completion') && $request->route()?->getControllerClass() !== HealthCheck::class) {
                 Log::info('http.request.completed', [
                     'route' => $request->route()?->getName(),
                     'method' => $request->getMethod(),
