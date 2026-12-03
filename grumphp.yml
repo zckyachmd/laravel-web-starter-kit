@@ -1,0 +1,16 @@
+grumphp:
+    parallel:
+        enabled: false
+    tasks:
+        git_commit_message:
+            enforce_capitalized_subject: false
+            enforce_no_subject_trailing_period: true
+            max_body_width: 0
+            max_subject_width: 100
+            case_insensitive: false
+            matchers:
+                Conventional commit with a descriptive subject (at least 10 characters): '/\A(?:build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(?:\([a-z0-9][a-z0-9._\/-]*\))?!?: (?=[^\r\n]{10,}(?:\r?\n|\z))\S[^\r\n]*\S(?:\r?\n|\z)/'
+        shell:
+            scripts:
+                - ['-c', 'vendor/bin/pint --test']
+            triggered_by: ['php']

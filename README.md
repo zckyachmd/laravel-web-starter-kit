@@ -26,15 +26,13 @@ The Laravel foundation does not yet implement authentication, the design system,
 Use PHP 8.4 with Laravel-required extensions including PDO MySQL, Composer 2, Node 26/npm and MySQL 8.4 LTS with InnoDB. See [Laravel deployment requirements](https://laravel.com/docs/13.x/deployment) and [M01-01](docs/M01-01.md). Provision an empty MySQL database `starter_kit` and a dedicated least-privilege account; configure its credentials in `.env`, never in version control. Database creation and grants are operator responsibilities.
 
 ```sh
-composer install
-cp .env.example .env
+composer setup
 # Edit DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME and DB_PASSWORD in .env.
-php artisan key:generate
 php artisan migrate
-npm ci
-npm run build
 php artisan serve
 ```
+
+`composer setup` installs PHP and frontend dependencies, creates `.env` and its application key only when `.env` does not already exist, and builds frontend assets. If an existing `.env` has no application key, run `php artisan key:generate` after confirming no encrypted data depends on it. Database configuration and migrations remain explicit steps.
 
 Preserve the application key after deployment: changing it invalidates encrypted data. Migrations create Laravel's users, session, cache and queue tables; they do not create an initial administrator. Secure account and catalog provisioning belongs to M04; no login workflow is available yet. Configure HTTPS, `APP_DEBUG=false` and secure credentials in production. Run migrations as an explicit deployment step using an appropriately privileged migration account; do not use destructive migration commands on existing data. Run a supervised `php artisan queue:work` process when queued jobs are introduced.
 
@@ -54,5 +52,9 @@ npm audit
 Tests refuse cached configuration and require the resolved connection to use MySQL and `starter_kit_test`. Clear cached configuration explicitly with `php artisan config:clear` before testing. PHPUnit forces MySQL and the `starter_kit_test` database. The integration test checks MySQL 8.4, InnoDB, factories and the native database drivers. CI additionally runs migrations, frontend build and secret scanning. SQLite is optional smoke tooling only and does not replace these tests. See [verification](docs/VERIFICATION.md) for later browser, security and release gates.
 
 ## Working agreement
+
+Composer installs GrumPHP's Git hooks for development installs. If hooks were skipped, run `vendor/bin/grumphp git:init` after reviewing any existing hooks. Before a commit, GrumPHP runs Pint in check mode when PHP files are staged and checks the commit message. Write Conventional Commit subjects that describe the change, such as `feat(auth): add password reset` or `fix!: change access policy`. Accepted types are `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, and `test`; an optional scope uses lowercase letters, digits, `.`, `_`, `/` or `-`. The description must be at least 10 characters, the complete subject at most 100 characters, with no trailing period. Use `!` for a breaking change and explain its impact in the body; separate the body from the subject with a blank line. These messages provide changelog input, but do not generate a changelog automatically. Git merge commits are exempt. Pint checks the working tree, so stage all relevant PHP changes before committing. Hooks are local and can be bypassed; CI remains responsible for its existing checks. Run the full verification commands above before review.
+
+Laravel Boost is installed as a development dependency with its MCP server configured for Codex. Boost runs in the local environment; restart Codex after installation to load the server.
 
 Scope changes require an explicit decision update and owner approval. Implement one bounded issue at a time, with tests, evidence, and documentation. Do not mark a milestone complete solely because pages render or commands exit successfully.

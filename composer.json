@@ -22,6 +22,7 @@
         "laravel/pint": "^1.27",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
+        "phpro/grumphp": "^2.27",
         "phpunit/phpunit": "^13.0"
     },
     "autoload": {
@@ -37,6 +38,13 @@
         }
     },
     "scripts": {
+        "setup": [
+            "Composer\\Config::disableProcessTimeout",
+            "@composer install",
+            "@php -r \"if (!file_exists('.env')) { if (!copy('.env.example', '.env')) { exit(1); } passthru(escapeshellarg(PHP_BINARY).' artisan key:generate', $status); exit($status); }\"",
+            "npm ci",
+            "npm run build"
+        ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
             "@php artisan dev"
@@ -69,7 +77,8 @@
         "sort-packages": true,
         "allow-plugins": {
             "pestphp/pest-plugin": true,
-            "php-http/discovery": true
+            "php-http/discovery": true,
+            "phpro/grumphp": true
         }
     },
     "minimum-stability": "stable",
