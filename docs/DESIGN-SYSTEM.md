@@ -85,13 +85,13 @@ The comparison uses the accepted [D20 measurement protocol](VERIFICATION.md#d20-
 
 | Asset | Raw bytes | Gzip bytes |
 |---|---:|---:|
-| Application CSS | 45,079 | 9,461 |
-| Application JS | 2,110 | 1,032 |
-| Select dynamic module | 7,034 | 2,533 |
+| Application CSS | 45,127 | 9,462 |
+| Application JS | 2,110 | 1,033 |
+| Select dynamic module | 7,184 | 2,566 |
 | Preview dynamic module | 564 | 355 |
-| Total preview assets | 54,787 | 13,381 |
+| Total preview assets | 54,985 | 13,416 |
 
-Before syncing with main, Chromium Resource Timing recorded zero Vite requests on `/` and four on the preview. The entry has no static JS imports. In the preview, the two dynamic imports are requested after the entry loads. The measured page requires 3,920 compressed JS bytes and 9,461 compressed CSS bytes, within the D20 initial budgets of 50,000 JS bytes, 35,000 CSS bytes and 200,000 total bytes. The loopback server did not apply gzip transfer encoding. The table measures the rebuilt bundle after syncing with main. Its CSS hash changed and its JS chunks stayed identical. This check covers assets and query count. It makes no production PHP-FPM or field Web Vitals claim.
+Before syncing with main, Chromium Resource Timing recorded zero Vite requests on `/` and four on the preview. The entry has no static JS imports. In the preview, the two dynamic imports are requested after the entry loads. The measured page requires 3,954 compressed JS bytes and 9,462 compressed CSS bytes, within the D20 initial budgets of 50,000 JS bytes, 35,000 CSS bytes and 200,000 total bytes. The loopback server did not apply gzip transfer encoding. The table measures the synchronized build after the listbox scroll fix. This check covers assets and query count. It makes no production PHP-FPM or field Web Vitals claim.
 
 ### Browser evidence
 
@@ -107,3 +107,9 @@ Both automated browser runs covered 320, 375, 390, 430, 768, 1024, 1440 and 2560
 Chromium measured 1,230 computed color pairs across 30 runs covering explicit light/dark and system appearance, each system color preference and all five accent presets. The minimum sampled enabled non-text pair was **4.39:1** for the interactive boundary against the light muted surface, including the unchecked switch track. Active option focus measured at least **5.74:1**. Sampled normal text, including composited placeholder text, measured at least **4.87:1**. Disabled controls were excluded from the non-text result. The Chromium accessibility tree exposed one combobox per enhanced field.
 
 The [visual review record](DESIGN-SYSTEM-VISUAL-REVIEW.md) lists screenshots, capture settings and outstanding verification. The candidate still requires independent visual review and explicit owner approval.
+
+### Reproduce the long-list select regression
+
+With a local preview listening on port 8175, make Playwright and its Chromium and WebKit binaries available separately from the app, then run `node tests/browser/select-overflow.cjs`. Set `NODE_PATH` to the separate installation's `node_modules` directory if needed. `SELECT_CHROMIUM_PATH` optionally points at installed Chrome. Set `SELECT_SCREENSHOT_DIR` to save the open-state comparisons. Routine CI does not run this browser check.
+
+The fixture uses the real Blade markup and supplies 40 option labels before enhancement. It opens on a late preselected option, tests inside an overflow-hidden parent, skips the disabled final option on End, commits with Enter, and confirms closing one instance by opening another. The active row must start within the scroll viewport and the popup must stay within its 320 CSS px height cap.

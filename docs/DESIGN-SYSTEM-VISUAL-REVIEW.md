@@ -16,7 +16,7 @@ Candidate direction and reusable relationships are in [DESIGN.md](../DESIGN.md).
 
 ## Review specimens
 
-Preliminary captures are the originals from commit `401c9ef`. Candidate captures are from `eaba268` and use Chromium 158.0.8127.91 on macOS. Image heights may exceed the viewport for full-page captures.
+Preliminary captures are the originals from commit `401c9ef`. The controlled comparison captures are from `eaba268`. The select state and long-list captures include the follow-up scroll and alignment fix in this PR. Both use Chromium 158.0.8127.91 on macOS. Image heights may exceed the viewport for full-page captures.
 
 | Capture | Review settings |
 |---|---|
@@ -26,6 +26,17 @@ Preliminary captures are the originals from commit `401c9ef`. Candidate captures
 | [Mobile](screenshots/design-system-mobile.png) and [Indonesian specimen](screenshots/design-system-indonesian.png) | 390 CSS px. Indonesian capture uses system resolving light, comfortable, zinc. |
 | [Focus](screenshots/design-system-focus.png), [open](screenshots/design-system-select-open.png), [selected](screenshots/design-system-select-selected.png), [validation](screenshots/design-system-select-validation.png), [disabled](screenshots/design-system-disabled.png) | 1440 CSS px. Inspect visible focus, selected option indicator, field description and disabled treatment. |
 | [Mobile open](screenshots/design-system-mobile-select-open.png), [selected](screenshots/design-system-mobile-select-selected.png), [collision](screenshots/design-system-mobile-select-collision.png) | 390 CSS px. Collision capture uses a 500 CSS px tall viewport with dark, compact and violet. |
+
+### Long-list follow-up
+
+The owner's [select feedback on PR #35](https://github.com/zckyachmd/laravel-web-starter-kit/pull/35) identified a broken local interaction. In Chromium 158 and WebKit 27.2, a 1440px light comfortable specimen with 40 options opened with the 39th option active and a scroll offset of zero. The highlight and selected indicator were clipped because the opening path set `aria-activedescendant` without scrolling the option into its list viewport.
+
+The reusable select now sizes the popup before revealing the active option. Keyboard navigation scrolls the listbox itself. The popup reserves space for its border, and the trigger centers its text and chevron. The same regression checked inside an overflow-hidden parent at desktop and mobile widths. [Reproduction command](DESIGN-SYSTEM.md#reproduce-the-long-list-select-regression)
+
+| Width | Light comfortable | Dark compact |
+|---|---|---|
+| 1440px | [Open](screenshots/long-select/select-long-1440-light.png) | [Open](screenshots/long-select/select-long-1440-dark.png) |
+| 390px | [Open](screenshots/long-select/select-long-390-light.png) | [Open](screenshots/long-select/select-long-390-dark.png) |
 
 ### Controlled comparisons
 

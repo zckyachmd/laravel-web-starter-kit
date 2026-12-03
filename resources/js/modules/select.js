@@ -163,8 +163,18 @@ function enhance(root) {
             item.node.toggleAttribute('data-active', optionIndex === activeIndex);
         }
 
-        trigger.setAttribute('aria-activedescendant', items[activeIndex].node.id);
-        if (scroll) items[activeIndex].node.scrollIntoView({ block: 'nearest' });
+        const option = items[activeIndex].node;
+        trigger.setAttribute('aria-activedescendant', option.id);
+        if (scroll) {
+            const row = option.getBoundingClientRect();
+            const viewport = listbox.getBoundingClientRect();
+
+            if (row.height >= viewport.height || row.top < viewport.top) {
+                listbox.scrollTop += row.top - viewport.top;
+            } else if (row.bottom > viewport.bottom) {
+                listbox.scrollTop += row.bottom - viewport.bottom;
+            }
+        }
     }
 
     function updatePosition() {
@@ -177,7 +187,7 @@ function enhance(root) {
         const gap = 4;
         const width = Math.min(rect.width, viewportWidth - margin * 2);
         const left = Math.max(margin, Math.min(rect.left, viewportWidth - width - margin));
-        const desiredHeight = Math.min(listbox.scrollHeight, 320);
+        const desiredHeight = Math.min(listbox.scrollHeight + popup.clientTop * 2, 320);
         const below = Math.max(0, viewportHeight - rect.bottom - gap - margin);
         const above = Math.max(0, rect.top - gap - margin);
         const opensAbove = below < desiredHeight && above > below;
@@ -218,8 +228,8 @@ function enhance(root) {
         root.setAttribute('data-open', '');
         activeIndex = optionIsDisabled(items[index]?.native) ? -1 : index;
         if (activeIndex < 0) activeIndex = findEnabledIndex(0, 1);
-        if (activeIndex >= 0) setActive(activeIndex, false);
         updatePosition();
+        if (activeIndex >= 0) setActive(activeIndex);
         window.addEventListener('resize', updatePosition, { passive: true });
         window.addEventListener('scroll', updatePosition, { capture: true, passive: true });
         window.visualViewport?.addEventListener('resize', updatePosition, { passive: true });
