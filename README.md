@@ -9,6 +9,7 @@ An opinionated, security-first, performance-conscious starter kit for Laravel we
 - [Product scope and requirements](docs/PRD.md) — approved V1 scope and exclusions.
 - [Technical specification](docs/TECHNICAL.md) — architecture, data, configuration, storage, access and security contracts.
 - [Design specification](DESIGN.md) — mandatory visual, interaction and component contracts.
+- [Design system implementation](docs/DESIGN-SYSTEM.md) — semantic tokens, Blade primitive APIs and the local-only preview.
 - [Workflow specification](docs/WORKFLOWS.md) — end-user behavior and recovery paths.
 - [Security and observability](docs/SECURITY-OBSERVABILITY.md) — controls and evidence.
 - [Operations and recovery](docs/OPERATIONS.md) — local deployment and future infrastructure boundaries.
@@ -19,7 +20,7 @@ An opinionated, security-first, performance-conscious starter kit for Laravel we
 - [Documentation plan](docs/DOCUMENTATION.md) — implementation-time documentation and bilingual guides.
 - [AGENTS.md](AGENTS.md) — coding-agent entry point.
 
-The Laravel foundation does not yet implement authentication, the design system, backup/restore or business workflows. Assessment evidence is recorded in [M01-01](docs/M01-01.md); application and release gates remain open. No Docker, Redis, object storage or multi-node implementation in V1. The repository is intended to become a GitHub template after release approval, not before.
+M02-01 implements the shared design tokens and primitive Blade components; composite components and the dashboard shell remain later roadmap work. Final M02-01 acceptance and merge are gated on the M01-04 performance baseline. The Laravel foundation does not yet implement authentication, backup/restore or business workflows. Assessment evidence is recorded in [M01-01](docs/M01-01.md); application and release gates remain open. No Docker, Redis, object storage or multi-node implementation in V1. The repository is intended to become a GitHub template after release approval, not before.
 
 ## Local installation
 

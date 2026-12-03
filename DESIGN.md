@@ -1,6 +1,6 @@
 # Design specification — Neutral Workspace
 
-**Status:** approved direction, proposed numeric tokens; implementation and visual validation pending. This is a design contract, not a React dependency or a screenshot-only target.
+**Status:** approved direction; M02-01 token values and primitive components are implemented, with local visual verification recorded in [DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md). Cross-surface validation and final performance acceptance remain pending. This is a design contract, not a React dependency or a screenshot-only target.
 
 ## Direction and references
 Use shadcn/ui neutral styling as the primary visual language, Linear for hierarchy, density and refined interactions, Radix Themes for component anatomy and states, GitHub Primer for administrative forms, WAI-ARIA APG for interactive behavior and WCAG 2.2 AA as accessibility target. Reference links: https://ui.shadcn.com/docs/theming ; https://linear.app/ ; https://www.radix-ui.com/themes/docs/theme/overview ; https://primer.style/ ; https://www.w3.org/WAI/ARIA/apg/patterns/ ; https://www.w3.org/TR/WCAG22/ . These are design references, not runtime dependencies. Avoid glassmorphism, excessive gradients, inflated whitespace/headings, nested cards, excessive rounding, decorative motion. Compact does not mean inaccessible. Information hierarchy and workflow completion are primary.
