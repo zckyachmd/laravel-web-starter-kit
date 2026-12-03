@@ -41,3 +41,5 @@ OpenSpout preferred after compatibility/license/benchmark check. XLSX/CSV templa
 
 ## SEO and public readiness
 Shared metadata Blade component/slots: title, description, canonical where applicable, Open Graph, language, favicon, robots. Public indexing opt-in, default off. Public projects may enable indexing for explicitly published public content without changing the protected-surface policy. Admin/auth/account/private resource noindex headers and authentication/authorization where applicable; public error correct HTTP statuses. Robots.txt not security; do not use disallow as sole noindex strategy. Staging restricted. Canonical links from trusted config, not arbitrary host/query. Sitemap/JSON-LD only when real public content requires. No CMS.
+
+For assessed dependency versions, platform requirements and recovery experiments, see the [M01-01 runtime assessment](M01-01.md).
