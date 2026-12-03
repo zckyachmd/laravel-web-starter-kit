@@ -17,10 +17,73 @@ Unit tests for domain rules; feature tests for routes, auth, config states, vali
 - Assets page-specific; charts/passkeys only where needed, optimized CSS and versioned cacheable assets; system/self-hosted WOFF2, optimized thumbnails, no mandatory CDN; avoid layout shift and costly animation. SSR forms remain responsive; no unnecessary fetches.
 - OpenSpout streaming with lazy queries, bounded rows/columns/ZIP expansion/file size, chunked persistence, time/memory/temp disk caps; avoid collecting full data. Queue heavy tasks, bound concurrency, stream files, image pixel limits. Verify backup peak disk/CPU/I/O and normal traffic impact. No unlimited memory/time as a fix.
 
-## Proposed initial budgets (not measured)
-Core Web Vitals field targets at p75: LCP <=2.5s, INP <=200ms, CLS <=0.1. Lab measurements and interaction tests are proxies, not field p75 claims. Server-side p95 basic authenticated page <=200ms, standard listing <=300ms, ordinary mutation <=500ms (exclude interactive WebAuthn/external transfers/background processing; report separately). Base compressed JS <=50KB, CSS <=35KB, initial compressed assets excluding images <=200KB; ordinary request peak PHP memory <=64 MiB, spreadsheet worker <=128 MiB; no N+1 growth, zero unhandled errors under defined normal load. Budget definitions, actual host and pass/fail thresholds finalized before M01 completion; report any adjustment and rationale to owner, never silently relax to pass.
+## Proposed initial budgets (targets remain proposed; measurement follows)
+Core Web Vitals field targets at p75: LCP <=2.5s, INP <=200ms, CLS <=0.1. Lab measurements and interaction tests are proxies, not field p75 claims. Server-side p95 basic authenticated page <=200ms, standard listing <=300ms, ordinary mutation <=500ms (exclude interactive WebAuthn/external transfers/background processing; report separately). Base compressed JS <=50KB, CSS <=35KB, initial compressed assets excluding images <=200KB; ordinary request peak PHP memory <=64 MiB, spreadsheet worker <=128 MiB; no N+1 growth, zero unhandled errors under defined normal load. M01-04 defines the measurement and pass/fail rules below without changing these values. D20 remains proposed; owner approval is still required before treating them as accepted budgets. Never silently relax an approved target.
 
-Reference environment proposal: 2 vCPU, 2GB RAM, production PHP-FPM/OPcache, chosen DB, database cache/session/queue, local filesystem, no debug; if unavailable record actual resources and limitations. 10/25/50 virtual users as progressive scenarios, not capacity promises. Fixtures: users 100/10k/100k; activity 10k/100k/1m; spreadsheet 1k/10k/100k rows. Large values are stress probes, not mandatory sync workloads. Define realistic data distribution, warm/cold cache, durations, query plans, and concurrent background workload. Use k6/equivalent, Playwright/Lighthouse, EXPLAIN, PHP memory and host resource metrics. Report p50/p95/p99, throughput, errors, CPU/memory/peak disk, query count/plans, asset sizes; repeat comparable runs. Include login/dashboard, listings with filters, roles/cache changes, audit large lists, avatars/private access, import/export and backup concurrent with ordinary traffic. No Docker/Redis/S3/multi-node benchmark or integration test in V1; document future validation.
+Reference deployment profile proposal: one Linux VM with 2 vCPU and 2 GiB RAM; PHP 8.4-FPM with OPcache; MySQL 8.4 LTS/InnoDB on the same VM; database-backed sessions/cache/queue; local logical filesystem disks; `APP_ENV=production`; `APP_DEBUG=false`. Record and hold constant PHP-FPM pool/worker limits, OPcache settings, MySQL buffer-pool size, reverse-proxy settings and queue-worker count. This is a proposed single-node profile, not evidence of Docker, Redis, external storage or multi-node support.
+
+### Measurable budgets, workloads and pass/fail rules
+
+The values below retain the existing proposed targets; the missing comparison rules are now explicit. D20 stays proposed until owner acceptance.
+
+| Area | Pass rule | Measurement method |
+|---|---|---|
+| Core Web Vitals | Field p75 LCP <=2.5s, INP <=200ms, CLS <=0.1. | Use field data when available. Lighthouse/browser interaction checks are lab proxies, never field p75 claims. |
+| Basic authenticated page | HTTP response p95 <=200ms. | Warmed response at 10 concurrent virtual users on the reference profile; report p50/p95/p99 for named route. Exclude DNS/TLS setup. |
+| Standard listing | HTTP response p95 <=300ms. | Same run method; record validated filters, page depth, rows returned, SQL count/time and query plan. |
+| Ordinary mutation | HTTP response p95 <=500ms. | Same run method; include outcome and audit behavior. Exclude interactive WebAuthn, external transfer and background completion. |
+| Normal-load errors | Zero failed requests, timeouts, non-2xx responses, unhandled errors, deadlocks or lost writes at 10 virtual users. | Report transport and HTTP errors separately. |
+| Throughput | No absolute req/s capacity target is approved. | Report successful requests/second at 10 users. 25/50 users are saturation probes, not capacity promises. |
+| Initial compressed assets | JS <=50 KiB, CSS <=35 KiB, initial non-image assets <=200 KiB. | Gzip level 6 over emitted, page-required assets; report raw bytes and compression method. Include fonts; exclude images. |
+| Ordinary request memory | PHP peak <=64 MiB. | Record PHP allocator peak per request separately from worker RSS; allocator use is not process RSS. |
+| Spreadsheet worker memory | PHP peak <=128 MiB. | Measure each import/export worker at every fixture size; also report duration and temporary disk. |
+| Database behavior | No per-row/N+1 query growth; no fixed query-time budget is approved. | Sum Laravel `QueryExecuted` durations and count per request without logging SQL bindings or payloads. Save `EXPLAIN` for representative listing queries. |
+
+For comparable future runs, use a 5-minute warm-up, a 15-minute steady run at 10 users, and three repetitions. Run 25- and 50-user capacity probes for five minutes each. Fix the commit, runtime, schema, fixtures, cache state, worker limits and load-generator location; report cold-cache runs separately. Keep these heavier benchmarks outside routine CI.
+
+| Future slice | Synthetic fixture sizes | Comparable workload |
+|---|---|---|
+| Authentication/dashboard | 100, 10k, 100k users. | Login page and successful/failed password flows separately; TOTP and passkey ceremony latency reported separately. Measure dashboard/account reads, SQL count/time, errors, rate-limit behavior and memory. |
+| Data listings | Same user counts; 25/50 rows per page. | First/deep pages; exact/prefix/wildcard search; filters and allowlisted sorts. Record result count, p50/p95/p99, throughput, query count/time and plans. |
+| Activity/audit | 10k, 100k, 1m events. | Filter by actor, event, date and request ID; measure list and correlation lookup with deterministic timestamps and indexed fields. |
+| Spreadsheet | 1k, 10k, 100k rows; fixed 12-column files. | Preview, validation, import/export completion, queue delay, worker peak and temp disk. Use a fixed 90% valid / 10% invalid import mix; large workloads are not synchronous requests. |
+| Backup/restore | Standard: 10k users, 100k events, 100 MiB synthetic files. Stress: 100k users, 1m events, 1 GiB files. | Measure backup and isolated restore duration, DB/archive/file sizes, CPU, RSS and temp disk, plus latency/errors for the normal 10-user workload during backup. Verify restored records and files. |
+
+Use deterministic synthetic fixtures with a recorded seed, reserved `.invalid` email domains and no copied production data. Record row width, validity ratio, file size, schema revision and cache state. At 10 users, pass only when the applicable latency/memory/asset targets pass and there are zero errors. Report spreadsheet and backup duration/resource use; no wall-time target has been approved. For MySQL concurrency, use only a fresh disposable `starter_kit_benchmark` schema: 1, 4 and 10 clients, 1,000 operations/client/repetition and three repetitions, read-only first and then the feature's actual read/write mix. Stop at 10 clients pending a capacity review. Report query p50/p95/p99, throughput, failures/deadlocks, DB CPU/memory, application query count/time and plans. Do not fabricate an application query workload before that feature exists.
+
+### M01-04 measured foundation baseline — 2026-12-03
+
+Measured source: `7f3619ccbd1f9e17388d0a5102f7c6c3ed344220` (`main` after M01-03). Host: MacBook Pro `Mac14,7`, macOS `27.2.1`, arm64, 8 cores (4 performance + 4 efficiency), 8 GiB RAM. Runtime: Laravel `13.45.0`; PHP `8.6.0` CLI/NTS, `memory_limit=128M`, OPcache enabled but disabled for CLI; Composer `2.11.3`; Node `26.13.1`; npm `11.20.0`; Vite `8.4.1`; ApacheBench `2.3`. This is not the proposed Linux/PHP 8.4/FPM reference profile.
+
+| Measurement | Observed result | Limit |
+|---|---|---|
+| HTTP `GET /`, concurrency 1 | Three 3-run series (1,000 requests/run). Median throughput per series: 497.06 (496.71–497.16), 441.24 (423.56–481.10), then 479.16 (476.36–483.47) req/s. p50 stayed 2 ms; p95 was 2 ms, 2–4 ms, then 2 ms; p99 was 2 ms, 2–8 ms, then 2–3 ms. | One warm-up per series; `php artisan serve`, one PHP server process, loopback. ApacheBench percentiles have integer-ms resolution. Root is a 22-byte plain response. |
+| HTTP `GET /`, concurrency 4 | Median throughput per series: 548.92 (548.33–550.86), 462.09 (448.14–485.96), then 535.37 (529.24–542.35) req/s. p50 was 7 ms, 7–8 ms, then 7 ms; p95 was 8 ms, 12–14 ms, then 8 ms; p99 was 8 ms, 20–30 ms, then 8–10 ms. | Same single-process development server; not PHP-FPM or four FPM workers. The series variability is visible and must not be averaged away as a capacity claim. |
+| HTTP errors | 18,000/18,000 measured requests completed; zero failed and zero non-2xx responses. | No auth, listing, write path or production database-backed store. |
+| In-process Laravel kernel request | One sample: status 200, 36.125 ms kernel time; 23,533,912-byte peak PHP used memory (2,777,552-byte increase); 25,165,824-byte allocator peak (2,097,152-byte increase); 0 observed SQL queries / 0 ms query time. | App bootstrap occurs before the timer. PHP CLI allocator values are not FPM worker RSS. Probe uses in-memory SQLite and array/sync stores. |
+| Frontend build | CSS 19,493 raw / 4,685 gzip bytes; JS 0 raw / 20 gzip bytes; total 19,493 / 4,705 bytes. | `npm run build`; current root response loads no assets. Sizes are Node zlib gzip output, matching Vite's report. |
+| MySQL | No query latency or concurrency result. | Configured app DB is named `laravel` and was not touched. A read-only probe targeted `starter_kit_test`; the local MySQL socket was absent, the sandboxed TCP probe was denied, and an authorized retry returned `Connection refused`. No DB writes or fixtures were created. |
+
+HTTP numbers are a local smoke baseline, not comparable to authenticated/listing/mutation budgets. The current app defaults use MySQL for session/cache/queue; the HTTP run overrode them with in-memory SQLite, array sessions/cache and sync queue for database safety. PHP-FPM/MySQL reference-host measurement and bounded synthetic MySQL concurrency remain unavailable until an isolated host and database are provisioned.
+
+### Reproduce the measured baseline
+
+The HTTP helper binds only to loopback, uses a process-local random app key, `APP_DEBUG=false`, SQLite `:memory:`, array sessions/cache and sync queue, then checks HTTP 200 and runs three 1,000-request ApacheBench repetitions at concurrency 1 and 4. It fails on transport or non-2xx errors. Set `BENCH_PORT` if 8765 is occupied.
+
+```sh
+scripts/benchmark-foundation-http.sh
+
+APP_ENV=production APP_DEBUG=false \
+DB_CONNECTION=sqlite DB_DATABASE=:memory: DB_URL= \
+CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync \
+php scripts/benchmark-foundation-request.php
+
+npm run build
+```
+
+The in-process PHP probe refuses cached or non-isolated configuration. It reports request status/latency, allocator peaks and query count/time without outputting SQL or bindings. Current scripts do not create or mutate a benchmark database. When MySQL is provisioned, create and verify a separate disposable schema before any synthetic fixture or concurrent workload.
+
+M01-04 adds no application feature, dependency, CI job or benchmark service. Docker/Redis/object-storage/multi-node remain readiness documentation only.
 
 ## Release acceptance
 - Every P01–P21 in PRD has linked issue/PR/test evidence; no unresolved critical/high security, data loss, broken core workflow, accessibility blocker or performance regression relative to accepted budget. Any residual risk explicitly documented and approved, not silently ignored.
