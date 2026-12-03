@@ -21,7 +21,7 @@ Approved = product scope from discussion; proposed = implementation detail to va
 | D15 | Approved | Performance release blocker; complete docs for users/developers/agents, CI and E2E, independent review. |
 | D16 | Proposed | Private repo name laravel-web-starter-kit; main plus optional develop, owner approves branch workflow and template conversion at release. |
 | D17 | Proposed | Default EN/fallback EN; TOTP available not enforced, registration/verification/passkeys off, role mutations off; exact flags and dependencies verified in M01. |
-| D18 | Proposed for independent review | PHP 8.4, Laravel 13, MySQL 8.4/InnoDB with native CLI restore; SQLite optional for development smoke checks, Fortify with official passkeys requiring user verification, OpenSpout, Chart.js/static Lucide and PHPUnit. Versions, evidence, auth semantics and limitations in [M01-01](M01-01.md). |
+| D18 | Approved | PHP 8.4, Laravel 13, MySQL 8.4 LTS/InnoDB as the sole production reference with native CLI restore; SQLite optional for isolated development/smoke checks only. Fortify with official passkeys requiring server-validated user verification: a verified passkey is an alternative to password plus enrolled TOTP; password login still requires TOTP when enrolled. Enforce account eligibility before session establishment, revocation and recent reauthentication as specified. OpenSpout, Chart.js/static Lucide and PHPUnit. See [M01-01](M01-01.md) for tested candidates, evidence, security invariants and limitations. |
 | D19 | Proposed | Typed singleton schema, logical disk names, narrow UUID/file helpers, profile optional field list; validate implementation in relevant milestones, avoid collecting unnecessary personal data. |
 | D20 | Proposed | Numeric design tokens, browser matrix and performance budgets/reference host; validate and calibrate with evidence, owner approves material deviation. |
 | D21 | Pending | Licensing and repository release policy; no license assigned without owner choice. |
@@ -29,3 +29,14 @@ Approved = product scope from discussion; proposed = implementation detail to va
 
 ## Change record format
 Date, decision ID, proposed change, motivation, affected requirements/dependencies, alternatives/tradeoffs, security/UX/performance consequences, evidence, owner approval and updated docs/issue links. Never silently overwrite scope in a PR.
+
+## D18 acceptance record — 2026-12-03
+
+The owner directed ChatGPT to complete the D18 acceptance and close the M01-01 prerequisite gate in the current conversation, after the independent technical re-review. This records delegated owner acceptance of the recommended runtime/database and authentication decisions above; it is not a separate GitHub owner review or release approval.
+
+- [PR #31](https://github.com/zckyachmd/laravel-web-starter-kit/pull/31) merged into `main` at `ad508126b7a49e374cfab8b906b9d1e83f7688c0`. Independent re-review accepted assessment head `c093e054b3ab8171606662a778e567a1707efbde`; the assessment on main has the identical reviewed blob. Both earlier blocking findings are resolved for assessment scope.
+- MySQL 8.4 LTS/InnoDB is preferred over SQLite-only production because of concurrent application writes and future scaling needs. Use MySQL in database integration tests and CI; SQLite smoke checks cannot substitute. Native and Spatie db-dumper SQL restore probes passed; full Laravel Backup archive/database-file recovery remains M08.
+- A passkey alternative is permitted only with mandatory server-validated WebAuthn user verification and all account eligibility, challenge/origin/RP, revocation and reauthentication invariants from the assessment. Password-plus-TOTP and single-use recovery remain intact. Physical ceremonies and negative integration tests remain M03.
+- Exact locked runtime dependencies, clean installation and Linux CI remain M01-02; concurrency/performance remains M01-04 and M07/M09. The OpenSpout synthetic PHP allocator peak is not process RSS or application performance evidence. No implementation or release gates are waived.
+- D14 remains unchanged: Docker, Redis, external object storage and multi-node are readiness only. D21 remains pending. This acceptance supersedes proposal-status language in the historical [assessment](M01-01.md); no historical experiment results are altered.
+- Gate: [M01-01 / issue #2](https://github.com/zckyachmd/laravel-web-starter-kit/issues/2). Next eligible task after closure: [M01-02 / issue #3](https://github.com/zckyachmd/laravel-web-starter-kit/issues/3).
