@@ -1,8 +1,8 @@
 # Laravel Web Starter Kit
 
-**Status:** V1 scope approved; specification baseline; implementation not started.
+**Status:** M01-02 foundation under review; later milestones remain unimplemented.
 
-An opinionated, security-first, performance-conscious starter kit for Laravel web applications: public-facing websites with a protected administration workspace, internal business applications, or hybrid applications serving both audiences. Server-rendered Blade, a reusable design system across public and authenticated surfaces, configurable identity and access, integrated audit/observability, lightweight spreadsheets, and local backup/recovery are the V1 targets. The default installation provides a protected workspace and redirects the root to login or dashboard; public domain pages can be added without restructuring the application. No CMS or public business features are bundled by default.
+An opinionated, security-first, performance-conscious starter kit for Laravel web applications: public-facing websites with a protected administration workspace, internal business applications, or hybrid applications serving both audiences. Server-rendered Blade, a reusable design system across public and authenticated surfaces, configurable identity and access, integrated audit/observability, lightweight spreadsheets, and local backup/recovery are the V1 targets. The planned V1 default installation will provide a protected workspace and redirect the root to login or dashboard; public domain pages can then be added without restructuring the application. The current foundation serves a temporary plain response at the root. No CMS or public business features are bundled by default.
 
 ## Start here
 
@@ -19,7 +19,39 @@ An opinionated, security-first, performance-conscious starter kit for Laravel we
 - [Documentation plan](docs/DOCUMENTATION.md) — implementation-time documentation and bilingual guides.
 - [AGENTS.md](AGENTS.md) — coding-agent entry point.
 
-No application source, dependencies, CI runs, benchmark results or recovery test evidence exist yet. Do not treat requirements as implemented features. Initial dependency feasibility and supported DB selection are blocking tasks for M01. No Docker, Redis, object storage or multi-node implementation in V1. The repository is intended to become a GitHub template after release approval, not before.
+The Laravel foundation does not yet implement authentication, the design system, backup/restore or business workflows. Assessment evidence is recorded in [M01-01](docs/M01-01.md); application and release gates remain open. No Docker, Redis, object storage or multi-node implementation in V1. The repository is intended to become a GitHub template after release approval, not before.
+
+## Local installation
+
+Use PHP 8.4 with Laravel-required extensions including PDO MySQL, Composer 2, Node 26/npm and MySQL 8.4 LTS with InnoDB. See [Laravel deployment requirements](https://laravel.com/docs/13.x/deployment) and [M01-01](docs/M01-01.md). Provision an empty MySQL database `starter_kit` and a dedicated least-privilege account; configure its credentials in `.env`, never in version control. Database creation and grants are operator responsibilities.
+
+```sh
+composer install
+cp .env.example .env
+# Edit DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME and DB_PASSWORD in .env.
+php artisan key:generate
+php artisan migrate
+npm ci
+npm run build
+php artisan serve
+```
+
+Preserve the application key after deployment: changing it invalidates encrypted data. Migrations create Laravel's users, session, cache and queue tables; they do not create an initial administrator. Secure account and catalog provisioning belongs to M04; no login workflow is available yet. Configure HTTPS, `APP_DEBUG=false` and secure credentials in production. Run migrations as an explicit deployment step using an appropriately privileged migration account; do not use destructive migration commands on existing data. Run a supervised `php artisan queue:work` process when queued jobs are introduced.
+
+## Verification
+
+Provision a **separate disposable** MySQL 8.4 database named `starter_kit_test` and a dedicated account restricted to it. Tests recreate tables in that database; never point the test connection at real data. Export `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` (and `DB_SOCKET` if applicable), then run:
+
+```sh
+php artisan test
+vendor/bin/pint --test
+vendor/bin/phpstan analyse --no-progress
+composer check-platform-reqs
+composer audit --locked
+npm audit
+```
+
+Tests refuse cached configuration and require the resolved connection to use MySQL and `starter_kit_test`. Clear cached configuration explicitly with `php artisan config:clear` before testing. PHPUnit forces MySQL and the `starter_kit_test` database. The integration test checks MySQL 8.4, InnoDB, factories and the native database drivers. CI additionally runs migrations, frontend build and secret scanning. SQLite is optional smoke tooling only and does not replace these tests. See [verification](docs/VERIFICATION.md) for later browser, security and release gates.
 
 ## Working agreement
 
