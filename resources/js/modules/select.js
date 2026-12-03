@@ -150,9 +150,16 @@ function enhance(root) {
             trigger.setAttribute('aria-label', `${suppliedLabel}, ${selected?.label ?? ''}`.trim());
         }
 
-        trigger.disabled = select.matches(':disabled');
+        syncDisabled();
         setAttributeWhenPresent(trigger, 'aria-invalid', select.getAttribute('aria-invalid'));
         setAttributeWhenPresent(trigger, 'aria-describedby', [initialDescription, validationMessage?.id].filter(Boolean).join(' '));
+    }
+
+    function syncDisabled() {
+        const disabled = select.matches(':disabled');
+        trigger.disabled = disabled;
+        if (disabled) close();
+        return disabled;
     }
 
     function setActive(index, scroll = true) {
@@ -220,7 +227,7 @@ function enhance(root) {
     }
 
     function openPopup(index = selectedIndex()) {
-        if (select.matches(':disabled') || open) return;
+        if (syncDisabled() || open) return;
 
         open = true;
         popup.hidden = false;
@@ -243,6 +250,7 @@ function enhance(root) {
     }
 
     function selectActive() {
+        if (!open || syncDisabled()) return;
         if (activeIndex < 0 || optionIsDisabled(items[activeIndex].native)) return;
 
         select.selectedIndex = items[activeIndex].native.index;
@@ -277,6 +285,7 @@ function enhance(root) {
     trigger.addEventListener('blur', close);
 
     trigger.addEventListener('keydown', (event) => {
+        if (syncDisabled()) return;
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
             if (!open) openPopup();
@@ -310,6 +319,7 @@ function enhance(root) {
     });
 
     listbox.addEventListener('click', (event) => {
+        if (!open || syncDisabled()) return;
         const option = event.target.closest('[role="option"]');
         const index = items.findIndex((item) => item.node === option);
         if (index < 0 || optionIsDisabled(items[index].native)) return;
@@ -356,6 +366,13 @@ function enhance(root) {
     document.addEventListener('pointerdown', (event) => {
         if (open && !root.contains(event.target) && !popup.contains(event.target)) close();
     }, { capture: true });
+
+    const disabledObserver = new MutationObserver(syncDisabled);
+    const disabledObservation = { attributes: true, attributeFilter: ['disabled'] };
+    disabledObserver.observe(select, disabledObservation);
+    for (let ancestor = select.parentElement; ancestor; ancestor = ancestor.parentElement) {
+        if (ancestor instanceof HTMLFieldSetElement) disabledObserver.observe(ancestor, disabledObservation);
+    }
 
     buildOptions();
     document.body.append(popup);

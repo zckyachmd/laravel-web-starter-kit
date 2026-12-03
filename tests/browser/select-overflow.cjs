@@ -17,7 +17,9 @@ async function check(type, options) {
                 const response = await route.fetch();
                 const list = Array.from({ length: 40 }, (_, i) =>
                     `<option value="region-${i}" ${i === 38 ? 'selected' : ''} ${i === 39 ? 'disabled' : ''}>Region ${i + 1}: Otorisasi penyimpanan preferensi notifikasi organisasi untuk seluruh ruang kerja</option>`).join('');
-                const html = (await response.text()).replace(/(<select\b[^>]*id="example-category"[^>]*>)[\s\S]*?(<\/select>)/, '$1' + list + '$2');
+                const html = (await response.text())
+                    .replace(/(<select\b[^>]*id="example-category"[^>]*>)[\s\S]*?(<\/select>)/, '$1' + list + '$2')
+                    .replace(/(<form\b[^>]*id="example-category-form"[^>]*>)([\s\S]*?)(<\/form>)/, '$1<fieldset id="select-test-fieldset">$2</fieldset>$3');
                 await route.fulfill({ response, body: html });
             });
             await page.addInitScript((density) => localStorage.setItem('starter-kit:density', density), density);
@@ -62,6 +64,41 @@ async function check(type, options) {
             await trigger.press('End');
             await trigger.press('Enter');
             assert.equal(await page.locator('#example-category').inputValue(), 'region-38');
+            // Exercise a same-task attempted selection before the observer can run,
+            // then check the actual disabled trigger, popup and native FormData.
+            for (const target of ['#example-category', '#select-test-fieldset']) {
+                await trigger.click();
+                const result = await page.evaluate((selector) => {
+                    const select = document.querySelector('#example-category');
+                    const button = document.querySelector('#example-category-combobox');
+                    const option = document.querySelector('#example-category-option-1');
+                    const before = select.value;
+                    const events = [];
+                    const record = (event) => events.push(event.type);
+                    select.addEventListener('input', record);
+                    select.addEventListener('change', record);
+                    document.querySelector(selector).disabled = true;
+                    option.click();
+                    const actual = { before, after: select.value, events, submitted: new FormData(select.form).has('category') };
+                    select.removeEventListener('input', record);
+                    select.removeEventListener('change', record);
+                    return actual;
+                }, target);
+                assert.equal(result.after, result.before);
+                assert.deepEqual(result.events, []);
+                assert.equal(result.submitted, false);
+                await page.waitForFunction(() => {
+                    const button = document.querySelector('#example-category-combobox');
+                    return button.disabled && button.getAttribute('aria-expanded') === 'false';
+                });
+                await page.locator(target).evaluate((element) => { element.disabled = false; });
+                await page.waitForFunction(() => !document.querySelector('#example-category-combobox').disabled);
+                await trigger.click();
+                await trigger.press('Home');
+                await trigger.press('Enter');
+                assert.equal(await page.locator('#example-category').inputValue(), 'region-0');
+            }
+            await trigger.click();
             await page.locator('#density-combobox').click();
             assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
             assert.equal(await page.locator('#density-combobox').getAttribute('aria-expanded'), 'true');

@@ -74,8 +74,8 @@ function bladeFindings(string $source, string $label, array $components, int &$d
 
         if (preg_match('/\bclass\s*=\s*([\'\"])(.*?)\1/s', $attributes, $classMatch)) {
             $class = $classMatch[2];
-            $palette = 'black|white|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose';
-            if (preg_match('/(?:^|\s)(?:bg|text|border|ring|outline)-('.$palette.')-\d{2,3}(?:\/\d{1,3})?(?=\s|$)/', $class)
+            $palette = 'black|white|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}';
+            if (preg_match('/(?:^|\s|:)!?(?:bg|text|border|ring|outline)-(?:'.$palette.')(?:\/(?:\d{1,3}|\[[^\]]+\]))?!?(?=\s|$)/', $class)
                 || preg_match('/(?:^|\s)(?:bg|text|border|ring|outline)-\[[^\]]+\]/', $class)) {
                 $findings[] = report('DS-OVR-001', "{$label} adds a raw color utility to x-ui.{$name}.");
             }
@@ -201,7 +201,7 @@ try {
         'valid.blade.php' => [],
         'unregistered.blade.php' => ['DS-CMP-001'],
         'invalid-enum.blade.php' => ['DS-API-001'],
-        'override.blade.php' => ['DS-OVR-001', 'DS-OVR-001'],
+        'override.blade.php' => array_fill(0, 7, 'DS-OVR-001'),
     ];
     foreach ($fixtures as $fixture => $expected) {
         $dynamicFixtureEnums = 0;
