@@ -76,7 +76,30 @@ port_listener_pids() {
     if [[ "$OSTYPE" == darwin* ]]; then
         lsof -nP -t -iTCP:"$port" -sTCP:LISTEN 2>/dev/null | sort -u || true
     else
-        ss -H -ltnp "sport = :$port" 2>/dev/null | sed -nE 's/.*pid=([0-9]+).*/\1/p' | sort -u || true
+        local listener_rows
+        local row
+        local remaining
+        local all_pids=""
+        local -a row_pids=()
+
+        listener_rows="$(ss -H -ltnp "sport = :$port" 2>/dev/null)" || return 1
+        [[ -n "$listener_rows" ]] || return 1
+
+        while IFS= read -r row; do
+            [[ -n "$row" ]] || return 1
+            remaining="$row"
+            row_pids=()
+            while [[ "$remaining" == *pid=* ]]; do
+                remaining="${remaining#*pid=}"
+                [[ "$remaining" =~ ^([0-9]+)(,|\)|[[:space:]]|$) ]] || return 1
+                row_pids+=("${BASH_REMATCH[1]}")
+                remaining="${remaining#"${BASH_REMATCH[1]}"}"
+            done
+            [[ "${#row_pids[@]}" -eq 1 ]] || return 1
+            all_pids+="${row_pids[0]}"$'\n'
+        done <<< "$listener_rows"
+
+        printf '%s' "$all_pids" | sort -u
     fi
 }
 

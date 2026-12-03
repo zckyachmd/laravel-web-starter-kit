@@ -56,7 +56,7 @@ class BenchmarkPreflightTest extends TestCase
         $this->assertFileDoesNotExist($this->directory.'/not-created.php');
     }
 
-    public function test_http_probe_never_curls_a_foreign_listener_before_its_server_is_live(): void
+    public function test_http_probe_requires_unambiguous_owned_listener_metadata(): void
     {
         $errorCode = 0;
         $errorMessage = '';
@@ -85,20 +85,42 @@ for argument do
                     printf 'Failed to listen on 127.0.0.1:%s (reason: Address already in use)\n' "$BENCH_PORT" >&2
                     exit 1
                     ;;
-                live-marker-without-owned-socket)
-                    printf 'Server running on [http://127.0.0.1:%s]\n' "$BENCH_PORT" >&2
-                    exec "$BENCH_REAL_PHP" -r '$gate = fopen($argv[1], "c"); flock($gate, LOCK_EX);' "$BENCH_SERVER_GATE"
-                    ;;
             esac
+            printf '%s\n' "$$" > "$BENCH_SERVER_PID"
+            printf 'Server running on [http://127.0.0.1:%s]\n' "$BENCH_PORT" >&2
+            exec "$BENCH_REAL_PHP" -r '$gate = fopen($argv[1], "c"); flock($gate, LOCK_EX);' "$BENCH_SERVER_GATE"
             ;;
     esac
 done
 exit 97
 SH);
+        file_put_contents($this->directory.'/ss', <<<'SH'
+#!/bin/sh
+server_pid=$(cat "$BENCH_SERVER_PID")
+case "$BENCH_SS_MODE" in
+    foreign-listener)
+        printf 'LISTEN 0 4096 127.0.0.1:%s 0.0.0.0:* users:(("php",pid=%s,fd=5))\n' "$BENCH_PORT" "$BENCH_FOREIGN_PID"
+        ;;
+    multiple-pids)
+        printf 'LISTEN 0 4096 127.0.0.1:%s 0.0.0.0:* users:(("php",pid=%s,fd=5),("php",pid=%s,fd=6))\n' "$BENCH_PORT" "$BENCH_FOREIGN_PID" "$server_pid"
+        ;;
+    missing-pid-row)
+        printf 'LISTEN 0 4096 127.0.0.1:%s 0.0.0.0:* users:(("php",pid=%s,fd=5))\n' "$BENCH_PORT" "$server_pid"
+        printf 'LISTEN 0 4096 127.0.0.1:%s 0.0.0.0:*\n' "$BENCH_PORT"
+        ;;
+    owned-listener)
+        printf 'LISTEN 0 4096 127.0.0.1:%s 0.0.0.0:* users:(("php",pid=%s,fd=5))\n' "$BENCH_PORT" "$server_pid"
+        ;;
+    inspection-failure)
+        exit 1
+        ;;
+esac
+SH);
         file_put_contents($this->directory.'/curl', <<<'SH'
 #!/bin/sh
 printf 'called\n' >> "$BENCH_CURL_MARKER"
-exit 99
+printf '200'
+exit 0
 SH);
         file_put_contents($this->directory.'/ab', <<<'SH'
 #!/bin/sh
@@ -106,6 +128,7 @@ printf 'called\n' >> "$BENCH_AB_MARKER"
 exit 99
 SH);
         chmod($this->directory.'/php', 0755);
+        chmod($this->directory.'/ss', 0755);
         chmod($this->directory.'/curl', 0755);
         chmod($this->directory.'/ab', 0755);
 
@@ -113,10 +136,11 @@ SH);
         $serverGate = fopen($this->directory.'/server-gate', 'c');
         $this->assertIsResource($serverGate);
         $this->assertTrue(flock($serverGate, LOCK_EX | LOCK_NB));
-        foreach (['bind-failure', 'live-marker-without-owned-socket'] as $mode) {
+        foreach (['bind-failure', 'foreign-listener', 'multiple-pids', 'missing-pid-row', 'inspection-failure', 'owned-listener'] as $mode) {
             $curlMarker = $this->directory.'/'.$mode.'-curl-called';
             $abMarker = $this->directory.'/'.$mode.'-ab-called';
             $serverArgs = $this->directory.'/'.$mode.'-server-args';
+            $serverPid = $this->directory.'/'.$mode.'-server-pid';
             $process = new Process(['/bin/bash', $root.'/scripts/benchmark-foundation-http.sh'], $root, [
                 'BENCH_AB_MARKER' => $abMarker,
                 'BENCH_CURL_MARKER' => $curlMarker,
@@ -125,18 +149,30 @@ SH);
                 'BENCH_REQUESTS' => '1',
                 'BENCH_SERVER_GATE' => $this->directory.'/server-gate',
                 'BENCH_SERVER_ARGS' => $serverArgs,
+                'BENCH_SERVER_PID' => $serverPid,
                 'BENCH_SERVER_MODE' => $mode,
+                'BENCH_FOREIGN_PID' => (string) getmypid(),
+                'BENCH_SS_MODE' => $mode,
+                'OSTYPE' => 'linux',
                 'PATH' => $this->directory.PATH_SEPARATOR.getenv('PATH'),
             ]);
             $process->setTimeout(10);
             $process->run();
 
-            $this->assertSame(1, $process->getExitCode(), $process->getErrorOutput());
-            if ($mode === 'live-marker-without-owned-socket') {
-                $this->assertStringContainsString('does not exclusively own port', $process->getErrorOutput());
+            if ($mode === 'owned-listener') {
+                $this->assertSame(99, $process->getExitCode(), $process->getErrorOutput());
+                $this->assertFileExists($curlMarker);
+                $this->assertFileExists($abMarker);
+            } else {
+                $this->assertSame(1, $process->getExitCode(), $process->getErrorOutput());
+                if ($mode === 'bind-failure') {
+                    $this->assertStringContainsString('could not bind the benchmark port', $process->getErrorOutput());
+                } else {
+                    $this->assertStringContainsString('does not exclusively own port', $process->getErrorOutput());
+                }
+                $this->assertFileDoesNotExist($curlMarker);
+                $this->assertFileDoesNotExist($abMarker);
             }
-            $this->assertFileDoesNotExist($curlMarker);
-            $this->assertFileDoesNotExist($abMarker);
             $this->assertFileExists($serverArgs);
             $arguments = file_get_contents($serverArgs);
             $this->assertStringContainsString('--tries=1', $arguments);
