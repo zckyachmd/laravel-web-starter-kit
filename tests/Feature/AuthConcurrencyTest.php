@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Tests\TestCase;
 
 class AuthConcurrencyTest extends TestCase
@@ -199,6 +200,23 @@ class AuthConcurrencyTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('email');
         $this->travelBack();
         $this->assertTrue(Hash::check(self::PASSWORD, $user->fresh()->password));
+    }
+
+    public function test_mail_transport_failure_preserves_the_generic_reset_response(): void
+    {
+        $user = User::factory()->create();
+        $deliveryAttempted = false;
+        Event::listen(NotificationSending::class, function () use (&$deliveryAttempted): void {
+            $deliveryAttempted = true;
+            throw new TransportException('Synthetic transport failure.');
+        });
+
+        foreach ([$user->email, 'missing@example.test'] as $email) {
+            $this->postJson('/forgot-password', ['email' => $email])->assertOk()
+                ->assertExactJson(['message' => __('auth.reset_link')]);
+        }
+
+        $this->assertTrue($deliveryAttempted);
     }
 
     #[DataProvider('credentialChanges')]

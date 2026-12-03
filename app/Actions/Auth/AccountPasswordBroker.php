@@ -8,6 +8,8 @@ use Illuminate\Auth\Events\PasswordResetLinkSent;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Contracts\Auth\CanResetPassword;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class AccountPasswordBroker extends PasswordBroker
 {
@@ -38,7 +40,14 @@ class AccountPasswordBroker extends PasswordBroker
                         return;
                     }
 
-                    $account->sendPasswordResetNotification($token);
+                    try {
+                        $account->sendPasswordResetNotification($token);
+                    } catch (TransportExceptionInterface $error) {
+                        Log::warning('auth.reset_mail_failed', ['exception_type' => $error::class]);
+
+                        return;
+                    }
+
                     $this->events?->dispatch(new PasswordResetLinkSent($account));
                 });
 
