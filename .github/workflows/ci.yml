@@ -60,8 +60,10 @@ jobs:
       - run: composer check-platform-reqs
       - run: npm ci
       - run: npm run build
+      - name: Prepare empty testing environment
+        run: touch .env.testing
       - run: php artisan migrate --force
-      - run: php artisan test
+      - run: php artisan test --display-warnings
       - run: vendor/bin/pint --test
       - run: vendor/bin/phpstan analyse --no-progress
       - run: composer audit --locked
