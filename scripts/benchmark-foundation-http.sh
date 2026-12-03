@@ -10,6 +10,15 @@ done
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 port="${BENCH_PORT:-8765}"
+if [[ ! "$port" =~ ^[0-9]{1,5}$ ]] || ((10#$port < 1 || 10#$port > 65535)); then
+    printf 'BENCH_PORT must be a TCP port from 1 to 65535.\n' >&2
+    exit 2
+fi
+# shellcheck disable=SC2016
+if ! php -r '$listener = @stream_socket_server("tcp://127.0.0.1:".$argv[1]); if (! is_resource($listener)) { fwrite(STDERR, "Benchmark port is unavailable.\n"); exit(1); } fclose($listener);' "$port"; then
+    exit 2
+fi
+
 tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/m01-04-http.XXXXXX")"
 server_pid=""
 
@@ -25,19 +34,26 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
-(
-    cd "$repo_root"
+run_isolated() {
     env \
         APP_ENV=production \
         APP_DEBUG=false \
-        APP_KEY="$(php -r 'echo "base64:".base64_encode(random_bytes(32));')" \
+        LOG_CHANNEL=stderr \
+        LOG_DEPRECATIONS_CHANNEL=stderr \
+        LOG_LEVEL=warning \
+        LOG_STDERR_FORMATTER='Monolog\Formatter\JsonFormatter' \
         DB_CONNECTION=sqlite \
         DB_DATABASE=:memory: \
-        DB_URL= \
         CACHE_STORE=array \
         SESSION_DRIVER=array \
         QUEUE_CONNECTION=sync \
-        php artisan serve --host=127.0.0.1 --port="$port"
+        "$@"
+}
+
+(
+    cd "$repo_root"
+    run_isolated php "$repo_root/scripts/benchmark-foundation-request.php" >"$tmpdir/runtime-check.json"
+    run_isolated php -d "auto_prepend_file=$repo_root/scripts/benchmark-preflight.php" artisan serve --no-reload --host=127.0.0.1 --port="$port"
 ) >"$tmpdir/server.log" 2>&1 &
 server_pid=$!
 
@@ -59,7 +75,9 @@ if [[ "$server_ready" != 1 ]]; then
     exit 1
 fi
 
-printf 'environment=php-artisan-serve app_env=production debug=false db=sqlite-memory cache=array session=array queue=sync\n'
+printf 'Resolved runtime check: '
+cat "$tmpdir/runtime-check.json"
+printf 'environment=php-artisan-serve app_env=production debug=false db=sqlite-memory cache=array session=array queue=sync log=stderr app_key=process-random server=--no-reload\n'
 printf 'warmup_requests=1 request_status=%s measured_requests_per_run=1000 repetitions=3\n' "$status"
 
 for concurrency in 1 4; do

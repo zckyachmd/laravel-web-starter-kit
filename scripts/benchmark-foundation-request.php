@@ -6,24 +6,24 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-// This synthetic request must not depend on or replace a deployment key.
-$benchmarkKey = 'base64:'.base64_encode(random_bytes(32));
-putenv('APP_KEY='.$benchmarkKey);
-$_ENV['APP_KEY'] = $benchmarkKey;
-$_SERVER['APP_KEY'] = $benchmarkKey;
-
-require dirname(__DIR__).'/vendor/autoload.php';
+require __DIR__.'/benchmark-preflight.php';
 
 $app = require dirname(__DIR__).'/bootstrap/app.php';
 $app->make(ConsoleKernel::class)->bootstrap();
 
+$connection = DB::connection();
 if ($app->configurationIsCached()
-    || config('database.default') !== 'sqlite'
-    || config('database.connections.sqlite.database') !== ':memory:'
+    || DB::getDefaultConnection() !== 'sqlite'
+    || $connection->getDriverName() !== 'sqlite'
+    || $connection->getDatabaseName() !== ':memory:'
+    || ! in_array($connection->getConfig('url'), [null, ''], true)
     || config('cache.default') !== 'array'
     || config('session.driver') !== 'array'
-    || config('queue.default') !== 'sync') {
-    fwrite(STDERR, "Refusing benchmark: require uncached config, in-memory SQLite, and array/sync stores.\n");
+    || config('queue.default') !== 'sync'
+    || config('logging.default') !== 'stderr'
+    || config('logging.deprecations.channel') !== 'stderr'
+    || config('logging.channels.stderr.handler_with.stream') !== 'php://stderr') {
+    fwrite(STDERR, "Benchmark request refused: resolved runtime configuration is not isolated.\n");
     exit(2);
 }
 
