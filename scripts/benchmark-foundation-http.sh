@@ -8,6 +8,16 @@ for command in ab curl php; do
     }
 done
 
+case "$OSTYPE" in
+    darwin*) port_inspector=lsof ;;
+    linux*) port_inspector=ss ;;
+    *) printf 'Unsupported benchmark host: %s\n' "$OSTYPE" >&2; exit 2 ;;
+esac
+command -v "$port_inspector" >/dev/null || {
+    printf 'Required command not found: %s\n' "$port_inspector" >&2
+    exit 2
+}
+
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 port="${BENCH_PORT:-8765}"
 requests="${BENCH_REQUESTS:-1000}"
@@ -62,6 +72,45 @@ fail_server_start() {
     exit 1
 }
 
+port_listener_pids() {
+    if [[ "$OSTYPE" == darwin* ]]; then
+        lsof -nP -t -iTCP:"$port" -sTCP:LISTEN 2>/dev/null | sort -u || true
+    else
+        ss -H -ltnp "sport = :$port" 2>/dev/null | sed -nE 's/.*pid=([0-9]+).*/\1/p' | sort -u || true
+    fi
+}
+
+is_server_process_or_child() {
+    local candidate="$1"
+    local parent
+
+    while [[ "$candidate" =~ ^[0-9]+$ ]] && ((candidate > 1)); do
+        [[ "$candidate" == "$server_pid" ]] && return 0
+        parent="$(ps -o ppid= -p "$candidate" 2>/dev/null | tr -d '[:space:]')"
+        [[ "$parent" =~ ^[0-9]+$ ]] || return 1
+        candidate="$parent"
+    done
+
+    return 1
+}
+
+server_owns_port() {
+    local listener_pids
+    local listener_pid
+    local count=0
+
+    listener_pids="$(port_listener_pids)"
+    [[ -n "$listener_pids" ]] || return 1
+
+    while IFS= read -r listener_pid; do
+        [[ -n "$listener_pid" ]] || continue
+        count=$((count + 1))
+        is_server_process_or_child "$listener_pid" || return 1
+    done <<< "$listener_pids"
+
+    [[ "$count" -eq 1 ]]
+}
+
 (
     cd "$repo_root"
     run_isolated php "$repo_root/scripts/benchmark-foundation-request.php"
@@ -84,6 +133,9 @@ for _ in {1..40}; do
         if ! kill -0 "$server_pid" 2>/dev/null; then
             fail_server_start "The benchmark server exited immediately after startup."
         fi
+        if ! server_owns_port; then
+            fail_server_start "The benchmark server does not exclusively own port $port."
+        fi
         server_ready=1
         break
     fi
@@ -99,6 +151,9 @@ fi
 
 if ! kill -0 "$server_pid" 2>/dev/null; then
     fail_server_start "The benchmark server exited before the warm-up request."
+fi
+if ! server_owns_port; then
+    fail_server_start "The benchmark server no longer owns port $port before the warm-up request."
 fi
 
 status="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 1 "$url" || true)"
@@ -120,6 +175,9 @@ for concurrency in 1 4; do
         if ! kill -0 "$server_pid" 2>/dev/null; then
             fail_server_start "The benchmark server exited before the measured run."
         fi
+        if ! server_owns_port; then
+            fail_server_start "The benchmark server no longer owns port $port before the measured run."
+        fi
         ab -n "$requests" -c "$concurrency" -s 10 "$url" >"$result" 2>&1
         printf 'concurrency=%s repeat=%s\n' "$concurrency" "$repeat"
         awk '/^(Concurrency Level:|Complete requests:|Failed requests:|Non-2xx responses:|Requests per second:|Time per request:)/ || /^[[:space:]]+(50|95|99|100)%/ { print }' "$result"
@@ -132,6 +190,9 @@ for concurrency in 1 4; do
         fi
         if ! kill -0 "$server_pid" 2>/dev/null; then
             fail_server_start "The benchmark server exited during the measured run."
+        fi
+        if ! server_owns_port; then
+            fail_server_start "The benchmark server no longer owns port $port after the measured run."
         fi
     done
 done

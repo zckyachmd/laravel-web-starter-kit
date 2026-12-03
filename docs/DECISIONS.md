@@ -1,6 +1,6 @@
 # Decision register
 
-Approved = product scope from discussion; proposed = implementation detail to validate; pending = requires assessment/owner choice. No entry is implementation evidence.
+Approved = owner accepted; partially approved = only the explicitly named subsection is accepted; proposed = awaiting validation/owner choice; pending = requires assessment/owner choice. No entry is implementation evidence.
 
 | ID | Status | Decision and rationale |
 |---|---|---|
@@ -23,7 +23,7 @@ Approved = product scope from discussion; proposed = implementation detail to va
 | D17 | Proposed | Default EN/fallback EN; TOTP available not enforced, registration/verification/passkeys off, role mutations off; exact flags and dependencies verified in M01. |
 | D18 | Approved | PHP 8.4, Laravel 13, MySQL 8.4 LTS/InnoDB as the sole production reference with native CLI restore; SQLite optional for isolated development/smoke checks only. Fortify with official passkeys requiring server-validated user verification: a verified passkey is an alternative to password plus enrolled TOTP; password login still requires TOTP when enrolled. Enforce account eligibility before session establishment, revocation and recent reauthentication as specified. OpenSpout, Chart.js/static Lucide and PHPUnit. See [M01-01](M01-01.md) for tested candidates, evidence, security invariants and limitations. |
 | D19 | Proposed | Typed singleton schema, logical disk names, narrow UUID/file helpers, profile optional field list; validate implementation in relevant milestones, avoid collecting unnecessary personal data. |
-| D20 | Proposed | Numeric design tokens, browser matrix and performance budgets/reference host. M01-04 defines the comparison method and candidate single-VM profile; the performance subsection and all existing numeric targets remain pending explicit owner acceptance. This does not accept the design tokens or browser matrix. No target is reduced. |
+| D20 | Partially approved | Performance subsection approved 2026-12-03: single Linux VM reference profile, existing numeric budgets, workload fixtures, comparison methods and pass/fail rules in [VERIFICATION.md](VERIFICATION.md). Design tokens and browser matrix remain separate proposals, not accepted. No budget is reduced. |
 | D21 | Pending | Licensing and repository release policy; no license assigned without owner choice. |
 | D22 | Approved | General-purpose Laravel web application starter kit for public-facing, internal and hybrid products. Supersedes internal-first product framing; public and protected presentation/access boundaries are first-class. Existing V1 scope, default root redirect, admin workspace, public layout/SEO readiness, no CMS and future-infrastructure-only boundaries remain unchanged. Repository name updated in proposed D16; remote not created. |
 
@@ -41,11 +41,20 @@ The owner directed ChatGPT to complete the D18 acceptance and close the M01-01 p
 - D14 remains unchanged: Docker, Redis, external object storage and multi-node are readiness only. D21 remains pending. This acceptance supersedes proposal-status language in the historical [assessment](M01-01.md); no historical experiment results are altered.
 - Gate: [M01-01 / issue #2](https://github.com/zckyachmd/laravel-web-starter-kit/issues/2). Next eligible task after closure: [M01-02 / issue #3](https://github.com/zckyachmd/laravel-web-starter-kit/issues/3).
 
-## D20 proposal update — 2026-12-03
+## D20 performance subsection proposal — 2026-12-03
 
 - **Proposed change:** make the existing 2-vCPU/2-GiB Linux reference host a single VM with PHP 8.4-FPM/OPcache, MySQL 8.4 LTS/InnoDB, database-backed session/cache/queue and local logical disks. Hold runtime, worker, proxy and MySQL settings fixed for comparisons.
 - **Motivation and scope:** define reproducible P19 workload, fixtures, metrics and pass/fail rules for [M01-04 / issue #5](https://github.com/zckyachmd/laravel-web-starter-kit/issues/5), without provisioning infrastructure or adding application features.
 - **Alternatives/tradeoffs:** the measured MacBook Pro / PHP 8.6 / built-in-server baseline is immediately reproducible but is not representative of the proposed Linux/FPM/MySQL host. A future isolated reference host is required for deployment-level claims.
 - **Security, UX and performance:** only synthetic data in disposable targets; no application database writes. Existing latency, asset and memory thresholds are retained unchanged and remain proposals. No Redis, Docker, external storage, multi-node, APM, dependencies or CI jobs are introduced.
 - **Evidence:** [verification benchmark record](VERIFICATION.md#m01-04-measured-foundation-baseline--2026-12-03) records actual host/tool versions, HTTP results, PHP allocator/query metrics, asset sizes and MySQL limitations. `scripts/benchmark-foundation-http.sh` and `scripts/benchmark-foundation-request.php` reproduce the local measurements with fail-closed isolation checks.
-- **Owner approval:** pending; D20 and its performance subsection remain proposed. The reference profile and numeric budgets are not accepted, and this update does not accept the separate design-token or browser-matrix proposals.
+- **Owner approval at proposal time:** pending; this record captured the proposed performance subsection only. The separate design-token and browser-matrix proposals were outside this scope.
+
+## D20 performance subsection acceptance — 2026-12-03
+
+- **Owner approval:** the owner approved the recommended D20 performance subsection in conversation and directed this record. It covers the reference profile, numeric performance budgets, workload fixtures, measurement methods and pass/fail criteria in [VERIFICATION.md](VERIFICATION.md#d20-performance-budgets--approved-2026-12-03). This records conversation approval, not a separate GitHub review.
+- **Accepted reference profile:** one Linux VM, 2 vCPU / 2 GiB RAM, PHP 8.4-FPM with OPcache, MySQL 8.4 LTS/InnoDB on the same VM, database-backed sessions/cache/queue, local logical disks, `APP_ENV=production` and `APP_DEBUG=false`. Hold PHP-FPM pool/worker limits, OPcache, MySQL buffer pool, reverse proxy and queue-worker count constant for comparisons.
+- **Accepted budgets:** the existing values are approved unchanged: field p75 LCP <=2.5s, INP <=200ms, CLS <=0.1; FPM server-side p95 <=200ms for a basic authenticated page, <=300ms for a standard listing and <=500ms for an ordinary mutation; JS <=50,000 bytes, CSS <=35,000 bytes, initial compressed non-image assets <=200,000 bytes; PHP allocated peak <=67,108,864 bytes per ordinary request and <=134,217,728 bytes per spreadsheet worker; zero unexpected failures at defined normal load. No absolute throughput or database-query-time target is approved.
+- **Scope boundary:** this approval does not accept numeric design tokens or the browser matrix. MySQL concurrency and production PHP-FPM verification remain future measured work under applicable feature workloads and M09-03; no production performance result is implied.
+- **Evidence and safety:** retain the M01-04 measured foundation results and limitations unchanged. Use deterministic synthetic data in isolated disposable targets; do not touch application data or create benchmark infrastructure. No Docker, Redis, external storage, multi-node, APM, dependencies or additional CI jobs are authorized.
+- **Follow-up:** [M01-04 / issue #5](https://github.com/zckyachmd/laravel-web-starter-kit/issues/5). The post-merge CI remediation is tracked in a separate focused PR; issue #5 remains open through independent review.

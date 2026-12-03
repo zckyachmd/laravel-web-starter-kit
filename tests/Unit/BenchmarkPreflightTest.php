@@ -85,9 +85,9 @@ for argument do
                     printf 'Failed to listen on 127.0.0.1:%s (reason: Address already in use)\n' "$BENCH_PORT" >&2
                     exit 1
                     ;;
-                exited-after-startup)
+                live-marker-without-owned-socket)
                     printf 'Server running on [http://127.0.0.1:%s]\n' "$BENCH_PORT" >&2
-                    exit 0
+                    exec "$BENCH_REAL_PHP" -r '$gate = fopen($argv[1], "c"); flock($gate, LOCK_EX);' "$BENCH_SERVER_GATE"
                     ;;
             esac
             ;;
@@ -110,7 +110,10 @@ SH);
         chmod($this->directory.'/ab', 0755);
 
         $root = dirname(__DIR__, 2);
-        foreach (['bind-failure', 'exited-after-startup'] as $mode) {
+        $serverGate = fopen($this->directory.'/server-gate', 'c');
+        $this->assertIsResource($serverGate);
+        $this->assertTrue(flock($serverGate, LOCK_EX | LOCK_NB));
+        foreach (['bind-failure', 'live-marker-without-owned-socket'] as $mode) {
             $curlMarker = $this->directory.'/'.$mode.'-curl-called';
             $abMarker = $this->directory.'/'.$mode.'-ab-called';
             $serverArgs = $this->directory.'/'.$mode.'-server-args';
@@ -118,7 +121,9 @@ SH);
                 'BENCH_AB_MARKER' => $abMarker,
                 'BENCH_CURL_MARKER' => $curlMarker,
                 'BENCH_PORT' => $port,
+                'BENCH_REAL_PHP' => PHP_BINARY,
                 'BENCH_REQUESTS' => '1',
+                'BENCH_SERVER_GATE' => $this->directory.'/server-gate',
                 'BENCH_SERVER_ARGS' => $serverArgs,
                 'BENCH_SERVER_MODE' => $mode,
                 'PATH' => $this->directory.PATH_SEPARATOR.getenv('PATH'),
@@ -127,6 +132,9 @@ SH);
             $process->run();
 
             $this->assertSame(1, $process->getExitCode(), $process->getErrorOutput());
+            if ($mode === 'live-marker-without-owned-socket') {
+                $this->assertStringContainsString('does not exclusively own port', $process->getErrorOutput());
+            }
             $this->assertFileDoesNotExist($curlMarker);
             $this->assertFileDoesNotExist($abMarker);
             $this->assertFileExists($serverArgs);
@@ -137,6 +145,8 @@ SH);
             $this->assertSame($address, stream_socket_get_name($listener, false));
         }
 
+        flock($serverGate, LOCK_UN);
+        fclose($serverGate);
         fclose($listener);
     }
 
