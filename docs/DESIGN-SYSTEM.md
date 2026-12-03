@@ -77,7 +77,7 @@ Use `@vite(['resources/css/app.css', 'resources/js/app.js'])` in an application 
 
 ## Verification evidence
 
-The component suite passed 8 tests and 68 assertions, including zero SQL queries during preview rendering, validation associations, routing guards and native disabled markup. The contract checker passed with 20/20 primitives, four fixtures, zero checked overrides or recorded exceptions, and two reported dynamic enum bindings. Vite build, Pint, Larastan with a 512 MiB process limit, Composer audit and npm audit passed locally. See the PR for full regression and CI results.
+The component suite passed 8 tests and 68 assertions, including zero SQL queries during preview rendering, validation associations, routing guards and native disabled markup. The contract checker passed with 20/20 primitives, four fixtures, zero checked overrides or recorded exceptions, and two reported dynamic enum bindings. Vite build, Pint, Larastan with a 512 MiB process limit, Composer audit and npm audit passed locally. See the PR for full regression and CI results. An isolated route cache built in local mode served the preview with HTTP 200 in local mode and returned HTTP 404 in staging and production. Uncached staging and production also returned HTTP 404.
 
 ### Performance against M01-04
 
@@ -97,9 +97,12 @@ Before syncing with main, Chromium Resource Timing recorded zero Vite requests o
 
 | Browser | Observed coverage |
 |---|---|
-| Chromium 158 (Chrome desktop 158.0.8127.91) | Actual route asset requests, rendered font metrics, computed contrast, accessibility tree and select keyboard, selection, reset and label interaction. Earlier local runs covered touch emulation, reduced motion, native submit with JavaScript disabled, first paint, and representative widths from 320 to 2560 CSS px. |
+| Chromium 158 (Chrome desktop 158.0.8127.91) | Actual route asset requests, rendered font metrics, computed contrast, accessibility tree and select keyboard, selection, reset and label interaction. On the synchronized build the browser passed 32 viewport/language/density combinations, native submit with and without JavaScript, touch emulation, upward popup placement, persisted preferences visible at first paint and reduced motion. No page errors were recorded in the final Chromium state capture. |
 | Safari 27.2 (22625.2.8.11.9) | Native Safari rendered the styled select and its selected option. Pointer and ArrowUp/Return selection, outside dismissal and reset were observed. |
-| Playwright Firefox 159.0 and WebKit 27.2 build 2388 | Launch failed on this host with a Firefox profile error and a WebKit signal 6. Native Safari supplies partial WebKit evidence. |
+| Playwright WebKit 27.2 build 2388 | Passed 32 viewport/language/density combinations, keyboard select, popup bounds and actual form submission with and without JavaScript. |
+| Playwright Firefox 159.0 | Launch failed with a missing profile folder before loading the page. |
+
+Both automated browser runs covered 320, 375, 390, 430, 768, 1024, 1440 and 2560 CSS px in EN/ID, using both density settings. Each run checked page width, 24px checkbox width and a 44px minimum submit target at mobile widths. Full browser zoom and physical touch remain pending.
 
 Chromium measured 1,230 computed color pairs across 30 runs covering explicit light/dark and system appearance, each system color preference and all five accent presets. The minimum sampled enabled non-text pair was **4.39:1** for the interactive boundary against the light muted surface, including the unchecked switch track. Active option focus measured at least **5.74:1**. Sampled normal text, including composited placeholder text, measured at least **4.87:1**. Disabled controls were excluded from the non-text result. The Chromium accessibility tree exposed one combobox per enhanced field.
 

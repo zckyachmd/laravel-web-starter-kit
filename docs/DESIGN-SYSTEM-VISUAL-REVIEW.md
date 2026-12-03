@@ -16,7 +16,7 @@ Candidate direction and reusable relationships are in [DESIGN.md](../DESIGN.md).
 
 ## Review specimens
 
-Preliminary captures are the originals from commit `401c9ef`. Candidate captures are from the M02-01 worktree based on `5a2918d` with the specimen and primitive refinements in PR #35. They use Chromium 158 on macOS. Image heights may exceed the viewport for full-page captures. The pointer cursor addition landed after these captures.
+Preliminary captures are the originals from commit `401c9ef`. Candidate captures are from `eaba268` and use Chromium 158.0.8127.91 on macOS. Image heights may exceed the viewport for full-page captures.
 
 | Capture | Review settings |
 |---|---|
@@ -26,6 +26,14 @@ Preliminary captures are the originals from commit `401c9ef`. Candidate captures
 | [Mobile](screenshots/design-system-mobile.png) and [Indonesian specimen](screenshots/design-system-indonesian.png) | 390 CSS px. Indonesian capture uses system resolving light, comfortable, zinc. |
 | [Focus](screenshots/design-system-focus.png), [open](screenshots/design-system-select-open.png), [selected](screenshots/design-system-select-selected.png), [validation](screenshots/design-system-select-validation.png), [disabled](screenshots/design-system-disabled.png) | 1440 CSS px. Inspect visible focus, selected option indicator, field description and disabled treatment. |
 | [Mobile open](screenshots/design-system-mobile-select-open.png), [selected](screenshots/design-system-mobile-select-selected.png), [collision](screenshots/design-system-mobile-select-collision.png) | 390 CSS px. Collision capture uses a 500 CSS px tall viewport with dark, compact and violet. |
+
+### Controlled comparisons
+
+All four captures use English at 1440×1000 CSS px and reduced motion. Each alternative changes one preference from the reference.
+
+| Reference | Theme only | Density only | Accent only |
+|---|---|---|---|
+| [Light, comfortable, zinc](screenshots/comparison/reference.png) | [Dark](screenshots/comparison/dark.png) | [Compact](screenshots/comparison/compact.png) | [Blue](screenshots/comparison/blue.png) |
 
 ### Computed typography
 
@@ -46,10 +54,10 @@ Chromium at 1428 CSS px reported native macOS `.SF NS` glyphs with no custom fon
 | VD-001 | Proposed type, spacing, surfaces, density and control anatomy in DESIGN.md. |
 | VD-002 | Computed desktop specimen metrics above. Remaining type roles and cross-platform fallback need review. |
 | VD-003, VD-005 | Before/after findings and live primitives show grouping and state anatomy. Independent optical review pending. |
-| VD-004 | Computed theme and accent coverage. Controlled screenshot pairs that change one variable still pending. |
-| VD-006 | 320px and 390px evidence, with earlier Chromium checks through 2560px. Dedicated 375px/430px, zoom/reflow, physical touch and a complete Firefox/assistive-technology pass remain open. |
-| VD-007 | Local-only settings composition, bilingual rendering and state captures above. The desktop light/dark captures vary density and accent. |
+| VD-004 | Computed theme and accent coverage, plus controlled screenshots above. |
+| VD-006 | Chromium and WebKit measured 32 viewport, density and language combinations each, including 320/375/390/430px and widths through 2560px. Browser zoom, physical touch and Firefox/assistive-technology verification remain open. |
+| VD-007 | Local-only settings composition, bilingual rendering and state captures above. The controlled reference keeps content, width and remaining preferences fixed. |
 | VD-008 | Implementation audit recorded above. Independent findings, severity and disposition remain pending. |
 | VD-009 | Owner approval and approved regression captures remain pending. |
 
-For independent review, run the local specimen documented in DESIGN-SYSTEM.md. Hold language, viewport and content fixed when comparing themes, accents and density. Review keyboard and touch affordances, legibility, rhythm and task clarity in the rendered page. Record findings, their disposition, the reviewed revision and the owner's explicit decision here. Freeze captures only after that decision and independent review.
+For independent review, run `npm run build` and the local Laravel preview at `/__dev/design-system`. Use `APP_LOCALE=id` before starting the server to render the full Indonesian page. Resize through the widths in the implementation guide. Check the document width against the viewport in both density settings. Open the workspace type with End, commit the last enabled choice with Enter, submit and check the resulting `?category=two`. Disable scripting and repeat with the native select. Hold language, viewport and content fixed when comparing themes, accents and density. Review keyboard and touch affordances, legibility, rhythm and task clarity in the rendered page. Record findings, their disposition, the reviewed revision and the owner's explicit decision here. Freeze captures only after that decision and independent review.
