@@ -163,6 +163,10 @@ for _ in {1..40}; do
         break
     fi
     if ! kill -0 "$server_pid" 2>/dev/null; then
+        # The process may have logged the bind failure after the first check.
+        if grep -Fq 'Failed to listen on' "$tmpdir/server.log"; then
+            fail_server_start "Artisan could not bind the benchmark port $port."
+        fi
         fail_server_start "The benchmark server exited before startup."
     fi
     sleep 0.1
