@@ -48,7 +48,15 @@ async function check(type, options) {
             assert.ok(active.visible, 'Opening the popup must reveal its current active option.');
             assert.ok(active.panelHeight <= 320);
             if (screenshotDir && type.name() === 'chromium') {
-                await page.screenshot({ path: join(screenshotDir, `select-long-${width}-${scheme}.png`) });
+                await page.waitForFunction(() => {
+                    const list = document.querySelector('#example-category-listbox');
+                    return getComputedStyle(list.parentElement).opacity === '1';
+                });
+                await page.screenshot({
+                    path: join(screenshotDir, `select-long-${width}-${scheme}.png`),
+                    animations: 'disabled',
+                });
+                assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
             }
             await trigger.press('Home');
             await trigger.press('End');
