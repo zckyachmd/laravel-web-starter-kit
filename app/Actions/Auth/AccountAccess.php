@@ -26,8 +26,6 @@ class AccountAccess
                 'active' => $active,
             ]));
         }, 3);
-
-        $user->refresh();
     }
 
     /**
@@ -35,11 +33,10 @@ class AccountAccess
      */
     public function revoke(User $account): void
     {
+        $this->passwordBroker()->deleteToken($account);
         $account->auth_version++;
         $account->setRememberToken(Str::random(60));
         $account->save();
-
-        $this->passwordBroker()->deleteToken($account);
     }
 
     public function passwordBroker(): PasswordBroker

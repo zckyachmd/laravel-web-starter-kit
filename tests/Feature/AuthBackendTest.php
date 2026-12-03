@@ -207,7 +207,7 @@ class AuthBackendTest extends TestCase
         $this->get('/account')->assertRedirect('/email/verify');
         $hash = sha1($user->email);
         $this->get('/email/verify/'.$user->id.'/'.$hash)->assertForbidden();
-        $this->get(URL::temporarySignedRoute('verification.verify', now()->addMinutes(10), ['id' => $user->id, 'hash' => $hash]))
+        $this->get(URL::temporarySignedRoute('verification.verify', now()->addMinutes(10), ['id' => $user->id, 'hash' => $hash, 'account' => $user->uuid, 'generation' => $user->auth_version]))
             ->assertRedirect();
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
     }

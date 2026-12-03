@@ -3,6 +3,7 @@
 namespace App\Actions\Auth;
 
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -22,27 +23,19 @@ class AccountCredentials implements CreatesNewUsers, ResetsUserPasswords, Update
         $identity = $this->validateIdentity($input);
         $password = $this->validatePassword($input);
 
-        return User::query()->create([...$identity, 'password' => $password])->refresh();
+        try {
+            return User::query()->create([...$identity, 'password' => $password]);
+        } catch (UniqueConstraintViolationException $error) {
+            $this->throwIdentityConflict($error);
+        }
     }
 
     /** @param array<string, mixed> $input */
     public function reset(User $user, array $input): void
     {
-        $password = $this->validatePassword($input);
-
-        DB::transaction(function () use ($user, $input, $password): void {
-            $account = User::query()->lockForUpdate()->findOrFail($user->getKey());
-            $token = $input['token'] ?? null;
-            if (! $account->is_active || $account->email !== $user->email ||
-                ! is_string($token) || ! app(AccountAccess::class)->passwordBroker()->tokenExists($account, $token)) {
-                throw ValidationException::withMessages(['email' => __('passwords.token')]);
-            }
-
-            $account->password = $password;
-            app(AccountAccess::class)->revoke($account);
-        }, 3);
-
-        $user->refresh();
+        // The broker holds the account row lock and has validated the token.
+        $user->password = $this->validatePassword($input);
+        app(AccountAccess::class)->revoke($user);
     }
 
     /** @param array<string, mixed> $input */
@@ -50,57 +43,87 @@ class AccountCredentials implements CreatesNewUsers, ResetsUserPasswords, Update
     {
         $password = $this->validatePassword($input);
 
-        $version = DB::transaction(function () use ($user, $input, $password): int {
-            $account = $this->lockCurrentAccount($user, $input);
+        $this->checkCurrentPassword($user, $input);
+
+        $account = DB::transaction(function () use ($user, $password): User {
+            $account = $this->requireCurrentCredentials($user);
             $account->password = $password;
             app(AccountAccess::class)->revoke($account);
 
-            return $account->auth_version;
+            return $account;
         }, 3);
 
-        request()->session()->put('auth.version', $version);
-        request()->session()->forget('auth.password_confirmed_at');
-        request()->session()->regenerate(true);
-        $user->refresh();
+        $this->retainCurrentSession($user, $account);
     }
 
     /** @param array<string, mixed> $input */
     public function updateProfileInformation(User $user, array $input): void
     {
         $identity = $this->validateIdentity($input, $user);
+        $this->checkCurrentPassword($user, $input);
 
-        $emailChanged = DB::transaction(function () use ($user, $identity, $input): bool {
-            $account = $this->lockCurrentAccount($user, $input);
-            $emailChanged = $account->email !== $identity['email'];
-            if ($emailChanged) {
-                app(AccountAccess::class)->passwordBroker()->deleteToken($account);
-                $account->email_verified_at = null;
-            }
+        try {
+            $account = DB::transaction(function () use ($user, $identity): User {
+                $account = $this->requireCurrentCredentials($user);
+                $emailChanged = $account->email !== $identity['email'];
+                if ($emailChanged) {
+                    app(AccountAccess::class)->revoke($account);
+                    $account->email_verified_at = null;
+                }
 
-            $account->fill($identity)->save();
+                $account->fill($identity)->save();
+                if ($emailChanged && Features::enabled(Features::emailVerification())) {
+                    DB::afterCommit(fn () => $account->sendEmailVerificationNotification());
+                }
 
-            return $emailChanged;
-        }, 3);
+                return $account;
+            }, 3);
+        } catch (UniqueConstraintViolationException $error) {
+            $this->throwIdentityConflict($error);
+        }
 
-        $user->refresh();
-        if ($emailChanged && Features::enabled(Features::emailVerification())) {
-            $user->sendEmailVerificationNotification();
+        if ($account->auth_version !== $user->auth_version) {
+            $this->retainCurrentSession($user, $account);
+        } else {
+            $user->setRawAttributes($account->getAttributes(), true);
         }
     }
 
-    /** @param array<string, mixed> $input */
-    private function lockCurrentAccount(User $user, array $input): User
+    private function retainCurrentSession(User $snapshot, User $account): void
     {
-        $account = User::query()->lockForUpdate()->findOrFail($user->getKey());
-        abort_unless($account->is_active && $account->auth_version === $user->auth_version, 403);
+        $snapshot->setRawAttributes($account->getAttributes(), true);
+        request()->session()->put('auth.version', $account->auth_version);
+        request()->session()->forget('auth.password_confirmed_at');
+        request()->session()->regenerate(true);
+    }
 
-        $currentPassword = $input['current_password'] ?? null;
-        if (! is_string($currentPassword) || strlen($currentPassword) > 72 ||
-            str_contains($currentPassword, "\0") || ! Hash::check($currentPassword, $account->password)) {
-            throw ValidationException::withMessages(['current_password' => __('auth.password')]);
-        }
+    private function requireCurrentCredentials(User $snapshot): User
+    {
+        $account = $snapshot->lockCurrentCredentials();
+        abort_unless($account !== null && $account->password === $snapshot->password, 403);
 
         return $account;
+    }
+
+    /** @param array<string, mixed> $input */
+    private function checkCurrentPassword(User $user, array $input): void
+    {
+        $currentPassword = $input['current_password'] ?? null;
+        if (! is_string($currentPassword) || strlen($currentPassword) > 72 ||
+            str_contains($currentPassword, "\0") || ! Hash::check($currentPassword, $user->password)) {
+            throw ValidationException::withMessages(['current_password' => __('auth.password')]);
+        }
+    }
+
+    private function throwIdentityConflict(UniqueConstraintViolationException $error): never
+    {
+        $field = match ($error->index) {
+            'users_username_unique' => 'username',
+            'users_email_unique' => 'email',
+            default => throw $error,
+        };
+
+        throw ValidationException::withMessages([$field => __('auth.'.$field.'_taken')]);
     }
 
     /**
@@ -113,6 +136,9 @@ class AccountCredentials implements CreatesNewUsers, ResetsUserPasswords, Update
             'name' => ['required', 'string', 'max:255'],
             'username' => ['required', 'string', 'min:3', 'max:32', 'regex:/\A[a-z0-9][a-z0-9._-]*\z/', Rule::unique(User::class)->ignore($user?->getKey())],
             'email' => ['required', 'string', 'email', 'max:254', Rule::unique(User::class)->ignore($user?->getKey())],
+        ], [
+            'username.unique' => __('auth.username_taken'),
+            'email.unique' => __('auth.email_taken'),
         ])->validate();
     }
 

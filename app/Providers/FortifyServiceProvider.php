@@ -3,9 +3,14 @@
 namespace App\Providers;
 
 use App\Actions\Auth\AccountCredentials;
+use App\Actions\Auth\AccountPasswordBrokerManager;
+use App\Actions\Auth\AccountSessionGuard;
+use App\Actions\Auth\DispatchPasswordReset;
 use App\Actions\Auth\EligibleAccountProvider;
 use App\Actions\Auth\ResetLinkResponse;
 use App\Actions\Auth\UpdateAccountProfile;
+use App\Http\Controllers\Auth\UpdatePasswordController;
+use App\Http\Controllers\Auth\VerifyAccountEmailController;
 use App\Models\User;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -17,18 +22,25 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Timebox;
+use Laravel\Fortify\Actions\CompletePasswordReset;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\FailedPasswordResetResponse;
 use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Controllers\PasswordController;
+use Laravel\Fortify\Http\Controllers\VerifyEmailController;
 use Laravel\Fortify\Http\Responses\FailedPasswordResetResponse as InvalidResetResponse;
 
 class FortifyServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->extend('auth.password', fn ($manager, $app) => new AccountPasswordBrokerManager($app));
+        $this->app->bind(CompletePasswordReset::class, DispatchPasswordReset::class);
+        $this->app->bind(PasswordController::class, UpdatePasswordController::class);
+        $this->app->bind(VerifyEmailController::class, VerifyAccountEmailController::class);
         $this->app->bind(FailedPasswordResetLinkRequestResponse::class, ResetLinkResponse::class);
         $this->app->bind(SuccessfulPasswordResetLinkRequestResponse::class, ResetLinkResponse::class);
         $this->app->bind(FailedPasswordResetResponse::class, fn () => new InvalidResetResponse('passwords.token'));
@@ -43,6 +55,25 @@ class FortifyServiceProvider extends ServiceProvider
 
         Auth::provider('eligible-account', fn ($app, array $config) => new EligibleAccountProvider($app['hash'], $config['model']));
 
+        Auth::extend('account-session', function ($app, string $name, array $config): AccountSessionGuard {
+            $guard = new AccountSessionGuard(
+                $name,
+                $app['auth']->createUserProvider($config['provider']),
+                $app['session.store'],
+                rehashOnLogin: $app['config']->get('hashing.rehash_on_login', true),
+                timeboxDuration: $app['config']->get('auth.timebox_duration', 200000),
+                hashKey: $app['config']->get('app.key'),
+            );
+            $guard->setCookieJar($app['cookie']);
+            $guard->setDispatcher($app['events']);
+            $guard->setRequest($app->refresh('request', $guard, 'setRequest'));
+            if (isset($config['remember'])) {
+                $guard->setRememberDuration($config['remember']);
+            }
+
+            return $guard;
+        });
+
         Fortify::authenticateUsing(function (Request $request): ?User {
             $login = $request->input('login');
             $password = $request->input('password');
@@ -52,16 +83,10 @@ class FortifyServiceProvider extends ServiceProvider
                 return null;
             }
 
-            return (new Timebox)->call(function (Timebox $timebox) use ($login, $password): ?User {
-                $user = User::query()->where(str_contains($login, '@') ? 'email' : 'username', $login)->first();
-                if ($user?->is_active && Hash::check($password, $user->password)) {
-                    $timebox->returnEarly();
+            $field = str_contains($login, '@') ? 'email' : 'username';
+            $user = Auth::guard('web')->getProvider()->retrieveByCredentials([$field => $login]);
 
-                    return $user;
-                }
-
-                return null;
-            }, 200_000);
+            return $user instanceof User && Hash::check($password, $user->password) ? $user : null;
         });
 
         Fortify::confirmPasswordsUsing(fn (User $user, ?string $password): bool => $password !== null && strlen($password) <= 72 && ! str_contains($password, "\0")
@@ -103,6 +128,16 @@ class FortifyServiceProvider extends ServiceProvider
             ->line(__('auth.reset_description'))
             ->action(__('auth.reset_subject'), url(route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()], false)))
             ->line(__('auth.reset_ignore')));
+        VerifyEmail::createUrlUsing(fn (User $user) => URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes(config('auth.verification.expire', 60)),
+            [
+                'id' => $user->getKey(),
+                'hash' => sha1($user->getEmailForVerification()),
+                'account' => $user->uuid,
+                'generation' => $user->auth_version,
+            ],
+        ));
         VerifyEmail::toMailUsing(fn (User $user, string $url) => (new MailMessage)
             ->subject(__('auth.verify_subject'))
             ->line(__('auth.verify_description'))

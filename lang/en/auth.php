@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'username_taken' => 'This username is already in use.',
+    'email_taken' => 'This email address is already in use.',
     'failed' => 'These credentials do not match our records.',
     'password' => 'The password is incorrect.',
     'throttle' => 'Too many login attempts. Try again in :seconds seconds.',

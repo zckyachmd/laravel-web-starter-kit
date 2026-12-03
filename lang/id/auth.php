@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'username_taken' => 'Nama pengguna ini sudah digunakan.',
+    'email_taken' => 'Alamat email ini sudah digunakan.',
     'failed' => 'Kredensial ini tidak cocok dengan catatan kami.',
     'password' => 'Kata sandi salah.',
     'throttle' => 'Terlalu banyak percobaan masuk. Coba lagi dalam :seconds detik.',

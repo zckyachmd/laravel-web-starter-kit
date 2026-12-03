@@ -28,6 +28,20 @@ class User extends Authenticatable implements MustVerifyEmail
         }
     }
 
+    /**
+     * Call inside the authentication mutation transaction.
+     */
+    public function lockCurrentCredentials(): ?self
+    {
+        $account = self::query()->lockForUpdate()->find($this->getKey());
+
+        return $account !== null
+            && $account->is_active
+            && $account->uuid === $this->uuid
+            && $account->email === $this->email
+            && $account->auth_version === $this->auth_version ? $account : null;
+    }
+
     public function uniqueIds(): array
     {
         return ['uuid'];
