@@ -1,6 +1,6 @@
 # Laravel Web Starter Kit
 
-**Status:** M01-02 accepted. M01-03 foundation changes are pending independent review.
+**Status:** M01-03 accepted and merged. M01-04 benchmark baseline and verification plan are prepared for independent review.
 
 An opinionated, security-first, performance-conscious starter kit for Laravel web applications: public-facing websites with a protected administration workspace, internal business applications, or hybrid applications serving both audiences. Server-rendered Blade, a reusable design system across public and authenticated surfaces, configurable identity and access, integrated audit/observability, lightweight spreadsheets, and local backup/recovery are the V1 targets. The planned V1 default installation will provide a protected workspace and redirect the root to login or dashboard; public domain pages can then be added without restructuring the application. The current foundation serves a temporary plain response at the root. No CMS or public business features are bundled by default.
 
