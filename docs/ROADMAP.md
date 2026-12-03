@@ -1,6 +1,6 @@
 # Implementation roadmap and issue-ready backlog
 
-Status: specification baseline only. All implementation items NOT STARTED; IDs are stable backlog keys, not GitHub issue numbers. Create issues on remote after repository creation and scope review. Keep one coherent issue/PR per work session; merge accepted predecessors before dependent work. No parallel changes to shared schema, tokens or catalogs unless explicitly coordinated. M00 specification acceptance required before M01. Each issue inherits AGENTS.md, relevant docs and six quality gates. Owner approval required for scope changes and release.
+Status: M01-02 accepted and M01-03 pending independent review; IDs are stable backlog keys, not GitHub issue numbers. Create issues on remote after repository creation and scope review. Keep one coherent issue/PR per work session; merge accepted predecessors before dependent work. No parallel changes to shared schema, tokens or catalogs unless explicitly coordinated. M00 specification acceptance required before M01. Each issue inherits AGENTS.md, relevant docs and six quality gates. Owner approval required for scope changes and release.
 
 | Milestone | Objective | Exit gate |
 |---|---|---|

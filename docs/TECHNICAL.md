@@ -43,3 +43,17 @@ OpenSpout preferred after compatibility/license/benchmark check. XLSX/CSV templa
 Shared metadata Blade component/slots: title, description, canonical where applicable, Open Graph, language, favicon, robots. Public indexing opt-in, default off. Public projects may enable indexing for explicitly published public content without changing the protected-surface policy. Admin/auth/account/private resource noindex headers and authentication/authorization where applicable; public error correct HTTP statuses. Robots.txt not security; do not use disallow as sole noindex strategy. Staging restricted. Canonical links from trusted config, not arbitrary host/query. Sitemap/JSON-LD only when real public content requires. No CMS.
 
 For assessed dependency versions, platform requirements and recovery experiments, see the [M01-01 runtime assessment](M01-01.md).
+
+### Foundation locale resolution
+
+HTTP requests use the configured EN/ID locale, then the configured supported fallback, then bundled English. Each response declares its language and the middleware restores the prior locale after the request. Account and runtime settings will add their precedence tiers when those data sources exist.
+
+### Extending the foundation
+
+Use the public group for guest routes and keep account routes behind authentication. Admin routes also require an explicit Gate grant. The foundation currently registers no grants or account workflows. Apply policies to individual resources as features are added.
+
+Run the user UUID migration with writes stopped. It fills existing rows in bounded chunks before making the unique UUID required. Use Eloquent for user creation to generate UUID v7 while preserving bigint joins. UUID binding still requires authorization. User accounts use disable and enable in the account milestone. For business records that need SoftDeletes, explicitly define archive visibility, restore and purge authorization, uniqueness and retained file behavior before adding the trait.
+
+For each GET listing validate only query inputs with Laravel validation. Bound search length and page depth, allowlist sort keys and filter values, cap page size, and map sort keys to named columns. Apply resource visibility before filtering and add a unique tie-breaker to SQL ordering. Append validated state only to pagination URLs and reuse the scoped query for export. Reset page on filter changes. No listing consumer exists in the foundation.
+
+Only public_media is linked by storage:link. Use generated relative keys and native Storage. Resolve and authorize private resources before streaming. Keep temporary artifacts and backups outside the document root. Future shared storage requires an explicit copy, verification, cutover and rollback. Future nodes also need coordinated sessions, cache, scheduler locks and workers. Docker packaging and Redis drivers remain deployment design topics.
