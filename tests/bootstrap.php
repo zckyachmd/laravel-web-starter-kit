@@ -7,3 +7,8 @@ foreach (['DB_CONNECTION' => 'mysql', 'DB_DATABASE' => 'starter_kit_test', 'DB_U
 }
 
 require __DIR__.'/../vendor/autoload.php';
+
+$app = require __DIR__.'/../bootstrap/app.php';
+if ($app->configurationIsCached()) {
+    throw new RuntimeException('Tests require uncached configuration. Run php artisan config:clear first.');
+}
