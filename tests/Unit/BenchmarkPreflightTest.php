@@ -56,6 +56,90 @@ class BenchmarkPreflightTest extends TestCase
         $this->assertFileDoesNotExist($this->directory.'/not-created.php');
     }
 
+    public function test_http_probe_never_curls_a_foreign_listener_before_its_server_is_live(): void
+    {
+        $errorCode = 0;
+        $errorMessage = '';
+        $listener = stream_socket_server('tcp://127.0.0.1:0', $errorCode, $errorMessage);
+        $this->assertIsResource($listener, $errorMessage);
+
+        $address = stream_socket_get_name($listener, false);
+        $this->assertIsString($address);
+        $port = substr($address, strrpos($address, ':') + 1);
+
+        file_put_contents($this->directory.'/php', <<<'SH'
+#!/bin/sh
+if [ "$1" = "-r" ]; then
+    exit 0
+fi
+for argument do
+    case "$argument" in
+        *benchmark-foundation-request.php)
+            printf '{"status":200}\n'
+            exit 0
+            ;;
+        serve)
+            printf '%s\n' "$@" > "$BENCH_SERVER_ARGS"
+            case "$BENCH_SERVER_MODE" in
+                bind-failure)
+                    printf 'Failed to listen on 127.0.0.1:%s (reason: Address already in use)\n' "$BENCH_PORT" >&2
+                    exit 1
+                    ;;
+                exited-after-startup)
+                    printf 'Server running on [http://127.0.0.1:%s]\n' "$BENCH_PORT" >&2
+                    exit 0
+                    ;;
+            esac
+            ;;
+    esac
+done
+exit 97
+SH);
+        file_put_contents($this->directory.'/curl', <<<'SH'
+#!/bin/sh
+printf 'called\n' >> "$BENCH_CURL_MARKER"
+exit 99
+SH);
+        file_put_contents($this->directory.'/ab', <<<'SH'
+#!/bin/sh
+printf 'called\n' >> "$BENCH_AB_MARKER"
+exit 99
+SH);
+        chmod($this->directory.'/php', 0755);
+        chmod($this->directory.'/curl', 0755);
+        chmod($this->directory.'/ab', 0755);
+
+        $root = dirname(__DIR__, 2);
+        foreach (['bind-failure', 'exited-after-startup'] as $mode) {
+            $curlMarker = $this->directory.'/'.$mode.'-curl-called';
+            $abMarker = $this->directory.'/'.$mode.'-ab-called';
+            $serverArgs = $this->directory.'/'.$mode.'-server-args';
+            $process = new Process(['/bin/bash', $root.'/scripts/benchmark-foundation-http.sh'], $root, [
+                'BENCH_AB_MARKER' => $abMarker,
+                'BENCH_CURL_MARKER' => $curlMarker,
+                'BENCH_PORT' => $port,
+                'BENCH_REQUESTS' => '1',
+                'BENCH_SERVER_ARGS' => $serverArgs,
+                'BENCH_SERVER_MODE' => $mode,
+                'PATH' => $this->directory.PATH_SEPARATOR.getenv('PATH'),
+            ]);
+            $process->setTimeout(10);
+            $process->run();
+
+            $this->assertSame(1, $process->getExitCode(), $process->getErrorOutput());
+            $this->assertFileDoesNotExist($curlMarker);
+            $this->assertFileDoesNotExist($abMarker);
+            $this->assertFileExists($serverArgs);
+            $arguments = file_get_contents($serverArgs);
+            $this->assertStringContainsString('--tries=1', $arguments);
+            $this->assertStringContainsString('--no-reload', $arguments);
+            $this->assertStringContainsString('--port='.$port, $arguments);
+            $this->assertSame($address, stream_socket_get_name($listener, false));
+        }
+
+        fclose($listener);
+    }
+
     private function runPreflight(array $overrides): Process
     {
         $environment = array_merge([
