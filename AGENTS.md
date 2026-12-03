@@ -1,7 +1,7 @@
 # Agent instructions
 
 ## Mission and status
-Build a maintainable, general-purpose Laravel 13 web application starter kit for public-facing, internal and hybrid applications, not a framework on top of Laravel. Treat public and protected surfaces as first-class architectural boundaries; the default root redirect is a bootstrap behavior, not a product limitation. Do not add public business features or a CMS to V1. This repository currently contains approved specifications only. Read README, ROADMAP and DECISIONS before coding; consult the relevant specification for each issue. User-approved decisions take precedence over speculative improvements. Do not broaden scope without owner approval.
+Build a maintainable, general-purpose Laravel 13 web application starter kit for public-facing, internal and hybrid applications, not a framework on top of Laravel. Treat public and protected surfaces as first-class architectural boundaries; the default root redirect is a bootstrap behavior, not a product limitation. Do not add public business features or a CMS to V1. This repository contains approved specifications and the Laravel engineering foundation. Read README, ROADMAP and DECISIONS before coding; consult the relevant specification for each issue. User-approved decisions take precedence over speculative improvements. Do not broaden scope without owner approval.
 
 ## Non-negotiable constraints
 - Web only; Blade SSR, Tailwind, Alpine/vanilla JS. No SPA, AJAX CRUD, Livewire or client router. WebAuthn is a narrowly scoped protocol exception. Use native forms, GET listings, PRG and progressive enhancement.

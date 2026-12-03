@@ -1,9 +1,15 @@
 <?php
 
+use App\Http\Middleware\RequestContext;
+use App\Http\Middleware\ResolveLocale;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -12,10 +18,32 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->prepend([RequestContext::class, ResolveLocale::class]);
+        $middleware->redirectGuestsTo(fn () => Route::has('login') ? route('login') : null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
-        );
+        $shouldRenderJson = fn (Request $request) => $request->is('api/*') || $request->expectsJson();
+
+        $exceptions->render(function (AuthenticationException $error, Request $request) use ($shouldRenderJson) {
+            if (! Route::has('login')) {
+                return $shouldRenderJson($request)
+                    ? response()->json(['message' => __('app.unauthenticated')], 401)
+                    : response(__('app.unauthenticated'), 401);
+            }
+
+            return null;
+        });
+
+        $exceptions->report(function (Throwable $error): ?bool {
+            if (! Context::get('request_id')) {
+                return null;
+            }
+
+            Log::error('http.request.failed', [
+                'exception_type' => $error::class,
+            ]);
+
+            return false;
+        });
+        $exceptions->shouldRenderJsonWhen($shouldRenderJson);
     })->create();

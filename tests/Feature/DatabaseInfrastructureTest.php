@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class DatabaseInfrastructureTest extends TestCase
@@ -26,6 +27,8 @@ class DatabaseInfrastructureTest extends TestCase
         }
 
         $user = User::factory()->create();
+        $this->assertIsInt($user->getKey());
+        $this->assertTrue(Str::isUuid($user->getRouteKey(), 7));
         $this->assertDatabaseHas('users', ['id' => $user->id, 'email' => $user->email]);
 
         config(['cache.default' => 'database', 'session.driver' => 'database', 'queue.default' => 'database']);
