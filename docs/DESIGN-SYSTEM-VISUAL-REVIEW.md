@@ -72,3 +72,15 @@ Chromium at 1428 CSS px reported native macOS `.SF NS` glyphs with no custom fon
 | VD-009 | Owner approval and approved regression captures remain pending. |
 
 For independent review, run `npm run build` and the local Laravel preview at `/__dev/design-system`. Use `APP_LOCALE=id` before starting the server to render the full Indonesian page. Resize through the widths in the implementation guide. Check the document width against the viewport in both density settings. Open the workspace type with End, commit the last enabled choice with Enter, submit and check the resulting `?category=two`. Disable scripting and repeat with the native select. Hold language, viewport and content fixed when comparing themes, accents and density. Review keyboard and touch affordances, legibility, rhythm and task clarity in the rendered page. Record findings, their disposition, the reviewed revision and the owner's explicit decision here. Freeze captures only after that decision and independent review.
+
+
+## Second candidate: compact composition and shared controls
+
+The earlier captures remain historical; they do not certify this candidate. In the 1440px light reference the workspace submitter sat in a single field column, leaving reset in a different part of the page. At 390px the two actions were separated by unrelated inputs, and the checked switch thumb met the track edge.
+
+- Related profile fields now align as a pair. Notes and notifications are grouped separately from the workspace type selector. Reset and submit share one footer and one native form owner; the demo-only fields still do not submit. The category help and the switch description are associated with their controls.
+- The specimen uses a narrower measure, shorter section spacing and a single location for each status badge. The primitive section remains a reference, not a second settings feature.
+- Shared controls now use quieter, still distinct interactive boundaries. Disabled controls use readable muted foregrounds on muted surfaces rather than reducing opacity across both text and background. Switch thumb travel derives from the track and thumb dimensions so both ends retain equal insets. Multiline actions can grow without reducing target size or clipping text.
+- Direct sRGB token-pair calculation gives 3.06:1 for the light enabled boundary against the examined secondary/hover surface and 3.94:1 for its dark counterpart. These samples do not replace computed browser measurements, independent review or owner approval.
+
+Browser evidence must come from the actual Laravel preview in the revised commit. Prior screenshots are not baselines. Device touch, true browser zoom and assistive-technology checks remain explicit review items unless independently demonstrated.

@@ -1,0 +1,122 @@
+const { chromium, firefox, webkit } = require('playwright');
+const assert = require('node:assert/strict');
+const { mkdirSync } = require('node:fs');
+const { join } = require('node:path');
+
+const captureDir = process.env.DESIGN_SCREENSHOT_DIR;
+if (captureDir) mkdirSync(captureDir, { recursive: true });
+
+const previews = {
+    en: process.env.DESIGN_PREVIEW_EN || 'http://127.0.0.1:8175/__dev/design-system',
+    id: process.env.DESIGN_PREVIEW_ID || 'http://127.0.0.1:8176/__dev/design-system',
+};
+const widths = [320, 375, 390, 430, 1440];
+const settings = [['light', 'comfortable', 'zinc'], ['dark', 'compact', 'violet']];
+const engines = { chromium, firefox, webkit };
+
+async function check(name) {
+    assert.ok(engines[name], 'Unsupported browser: ' + name);
+    const browser = await engines[name].launch(
+        name === 'chromium' ? { executablePath: process.env.SELECT_CHROMIUM_PATH } : {},
+    );
+    try {
+        for (const [theme, density, accent] of settings) {
+            for (const [locale, url] of Object.entries(previews)) {
+                for (const width of widths) {
+                    const page = await browser.newPage({
+                        viewport: { width, height: width < 768 ? 820 : 1000 },
+                        colorScheme: theme,
+                        reducedMotion: 'reduce',
+                        hasTouch: width < 768,
+                    });
+                    const errors = [];
+                    page.on('pageerror', (error) => errors.push(error.message));
+                    await page.addInitScript(({ density, accent }) => {
+                        localStorage.setItem('starter-kit:density', density);
+                        localStorage.setItem('starter-kit:accent', accent);
+                    }, { density, accent });
+                    await page.goto(url);
+                    const select = page.locator('#example-category');
+                    const trigger = page.locator('#example-category-combobox');
+                    await trigger.waitFor();
+                    assert.equal(await page.locator('html').getAttribute('lang'), locale);
+                    assert.equal(await page.locator('html').getAttribute('data-density'), density);
+                    assert.equal(await page.locator('html').getAttribute('data-accent'), accent);
+                    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+                    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), theme);
+
+                    const positions = await page.evaluate(() => {
+                        const control = document.querySelector('#example-category');
+                        const buttons = Array.from(control.form.elements).filter((element) => element.tagName === 'BUTTON');
+                        return {
+                            fields: Array.from(control.form.elements).filter((element) => element.name).map((element) => element.name),
+                            buttons: buttons.map((button) => button.type),
+                            sameGroup: buttons[0]?.parentElement === buttons[1]?.parentElement,
+                            actionHeights: buttons.map((button) => button.getBoundingClientRect().height),
+                            preferenceHeight: document.querySelector('#example-switch').getBoundingClientRect().height,
+                        };
+                    });
+                    assert.deepEqual(positions.fields, ['category']);
+                    assert.deepEqual(positions.buttons, ['reset', 'submit']);
+                    assert.ok(positions.sameGroup);
+                    assert.ok(positions.actionHeights.every((height) => height >= (width < 768 ? 44 : 36)));
+
+                    const choices = page.locator('#example-category-listbox');
+                    const capture = name === 'chromium' && captureDir && (
+                        (width === 1440 && locale === 'en') ||
+                        (width === 390 && locale === 'id') ||
+                        (width === 320 && locale === 'id' && theme === 'dark')
+                    );
+                    if (capture) await page.screenshot({ path: join(captureDir, locale + '-' + width + '-' + theme + '.png'), fullPage: true, animations: 'disabled' });
+                    await trigger.focus();
+                    await trigger.press('ArrowDown');
+                    await choices.waitFor();
+                    const popup = await choices.boundingBox();
+                    assert.ok(popup.x >= -1 && popup.x + popup.width <= width + 1);
+                    if (capture && width === 390) await page.screenshot({ path: join(captureDir, locale + '-' + width + '-' + theme + '-open.png'), animations: 'disabled' });
+                    await trigger.press('End');
+                    await trigger.press('Enter');
+                    assert.equal(await select.inputValue(), 'two');
+                    const reset = page.locator('button[form="example-category-form"][type="reset"]');
+                    const submit = page.locator('button[form="example-category-form"][type="submit"]');
+                    await reset.click();
+                    assert.equal(await select.inputValue(), '');
+                    await trigger.focus();
+                    await trigger.press('ArrowDown');
+                    await trigger.press('End');
+                    await trigger.press('Enter');
+                    await Promise.all([page.waitForURL('**?category=two'), submit.click()]);
+                    assert.equal(await select.inputValue(), 'two');
+                    assert.deepEqual(errors, []);
+                    await page.close();
+                }
+            }
+        }
+
+        const native = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 820 } });
+        await native.goto(previews.en);
+        await native.locator('#example-category').selectOption('two');
+        await Promise.all([
+            native.waitForURL('**?category=two'),
+            native.locator('button[form="example-category-form"][type="submit"]').click(),
+        ]);
+        await native.close();
+        console.log(name + ' ' + browser.version() + ': 20 responsive combinations and native no-JS submission passed.');
+    } finally {
+        await browser.close();
+    }
+}
+
+(async () => {
+    const names = (process.env.DESIGN_BROWSERS || 'chromium,firefox,webkit').split(',');
+    const failures = [];
+    for (const name of names) {
+        try {
+            await check(name);
+        } catch (error) {
+            failures.push(name);
+            console.error(name, error);
+        }
+    }
+    if (failures.length) process.exitCode = 1;
+})();

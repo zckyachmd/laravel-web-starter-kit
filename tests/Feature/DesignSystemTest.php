@@ -62,6 +62,16 @@ class DesignSystemTest extends TestCase
             ->assertDontSee('value="<script>"', false);
     }
 
+    public function test_specimen_actions_share_the_native_category_form_without_submitting_demo_fields(): void
+    {
+        $response = $this->get('/__dev/design-system')->assertOk();
+
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*type="submit")(?=[^>]*form="example-category-form")[^>]*>/', (string) $response->getContent());
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*type="reset")(?=[^>]*form="example-category-form")[^>]*>/', (string) $response->getContent());
+        $response->assertSee('aria-describedby="example-category-help"', false)
+            ->assertSee('aria-describedby="example-switch-help"', false);
+    }
+
     public function test_blade_primitives_forward_attributes_and_connect_validation_errors(): void
     {
         $button = $this->blade('<x-ui.button id="save" type="submit" variant="outline" size="sm" class="custom-class">Save</x-ui.button>');
