@@ -3,6 +3,7 @@
     "name": "zckyachmd/laravel-web-starter-kit",
     "type": "project",
     "description": "A Laravel web application starter kit.",
+    "license": "proprietary",
     "keywords": [
         "laravel",
         "framework"
