@@ -3,6 +3,26 @@
 ## Roles
 User: product owner, scope and material decision approval, release authority. ChatGPT: specification/design owner, issue/acceptance designer, independent PR reviewer, cross-module security/UX/architecture/performance audit, evidence and backlog reconciliation. Codex: repo/runtime investigation, dependency verification, implementation, migrations, tests, browser and load testing, recovery drills in disposable targets, PR creation and documentation updates. Neither agent may represent unexecuted verification as success. ChatGPT cannot run Codex sessions autonomously from this chat; owner initiates sessions with the handoff prompts and supplies/links evidence where unavailable. GitHub is shared source of truth, not chat memory.
 
+## Laravel Boost in Codex
+
+Laravel Boost is a Composer development dependency. The project tracks Codex's `.codex/config.toml`, Boost's generated skills under `.agents/skills`, and the generated guideline block in `AGENTS.md`. Project-local skills copied from [emilkowalski/skills](https://github.com/emilkowalski/skills) are `emil-design-eng`, `animate`, `review-animations`, `animation-performance`, `remove-animations`, `mobile-native`, `fix-layout-shift`, and `break-ui`. From [Impeccable](https://impeccable.style) the project has `impeccable`; from [mattpocock/skills](https://github.com/mattpocock/skills) it has `implement`, `tdd`, `code-review`, `diagnosing-bugs`, `research`, `codebase-design`, `domain-modeling`, `pr`, `grill-me`, and `grilling`. Use `grill-me` for a standalone idea or argument interview; `grilling` is the underlying round-based skill, which Codex can load directly when asked to challenge a plan. `skills-lock.json` records source revisions for these copied skills. Impeccable's automatic Codex hooks are not installed; its shared skill is available without them. The MCP server uses a repository-relative working directory, so start Codex from the project root.
+
+Refresh the selected community skills with `npx skills@latest update`, then review the copied files and `skills-lock.json` before committing.
+
+Keep `.env` on a local development environment with non-production services and data. Boost disables its MCP server outside the `local` environment unless debug mode is enabled; do not enable it against production data. After dependency changes, refresh generated resources with:
+
+```sh
+APP_ENV=local php artisan boost:update
+```
+
+To configure an agent or regenerate all resources:
+
+```sh
+APP_ENV=local php artisan boost:install --no-interaction --guidelines --skills --mcp
+```
+
+Use `codex mcp list` from the project root to confirm that `laravel-boost` is registered. Review generated changes before committing them.
+
 ## Proposed Git workflow
 Proposed private repo `zckyachmd/laravel-web-starter-kit`; main protected release branch, develop integration branch if owner adopts it; implementation branches `feat/m01-02-...` or `fix/...` off develop (or main if using simpler trunk workflow). Start with docs commit on main, then choose branch policy before first code. No need for multiple permanent branches if single maintainer prefers trunk; this is a proposed workflow, not an already configured branch protection. One issue/PR per bounded work package. No unreviewed merge, destructive data action, unrelated cleanup or dependency upgrades. PR title includes stable backlog key and link to actual GitHub issue. Link dependencies, acceptance, tests, evidence and docs. User or authorized maintainer merges after review. ChatGPT records review findings with severity, reproducible evidence, file/line, expected vs observed, fix/test criteria. Codex addresses findings in same PR or scoped follow-up; re-review. Close issue only when acceptance verified. Keep next milestone blocked until predecessor accepted. Release branch/template only after signoff.
 
