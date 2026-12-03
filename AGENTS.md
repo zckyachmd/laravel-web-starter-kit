@@ -24,7 +24,7 @@ Build a maintainable, general-purpose Laravel 13 web application starter kit for
 ## Verification commands
 Actual commands become canonical in README and CI during M01 (Composer install, npm ci/build, Artisan tests, Pint, Larastan, Playwright). Do not invent passing results or assume tools are installed. See docs/VERIFICATION.md. All new code is subject to the six quality gates: correctness, workflow UX, design consistency, security/privacy, performance/observability, developer/agent documentation.
 
-Codex project skills live in `.agents/skills/<name>/SKILL.md`. When a skill refers to another skill or asks for a separate Skill tool, read the named local skill file and follow it; do not assume that a separate Skill tool is available. These project instructions and `DESIGN.md` take precedence over generic Laravel Boost or skill guidance when they conflict. Skills are task aids and do not replace the project's approved workflow.
+Codex project skills live in `.agents/skills/<name>/SKILL.md`. At the start of each task, check the available skill descriptions and proactively read and apply the relevant project skills, even when the user does not name them. When a skill refers to another skill or asks for a separate Skill tool, read the named local skill file and follow it; do not assume that a separate Skill tool is available. Explicit user instructions and these project instructions take precedence over skill guidance. Skills are task aids and do not replace the project's approved workflow.
 
 ===
 
