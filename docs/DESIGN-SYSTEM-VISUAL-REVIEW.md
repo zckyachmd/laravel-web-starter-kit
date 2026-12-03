@@ -1,0 +1,55 @@
+# M02-01 visual review record
+
+**Status: provisional.** Independent visual review and explicit owner approval are pending under [issue #6](https://github.com/zckyachmd/laravel-web-starter-kit/issues/6). Do not freeze regression images until approval is recorded.
+
+## Audit and proposed refinements
+
+| Finding from the preliminary preview | Severity | Candidate change and evidence |
+|---|---|---|
+| Equal heading emphasis and repeated panels hid the main task. | Major | Workspace title and profile section establish the reading order. One form surface groups related fields. Dividers separate the reference specimens below it. |
+| Field rhythm weakened the relationship between labels, values and help. | Major | Related fields share alignment and control radius. Helper and validation copy stay under the relevant control. The select exposes a visible value, chevron, option check and active outline. |
+| Enabled controls blended into their container. | Major | Boundary and focus tokens have separate roles from decorative rules. The applicable sampled minima exceed 3:1. See the computed browser evidence. [Verification](DESIGN-SYSTEM.md#browser-evidence) |
+| Mobile had the same panel hierarchy as desktop with little adaptation. | Major | Appearance spans the narrow header, and density and accent pair below it. Fields flow in reading order, actions wrap and the select opens upward when space below is limited. |
+| The specimen's reset action is physically separated from the select. | Minor, review open | The specimen explains which value is submitted and keeps the actions in reading order. Reviewers should check if the reset location is clear at narrow widths. |
+
+Candidate direction and reusable relationships are in [DESIGN.md](../DESIGN.md). The governance approach adapts the reference project's component contracts, checks and extension triage to Blade. [Reference](https://nayaramarques.com/design-system)
+
+## Review specimens
+
+Preliminary captures are the originals from commit `401c9ef`. Candidate captures are from the M02-01 worktree based on `5a2918d` with the specimen and primitive refinements in PR #35. They use Chromium 158 on macOS. Image heights may exceed the viewport for full-page captures. The pointer cursor addition landed after these captures.
+
+| Capture | Review settings |
+|---|---|
+| [Preliminary light](screenshots/preliminary/design-system-light.png) → [candidate light](screenshots/design-system-light.png) | 1440 CSS px, English. Candidate system resolving light, comfortable, zinc. Preliminary light used blue. |
+| [Preliminary dark](screenshots/preliminary/design-system-dark.png) → [candidate dark](screenshots/design-system-dark.png) | 1440 CSS px, English. Candidate dark, compact, violet. |
+| [Preliminary mobile](screenshots/preliminary/design-system-mobile.png) → [candidate 320px](screenshots/design-system-mobile-320.png) | 320 CSS px, English. Candidate dark, compact, violet. |
+| [Mobile](screenshots/design-system-mobile.png) and [Indonesian specimen](screenshots/design-system-indonesian.png) | 390 CSS px. Indonesian capture uses system resolving light, comfortable, zinc. |
+| [Focus](screenshots/design-system-focus.png), [open](screenshots/design-system-select-open.png), [selected](screenshots/design-system-select-selected.png), [validation](screenshots/design-system-select-validation.png), [disabled](screenshots/design-system-disabled.png) | 1440 CSS px. Inspect visible focus, selected option indicator, field description and disabled treatment. |
+| [Mobile open](screenshots/design-system-mobile-select-open.png), [selected](screenshots/design-system-mobile-select-selected.png), [collision](screenshots/design-system-mobile-select-collision.png) | 390 CSS px. Collision capture uses a 500 CSS px tall viewport with dark, compact and violet. |
+
+### Computed typography
+
+Chromium at 1428 CSS px reported native macOS `.SF NS` glyphs with no custom font download. The computed stack starts with `ui-sans-serif, system-ui, -apple-system`.
+
+| Role | Size | Weight | Line height | Tracking |
+|---|---:|---:|---:|---:|
+| Display | 36px | 650 | 40.32px | −1.44px |
+| Title | 24px | 630 | 29.28px | −0.84px |
+| Body and input | 14px | 400 | 21.7px | Normal |
+| Label | 13px | 550 | 18.2px | Normal |
+| Field error | 13px | 400 | 18.85px | Normal |
+
+## Requirement and gate status
+
+| Issue criterion | Evidence or remaining work |
+|---|---|
+| VD-001 | Proposed type, spacing, surfaces, density and control anatomy in DESIGN.md. |
+| VD-002 | Computed desktop specimen metrics above. Remaining type roles and cross-platform fallback need review. |
+| VD-003, VD-005 | Before/after findings and live primitives show grouping and state anatomy. Independent optical review pending. |
+| VD-004 | Computed theme and accent coverage. Controlled screenshot pairs that change one variable still pending. |
+| VD-006 | 320px and 390px evidence, with earlier Chromium checks through 2560px. Dedicated 375px/430px, zoom/reflow, physical touch and a complete Firefox/assistive-technology pass remain open. |
+| VD-007 | Local-only settings composition, bilingual rendering and state captures above. The desktop light/dark captures vary density and accent. |
+| VD-008 | Implementation audit recorded above. Independent findings, severity and disposition remain pending. |
+| VD-009 | Owner approval and approved regression captures remain pending. |
+
+For independent review, run the local specimen documented in DESIGN-SYSTEM.md. Hold language, viewport and content fixed when comparing themes, accents and density. Review keyboard and touch affordances, legibility, rhythm and task clarity in the rendered page. Record findings, their disposition, the reviewed revision and the owner's explicit decision here. Freeze captures only after that decision and independent review.

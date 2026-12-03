@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
+use Illuminate\View\ViewException;
 use Tests\TestCase;
 
 class DesignSystemTest extends TestCase
@@ -32,16 +33,33 @@ class DesignSystemTest extends TestCase
             ->assertSee(__('design-system.required'))
             ->assertDontSee('design-system.')
             ->assertSee('role="switch"', false)
+            ->assertSee('data-ui-select', false)
+            ->assertSee('data-ui-select-trigger', false)
             ->assertSee('aria-invalid="true"', false);
 
         $this->assertSame(0, $queries);
     }
 
-    public function test_local_showcase_is_hidden_outside_local_or_testing_environments(): void
+    public function test_stale_local_showcase_route_fails_closed_in_production_and_staging(): void
     {
+        // The route is already registered in the testing app, simulating a locally cached route.
         $this->app->detectEnvironment(fn (): string => 'production');
-
         $this->get('/__dev/design-system')->assertNotFound();
+
+        $this->app->detectEnvironment(fn (): string => 'staging');
+        $this->get('/__dev/design-system')->assertNotFound();
+    }
+
+    public function test_select_form_round_trips_only_allowlisted_showcase_values(): void
+    {
+        $this->get('/__dev/design-system?category=two')
+            ->assertOk()
+            ->assertSee('<option value="two" selected>', false);
+
+        $this->get('/__dev/design-system?category=%3Cscript%3E')
+            ->assertOk()
+            ->assertSee('<option value="">', false)
+            ->assertDontSee('value="<script>"', false);
     }
 
     public function test_blade_primitives_forward_attributes_and_connect_validation_errors(): void
@@ -67,6 +85,56 @@ class DesignSystemTest extends TestCase
         $disabled->assertSee('type="button"', false)
             ->assertSee('disabled', false)
             ->assertSee('ui-button--primary', false);
+
+        $ariaDisabled = $this->blade('<x-ui.button aria-disabled="true">Unavailable</x-ui.button>');
+        $ariaDisabled->assertSee('disabled', false)
+            ->assertDontSee('aria-disabled', false);
+
+        $dynamicAriaDisabled = true;
+        $dynamicDisabled = $this->blade('<x-ui.button type="submit" :aria-disabled="$dynamicAriaDisabled">Unavailable</x-ui.button>', compact('dynamicAriaDisabled'));
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*type="submit")(?=[^>]*disabled)(?![^>]*aria-disabled)[^>]*>/', (string) $dynamicDisabled);
+
+        $loading = $this->blade('<x-ui.button loading>Saving</x-ui.button>');
+        $loading->assertSee('disabled', false)
+            ->assertSee('aria-busy="true"', false);
+
+        $icons = $this->blade('<x-ui.icon-button label="Add small" size="sm"><x-ui.icon name="plus" /></x-ui.icon-button><x-ui.icon-button label="Add default"><x-ui.icon name="plus" /></x-ui.icon-button><x-ui.icon-button label="Add large" size="lg"><x-ui.icon name="plus" /></x-ui.icon-button>');
+        $icons->assertSee('ui-icon-button', false)
+            ->assertSee('ui-button--sm', false)
+            ->assertSee('ui-button--md', false)
+            ->assertSee('ui-button--lg', false)
+            ->assertSee('aria-label="Add small"', false)
+            ->assertSee('aria-label="Add default"', false)
+            ->assertSee('aria-label="Add large"', false);
+    }
+
+    public function test_loading_and_aria_disabled_submitters_render_as_native_disabled_controls(): void
+    {
+        $form = $this->blade('<form method="post"><x-ui.button id="unavailable" type="submit" name="action" value="unavailable" aria-disabled="true">Unavailable</x-ui.button><x-ui.button id="pending" type="submit" name="action" value="pending" loading>Saving</x-ui.button></form>');
+        $html = (string) $form;
+
+        $form->assertSee('<form method="post"', false)
+            ->assertSee('id="unavailable"', false)
+            ->assertSee('id="pending"', false)
+            ->assertSee('type="submit"', false)
+            ->assertSee('aria-busy="true"', false)
+            ->assertDontSee('aria-disabled', false);
+
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*id="unavailable")(?=[^>]*disabled)(?![^>]*aria-disabled)[^>]*>/', $html);
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*id="pending")(?=[^>]*disabled)(?=[^>]*aria-busy="true")[^>]*>/', $html);
+        $this->assertSame(2, substr_count((string) $form, ' disabled'));
+    }
+
+    public function test_primitive_semantic_levels_sizes_and_invalid_native_button_types_are_stable(): void
+    {
+        $components = $this->blade('<x-ui.heading level="3" size="title">A short title</x-ui.heading><x-ui.heading size="unknown">Fallback title</x-ui.heading><x-ui.button type="anchor">Continue</x-ui.button><x-ui.separator orientation="vertical" /><x-ui.separator orientation="diagonal" />');
+
+        $components->assertSee('<h3 class="ui-heading ui-heading--title">A short title</h3>', false)
+            ->assertSee('ui-heading--section', false)
+            ->assertSee('aria-orientation="vertical"', false)
+            ->assertSee('<hr role="separator" aria-orientation="horizontal"', false);
+
+        $this->assertMatchesRegularExpression('/<button\s+type="button"/', (string) $components);
     }
 
     public function test_design_system_translations_have_matching_keys(): void
@@ -75,5 +143,20 @@ class DesignSystemTest extends TestCase
         $indonesian = require lang_path('id/design-system.php');
 
         $this->assertEqualsCanonicalizing(array_keys($english), array_keys($indonesian));
+    }
+
+    public function test_select_keeps_a_native_form_control_until_enhanced_and_rejects_multiple_mode(): void
+    {
+        $select = $this->blade('<x-ui.select id="category" name="category" required><option value="">Choose</option><option value="one">One</option></x-ui.select>');
+        $select->assertSee('data-ui-select-native', false)
+            ->assertSee('name="category"', false)
+            ->assertSee('required', false)
+            ->assertSee('role="combobox"', false)
+            ->assertSee('data-ui-select-trigger', false)
+            ->assertSee('hidden', false);
+
+        $this->expectException(ViewException::class);
+        $this->expectExceptionMessage('single selection only');
+        $this->blade('<x-ui.select id="category" name="category" multiple><option>One</option></x-ui.select>');
     }
 }

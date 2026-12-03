@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "scope": "resources/views/components/ui and Blade usages of x-ui primitives",
+  "rules": [
+    {"id":"DS-TOK-001","title":"Semantic token references resolve","enforcement":"automated","check":"scripts/design-system-check.php","coverage":"All var(--name) references in resources/css/app.css resolve to declarations in that single token source."},
+    {"id":"DS-CMP-001","title":"Primitive registry and implementation stay complete","enforcement":"automated","check":"scripts/design-system-check.php","coverage":"One registry contract per Blade primitive and one implementation per registry entry; all literal x-ui tags in resources/views resolve."},
+    {"id":"DS-API-001","title":"Static public enum values match their contracts","enforcement":"automated","check":"scripts/design-system-check.php","coverage":"Static enum props in Blade component calls and enum enforcement in primitive source are checked. Dynamic enum values require a focused test and source validation."},
+    {"id":"DS-OVR-001","title":"Primitive styles use semantic variants and tokens","enforcement":"automated","check":"scripts/design-system-check.php","coverage":"Inline styles and raw palette/arbitrary color utilities on primitive invocations are rejected. Layout utilities and semantic color utilities remain allowed."},
+    {"id":"DS-A11Y-001","title":"Semantics, keyboard, target and assistive descriptions are verified","enforcement":"tests-and-review","check":"DesignSystemTest and browser evidence in docs/DESIGN-SYSTEM.md","coverage":"Automated feature tests cover rendered semantics/contracts; manual browser and assistive-technology review remains a separate gate."},
+    {"id":"DS-EXT-001","title":"Extensions and exceptions are documented","enforcement":"review","check":"docs/design-system/exceptions.json and PR review","coverage":"Each exception names owner, scope, reason, evidence, review date and expiry or promotion path."},
+    {"id":"DS-VIS-001","title":"Visual baseline requires independent review and owner approval","enforcement":"human-gate","check":"docs/DESIGN-SYSTEM-VISUAL-REVIEW.md","coverage":"Candidate screenshots remain provisional until findings are resolved or accepted and owner approval is recorded."}
+  ]
+}

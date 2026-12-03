@@ -10,7 +10,10 @@ if (app()->environment(['local', 'testing'])) {
     Route::get('/__dev/design-system', function () {
         abort_unless(app()->environment('local') || (app()->environment('testing') && app()->runningUnitTests()), 404);
 
-        return view('showcase.design-system');
+        $category = request()->query('category');
+        $selectedCategory = in_array($category, ['one', 'two'], true) ? $category : null;
+
+        return view('showcase.design-system', compact('selectedCategory'));
     })->name('dev.design-system');
 }
 

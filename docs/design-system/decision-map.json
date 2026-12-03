@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "approved_direction": "Neutral shadcn-inspired interface with Linear-informed hierarchy and restraint; native Blade and browser behavior remain authoritative.",
+  "decisions": [
+    {"id":"DS-DEC-001","question":"Where do semantic values live?","decision":"CSS custom properties in resources/css/app.css are the only runtime token source; Tailwind aliases reference them.","rules":["DS-TOK-001"]},
+    {"id":"DS-DEC-002","question":"How are reusable patterns exposed?","decision":"Use one native Blade primitive per public component contract and registry entry. Compose layout with utilities; do not duplicate primitive styling.","rules":["DS-CMP-001","DS-API-001"]},
+    {"id":"DS-DEC-003","question":"How may a feature customize a primitive?","decision":"Choose a registered semantic variant or use layout/spacing utilities. Raw color, inline-style and undocumented component API overrides need a documented exception.","rules":["DS-OVR-001","DS-EXT-001"]},
+    {"id":"DS-DEC-004","question":"How is visual quality accepted?","decision":"Automated checks protect implementation consistency; they cannot approve composition. Independent visual review and owner approval are required before a candidate becomes canonical.","rules":["DS-A11Y-001","DS-VIS-001"]},
+    {"id":"DS-DEC-005","question":"How should a new primitive or public variant be added?","decision":"Update the Blade component, components.json, focused tests, realistic local specimen, and rule checks together; document exceptions with an owner and expiry/promotion path.","rules":["DS-CMP-001","DS-API-001","DS-EXT-001","DS-VIS-001"]}
+  ]
+}

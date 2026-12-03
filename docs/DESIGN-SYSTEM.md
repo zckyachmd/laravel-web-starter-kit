@@ -1,37 +1,39 @@
 # Design system foundations — M02-01
 
-The source of truth for component tokens is [`resources/css/app.css`](../resources/css/app.css). Tailwind utilities map to the same CSS custom properties. This slice provides primitives only; tables, dialogs, drawers, menus, page shells and the final dashboard showcase remain in later M02 issues.
+The source of truth for tokens is [`resources/css/app.css`](../resources/css/app.css). Tailwind utilities map to the same custom properties. This milestone provides reusable primitives only. Composite components, menus, dialogs, drawers, shells and the final dashboard showcase belong to later roadmap items.
 
-## Tokens
+## Tokens and appearance
 
-The token groups cover page and surface colors, foregrounds, primary/secondary/accent colors, borders, inputs, focus rings, semantic status colors, sidebar/topbar surfaces, chart series, typography, 4px-based spacing, control/panel radii, overlay shadow, and instant-to-slow motion/easing.
+The neutral zinc palette defines semantic page/surface/foreground, primary/secondary/accent, decorative border, interactive control boundary, input, focus ring, status, sidebar/topbar, chart, typography, spacing, radius, shadow and motion tokens. `--border` is for decorative separation; `--control-boundary` is for enabled interactive controls. Focus indicators use the semantic ring token. Controls retain a visible boundary when disabled, with reduced emphasis and a not-allowed cursor.
 
-The default palette is neutral zinc. Light and dark values use the approved starting direction in [`DESIGN.md`](../DESIGN.md); `system` follows `prefers-color-scheme`. The accent selector in the local preview offers neutral, blue, violet, green and amber presets. Each preset uses separate light/dark foreground pairs; semantic status colors never change with the accent. These presets are for visual verification, not a general theme builder or the future runtime branding settings UI.
+Set `data-theme="light|dark|system"`, `data-density="comfortable|compact"`, and `data-accent="zinc|blue|violet|green|amber"` on `<html>`. System appearance follows `prefers-color-scheme`. Density reduces desktop text-control and button height from 40px to 36px; at narrow widths those controls retain at least 44px height. Checkbox/radio visuals are 24×24px; the switch is 40×24px on desktop and 44×28px on narrow screens. Pair small controls with visible labels to provide a larger practical click target. Accent presets change primary and focus tokens; status colors remain semantic. These preview presets are verification fixtures, not a runtime theme builder or the later account preference UI.
 
-Set `data-theme="light|dark|system"`, `data-density="comfortable|compact"`, and `data-accent="zinc|blue|violet|green|amber"` on the document root. Density reduces desktop control height from 40px to 36px; narrow screens retain at least 44px controls for touch. Accent and focus colors use shared tokens. Nonessential transitions and spinner/skeleton movement are disabled under `prefers-reduced-motion: reduce`.
+Nonessential transitions, skeleton movement and spinner rotation are reduced under `prefers-reduced-motion: reduce`. Theme and density changes do not animate layout. Status colors and text contrast do not depend on the accent choice.
 
-Contrast was calculated from the CSS sRGB foreground/background pairs. All tested normal-text pairs meet WCAG AA's 4.5:1 threshold: the primary accent presets range from 6.70:1 to 19.06:1 across light/dark themes; muted text ranges from 7.03:1 to 11.99:1 on its light/dark surfaces; solid status foregrounds range from 5.02:1 to 8.97:1; status alert text on subtle backgrounds ranges from 8.70:1 to 12.30:1. Hover colors move away from their paired foreground to preserve contrast.
+## Contract and extension workflow
 
-The local showcase keeps its three preview choices in namespaced `localStorage` keys. They are visual device preferences only; no credentials or account preferences are stored. Future account appearance preferences belong to M03, and runtime brand configuration belongs to M05.
+Use the [component registry](design-system/components.json) for public APIs, slots, attributes, states and usage decisions. Start with the [decision map](design-system/decision-map.json) and check the [rule IDs](design-system/rules.json) before extending a primitive. Prefer registered variants and use layout utilities for placement and spacing. A justified exception requires an owner, precise scope, reason, evidence, review date and expiry or promotion path in [exceptions.json](design-system/exceptions.json). Add focused tests and an actual specimen when extending a public contract.
+
+Run `php scripts/design-system-check.php` locally. The same command runs in the existing CI quality job. It checks registry coverage and static enum usages, CSS token references and literal overrides. It reports dynamic Blade enum bindings for source and test review. Dynamic classes and accessibility semantics still require review.
 
 ## Blade primitives
 
-All components are anonymous Blade components under `resources/views/components/ui`. They forward the attribute bag, merge component classes, render slots, and use semantic HTML. Controls remain native and work without Alpine; only the showcase settings panel uses Alpine.
+Anonymous components live in `resources/views/components/ui`. They use native semantic HTML, forward the attribute bag, merge caller classes and render slots. Components do not query application data.
 
 | Component | Contract |
 |---|---|
-| `x-ui.heading` | Native `h1`–`h6`; `level` 1–6; extra attributes and slot forwarded. |
-| `x-ui.text` | Paragraph; `size` `xs`, `sm`, `base`, `lg`; `tone` `default`, `muted`, `strong`. |
+| `x-ui.heading` | Native `h1`–`h6`; `level` 1–6; forwards attributes and slot. |
+| `x-ui.text` | Paragraph; `size` `xs`, `sm`, `base`, `lg`; `tone` `default`, `muted`, `strong`; long text wraps. |
 | `x-ui.icon` | Small allowlisted inline SVG set; decorative by default or named with `label`; `size` `sm`, `md`, `lg`. |
-| `x-ui.label` | Native `label`; accepts `for` and `required`. |
-| `x-ui.button` | Native `button`; `variant` `primary`, `secondary`, `outline`, `ghost`, `destructive`, `link`; `size` `sm`, `md`, `lg`, `icon`; accepts `type`, `disabled`, and `loading`. |
-| `x-ui.icon-button` | Button wrapper requiring a visible or screen-reader accessible `label`; supports button variants and sizes. |
+| `x-ui.label` | Native clickable `label`; accepts `for` and `required`. |
+| `x-ui.button` | Native button; `variant` `primary`, `secondary`, `outline`, `ghost`, `destructive`, `link`; `size` `sm`, `md`, `lg`, `icon`; accepts `type`, `disabled`, and `loading`. Loading and `aria-disabled="true"` both produce native `disabled`; loading also sets `aria-busy="true"`. |
+| `x-ui.icon-button` | Square button in `sm`, `md`, or `lg`; default `md`; requires a visible or screen-reader accessible `label`. |
 | `x-ui.button-group` | Slot wrapper with `role="group"`; optional accessible `label`. |
 | `x-ui.input` | Native input; forwards `type`, `name`, autocomplete, value, disabled and validation attributes; `size` `sm`, `md`, `lg`; optional `error` connects the field error by ID. |
 | `x-ui.textarea` | Native textarea with the same size and validation behavior as input. |
-| `x-ui.select` | Native select with options in its slot and the same size and validation behavior. Searchable select is a later composite. |
-| `x-ui.checkbox`, `x-ui.radio` | Native checkable inputs; pair each with a `label` and stable `id`/`name`. |
-| `x-ui.switch` | Native checkbox with `role="switch"`; pair with a visible label. Keyboard toggling and checked state are browser native. |
+| `x-ui.select` | Native single-select fallback enhanced to a select-only combobox/listbox when JavaScript loads; `size` `sm`, `md`, `lg`; supports option and optgroup slots and `error`. `multiple` is rejected. |
+| `x-ui.checkbox`, `x-ui.radio` | Native checkable inputs; use a stable `id`/`name` and pair with a visible `<label>` so its full target is clickable. |
+| `x-ui.switch` | Native checkbox with `role="switch"`; pair with a visible label. Browser keyboard and form behavior are retained. |
 | `x-ui.badge` | Inline status/metadata; variants `default`, `outline`, `success`, `warning`, `danger`, `info`. |
 | `x-ui.avatar` | Image with descriptive alt text or a fallback with a required accessible `name`; size `sm`, `md`, `lg`. |
 | `x-ui.separator` | Native horizontal rule or vertical `role="separator"`; `orientation` `horizontal` or `vertical`. |
@@ -40,14 +42,65 @@ All components are anonymous Blade components under `resources/views/components/
 | `x-ui.spinner` | Accessible status by default; pass `decorative` when a nearby label describes the pending state. |
 | `x-ui.skeleton` | Presentational placeholder with `aria-hidden`; use only while real content is pending. |
 
-Labels, disabled states, error descriptions and keyboard behavior are shown in the local preview. Buttons do not submit forms unless `type="submit"` is explicit. No component reads application data or performs a database query.
+Buttons default to `type="button"`; specify `type="submit"` in forms. Icon buttons preserve caller attributes and have equal width and height. Checkbox, radio and switch controls retain native click, keyboard and form submission behavior. All controls expose the caller's validation description and state to the enhanced trigger or native control.
 
-## Local preview and verification
+### Select usage
 
-Run the app in the local environment and open `/__dev/design-system`. The route is registered only for local/testing environments and also checks the runtime environment so a route cache created locally does not expose it in production. The page is marked `noindex` and contains no persisted fixture data.
+Use a native label and the single option slot. Laravel errors can be connected with the `error` prop and the corresponding field-error component:
 
-The preview checks theme, density, accent, primitive states, long English and Indonesian labels, and responsive wrapping. Use keyboard navigation and reduced-motion emulation as part of browser verification. Performance comparison against the accepted budgets remains blocked until M01-04 completes; capture compressed asset sizes from the M02-01 build, then repeat after synchronizing with the accepted baseline.
+```blade
+<x-ui.label for="workspace_type" required>Workspace type</x-ui.label>
+<x-ui.select id="workspace_type" name="workspace_type" required :error="$errors->first('workspace_type')">
+    <option value="">Choose a workspace type</option>
+    <option value="internal">Internal workspace</option>
+    <option value="public">Public-facing application</option>
+    <optgroup label="Other">
+        <option value="archived" disabled>Unavailable</option>
+    </optgroup>
+</x-ui.select>
+<x-ui.field-error for="workspace_type">{{ $errors->first('workspace_type') }}</x-ui.field-error>
+```
 
-Captured Chromium screenshots: [light](screenshots/design-system-light.png), [dark](screenshots/design-system-dark.png), and [320px mobile](screenshots/design-system-mobile.png). The verified build snapshot is CSS 31.98 kB minified / 7.36 kB gzip, app JavaScript 0.00 kB / 0.02 kB gzip, and local-showcase JavaScript 55.20 kB / 19.45 kB gzip. The Alpine entry is loaded only by the preview route. These values are implementation evidence, not the pending M01-04 comparison.
+The native `<select>` is the only named/value-bearing control, so required validation, selected values, disabled options, `FormData`, GET/POST submission and form reset continue to use browser form semantics. Without JavaScript the native select stays visible and functional. After enhancement it is visually clipped and hidden from accessibility APIs; one custom trigger exposes `role="combobox"`, an associated listbox, selected value and validation state, avoiding duplicate accessible controls or submitted values. Selection updates the native value and dispatches `input` and `change` events.
 
-Install dependencies from the committed lockfile with `npm ci`. Alpine 3.17.6 is a development dependency because it is explicitly used only for the showcase controls; it is a separate Vite entry and is not loaded by ordinary application pages.
+The custom list supports arrow keys, Home/End, Enter/Space, Escape and typeahead; disabled options are skipped. Focus stays on the trigger and `aria-activedescendant` tracks the active option. Outside pointer interaction dismisses the popup. The popup is fixed to the trigger, chooses the side with more viewport room, and is capped at 320px with internal scrolling. It uses the same semantic surface, border, elevation, focus, density, accent and reduced-motion tokens as other controls. Search, multi-select, async options and remote data are out of scope.
+
+## JavaScript entry and preview isolation
+
+`resources/js/app.js` is the only application JavaScript entry in `vite.config.js`. It checks for DOM markers and dynamically imports focused modules: the select module only on pages with `[data-ui-select]`, and `design-showcase.js` only on the local preview with `[data-design-showcase]`. The showcase module is a separate generated dynamic chunk, not a Vite entry or an eager dependency. No Alpine, React, Vue, UI framework or global application state is introduced.
+
+The local preview's small inline head resolver runs before the stylesheet to apply allowlisted, device-local appearance, density and accent values for first paint. It catches unavailable storage. The dynamically loaded preview module synchronizes its native settings selects and persists changes; it does not duplicate initial preference resolution. CSP and other security headers are unchanged.
+
+The `/__dev/design-system` route is registered only for local/testing environments and checks the runtime environment as well. A stale locally cached route therefore returns 404 in staging and production. The preview is `noindex`; its GET example accepts only `category=one|two` and contains no saved fixture data. Do not expose it in product navigation or production.
+
+Use `@vite(['resources/css/app.css', 'resources/js/app.js'])` in an application layout. Do not add a second showcase entry or import showcase behavior unconditionally.
+
+## Verification evidence
+
+The component suite passed 8 tests and 68 assertions, including zero SQL queries during preview rendering, validation associations, routing guards and native disabled markup. The contract checker passed with 20/20 primitives, four fixtures, zero checked overrides or recorded exceptions, and two reported dynamic enum bindings. Vite build, Pint, Larastan with a 512 MiB process limit, Composer audit and npm audit passed locally. See the PR for full regression and CI results.
+
+### Performance against M01-04
+
+The comparison uses the accepted [D20 measurement protocol](VERIFICATION.md#d20-performance-budgets--approved-2026-12-03) and Node zlib gzip level 6. Reproduce with the asset command in [VERIFICATION.md](VERIFICATION.md#reproduce-the-measured-baseline).
+
+| Asset | Raw bytes | Gzip bytes |
+|---|---:|---:|
+| Application CSS | 45,079 | 9,461 |
+| Application JS | 2,110 | 1,032 |
+| Select dynamic module | 7,034 | 2,533 |
+| Preview dynamic module | 564 | 355 |
+| Total preview assets | 54,787 | 13,381 |
+
+Before syncing with main, Chromium Resource Timing recorded zero Vite requests on `/` and four on the preview. The entry has no static JS imports. In the preview, the two dynamic imports are requested after the entry loads. The measured page requires 3,920 compressed JS bytes and 9,461 compressed CSS bytes, within the D20 initial budgets of 50,000 JS bytes, 35,000 CSS bytes and 200,000 total bytes. The loopback server did not apply gzip transfer encoding. The table measures the rebuilt bundle after syncing with main. Its CSS hash changed and its JS chunks stayed identical. This check covers assets and query count. It makes no production PHP-FPM or field Web Vitals claim.
+
+### Browser evidence
+
+| Browser | Observed coverage |
+|---|---|
+| Chromium 158 (Chrome desktop 158.0.8127.91) | Actual route asset requests, rendered font metrics, computed contrast, accessibility tree and select keyboard, selection, reset and label interaction. Earlier local runs covered touch emulation, reduced motion, native submit with JavaScript disabled, first paint, and representative widths from 320 to 2560 CSS px. |
+| Safari 27.2 (22625.2.8.11.9) | Native Safari rendered the styled select and its selected option. Pointer and ArrowUp/Return selection, outside dismissal and reset were observed. |
+| Playwright Firefox 159.0 and WebKit 27.2 build 2388 | Launch failed on this host with a Firefox profile error and a WebKit signal 6. Native Safari supplies partial WebKit evidence. |
+
+Chromium measured 1,230 computed color pairs across 30 runs covering explicit light/dark and system appearance, each system color preference and all five accent presets. The minimum sampled enabled non-text pair was **4.39:1** for the interactive boundary against the light muted surface, including the unchecked switch track. Active option focus measured at least **5.74:1**. Sampled normal text, including composited placeholder text, measured at least **4.87:1**. Disabled controls were excluded from the non-text result. The Chromium accessibility tree exposed one combobox per enhanced field.
+
+The [visual review record](DESIGN-SYSTEM-VISUAL-REVIEW.md) lists screenshots, capture settings and outstanding verification. The candidate still requires independent visual review and explicit owner approval.
