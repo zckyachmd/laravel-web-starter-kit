@@ -1,0 +1,36 @@
+<?php
+
+namespace Tests\Feature;
+
+use Tests\TestCase;
+
+class DisabledPasswordFlowsTest extends TestCase
+{
+    public function createApplication()
+    {
+        $flags = [
+            'AUTH_PASSWORD_RESET' => 'false',
+            'AUTH_PASSWORD_UPDATE' => 'false',
+            'AUTH_PROFILE_UPDATE' => 'false',
+        ];
+        $previous = $_ENV;
+        $_ENV = [...$_ENV, ...$flags];
+
+        try {
+            return parent::createApplication();
+        } finally {
+            $_ENV = $previous;
+        }
+    }
+
+    public function test_disabled_password_and_profile_routes_are_unregistered(): void
+    {
+        $this->get('/forgot-password')->assertNotFound();
+        $this->get('/reset-password/example-token')->assertNotFound();
+        $this->post('/forgot-password')->assertNotFound();
+        $this->post('/reset-password')->assertNotFound();
+        $this->put('/user/password')->assertNotFound();
+        $this->put('/user/profile-information')->assertNotFound();
+        $this->get('/login')->assertServiceUnavailable();
+    }
+}

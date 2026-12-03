@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Middleware\CheckAccountSession;
+use App\Http\Middleware\PrepareAuthenticationRequest;
 use App\Http\Middleware\RequestContext;
 use App\Http\Middleware\ResolveLocale;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -18,10 +21,22 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(append: [CheckAccountSession::class]);
+        $middleware->prependToPriorityList(
+            AuthenticatesRequests::class,
+            CheckAccountSession::class,
+        );
+        $middleware->prependToPriorityList(
+            AuthenticatesRequests::class,
+            PrepareAuthenticationRequest::class,
+        );
+        $middleware->trustHosts(subdomains: false);
+        $middleware->redirectUsersTo('/account');
         $middleware->prepend([RequestContext::class, ResolveLocale::class]);
         $middleware->redirectGuestsTo(fn () => Route::has('login') ? route('login') : null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash(['token']);
         $shouldRenderJson = fn (Request $request) => $request->is('api/*') || $request->expectsJson();
 
         $exceptions->render(function (AuthenticationException $error, Request $request) use ($shouldRenderJson) {
