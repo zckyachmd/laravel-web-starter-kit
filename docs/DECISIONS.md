@@ -21,7 +21,7 @@ Approved = product scope from discussion; proposed = implementation detail to va
 | D15 | Approved | Performance release blocker; complete docs for users/developers/agents, CI and E2E, independent review. |
 | D16 | Proposed | Private repo name laravel-web-starter-kit; main plus optional develop, owner approves branch workflow and template conversion at release. |
 | D17 | Proposed | Default EN/fallback EN; TOTP available not enforced, registration/verification/passkeys off, role mutations off; exact flags and dependencies verified in M01. |
-| D18 | Pending | Exact PHP/package versions, supported DB engine(s), restore library/native utilities, passkey/TOTP semantics, Chart.js/Lucide, Pest/PHPUnit choice; M01-01 verifies and records evidence before coding. |
+| D18 | Proposed for independent review | PHP 8.4, Laravel 13, SQLite with native CLI restore, Fortify with official passkeys, OpenSpout, Chart.js/static Lucide and PHPUnit. Versions, evidence, auth semantics and limitations in [M01-01](M01-01.md). |
 | D19 | Proposed | Typed singleton schema, logical disk names, narrow UUID/file helpers, profile optional field list; validate implementation in relevant milestones, avoid collecting unnecessary personal data. |
 | D20 | Proposed | Numeric design tokens, browser matrix and performance budgets/reference host; validate and calibrate with evidence, owner approves material deviation. |
 | D21 | Pending | Licensing and repository release policy; no license assigned without owner choice. |
