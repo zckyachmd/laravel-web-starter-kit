@@ -32,3 +32,7 @@ Reference environment proposal: 2 vCPU, 2GB RAM, production PHP-FPM/OPcache, cho
 
 ## Evidence report template
 Issue/PR, commit, environment and versions, commands and actual outcomes (including failures/skips), fixtures and resource limits, functional/security/UX cases, screenshots or recordings where relevant, benchmark comparison, documentation links, remaining risks, recommendation (accept/rework/block). Never fabricate or infer passing results. Review independent from implementation.
+
+## M01-02 foundation commands
+
+Follow the dedicated MySQL test database setup in [README](../README.md#verification); tests recreate its tables. CI runs locked Composer/npm installation, platform requirements, MySQL migrations and tests, Vite build, Pint, Larastan, dependency audits and secret scanning. Run results are evidence only when observed on the specific commit; a workflow definition is not a passing CI result. Browser, localization, design, performance, recovery and authentication gates remain assigned to later milestones.
