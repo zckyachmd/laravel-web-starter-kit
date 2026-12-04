@@ -97,8 +97,10 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/m02-playwright" --no-audit --no-fund --ignore-scripts playwright@1.65.2
           export NODE_PATH="$RUNNER_TEMP/m02-playwright/node_modules"
           "$RUNNER_TEMP/m02-playwright/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
-          DESIGN_BROWSERS=chromium,firefox,webkit node tests/browser/design-system-preview.cjs
-          SELECT_SCREENSHOT_DIR="$DESIGN_SCREENSHOT_DIR" node tests/browser/select-overflow.cjs
+          result=0
+          DESIGN_BROWSERS=chromium,firefox,webkit node tests/browser/design-system-preview.cjs || result=1
+          SELECT_SCREENSHOT_DIR="$DESIGN_SCREENSHOT_DIR" node tests/browser/select-overflow.cjs || result=1
+          exit "$result"
       - name: Upload provisional M02-01 screenshots
         if: always() && steps.m02-browser.outcome != 'skipped' && steps.m02-browser.outcome != ''
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

@@ -45,22 +45,6 @@ async function check(name) {
                     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
                     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), theme);
 
-                    const positions = await page.evaluate(() => {
-                        const control = document.querySelector('#example-category');
-                        const buttons = Array.from(control.form.elements).filter((element) => element.tagName === 'BUTTON');
-                        return {
-                            fields: Array.from(control.form.elements).filter((element) => element.name).map((element) => element.name),
-                            buttons: buttons.map((button) => button.type),
-                            sameGroup: buttons[0]?.parentElement === buttons[1]?.parentElement,
-                            actionHeights: buttons.map((button) => button.getBoundingClientRect().height),
-                            preferenceHeight: document.querySelector('#example-switch').getBoundingClientRect().height,
-                        };
-                    });
-                    assert.deepEqual(positions.fields, ['category']);
-                    assert.deepEqual(positions.buttons, ['reset', 'submit']);
-                    assert.ok(positions.sameGroup);
-                    assert.ok(positions.actionHeights.every((height) => height >= (width < 768 ? 44 : 36)));
-
                     const choices = page.locator('#example-category-listbox');
                     const capture = name === 'chromium' && captureDir && (
                         (width === 1440 && locale === 'en') ||
@@ -68,6 +52,25 @@ async function check(name) {
                         (width === 320 && locale === 'id' && theme === 'dark')
                     );
                     if (capture) await page.screenshot({ path: join(captureDir, locale + '-' + width + '-' + theme + '.png'), fullPage: true, animations: 'disabled' });
+
+                    const positions = await page.evaluate(() => {
+                        const control = document.querySelector('#example-category');
+                        const buttons = Array.from(control.form.elements).filter((element) =>
+                            element.tagName === 'BUTTON' && ['submit', 'reset'].includes(element.type));
+                        return {
+                            fields: Array.from(control.form.elements).filter((element) => element.name).map((element) => element.name),
+                            buttons: buttons.map((button) => button.type),
+                            sameGroup: buttons[0]?.parentElement === buttons[1]?.parentElement,
+                            actionHeights: buttons.map((button) => button.getBoundingClientRect().height),
+                            triggerType: document.querySelector('#example-category-combobox').type,
+                        };
+                    });
+                    assert.deepEqual(positions.fields, ['category']);
+                    assert.deepEqual(positions.buttons, ['reset', 'submit']);
+                    assert.ok(positions.sameGroup);
+                    assert.equal(positions.triggerType, 'button');
+                    assert.ok(positions.actionHeights.every((height) => height >= (width < 768 ? 44 : 36)));
+
                     await trigger.focus();
                     await trigger.press('ArrowDown');
                     await choices.waitFor();
