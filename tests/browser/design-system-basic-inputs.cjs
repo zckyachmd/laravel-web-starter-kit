@@ -32,6 +32,27 @@ const url = process.env.DESIGN_PREVIEW_ID || 'http://127.0.0.1:8176/__dev/design
                     const inputBox = await password.boundingBox();
                     assert.ok(box?.width >= 44 && box.height >= 44);
                     assert.ok(box.x >= inputBox.x + inputBox.width, 'The icon must not overlap the native input.');
+                    const unifiedHover = async () => {
+                        await page.waitForFunction(() => {
+                            const group = document.querySelector('[data-ui-password]');
+                            const field = group.querySelector('[data-ui-password-control]');
+                            const toggle = group.querySelector('[data-ui-password-toggle]');
+                            const probe = document.createElement('span');
+                            probe.hidden = true;
+                            probe.style.color = 'var(--muted)';
+                            group.append(probe);
+                            const expected = getComputedStyle(probe).color;
+                            probe.remove();
+                            const transparent = 'rgba(0, 0, 0, 0)';
+                            return getComputedStyle(group).backgroundColor === expected
+                                && getComputedStyle(field).backgroundColor === transparent
+                                && getComputedStyle(toggle).backgroundColor === transparent;
+                        });
+                    };
+                    await password.hover();
+                    await unifiedHover();
+                    await eye.hover();
+                    await unifiedHover();
                     await password.focus();
                     await password.press('F2');
                     assert.equal(await password.getAttribute('type'), 'text');
