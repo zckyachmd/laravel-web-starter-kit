@@ -10,6 +10,12 @@ The [M02-01 foundation](DESIGN-SYSTEM.md) owns typography, palettes, inputs and 
 | Detail drawer and delete confirmation | `x-composite.dialog` | Render inline with a native link and form first. Supported JS promotes that panel to a native modal; safe initial action receives focus; Escape or Cancel returns to the invoking row. NoJS still reaches the panel and can submit. Real destructive workflows must replace the demo policy with their own resource authorization. |
 | Feedback | `x-composite.state`, `x-composite.toast`, existing alerts | Persistent field/form errors, first-use empty vs no matching results, read-only explanation, true post-redirect success and dismiss; no fake pending. Pending status follows actual form submit. Mutation errors are not toast-only. |
 
+## Table reference and reuse
+
+[shadcn/ui Data Table](https://ui.shadcn.com/docs/components/base/data-table) is the primary anatomy reference: a quiet bordered table, visible sort affordances, vertically aligned cells, compact selection and ellipsis action columns, and a separate pagination footer. We keep Laravel GET links and native semantic table markup instead of copying the React/TanStack implementation. The active column is the only header that exposes `aria-sort`, per the [APG sortable table pattern](https://www.w3.org/WAI/ARIA/apg/patterns/table/examples/sortable-table/). Modules supply sort URLs, accessible names, content and actions.
+
+The toolbar's Search, Select filters, advanced and actions slots are unchanged. Search uses a leading decorative icon; reset and advanced filters keep visible text and use quiet rounded feedback without positional motion. The action disclosure progressively opens a native top-layer popover so it is not clipped by a table scroll container. It keeps ordinary links and native tab order. Escape restores focus to the named trigger; without JavaScript links expand inline. Larger selection, column pinning and module-specific actions are separate from this visual pass.
+
 ## Tooltip and search boundaries
 
 `x-composite.tooltip` is supplemental: a native, named icon button has a described-by relationship with its text. Hover/focus reveals the text, Escape and outside interaction dismiss it, and focus stays on the anchor. Touch activation is optional enhancement. Required labels, validation and actions remain visible without it. The tooltip contains no links or controls.

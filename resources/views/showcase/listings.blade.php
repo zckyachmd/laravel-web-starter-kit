@@ -101,7 +101,10 @@
                                     <x-ui.icon name="info" />
                                 </x-composite.tooltip>
                             </div>
-                            <x-ui.input id="listing-q" name="q" type="search" maxlength="100" :value="$filters['q']" />
+                            <div class="ds-search-control">
+                                <x-ui.icon name="search" size="sm" />
+                                <x-ui.input id="listing-q" name="q" type="search" maxlength="100" :value="$filters['q']" />
+                            </div>
                         </div>
                     </x-slot:search>
                     <x-slot:filters>
@@ -123,7 +126,11 @@
                     </x-slot:filters>
                     <x-slot:advanced>
                         <details class="ds-filter-details" @if($filters['from'] || $filters['to']) open @endif>
-                            <summary>{{ __('listings.date_range') }}</summary>
+                            <summary>
+                                <x-ui.icon name="sliders" size="sm" />
+                                <span>{{ __('listings.date_range') }}</span>
+                                <x-ui.icon class="ds-disclosure-chevron" name="chevron-down" size="sm" />
+                            </summary>
                             <div class="ds-date-range">
                                 <div class="grid gap-field">
                                     <x-ui.label for="listing-from">{{ __('listings.from') }}</x-ui.label>
@@ -152,7 +159,10 @@
                         </details>
                     </x-slot:advanced>
                     <x-slot:actions>
-                        <a class="ds-text-link" href="{{ route('dev.listings') }}">{{ __('listings.clear') }}</a>
+                        <a class="ds-toolbar-reset" href="{{ route('dev.listings') }}">
+                            <x-ui.icon name="reset" size="sm" />
+                            {{ __('listings.clear') }}
+                        </a>
                         <x-ui.button type="submit">{{ __('listings.apply') }}</x-ui.button>
                     </x-slot:actions>
                     <input type="hidden" name="per_page" value="{{ $filters['per_page'] }}">
@@ -174,16 +184,16 @@
                     <x-composite.data-table :label="__('listings.table_region')">
                         <x-slot:head>
                             <tr>
-                                <th scope="col"><span class="sr-only">{{ __('listings.selection') }}</span></th>
-                                <th scope="col" aria-sort="{{ $sortState('name') }}"><a href="{{ $sortUrl('name') }}">{{ __('listings.name') }}</a></th>
-                                <th scope="col" aria-sort="{{ $sortState('status') }}"><a href="{{ $sortUrl('status') }}">{{ __('listings.status') }}</a></th>
-                                <th scope="col" class="hidden sm:table-cell" aria-sort="{{ $sortState('updated') }}"><a href="{{ $sortUrl('updated') }}">{{ __('listings.updated') }}</a></th>
-                                <th scope="col">{{ __('listings.actions') }}</th>
+                                <th scope="col" class="ds-table__control"><span class="sr-only">{{ __('listings.selection') }}</span></th>
+                                <x-composite.sort-header :direction="$sortState('name')" :href="$sortUrl('name')">{{ __('listings.name') }}</x-composite.sort-header>
+                                <x-composite.sort-header :direction="$sortState('status')" :href="$sortUrl('status')">{{ __('listings.status') }}</x-composite.sort-header>
+                                <x-composite.sort-header class="hidden sm:table-cell" :direction="$sortState('updated')" :href="$sortUrl('updated')">{{ __('listings.updated') }}</x-composite.sort-header>
+                                <th scope="col" class="ds-table__control"><span class="sr-only">{{ __('listings.actions') }}</span></th>
                             </tr>
                         </x-slot:head>
                         @foreach ($listing as $row)
                             <tr>
-                                <td>
+                                <td class="ds-table__control">
                                     <x-ui.checkbox name="ids[]" :value="$row['id']" form="listing-bulk-form" :aria-label="__('listings.select_row', ['name' => $row['name']])" :disabled="! $row['manageable']" />
                                 </td>
                                 <th scope="row">
@@ -194,12 +204,12 @@
                                     <x-ui.badge :variant="$row['status'] === 'active' ? 'success' : 'default'">{{ __('listings.'.$row['status']) }}</x-ui.badge>
                                 </td>
                                 <td class="hidden sm:table-cell"><time datetime="{{ $row['updated'] }}">{{ $row['updated'] }}</time></td>
-                                <td>
+                                <td class="ds-table__control">
                                     <x-composite.action-menu :label="__('listings.actions')" :accessible-label="__('listings.actions_for', ['name' => $row['name']])">
                                         <a id="listing-actions-{{ $row['id'] }}" href="{{ $modeUrl('detail', $row['id']) }}">{{ __('listings.details') }}</a>
                                         @if ($row['manageable'])
                                             <a href="{{ $modeUrl('edit', $row['id']) }}">{{ __('listings.edit') }}</a>
-                                            <a href="{{ $modeUrl('confirm', $row['id']) }}">{{ __('listings.delete') }}</a>
+                                            <a class="ds-action-menu__danger" href="{{ $modeUrl('confirm', $row['id']) }}">{{ __('listings.delete') }}</a>
                                         @else
                                             <span>{{ __('listings.read_only') }}</span>
                                         @endif

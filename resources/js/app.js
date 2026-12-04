@@ -12,6 +12,9 @@ async function initializePage() {
     if (document.querySelector('[data-ui-tooltip]')) {
         controls.push(import('./components/tooltip.js').then(({ init }) => init()));
     }
+    if (document.querySelector('[data-listing-menu]')) {
+        controls.push(import('./components/action-menu.js').then(({ init }) => init()));
+    }
     await Promise.all(controls);
 
     if (document.querySelector('[data-design-showcase]')) {

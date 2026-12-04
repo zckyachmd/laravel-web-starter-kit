@@ -41,6 +41,30 @@
                 <path d="m3 3 18 18M9.3 6.9A10 10 0 0 1 12 6.5c6 0 9.5 5.5 9.5 5.5a14 14 0 0 1-2.8 3.1M6.2 8.3A15 15 0 0 0 2.5 12s3.5 5.5 9.5 5.5a9 9 0 0 0 3-.5" />
             </g>
             @break
+        @case('search')
+            <circle cx="10.5" cy="10.5" r="5.75" /><path d="m15 15 4 4" />
+            @break
+        @case('sliders')
+            <path d="M4 7h5m4 0h7M4 17h9m4 0h3M9 4v6m4 4v6" />
+            @break
+        @case('reset')
+            <path d="M4 11a8 8 0 1 1 2.4 6.7M4 5v6h6" />
+            @break
+        @case('chevron-down')
+            <path d="m6 9 6 6 6-6" />
+            @break
+        @case('sort-both')
+            <path d="m8 9 4-4 4 4m-8 6 4 4 4-4" />
+            @break
+        @case('sort-up')
+            <path d="M12 19V5m-5 5 5-5 5 5" />
+            @break
+        @case('sort-down')
+            <path d="M12 5v14m-5-5 5 5 5-5" />
+            @break
+        @case('more-vertical')
+            <circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" />
+            @break
         @default
             <circle cx="12" cy="12" r="9" />
             <path d="M12 11v5m0-8h.01" />

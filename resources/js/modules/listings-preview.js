@@ -1,10 +1,12 @@
+import { openActionMenu } from '../components/action-menu.js';
+
 function restoreContext() {
     const id = location.hash.slice(1);
     if (!/^listing-actions-\d+$/.test(id)) return;
     const link = document.getElementById(id);
     const menu = link?.closest('details');
     if (!menu) return;
-    menu.open = true;
+    openActionMenu(menu);
     link.focus();
 }
 
@@ -48,15 +50,6 @@ function enhanceOverlay(panel) {
     dialog.querySelector('[data-listing-initial]')?.focus();
 }
 
-function enhanceMenu(menu) {
-    menu.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape' || !menu.open) return;
-        event.preventDefault();
-        menu.open = false;
-        menu.querySelector('summary')?.focus();
-    });
-}
-
 function enhanceForm(form) {
     const status = form.querySelector('[data-listing-pending]');
     if (!status) return;
@@ -93,7 +86,6 @@ function enhanceBulkSelection() {
 
 export function init() {
     enhanceBulkSelection();
-    document.querySelectorAll('[data-listing-menu]').forEach(enhanceMenu);
     document.querySelectorAll('[data-listing-overlay]').forEach(enhanceOverlay);
     document.querySelectorAll('[data-listing-form]').forEach(enhanceForm);
     document.querySelectorAll('[data-listing-toast]').forEach((toast) => {

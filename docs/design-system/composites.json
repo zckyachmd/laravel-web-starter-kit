@@ -33,7 +33,7 @@
         "default": "Native row action links"
       },
       "attributes": "Native attributes forwarded to the reusable root; classes merge.",
-      "semantics": "Native details/summary; links are not ARIA menu items.",
+      "semantics": "Named ellipsis summary and native links. Popover enhancement prevents clipping, with inline disclosure fallback.",
       "states": [
         "closed",
         "open",
@@ -90,7 +90,7 @@
         }
       },
       "slots": {
-        "head": "Header rows with scoped cells",
+        "head": "Native header rows; use x-composite.sort-header for sortable columns.",
         "default": "Body rows"
       },
       "attributes": "Native attributes forwarded to the reusable root; classes merge.",
@@ -322,6 +322,43 @@
         "DS-CMP-001",
         "DS-API-001",
         "DS-TOK-001",
+        "DS-A11Y-001"
+      ]
+    },
+    "sort-header": {
+      "purpose": "A sortable column header using native GET navigation.",
+      "use_when": "A data table column supports server-side sorting.",
+      "avoid_when": "Leave non-sortable headers as plain th elements.",
+      "props": {
+        "href": {
+          "type": "string",
+          "required": true
+        },
+        "direction": {
+          "type": "enum",
+          "values": [
+            "none",
+            "ascending",
+            "descending"
+          ],
+          "default": "none"
+        }
+      },
+      "slots": {
+        "default": "Visible column label."
+      },
+      "attributes": "Forwarded to th; classes merge.",
+      "semantics": "Only the active header emits aria-sort; icons are decorative.",
+      "states": [
+        "none",
+        "ascending",
+        "descending"
+      ],
+      "keyboard": "Native link focus and Enter; never mutates sort on focus.",
+      "example": "<x-composite.sort-header href=\"/listing?sort=name\" direction=\"ascending\">Name</x-composite.sort-header>",
+      "rules": [
+        "DS-CMP-001",
+        "DS-API-001",
         "DS-A11Y-001"
       ]
     }
