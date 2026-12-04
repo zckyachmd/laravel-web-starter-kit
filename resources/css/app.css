@@ -735,12 +735,12 @@ body {
 .ui-time-input__trigger [data-ui-time-value] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ui-date-picker__dialog {
     position: fixed;
-    inset: 0;
+    inset: auto;
     inline-size: min(22rem, calc(100dvw - 1rem));
     max-block-size: calc(100dvh - 1rem);
     min-inline-size: 0;
     scroll-padding-block-end: 4.5rem;
-    margin: auto;
+    margin: 0;
     padding: clamp(.5rem, 3vw, .875rem);
     overflow: auto;
     border: 1px solid var(--control-boundary);
@@ -749,8 +749,6 @@ body {
     color: var(--foreground);
     box-shadow: var(--shadow-overlay);
 }
-.ui-date-picker__dialog[data-anchored]::backdrop { background: transparent; }
-.ui-date-picker__dialog::backdrop { background: color-mix(in srgb, var(--ref-black) 50%, transparent); }
 .ui-date-picker__dialog { container-type: inline-size; }
 @container (max-width: 18rem) {
     .ui-date-picker__dialog .ui-date-picker__month-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1774,6 +1772,69 @@ html[data-design-preview] {
     inset-block-start: 0;
     z-index: 30;
     padding-block-start: env(safe-area-inset-top);
+}
+.ds-preview-brand {
+    display: flex;
+    align-items: center;
+    min-inline-size: 0;
+    gap: var(--space-action);
+}
+.ds-preview-brand__mark {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    border-radius: var(--radius-control-token);
+    color: var(--primary-foreground);
+    background: var(--primary);
+}
+.ds-preview-brand__name {
+    color: var(--muted-foreground);
+    font-size: var(--type-caption-size);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+.ds-preview-popover {
+    position: fixed;
+    inset: auto;
+    inset-block-start: calc(var(--preview-header-height) + .5rem);
+    inset-inline-end: max(var(--space-page-inline), calc((100vw - var(--measure-workspace)) / 2 + var(--space-page-inline)));
+    margin: 0;
+    inline-size: min(30rem, calc(100vw - 2 * var(--space-page-inline)));
+    max-block-size: max(3rem, calc(100dvh - var(--preview-header-height) - 1rem));
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-group);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-popover-token);
+    background: var(--elevated);
+    color: var(--foreground);
+    box-shadow: var(--shadow-overlay);
+}
+.ds-preview-popover--language {
+    inline-size: min(15rem, calc(100vw - 2 * var(--space-page-inline)));
+    padding: var(--space-field);
+}
+.ds-preview-popover__locale {
+    display: flex;
+    justify-content: space-between;
+    inline-size: 100%;
+}
+.ds-preview-popover__locale[aria-current] { background: var(--accent); }
+.ds-preview-preferences-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-group);
+    padding-block: var(--space-field);
+}
+@media (width < 23rem) {
+    .ds-preview-preferences-grid { grid-template-columns: minmax(0, 1fr); }
+    .ds-preview-brand__mark { display: none; }
+}
+@supports not selector(:popover-open) {
+    .ds-preview-popover { display: none; }
+    [data-preview-appearance], [data-preview-language] { display: none; }
 }
 .ds-preview-links {
     display: flex;

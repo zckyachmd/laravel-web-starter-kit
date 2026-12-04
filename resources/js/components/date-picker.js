@@ -38,7 +38,7 @@ function initialize(control) {
     const input = control.querySelector('[data-ui-date-native]');
     const trigger = control.querySelector('[data-ui-date-launch]');
     const dialog = control.querySelector('[data-ui-date-dialog]');
-    if (!input || !trigger || !dialog || typeof dialog.showModal !== 'function') return;
+    if (!input || !trigger || !dialog || typeof dialog.showPopover !== 'function') return;
 
     const label = document.getElementById(input.id + '-picker-label');
     const summaryDate = trigger.querySelector('[data-ui-date-date-text]');
@@ -56,7 +56,8 @@ function initialize(control) {
     const applyButton = dialog.querySelector('[data-ui-date-apply]');
     const todayButton = dialog.querySelector('[data-ui-date-today]');
     const time = dialog.querySelector('[data-ui-date-time]');
-    const panelOptions = { centeredFallback: true, minimumRoom: time ? 420 : 240 };
+    const isOpen = () => dialog.matches(':popover-open');
+    const panelOptions = { onAnchorHidden: () => { if (isOpen()) dialog.hidePopover(); } };
     const currentClock = (current) => {
         const step = Number(time.step || 60);
         return localClock(current, {
@@ -243,8 +244,20 @@ function initialize(control) {
         time.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
-    trigger.addEventListener('click', () => {
-        if (input.matches(':disabled') || input.readOnly || dialog.open) return;
+    function close() {
+        if (!isOpen()) return;
+        dialog.hidePopover();
+        trigger.setAttribute('aria-expanded', 'false');
+        trigger.focus({ preventScroll: true });
+    }
+
+    trigger.addEventListener('click', (event) => {
+        event.preventDefault();
+        if (input.matches(':disabled') || input.readOnly) return;
+        if (isOpen()) {
+            close();
+            return;
+        }
         today = localToday();
         selected = parse(input.value.slice(0, dateLength));
         const key = dateKey(today);
@@ -255,8 +268,10 @@ function initialize(control) {
         setDraftTime(input.value.split('T')[1] || '');
         feedback.textContent = '';
         try {
-            dialog.showModal();
+            dialog.hidden = false;
+            dialog.showPopover({ source: trigger });
         } catch {
+            dialog.hidden = true;
             control.removeAttribute('data-ui-date-enhanced');
             input.removeAttribute('aria-hidden');
             input.removeAttribute('tabindex');
@@ -266,9 +281,10 @@ function initialize(control) {
             return;
         }
         trigger.setAttribute('aria-expanded', 'true');
-        render(true);
+        render();
         stopTracking?.();
         stopTracking = trackPanel(trigger, dialog, panelOptions);
+        (cursorButton() || dialog.querySelector('[data-ui-date-cancel]')).focus();
     });
     prev.addEventListener('click', () => changeView(shiftMonth(view, -1)));
     next.addEventListener('click', () => changeView(shiftMonth(view, 1)));
@@ -319,7 +335,7 @@ function initialize(control) {
         render();
         applyButton.focus({ preventScroll: true });
     });
-    dialog.querySelector('[data-ui-date-cancel]').addEventListener('click', () => dialog.close());
+    dialog.querySelector('[data-ui-date-cancel]').addEventListener('click', close);
     applyButton.addEventListener('click', () => {
         if (!selected && !cleared) {
             feedback.textContent = feedback.dataset.chooseDay;
@@ -342,19 +358,25 @@ function initialize(control) {
             input.dispatchEvent(new Event('input', { bubbles: true }));
             input.dispatchEvent(new Event('change', { bubbles: true }));
         }
-        dialog.close();
+        close();
     });
-    dialog.addEventListener('click', (event) => {
-        if (event.target !== dialog) return;
-        const box = dialog.getBoundingClientRect();
-        if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) {
-            dialog.close();
+    control.addEventListener('focusout', (event) => {
+        if (event.relatedTarget && !control.contains(event.relatedTarget) && isOpen()) {
+            dialog.hidePopover();
         }
     });
-    dialog.addEventListener('close', () => {
+    dialog.addEventListener('keydown', (event) => {
+        // Nested Select gets first refusal so its Escape can close only its own listbox.
+        if (event.defaultPrevented || event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+    });
+    dialog.addEventListener('toggle', (event) => {
+        if (event.target !== dialog || event.newState !== 'closed') return;
         stopTracking?.();
+        stopTracking = undefined;
         trigger.setAttribute('aria-expanded', 'false');
-        trigger.focus({ preventScroll: true });
     });
 
     if (time) document.addEventListener(clockFormatEvent, showValue);

@@ -39,6 +39,9 @@ const deckSelector = '[data-ui-toast-deck]';
         await front.hover();
         await deck.waitFor();
         assert.equal(await deck.locator('[data-ui-toast]:not([inert])').count(), specimenCount);
+        assert.ok(specimenCount >= 8, 'Showcase should provide enough real samples to demonstrate scrolling.');
+        assert.ok(await deck.evaluate(el => el.scrollHeight > el.clientHeight), 'Desktop demo actually overflows without modifying content.');
+        await front.evaluate(el => Promise.all(el.parentElement.getAnimations({ subtree: true }).map(animation => animation.finished.catch(() => {}))));
         await capture(desktop, 'toast-stack-expanded');
         await desktop.mouse.move(700, 400);
         await deck.waitFor({ state: 'detached' });
@@ -61,6 +64,12 @@ const deckSelector = '[data-ui-toast-deck]';
         assert.equal(await deck.locator('[data-ui-toast]:not([inert])').count(), specimenCount + 1, 'Expanded deck includes the queued card.');
         await desktop.mouse.move(700, 400);
 
+        await desktop.locator('#toast-example-bottom-start').click();
+        const defaultTimed = desktop.locator('#toast-preview-bottom-start');
+        await defaultTimed.waitFor();
+        assert.equal(await defaultTimed.getAttribute('data-toast-duration'), '12000');
+        assert.equal(await defaultTimed.locator('[data-toast-progress]').count(), 0, 'Timer bar is opt-in, not required for auto-dismiss.');
+        await defaultTimed.locator('[data-ui-toast-close]').click();
         await desktop.locator('#toast-example-top-start').click();
         const timed = desktop.locator('#toast-preview-top-start');
         const fill = timed.locator('[data-toast-progress-fill]');
@@ -91,10 +100,6 @@ const deckSelector = '[data-ui-toast-deck]';
                 target.textContent = 'Outside stack';
                 target.style.cssText = 'position:fixed;z-index:80;top:0;left:0;width:125px;height:16px';
                 document.body.append(target);
-                const fixture = ' Rincian notifikasi perlu dibaca penuh supaya tindakan berikutnya jelas.';
-                for (const message of document.querySelectorAll('#toast-examples [data-toast-stack-sample] .ui-toast__message')) {
-                    message.textContent += fixture.repeat(4);
-                }
             });
             await toast.locator('.ui-toast__title').tap();
             await mobileDeck.waitFor();

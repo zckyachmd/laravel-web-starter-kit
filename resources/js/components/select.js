@@ -23,7 +23,8 @@ export function enhanceSelect(root) {
     const listbox = root.querySelector('[data-ui-select-listbox]');
     const emptyStatus = root.querySelector('[data-ui-select-empty]');
     const searchable = root.hasAttribute('data-ui-select-searchable');
-    const compact = select?.hasAttribute('data-ui-select-managed');
+    const compact = select?.hasAttribute('data-ui-select-managed')
+        || (root.closest('[data-preview-popover]') !== null && typeof popup?.showPopover === 'function');
 
     if (!select || !trigger || !popup || !listbox || select.multiple
         || (compact && typeof popup.showPopover !== 'function')
@@ -291,7 +292,7 @@ export function enhanceSelect(root) {
         if (searchable) setOptionFilter(query);
         activeIndex = isNavigable(index) ? index : -1;
         if (activeIndex < 0) activeIndex = findEnabledIndex(0, 1);
-        const host = root.closest('[data-ui-time-panel][popover], dialog[open], [data-column-filter-panel]');
+        const host = root.closest('[data-ui-time-panel][popover], [data-ui-date-dialog][popover], [data-preview-popover], dialog[open], [data-column-filter-panel]');
         (host || document.body).append(popup);
         if (compact) popup.showPopover();
         stopTracking = observePanel(trigger, popup, updatePosition, close);
@@ -465,7 +466,7 @@ export function enhanceSelect(root) {
     }
 
     buildOptions();
-    const host = root.closest('[data-ui-time-panel][popover], [data-column-filter-panel]');
+    const host = root.closest('[data-ui-time-panel][popover], [data-ui-date-dialog][popover], [data-preview-popover], [data-column-filter-panel]');
     host?.addEventListener('toggle', (event) => {
         if (event.target === host && event.newState === 'closed') close();
     });

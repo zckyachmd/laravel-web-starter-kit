@@ -119,6 +119,43 @@ function collapseLane(key) {
     layout();
 }
 
+// Capture only when the layout mode changes; ordinary resizes never replay the animation.
+function snapshotDeck(entries) {
+    return new Map(entries.map(({ toast, state }) => {
+        const layer = toast.dataset.toastLayer;
+        const box = layer && layer !== 'queued' ? toast.getBoundingClientRect() : null;
+        state.deckMotion?.cancel();
+        delete toast.dataset.toastEntering;
+        return [toast, box];
+    }));
+}
+
+function animateDeck(entries, before, expanded, direction) {
+    if (reducedMotion.matches) return;
+    for (const [index, { toast, state }] of entries.entries()) {
+        if (toast.dataset.toastLayer === 'queued' || typeof toast.animate !== 'function') continue;
+        const oldBox = before.get(toast);
+        const box = toast.getBoundingClientRect();
+        if (!box.width || !box.height) continue;
+        const dx = oldBox ? oldBox.left - box.left : 0;
+        const dy = oldBox ? oldBox.top - box.top : -direction * 12;
+        const ratio = oldBox ? oldBox.width / box.width : 0.985;
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(ratio - 1) < 0.005) continue;
+        const origin = direction === 1 ? 'left top' : 'left bottom';
+        // Pin the animated overlay edge; scaling a bottom stack uses its previous bottom edge.
+        const pinnedY = oldBox && direction === -1 ? oldBox.bottom - box.bottom : dy;
+        state.deckMotion = toast.animate([
+            { translate: dx + 'px ' + pinnedY + 'px', scale: ratio, opacity: oldBox ? 1 : 0, transformOrigin: origin },
+            { translate: '0px 0px', scale: 1, opacity: 1, transformOrigin: origin },
+        ], {
+            duration: expanded ? 260 : 210,
+            delay: expanded && !oldBox ? Math.min(index, 5) * 12 : 0,
+            easing: expanded ? 'cubic-bezier(0.2, 0.8, 0.2, 1)' : 'cubic-bezier(0.3, 0.7, 0.3, 1)',
+            fill: 'backwards',
+        });
+    }
+}
+
 function layout() {
     const groups = new Map();
     const view = window.visualViewport;
@@ -174,6 +211,7 @@ function layout() {
         const available = Math.max(1, height - rootFont * 2);
         const budget = Math.max(1, (available - (hasOpposite ? gap : 0)) / (hasOpposite ? 2 : 1));
         const visibleEdges = gap * Math.min(maxVisible - 1, entries.length - 1);
+        const previous = current.expanded !== expanded ? snapshotDeck(entries) : null;
         current.expanded = expanded;
         current.front = front.toast;
         if (!expanded) removeDeck(key);
@@ -208,6 +246,7 @@ function layout() {
         }
         if (expanded) expandDeck(key, front.position, entries, viewport, budget);
         else for (const { toast } of entries) restoreToast(toast);
+        if (previous) animateDeck(entries, previous, expanded, group.edge === 'top' ? 1 : -1);
     }
 }
 
@@ -306,6 +345,7 @@ export function dismissToast(toast, reason = 'manual') {
     if (!state || toast.hidden || state.closing) return;
     if (!toast.dispatchEvent(new CustomEvent('ui:toast-before-dismiss', { bubbles: true, cancelable: true, detail: { reason } }))) return;
     pause(state);
+    state.deckMotion?.cancel();
     clearTimeout(state.unhover);
     state.closing = true;
     if (toast.contains(document.activeElement)) focusTarget(toast, state);
@@ -353,6 +393,9 @@ export function showToast(toast, opener, { announceMessage = true } = {}) {
     delete toast.dataset.toastLeaving;
     toast.hidden = false;
     toast.dataset.uiToastEnhanced = '';
+    toast.dataset.toastEntering = '';
+    clearTimeout(state.enterTimer);
+    state.enterTimer = setTimeout(() => { delete toast.dataset.toastEntering; }, 350);
     const progress = toast.querySelector('[data-toast-progress]');
     if (progress) progress.hidden = false;
     positionProgress(state);
@@ -364,7 +407,7 @@ export function showToast(toast, opener, { announceMessage = true } = {}) {
 function enhance(toast) {
     let state = states.get(toast);
     if (state) return state;
-    const duration = Number(toast.dataset.toastDuration);
+    const duration = Number(toast.dataset.toastDuration ?? 12000);
     const isListingNotice = Boolean(toast.closest('[data-listing-preview]'));
     const anchor = document.createComment('toast');
     toast.before(anchor);
@@ -463,7 +506,11 @@ export function init() {
         document.addEventListener('pointerdown', releaseTouchStack, { capture: true, passive: true });
         document.addEventListener('focusin', releaseTouchStack);
         reducedMotion.addEventListener('change', () => {
-            for (const toast of notices) pause(states.get(toast));
+            for (const toast of notices) {
+                const state = states.get(toast);
+                state.deckMotion?.cancel();
+                pause(state);
+            }
             layout();
         });
     }

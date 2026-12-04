@@ -3,7 +3,8 @@
     'title' => null,
     'variant' => 'default',
     'position' => 'bottom-end',
-    'duration' => 0,
+    'duration' => 12000,
+    'progress' => false,
     'dismissible' => true,
     'icon' => null,
 ])
@@ -11,6 +12,7 @@
 @php
     $variant = in_array($variant, ['default', 'info', 'success', 'warning', 'danger'], true) ? $variant : 'default';
     $position = in_array($position, ['top-start', 'top-end', 'bottom-start', 'bottom-end', 'top-left', 'top-right', 'bottom-left', 'bottom-right'], true) ? $position : 'bottom-end';
+    $duration ??= 12000;
     $duration = is_numeric($duration) && $duration > 0 ? (int) min(60000, max(5000, $duration)) : 0;
 @endphp
 
@@ -36,7 +38,7 @@
             </x-ui.icon-button>
         @endif
     </div>
-    @if ($duration > 0)
+    @if ($duration > 0 && $progress)
         <div class="ui-toast__progress" data-toast-progress aria-hidden="true" hidden>
             <div class="ui-toast__progress-fill" data-toast-progress-fill></div>
         </div>

@@ -15,6 +15,9 @@
         <x-ui.text size="sm" tone="muted">{{ __('design-system.catalog.toast_intro') }}</x-ui.text>
         @php
             $stackExamples = [
+                6 => ['variant' => 'success', 'icon' => 'check', 'duration' => 0],
+                7 => ['variant' => 'info', 'icon' => 'info', 'duration' => 0],
+                8 => ['variant' => 'warning', 'icon' => 'info', 'duration' => 0],
                 4 => ['variant' => 'default', 'icon' => 'clock', 'duration' => 0],
                 5 => ['variant' => 'info', 'icon' => 'info', 'duration' => 0],
                 1 => ['variant' => 'success', 'icon' => 'check', 'duration' => 8000],
@@ -24,7 +27,7 @@
             $toastExamples = [
                 'top-start' => ['variant' => 'success', 'icon' => 'check', 'duration' => 5000, 'dismissible' => false],
                 'top-end' => ['variant' => 'info', 'icon' => 'info', 'duration' => 0, 'dismissible' => true],
-                'bottom-start' => ['variant' => 'warning', 'icon' => 'info', 'duration' => 0, 'dismissible' => true],
+                'bottom-start' => ['variant' => 'warning', 'icon' => 'info', 'dismissible' => true],
                 'bottom-end' => ['variant' => 'danger', 'icon' => 'x', 'duration' => 0, 'dismissible' => true],
             ];
         @endphp
@@ -45,6 +48,7 @@
                 position="bottom-end"
                 :variant="$example['variant']"
                 :duration="$example['duration']"
+                :progress="$example['duration'] > 0"
                 :icon="$example['icon']"
                 :title="__('design-system.catalog.toast_stack_title_'.$index)"
                 data-toast-stack-sample
@@ -69,7 +73,8 @@
                     :id="'toast-preview-'.$position"
                     :position="$position"
                     :variant="$example['variant']"
-                    :duration="$example['duration']"
+                    :duration="$example['duration'] ?? null"
+                    :progress="$position === 'top-start'"
                     :dismissible="$example['dismissible']"
                     :icon="$example['icon']"
                     :title="__('design-system.catalog.toast_title_'.$position)"

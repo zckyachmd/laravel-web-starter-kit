@@ -57,8 +57,7 @@
     overscroll-behavior: contain;
     transform: translateY(calc(var(--toast-offset) * var(--toast-direction))) scale(var(--toast-scale));
     box-shadow: var(--shadow-overlay);
-    transition: transform var(--motion-normal) var(--ease-standard-token),
-        box-shadow var(--motion-normal) var(--ease-standard-token);
+    transition: box-shadow var(--motion-normal) var(--ease-standard-token);
 }
 :is(.ui-toast, .ui-toast-deck)[data-toast-lane^='top-'] {
     inset-block-start: calc(var(--toast-viewport-top, 0px) + max(var(--toast-inset), env(safe-area-inset-top)));
@@ -86,14 +85,14 @@
     flex-direction: column;
     gap: var(--space-action);
     z-index: 60;
-    padding: 0.1875rem 0.375rem;
-    max-block-size: var(--toast-max-height);
+    padding: 0.1875rem 0;
+    max-block-size: min(27rem, var(--toast-max-height));
     overflow-y: auto;
     overflow-x: clip;
     scrollbar-width: thin;
     transform: none;
     box-shadow: none;
-    animation: ui-toast-enter var(--motion-normal) var(--ease-enter-token);
+    overflow-anchor: none;
 }
 .ui-toast-deck[data-toast-lane^='bottom-'] { flex-direction: column-reverse; }
 .ui-toast-deck > .ui-toast[data-ui-toast-enhanced] {
@@ -108,7 +107,7 @@
     box-shadow: 0 2px 8px color-mix(in srgb, var(--foreground) 12%, transparent);
 }
 .ui-toast-deck > .ui-toast[data-toast-leaving] { animation: ui-toast-exit var(--motion-normal) var(--ease-exit-token) both; }
-.ui-toast[data-toast-layer='front']:not([data-toast-leaving]) { animation: ui-toast-enter var(--motion-normal) var(--ease-enter-token); }
+.ui-toast[data-toast-layer='front'][data-toast-entering]:not([data-toast-leaving]) { animation: ui-toast-enter var(--motion-normal) var(--ease-enter-token); }
 .ui-toast[data-toast-leaving] {
     pointer-events: none;
     animation: ui-toast-exit var(--motion-normal) var(--ease-exit-token) both;

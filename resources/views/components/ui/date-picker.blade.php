@@ -82,6 +82,7 @@
                         aria-haspopup="dialog"
                         aria-expanded="false"
                         aria-controls="{{ $field['id'] }}-picker-dialog"
+                        popovertarget="{{ $field['id'] }}-picker-dialog"
                         aria-labelledby="{{ $field['id'] }}-picker-label {{ $field['id'] }}-picker-value"
                         data-empty-label="{{ __($mode === 'date' ? 'date-picker.pick_value' : 'date-picker.pick_datetime') }}"
                         data-ui-date-launch
@@ -92,11 +93,14 @@
                         </span>
                         <x-ui.icon name="calendar" size="sm" />
                     </button>
-                    <dialog
+                    <div
                         id="{{ $field['id'] }}-picker-dialog"
                         class="ui-date-picker__dialog"
+                        role="dialog"
                         aria-labelledby="{{ $field['id'] }}-picker-title"
+                        popover="auto"
                         data-ui-date-dialog
+                        hidden
                     >
                         <h2 id="{{ $field['id'] }}-picker-title" class="sr-only">{{ __('date-picker.open_calendar', ['field' => $field['label']]) }}</h2>
                         <div class="ui-date-picker__month-nav">
@@ -141,7 +145,7 @@
                                 <x-ui.button type="button" size="sm" data-ui-date-apply>{{ __('date-picker.apply') }}</x-ui.button>
                             </div>
                         </div>
-                    </dialog>
+                    </div>
                     <p id="{{ $field['id'] }}-picker-invalid" class="ui-date-picker__error" role="alert" data-ui-date-invalid hidden></p>
                 @endunless
             </div>

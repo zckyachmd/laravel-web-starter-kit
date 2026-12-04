@@ -43,12 +43,6 @@ export function init() {
         new ResizeObserver(alignAnchors).observe(header);
     }
 
-    const appearanceLink = root.querySelector('[data-preview-appearance]');
-    const details = root.querySelector('#preview-preferences');
-    appearanceLink?.addEventListener('click', () => {
-        if (details) details.open = true;
-    });
-
     const clockButtons = [...root.querySelectorAll('[data-clock-format]')];
     function syncClockButtons() {
         for (const button of clockButtons) {

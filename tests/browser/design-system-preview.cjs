@@ -38,7 +38,7 @@ async function paletteEvidence(browser, name) {
         try {
             await page.goto(previews[locale]);
             const html = page.locator('html');
-            const prefs = page.locator('#preview-preferences summary');
+            const prefs = page.locator('[data-preview-appearance]');
             const trigger = page.locator('#example-category-combobox');
             await trigger.waitFor();
             assert.equal(await html.getAttribute('data-palette'), 'neutral');
@@ -318,7 +318,7 @@ async function check(name) {
                         const css = getComputedStyle(el);
                         const root = getComputedStyle(document.documentElement);
                         const subtext = getComputedStyle(document.querySelector('#workspace-heading + *'));
-                        const label = getComputedStyle(document.querySelector('#preview-preferences summary'));
+                        const label = getComputedStyle(document.querySelector('#preview-preferences-title'));
                         return [css.maxWidth, css.paddingInlineStart, subtext.maxWidth, label.fontSize, label.lineHeight, root.getPropertyValue('--measure-reading').trim()];
                     });
                     assert.deepEqual(frame.slice(0, 2), ['1024px', width < 640 ? '16px' : width < 1024 ? '24px' : '32px']);
@@ -335,16 +335,16 @@ async function check(name) {
                     if (capture) await page.screenshot({ path: join(captureDir, locale + '-' + width + '-' + theme + '.png'), fullPage: true, animations: 'disabled' });
 
                     const prefs = page.locator('#preview-preferences');
-                    assert.equal(await prefs.getAttribute('open'), null, 'Preview controls are secondary by default.');
+                    assert.equal(await prefs.isVisible(), false, 'Preview controls are secondary by default.');
                     if (width >= 1440) {
-                        const summary = prefs.locator('summary');
-                        await summary.click();
+                        const headerAction = page.locator('[data-preview-appearance]');
+                        await headerAction.click();
                         const preferenceHeights = await page.locator('#appearance-combobox, #density-combobox, #palette-combobox, #accent-combobox').evaluateAll(
                             (controls) => controls.map((control) => control.getBoundingClientRect().height),
                         );
                         assert.ok(preferenceHeights.every((height) => height >= 36));
-                        assert.equal(new Set(preferenceHeights).size, 1, 'Desktop preference controls should fit on one line.');
-                        await summary.click();
+                        assert.equal(new Set(preferenceHeights).size, 1, 'Desktop preference controls use consistent height.');
+                        await headerAction.click();
                     }
                     const positions = await page.evaluate(() => {
                         const control = document.querySelector('#example-category');
