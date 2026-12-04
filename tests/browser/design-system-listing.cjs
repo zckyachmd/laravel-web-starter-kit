@@ -200,6 +200,22 @@ const path = '/__dev/design-system';
         await narrow.goto(rootId + path);
         assert.equal(await narrow.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
         await narrow.close();
+        const largeText = await browser.newPage({ viewport: { width: 390, height: 820 } });
+        await largeText.goto(rootId + path);
+        await largeText.evaluate(() => document.documentElement.style.fontSize = '200%');
+        const overflow = await largeText.evaluate(() => {
+            const width = document.documentElement.clientWidth;
+            return {
+                width,
+                scroll: document.documentElement.scrollWidth,
+                offenders: [...document.querySelectorAll('[data-listing-preview] *')]
+                    .filter(el => el.getBoundingClientRect().right > width + 1 && !el.closest('.ds-table-region'))
+                    .slice(0, 12)
+                    .map(el => [el.tagName, el.id, el.className, el.getBoundingClientRect().right]),
+            };
+        });
+        assert.ok(overflow.scroll <= overflow.width + 1, JSON.stringify(overflow));
+        await largeText.close();
         console.log('Listing: GET toolbar, pagination range/page size, tooltip focus/Escape, edit/confirm, drawer, mobile, no-JS passed');
     } finally {
         await browser.close();
