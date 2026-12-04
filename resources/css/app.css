@@ -886,6 +886,13 @@ body {
     border-block-start: 1px solid var(--border);
     background: var(--elevated);
 }
+.ui-date-picker__dialog-actions .ui-button {
+    min-block-size: 2em;
+    padding-inline: .625em;
+}
+@media (pointer: coarse) {
+    .ui-date-picker__dialog-actions .ui-button { min-block-size: max(44px, 2em); }
+}
 
 .ui-file-input {
     min-width: 0;

@@ -1,5 +1,5 @@
 import { enhanceSelect, refreshSelect } from './select.js';
-import { positionPanel, trackPanel } from './anchored-panel.js';
+import { observePanel, positionPanel } from './anchored-panel.js';
 import { clockFormatEvent, formatClock, localClock } from './clock-format.js';
 
 const dateLength = 10;
@@ -61,12 +61,19 @@ function initialize(control) {
     const isOpen = () => dialog.matches(':popover-open');
     const panelOptions = {
         overlapWhenCramped: true,
+        allowBoundaryOverlapWhenCramped: true,
         minimumRoom: () => actions.scrollHeight + 2 * (days.querySelector('button')?.offsetHeight || 32) + 16,
         // The outer panel no longer scrolls, so measure its uncut content explicitly.
         contentHeight: () => scrollBody.scrollHeight + actions.scrollHeight
             + actions.offsetHeight - actions.clientHeight + dialog.offsetHeight - dialog.clientHeight,
         onAnchorHidden: () => { if (isOpen()) dialog.hidePopover(); },
     };
+    function placeCalendar() {
+        positionPanel(trigger, dialog, panelOptions);
+        // Preserve a reachable calendar even when the footer buttons wrap at text zoom.
+        const room = Number.parseFloat(dialog.style.maxBlockSize);
+        actions.style.maxBlockSize = Number.isFinite(room) ? Math.max(1, Math.floor(room * 0.45)) + 'px' : '';
+    }
     const currentClock = (current) => {
         const step = Number(time.step || 60);
         return localClock(current, {
@@ -235,7 +242,7 @@ function initialize(control) {
             : key > latest.slice(0, 7) ? parse(latest) : nextView;
         cursor = view;
         render();
-        positionPanel(trigger, dialog, panelOptions);
+        placeCalendar();
     }
 
     for (let index = 0; index < 7; index += 1) {
@@ -292,7 +299,7 @@ function initialize(control) {
         trigger.setAttribute('aria-expanded', 'true');
         render();
         stopTracking?.();
-        stopTracking = trackPanel(trigger, dialog, panelOptions);
+        stopTracking = observePanel(trigger, dialog, placeCalendar, panelOptions.onAnchorHidden);
         (cursorButton() || dialog.querySelector('[data-ui-date-cancel]')).focus();
     });
     prev.addEventListener('click', () => changeView(shiftMonth(view, -1)));
@@ -333,7 +340,7 @@ function initialize(control) {
         cursor = candidate;
         view = candidate;
         render(true);
-        positionPanel(trigger, dialog, panelOptions);
+        placeCalendar();
     });
 
     clearButton?.addEventListener('click', () => {
