@@ -12,6 +12,7 @@ class DevListingTest extends TestCase
     {
         $this->get(self::URL.'?sort=name&per_page=5')
             ->assertOk()
+            ->assertSee('aria-label="Actions for Design Ops"', false)
             ->assertSee('Design Ops')
             ->assertSee('Page 1 of 3')
             ->assertSee('rel="next"', false);
@@ -71,7 +72,9 @@ class DevListingTest extends TestCase
     {
         $this->app->detectEnvironment(fn (): string => 'production');
         $this->get(self::URL)->assertNotFound();
-        $this->post(self::URL)->assertNotFound();
+        $this->withSession(['_token' => 'listing-csrf-fixture'])
+            ->post(self::URL, ['_token' => 'listing-csrf-fixture'])
+            ->assertNotFound();
 
         $this->app->detectEnvironment(fn (): string => 'staging');
         $this->get(self::URL)->assertNotFound();

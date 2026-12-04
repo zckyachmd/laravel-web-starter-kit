@@ -20,7 +20,7 @@ const path = '/__dev/design-system/listings';
         await Promise.all([page.waitForURL(/q=Design\+Ops/), page.getByRole('button', { name: 'Apply filters' }).click()]);
         assert.equal(await page.locator('tbody tr').count(), 1);
         assert.equal(await page.locator('tbody th').innerText(), 'Design Ops');
-        await page.getByRole('button', { name: 'Actions for Design Ops' }).click();
+        await page.locator('[data-listing-menu] > summary[aria-label="Actions for Design Ops"]').click();
 
         await page.getByRole('link', { name: 'Details' }).click();
         const drawer = page.locator('dialog[data-variant="drawer"]');
@@ -38,7 +38,7 @@ const path = '/__dev/design-system/listings';
         await page.getByRole('button', { name: 'Dismiss notification' }).click();
         assert.equal(await page.locator('[data-listing-toast]').isVisible(), false);
         assert.equal(await page.locator('#listing-results').evaluate((el) => document.activeElement === el), true);
-        await page.getByRole('button', { name: 'Actions for Design Ops revised' }).click();
+        await page.locator('[data-listing-menu] > summary[aria-label="Actions for Design Ops revised"]').click();
 
         await page.getByRole('link', { name: 'Delete', exact: true }).click();
         const confirmation = page.getByRole('alertdialog');
@@ -60,7 +60,7 @@ const path = '/__dev/design-system/listings';
         const table = mobile.getByRole('region', { name: 'Ruang kerja' });
         assert.equal(await table.getAttribute('tabindex'), '0');
         if (out) await mobile.screenshot({ path: join(out, 'listing-mobile-id.png'), fullPage: true, animations: 'disabled' });
-        await mobile.getByRole('button', { name: 'Aksi untuk Mobile Navigation and Accessibility Review' }).tap();
+        await mobile.locator('[data-listing-menu] > summary[aria-label="Aksi untuk Mobile Navigation and Accessibility Review"]').tap();
         assert.equal(await mobile.getByText('Hanya baca', { exact: true }).isVisible(), true);
         await mobile.close();
 
