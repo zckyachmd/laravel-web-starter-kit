@@ -27,6 +27,8 @@ Actual commands become canonical in README and CI during M01 (Composer install, 
 
 Codex project skills live in `.agents/skills/<name>/SKILL.md`. At the start of each task, check the available skill descriptions and proactively read and apply the relevant project skills, even when the user does not name them. When a skill refers to another skill or asks for a separate Skill tool, read the named local skill file and follow it; do not assume that a separate Skill tool is available. Explicit user instructions and these project instructions take precedence over skill guidance. Skills are task aids and do not replace the project's approved workflow.
 
+For UI, theme, accessibility, HTML, CSS and browser-side JavaScript work, consult [Modern Web Guidance](.agents/skills/modern-web-guidance/SKILL.md) before choosing the implementation. Search for the web-platform capability rather than project-specific identifiers. Follow the project browser and fallback policy; do not add the guidance CLI to application dependencies or CI. If the CLI cannot run in the current environment, use the [documented official-source fallback](.agents/skills/modern-web-guidance/README.md).
+
 ===
 
 <laravel-boost-guidelines>
