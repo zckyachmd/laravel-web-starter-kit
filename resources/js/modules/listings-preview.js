@@ -26,6 +26,24 @@ function enhanceOverlay(panel) {
         event.preventDefault();
         location.assign(returnUrl.href);
     });
+    // The native dialog makes the document inert; explicitly wrap Tab so
+    // browsers cannot put the focus in their own toolbar at either boundary.
+    dialog.addEventListener('keydown', (event) => {
+        if (event.key !== 'Tab') return;
+        const focusable = [...dialog.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')]
+            .filter((element) => element.tabIndex >= 0 && !element.matches(':disabled, [type="hidden"]')
+                && !element.closest('[hidden], [inert]') && element.getClientRects().length);
+        const first = focusable.at(0);
+        const last = focusable.at(-1);
+        if (!first || !last) return;
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    });
     dialog.showModal();
     dialog.querySelector('[data-listing-initial]')?.focus();
 }
