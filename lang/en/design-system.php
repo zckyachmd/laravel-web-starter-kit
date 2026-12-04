@@ -5,7 +5,7 @@ return [
         'toast_stack_heading' => 'Stacked notifications',
         'toast_stack_hint' => 'Three messages share a corner; open the stack to read them.',
         'toast_stack_demo' => 'Show a stack',
-        'toast_stack_toggle' => 'Show notification stack',
+        'toast_stack_toggle' => 'Notification stack',
         'toast_stack_next' => 'Show next notification',
         'toast_stack_title_1' => 'Preview saved',
         'toast_stack_title_2' => 'Review the changes',

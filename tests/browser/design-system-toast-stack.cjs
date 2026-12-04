@@ -31,19 +31,20 @@ const scale = node => node.evaluate(el => new DOMMatrix(getComputedStyle(el).tra
         await desktop.locator(stack + '[data-toast-layer="expanded"]').first().waitFor();
         assert.equal(await desktop.locator(stack + '[data-toast-layer="expanded"]:not([inert])').count(), 2);
         await capture(desktop, 'toast-stack-expanded');
-        const toggle = front.locator('[data-toast-stack-toggle]');
-        assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
+        const toggle = front.getByRole('button', { name: 'Notification stack', expanded: true });
+        const stackButton = front.getByRole('button', { name: 'Notification stack' });
+        assert.equal(await stackButton.getAttribute('aria-expanded'), 'true');
         await toggle.click();
-        assert.equal(await toggle.getAttribute('aria-pressed'), 'false', 'Toggle must collapse the already-expanded stack.');
+        assert.equal(await stackButton.getAttribute('aria-expanded'), 'false', 'Toggle must collapse the already-expanded stack.');
         assert.equal(await back.count(), 2);
         await desktop.mouse.move(700, 400);
         await opener.focus();
         // Let pointer and focus both leave before verifying keyboard expansion.
         await desktop.waitForTimeout(160);
-        await toggle.focus();
-        assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
+        await stackButton.focus();
+        assert.equal(await stackButton.getAttribute('aria-expanded'), 'true');
         await desktop.keyboard.press('Space');
-        assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
+        assert.equal(await stackButton.getAttribute('aria-expanded'), 'false');
         await opener.focus();
 
         await desktop.locator('#toast-example-trigger').click();
@@ -94,7 +95,7 @@ const scale = node => node.evaluate(el => new DOMMatrix(getComputedStyle(el).tra
             await mobile.locator(stack + '[data-toast-layer="expanded"]').first().waitFor();
             await mobile.locator('#toast-audit-outside').tap();
             await mobile.locator(stack + '[data-toast-layer="expanded"]').first().waitFor({ state: 'hidden' });
-            assert.equal(await toast.locator('[data-toast-stack-toggle]').getAttribute('aria-pressed'), 'false');
+            assert.equal(await toast.locator('[data-toast-stack-toggle]').getAttribute('aria-expanded'), 'false');
             await mobile.close();
         }
         console.log('Toast stack: layers, queue, pointer/touch expansion, visible timer, pause/expiry and bounds passed');

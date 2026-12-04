@@ -122,7 +122,7 @@ function layout() {
             if (controls) {
                 controls.hidden = !(visible && front && entries.length > 1) && !controls.contains(active);
                 const toggle = controls.querySelector('[data-toast-stack-toggle]');
-                if (toggle) toggle.setAttribute('aria-pressed', String(expanded));
+                if (toggle) toggle.setAttribute('aria-expanded', String(expanded));
                 const count = controls.querySelector('[data-toast-stack-count]');
                 if (count) count.textContent = String(entries.length);
             }
@@ -317,9 +317,10 @@ function enhance(toast) {
         close.hidden = false;
         close.addEventListener('click', () => dismissToast(toast, 'button'));
     }
-    toggle?.addEventListener('click', () => {
+    toggle?.addEventListener('click', (event) => {
         const lane = preferences.get(state.lane);
         if (!lane) return;
+        if (event.detail === 0) state.gestureTouch = false;
         lane.override = !lane.expanded;
         lane.touchOpen = lane.override && state.gestureTouch;
         layout();

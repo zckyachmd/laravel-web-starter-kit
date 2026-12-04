@@ -41,7 +41,7 @@
     gap: var(--space-action);
     margin-block-start: var(--space-action);
 }
-.ui-toast__stack-controls [data-toast-stack-toggle][aria-pressed='true'] .ui-icon { rotate: 180deg; }
+.ui-toast__stack-controls [data-toast-stack-toggle][aria-expanded='true'] .ui-icon { rotate: 180deg; }
 .ui-toast__progress {
     block-size: 0.1875rem;
     margin-block-start: 0.625rem;

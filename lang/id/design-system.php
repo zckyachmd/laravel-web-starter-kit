@@ -5,7 +5,7 @@ return [
         'toast_stack_heading' => 'Tumpukan notifikasi',
         'toast_stack_hint' => 'Tiga pesan memakai sudut yang sama. Buka tumpukannya untuk membaca semuanya.',
         'toast_stack_demo' => 'Coba tumpukan',
-        'toast_stack_toggle' => 'Tampilkan tumpukan notifikasi',
+        'toast_stack_toggle' => 'Tumpukan notifikasi',
         'toast_stack_next' => 'Tampilkan notifikasi berikutnya',
         'toast_stack_title_1' => 'Pratinjau tersimpan',
         'toast_stack_title_2' => 'Tinjau perubahan',
