@@ -51,6 +51,7 @@
                     <x-ui.button icon="menu" variant="ghost" :label="__('workspace.open_navigation')" aria-haspopup="dialog" aria-controls="workspace-navigation" data-shell-open="workspace-navigation" hidden />
                     <a class="app-shell-mobile-brand" href="{{ $homeUrl }}" aria-label="{{ $brand }}">
                         <span class="app-shell-brand__mark"><x-ui.icon name="sliders" /></span>
+                        <span class="app-shell-mobile-brand__text" aria-hidden="true">{{ $brand }}</span>
                     </a>
                     <p class="app-shell-topbar__title">{{ $title }}</p>
                 </div>

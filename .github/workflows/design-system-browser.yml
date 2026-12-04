@@ -64,7 +64,7 @@ jobs:
           source "$RUNNER_TEMP/m02-server.sh"
           mkdir -p storage/framework/sessions
           status=0
-          for suite in basic-inputs button-press accessibility listing searchable-select date-picker date-usability catalog popups native-select-now visual-polish toast-stack preview shell; do
+          for suite in shell basic-inputs button-press accessibility listing searchable-select date-picker date-usability catalog popups native-select-now visual-polish toast-stack preview; do
             echo "::group::design-system-$suite"
             DESIGN_BROWSERS=chromium DESIGN_REAL_ZOOM=1 timeout 150s node "tests/browser/design-system-$suite.cjs" || { echo "::error::design-system-$suite failed"; status=1; }
             echo "::endgroup::"

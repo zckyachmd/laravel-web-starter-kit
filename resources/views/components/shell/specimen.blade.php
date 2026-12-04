@@ -1,4 +1,4 @@
-@props(['title'])
+@props(['title', 'localeQuery' => []])
 
 @php
     $brand = config('app.name');
@@ -19,7 +19,7 @@
         ],
     ];
     $commands = array_merge(...array_column($navigation, 'links'));
-    $localeUrl = fn (string $locale) => request()->url().'?'.http_build_query(array_replace(request()->query(), ['lang' => $locale]));
+    $localeUrl = fn (string $locale) => request()->url().'?'.http_build_query(array_replace($localeQuery, ['lang' => $locale]));
 @endphp
 
 <x-shell.layout

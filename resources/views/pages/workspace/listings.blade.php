@@ -1,4 +1,4 @@
-<x-shell.specimen :title="__('workspace.listings')">
+<x-shell.specimen :title="__('workspace.listings')" :locale-query="$query + ($mode && $selected ? ['mode' => $mode, 'row' => $selected['id']] : [])">
     <div class="app-shell-page-heading">
         <div class="grid gap-field">
             <x-ui.heading level="1" size="display">{{ __('workspace.listings') }}</x-ui.heading>
