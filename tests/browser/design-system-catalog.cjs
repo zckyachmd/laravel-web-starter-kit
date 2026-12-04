@@ -145,7 +145,14 @@ const out = process.env.DESIGN_SCREENSHOT_DIR;
         await checkFit();
         if (out) await mobile.locator('#example-date-time-picker-dialog:popover-open').screenshot({ path: join(out, 'catalog-mobile-year-200.png'), animations: 'disabled' });
         const largeCalendar = mobile.locator('#example-date-time-picker-dialog:popover-open');
-        await largeCalendar.locator('[data-ui-date-day="2026-11-07"]').click();
+        const targetDay = largeCalendar.locator('[data-ui-date-day="2026-11-07"]');
+        await targetDay.evaluate(el => {
+            const scroll = el.closest('[data-ui-date-scroll]');
+            const window = scroll.getBoundingClientRect();
+            const day = el.getBoundingClientRect();
+            scroll.scrollTop += day.top + day.height / 2 - window.top - window.height / 2;
+        });
+        await targetDay.click();
         await largeCalendar.locator('[data-ui-date-apply]').click();
         assert.match(await mobile.locator('#example-date-time').inputValue(), /^2026-11-07T09:30(?::00)?$/);
         assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);

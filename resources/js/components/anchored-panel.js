@@ -1,4 +1,4 @@
-export function positionPanel(trigger, panel, { centeredFallback = false, minimumRoom = 240, align = 'start', matchWidth = false, maxHeight = Infinity, gap = 6, contentHeight } = {}) {
+export function positionPanel(trigger, panel, { centeredFallback = false, overlapWhenCramped = false, minimumRoom = 240, align = 'start', matchWidth = false, maxHeight = Infinity, gap = 6, contentHeight } = {}) {
     const viewport = window.visualViewport;
     const margin = 8;
     const viewportLeft = viewport?.offsetLeft ?? 0;
@@ -19,7 +19,9 @@ export function positionPanel(trigger, panel, { centeredFallback = false, minimu
     const opensBelow = below >= height || below >= above;
     const available = opensBelow ? below : above;
 
-    if (centeredFallback && available < Math.min(height, minimumRoom)) {
+    const requiredRoom = typeof minimumRoom === 'function' ? minimumRoom() : minimumRoom;
+    const cramped = available < Math.min(height, requiredRoom);
+    if (centeredFallback && cramped) {
         for (const property of ['inset', 'margin', 'max-block-size', 'max-inline-size']) {
             panel.style.removeProperty(property);
         }
@@ -27,7 +29,10 @@ export function positionPanel(trigger, panel, { centeredFallback = false, minimu
         return;
     }
 
-    panel.style.maxBlockSize = Math.max(1, Math.min(maxHeight, available)) + 'px';
+    // A non-modal, horizontally anchored panel can use the visible area when one
+    // side cannot fit its footer and a useful scroll region (for example at text zoom).
+    const room = cramped && overlapWhenCramped ? viewportBottom - viewportTop - margin * 2 : available;
+    panel.style.maxBlockSize = Math.max(1, Math.min(maxHeight, room)) + 'px';
     const isRtl = getComputedStyle(trigger).direction === 'rtl';
     const alignRight = align === (isRtl ? 'start' : 'end');
     const leading = alignRight ? anchor.right - panel.offsetWidth : anchor.left;

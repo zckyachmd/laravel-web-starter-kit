@@ -60,6 +60,8 @@ function initialize(control) {
     const actions = dialog.querySelector('[data-ui-date-actions]');
     const isOpen = () => dialog.matches(':popover-open');
     const panelOptions = {
+        overlapWhenCramped: true,
+        minimumRoom: () => actions.scrollHeight + 2 * (days.querySelector('button')?.offsetHeight || 32) + 16,
         // The outer panel no longer scrolls, so measure its uncut content explicitly.
         contentHeight: () => scrollBody.scrollHeight + actions.scrollHeight
             + actions.offsetHeight - actions.clientHeight + dialog.offsetHeight - dialog.clientHeight,
