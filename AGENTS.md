@@ -29,6 +29,14 @@ Codex project skills live in `.agents/skills/<name>/SKILL.md`. At the start of e
 
 For UI, theme, accessibility, HTML, CSS and browser-side JavaScript work, consult [Modern Web Guidance](.agents/skills/modern-web-guidance/SKILL.md) before choosing the implementation. Search for the web-platform capability rather than project-specific identifiers. Follow the project browser and fallback policy; do not add the guidance CLI to application dependencies or CI. If the CLI cannot run in the current environment, use the [documented official-source fallback](.agents/skills/modern-web-guidance/README.md).
 
+
+### UI baseline: activate skills before implementation or review
+
+- **Platform and accessibility:** start with [Modern Web Guidance](.agents/skills/modern-web-guidance/SKILL.md) and the official-source fallback when required. Identify the native behavior and fallback before introducing enhancements.
+- **Interaction and visual design:** use the checked-in [Interaction Design](.agents/skills/interaction-design/SKILL.md) AUDIT/GUIDE rubric and state references for flows, feedback and recovery. Respect the skill's invocation metadata. Use [Impeccable](.agents/skills/impeccable/SKILL.md) in Operate mode for hierarchy, readability and coherent real states, not decorative effects. Use [Tailwind CSS](.agents/skills/tailwindcss-development/SKILL.md) when changing utilities or responsive templates.
+- **Motion and polish:** consult [Emil Design Engineering](.agents/skills/emil-design-eng/SKILL.md) and [Review Animations](.agents/skills/review-animations/SKILL.md) when an interaction changes. Use [Animate](.agents/skills/animate/SKILL.md) only when motion has a purpose; use [Animation Performance](.agents/skills/animation-performance/SKILL.md) for expensive or stuttering effects. Frequent press feedback should be immediate and must not move its target or neighbors. Preserve keyboard focus, reduced motion, forced colors and touch; use shared motion tokens rather than per-screen timings.
+- **Evidence before reuse:** for each changed control, record relevant states, input methods, focus and disabled/loading behavior, plus a before/after render or interaction test. Use [Break UI](.agents/skills/break-ui/SKILL.md) for realistic long/missing/translated content and [Code Review](.agents/skills/code-review/SKILL.md) for the standards/spec checks. In the PR, name the skills actually consulted, the decisions they changed and any checks or invocation that could not run. Do not claim a skill or automation replaced independent review or physical assistive-technology testing.
+
 ===
 
 <laravel-boost-guidelines>

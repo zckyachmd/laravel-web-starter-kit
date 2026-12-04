@@ -95,6 +95,8 @@ Before syncing with main, Chromium Resource Timing recorded zero Vite requests o
 
 ### Browser evidence
 
+The grid below is historical (before the external font delivery and later keyboard/mobile verification). See the [baseline handoff](DESIGN-SYSTEM-BASELINE-HANDOFF.md), [later Firefox and 400% Chromium zoom](https://github.com/zckyachmd/laravel-web-starter-kit/actions/runs/47252568209), and [later successful WebKit](https://github.com/zckyachmd/laravel-web-starter-kit/actions/runs/47254872886). Those runs predate the external font and latest press feedback and do not certify either change.
+
 | Browser | Observed coverage |
 |---|---|
 | Chromium 158 (Chrome desktop 158.0.8127.91) | Actual route asset requests, rendered font metrics, computed contrast, accessibility tree and select keyboard, selection, reset and label interaction. On the synchronized build the browser passed 32 viewport/language/density combinations, native submit with and without JavaScript, touch emulation, upward popup placement, persisted preferences visible at first paint and reduced motion. No page errors were recorded in the final Chromium state capture. |
@@ -102,7 +104,7 @@ Before syncing with main, Chromium Resource Timing recorded zero Vite requests o
 | Playwright WebKit 27.2 build 2388 | Passed 32 viewport/language/density combinations, keyboard select, popup bounds and actual form submission with and without JavaScript. |
 | Playwright Firefox 159.0 | Launch failed with a missing profile folder before loading the page. |
 
-Both automated browser runs covered 320, 375, 390, 430, 768, 1024, 1440 and 2560 CSS px in EN/ID, using both density settings. Each run checked page width, 24px checkbox width and a 44px minimum submit target at mobile widths. Full browser zoom and physical touch remain pending.
+Both automated browser runs covered 320, 375, 390, 430, 768, 1024, 1440 and 2560 CSS px in EN/ID, using both density settings. Each run checked page width, 24px checkbox width and a 44px minimum submit target at mobile widths. Full browser zoom and physical touch were not covered in those runs.
 
 Chromium measured 1,230 computed color pairs across 30 runs covering explicit light/dark and system appearance, each system color preference and all five accent presets. The minimum sampled enabled non-text pair was **4.39:1** for the interactive boundary against the light muted surface, including the unchecked switch track. Active option focus measured at least **5.74:1**. Sampled normal text, including composited placeholder text, measured at least **4.87:1**. Disabled controls were excluded from the non-text result. The Chromium accessibility tree exposed one combobox per enhanced field.
 

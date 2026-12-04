@@ -521,6 +521,7 @@ body {
 }
 
 .ui-button {
+    --button-press-edge: inset 0 0 0 0 transparent;
     display: inline-flex;
     min-height: var(--control-height);
     align-items: center;
@@ -537,7 +538,8 @@ body {
     white-space: normal;
     overflow-wrap: anywhere;
     cursor: pointer;
-    transition: background-color var(--motion-fast) var(--ease-standard-token), color var(--motion-fast) var(--ease-standard-token), border-color var(--motion-fast) var(--ease-standard-token), box-shadow var(--motion-fast) var(--ease-standard-token), transform var(--motion-fast) var(--ease-standard-token);
+    box-shadow: var(--button-press-edge);
+    transition: background-color var(--motion-fast) var(--ease-standard-token), color var(--motion-fast) var(--ease-standard-token), border-color var(--motion-fast) var(--ease-standard-token);
 }
 
 .ui-button--primary {
@@ -597,7 +599,16 @@ body {
     .ui-select__trigger:not(:disabled):hover { background-color: var(--muted); }
 }
 
-.ui-button:active:not(:disabled) { transform: translateY(1px); }
+/* Press confirms input without moving its target, label or neighbors. */
+.ui-button:active:not(:disabled) {
+    --button-press-edge: inset 0 0 0 2px color-mix(in srgb, currentColor 32%, transparent);
+    transition-duration: var(--motion-instant);
+}
+.ui-button--ghost:active:not(:disabled) { background-color: var(--accent); }
+.ui-button--link:active:not(:disabled) {
+    --button-press-edge: inset 0 0 0 0 transparent;
+    text-decoration-thickness: 3px;
+}
 .ui-button:disabled {
     border-color: var(--border);
     background: var(--muted);
@@ -605,7 +616,7 @@ body {
     cursor: not-allowed;
 }
 .ui-button[aria-busy='true'] { cursor: progress; }
-.ui-button:focus-visible { box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring); outline: none; }
+.ui-button:focus-visible { box-shadow: var(--button-press-edge), 0 0 0 2px var(--background), 0 0 0 4px var(--ring); outline: none; }
 .ui-button__spinner { width: 1rem; height: 1rem; }
 
 .ui-icon {
@@ -814,6 +825,8 @@ body {
 .ui-switch:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 
 @media (forced-colors: active) {
+    .ui-button:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+    .ui-button:active:not(:disabled):not(.ui-button--link) { border-color: Highlight; }
     .ui-choice { appearance: auto; accent-color: Highlight; }
     .ui-choice--checkbox:checked::after { content: none; }
     .ui-switch { forced-color-adjust: none; border-color: ButtonText; }
@@ -961,7 +974,6 @@ body {
         scroll-behavior: auto !important;
         transition-duration: 0.01ms !important;
     }
-    .ui-button:active:not(:disabled) { transform: none; }
     .ui-spinner { border-top-color: transparent; }
     .ui-skeleton { background: var(--muted); }
 }
