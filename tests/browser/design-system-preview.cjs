@@ -55,8 +55,8 @@ async function paletteEvidence(browser, name) {
                         text: get('[data-design-showcase]').color,
                         panel: get('[data-preview-panel]').backgroundColor,
                         overlay: getComputedStyle(document.querySelector('#example-category-listbox').parentElement).backgroundColor,
-                        input: get('#example-category-combobox').backgroundColor,
-                        outline: get('#example-category-combobox').borderTopColor,
+                        input: get('#example-name').backgroundColor,
+                        outline: get('#example-name').borderTopColor,
                         focus: get('#example-category-listbox [data-active]').outlineColor,
                         help: get('#example-category-help').color,
                         action: get('button[form="example-category-form"][type="submit"]').backgroundColor,
@@ -68,7 +68,7 @@ async function paletteEvidence(browser, name) {
                 assert.equal(new Set([styles.canvas, styles.panel, styles.overlay]).size, 3);
                 assert.equal(styles.scroll, width);
                 const minima = [ratio(styles.text, styles.canvas), ratio(styles.help, styles.panel),
-                    ratio(styles.outline, styles.input), ratio(styles.focus, styles.overlay)];
+                    Math.min(ratio(styles.outline, styles.input), ratio(styles.outline, styles.canvas)), ratio(styles.focus, styles.overlay)];
                 assert.ok(minima[0] >= 4.5 && minima[1] >= 4.5 && minima[2] >= 3 && minima[3] >= 3,
                     mode + '/' + palette + ' contrast ' + JSON.stringify(minima));
                 if (name === 'chromium' && captureDir) {
@@ -114,6 +114,9 @@ async function paletteEvidence(browser, name) {
             await page.locator('#appearance-option-1').click();
             assert.equal(await html.getAttribute('data-theme'), 'system');
             assert.equal(await html.evaluate((root) => getComputedStyle(root).colorScheme), mode);
+            await page.emulateMedia({ colorScheme: opposite });
+            assert.equal(await html.evaluate((root) => getComputedStyle(root).colorScheme), opposite);
+            await page.emulateMedia({ colorScheme: mode });
 
             await page.evaluate(() => localStorage.setItem('starter-kit:palette', 'unregistered'));
             await page.reload();
