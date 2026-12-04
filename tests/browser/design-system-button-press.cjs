@@ -79,18 +79,19 @@ async function load(browser, options) {
             isMobile: true, hasTouch: true });
         try {
             const before = await state(button);
-            const box = await button.boundingBox();
-            const session = await page.context().newCDPSession(page);
-            await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [
-                { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) },
-            ] });
-            await page.waitForFunction((selector) => document.querySelector(selector)?.matches(':active'), sample);
-            const down = await state(button);
-            assertStationary(before, down);
-            assert.notEqual(down.shadow, before.shadow);
-            await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-            await page.waitForFunction((selector) => document.querySelector(selector)?.dataset.reviewClicks === '1', sample);
-            console.log('390px: emulated touch press/release stationary and one click delivered');
+            const highlight = await button.evaluate((el) => getComputedStyle(el).webkitTapHighlightColor);
+            assert.ok(highlight && highlight !== 'rgba(0, 0, 0, 0)' && highlight !== 'transparent');
+            await button.evaluate((el) => {
+                el.addEventListener('touchstart', () => {
+                    const { x, y, width, height } = el.getBoundingClientRect();
+                    el.dataset.touchBox = JSON.stringify([x, y, width, height]);
+                }, { once: true, passive: true });
+            });
+            await button.tap();
+            assert.deepEqual(JSON.parse(await button.getAttribute('data-touch-box')), before.box);
+            assert.deepEqual((await state(button)).box, before.box);
+            assert.equal(await button.getAttribute('data-review-clicks'), '1');
+            console.log('390px: emulated tap stationary, native highlight styled, one click delivered');
         } finally { await page.close(); }
     } finally { await browser.close(); }
 })().catch((error) => { console.error(error); process.exitCode = 1; });

@@ -599,6 +599,13 @@ body {
     .ui-select__trigger:not(:disabled):hover { background-color: var(--muted); }
 }
 
+/* Keep quiet native tap feedback where the browser delays :active during touch. */
+@media (hover: none) and (pointer: coarse) {
+    .ui-button:not(:disabled) {
+        -webkit-tap-highlight-color: color-mix(in srgb, currentColor 20%, transparent);
+    }
+}
+
 /* Press confirms input without moving its target, label or neighbors. */
 .ui-button:active:not(:disabled) {
     --button-press-edge: inset 0 0 0 2px color-mix(in srgb, currentColor 32%, transparent);
