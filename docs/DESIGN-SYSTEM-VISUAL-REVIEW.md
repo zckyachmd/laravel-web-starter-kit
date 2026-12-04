@@ -131,3 +131,8 @@ Neutral and Sand are provisional palette inputs, not accepted branding. Both sep
 The owner approved 12px controls, 16px select overlays and 20px outer panels as the next visual direction, not the baseline. A list option follows the overlay radius minus the list inset. Switches and badges retain their existing shapes. The reference is [Apple’s design system guidance](https://developer.apple.com/videos/play/wwdc2025/356/) on visually related corners, not native controls, translucent materials, or new motion. Browser assertions cover the computed radii of the panel, control, action, opened dropdown and option without changing focus behavior or target size.
 
 The palette and shape evidence remain provisional until the combined revision is rendered and the review gates are met.
+
+
+### Browser runner retry
+
+The [palette-only run](https://github.com/zckyachmd/laravel-web-starter-kit/actions/runs/47240254897) passed 25 PHPUnit tests / 228 assertions, but its browser step timed out while installing host OS packages on the runner. No browser test had started. The bounded retry pins the temporary quality runner to Ubuntu 24.04, captures through preinstalled Chrome before attempting OS dependency setup, and keeps the Firefox/WebKit and real-zoom checks visible as separate steps. This does not waive any browser checks or accept the baseline.

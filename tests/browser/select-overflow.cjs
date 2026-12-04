@@ -109,10 +109,12 @@ async function check(type, options) {
         await browser.close();
     }
 }
-Promise.allSettled([
-    check(chromium, { executablePath: process.env.SELECT_CHROMIUM_PATH }),
-    check(webkit, {}),
-]).then(results => {
+const engines = { chromium, webkit };
+const names = (process.env.SELECT_BROWSERS || 'chromium,webkit').split(',');
+Promise.allSettled(names.map(async (name) => {
+    assert.ok(engines[name], 'Unsupported select regression browser: ' + name);
+    await check(engines[name], name === 'chromium' ? { executablePath: process.env.SELECT_CHROMIUM_PATH } : {});
+})).then(results => {
     for (const result of results) if (result.status === 'rejected') {
         console.error(result.reason.message);
         process.exitCode = 1;
