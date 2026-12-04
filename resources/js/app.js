@@ -15,6 +15,10 @@ async function initializePage() {
         const { init } = await import('./modules/design-showcase.js');
         init();
     }
+    if (document.querySelector('[data-listing-preview]')) {
+        const { init } = await import('./modules/listings-preview.js');
+        init();
+    }
 }
 
 initializePage().catch((error) => console.error('Page behavior failed to initialize.', error));

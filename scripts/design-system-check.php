@@ -7,6 +7,7 @@ $registryPath = $root.'/docs/design-system/components.json';
 $rulesPath = $root.'/docs/design-system/rules.json';
 $exceptionsPath = $root.'/docs/design-system/exceptions.json';
 $componentDir = $root.'/resources/views/components/ui';
+$compositeDir = $root.'/resources/views/components/composite';
 $viewDir = $root.'/resources/views';
 $cssPath = $root.'/resources/css/app.css';
 $findings = [];
@@ -53,23 +54,23 @@ function contractEnumValues(array $components, array $contract): array
     return $contract['values'] ?? [];
 }
 
-function bladeFindings(string $source, string $label, array $components, int &$dynamicEnums): array
+function bladeFindings(string $source, string $label, array $components, int &$dynamicEnums, string $namespace = 'ui'): array
 {
     $findings = [];
-    preg_match_all('/<x-ui\.([a-z0-9-]+)\b(.*?)(?:\/?>)/s', $source, $tags, PREG_SET_ORDER);
+    preg_match_all('/<x-'.preg_quote($namespace, '/').'\.([a-z0-9-]+)\b(.*?)(?:\/?>)/s', $source, $tags, PREG_SET_ORDER);
 
     foreach ($tags as $tag) {
         $name = $tag[1];
         $attributes = $tag[2];
 
         if (! isset($components[$name])) {
-            $findings[] = report('DS-CMP-001', "{$label} uses unregistered x-ui.{$name}.");
+            $findings[] = report('DS-CMP-001', "{$label} uses unregistered x-{$namespace}.{$name}.");
 
             continue;
         }
 
         if (preg_match('/\bstyle\s*=/i', $attributes)) {
-            $findings[] = report('DS-OVR-001', "{$label} adds inline style to x-ui.{$name}.");
+            $findings[] = report('DS-OVR-001', "{$label} adds inline style to x-{$namespace}.{$name}.");
         }
 
         if (preg_match('/\bclass\s*=\s*([\'\"])(.*?)\1/s', $attributes, $classMatch)) {
@@ -77,7 +78,7 @@ function bladeFindings(string $source, string $label, array $components, int &$d
             $palette = 'black|white|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}';
             if (preg_match('/(?:^|\s|:)!?(?:bg|text|border|ring|outline)-(?:'.$palette.')(?:\/(?:\d{1,3}|\[[^\]]+\]))?!?(?=\s|$)/', $class)
                 || preg_match('/(?:^|\s)(?:bg|text|border|ring|outline)-\[[^\]]+\]/', $class)) {
-                $findings[] = report('DS-OVR-001', "{$label} adds a raw color utility to x-ui.{$name}.");
+                $findings[] = report('DS-OVR-001', "{$label} adds a raw color utility to x-{$namespace}.{$name}.");
             }
         }
 
@@ -99,7 +100,7 @@ function bladeFindings(string $source, string $label, array $components, int &$d
             }
 
             if (! in_array($attribute[4], array_map('strval', $allowed), true)) {
-                $findings[] = report('DS-API-001', "{$label} passes unsupported {$property}=\"{$attribute[4]}\" to x-ui.{$name}.");
+                $findings[] = report('DS-API-001', "{$label} passes unsupported {$property}=\"{$attribute[4]}\" to x-{$namespace}.{$name}.");
             }
         }
     }
@@ -115,50 +116,53 @@ try {
     $ruleIds = array_column($rules['rules'] ?? [], 'id');
     $expectedFields = $registry['contract_fields'] ?? [];
 
-    $sourceFiles = glob($componentDir.'/*.blade.php') ?: [];
-    $sourceNames = array_map(static fn (string $path): string => basename($path, '.blade.php'), $sourceFiles);
-    sort($sourceNames);
-    $contractNames = array_keys($components);
-    sort($contractNames);
+    $compositeRegistry = readJsonFile($root.'/docs/design-system/composites.json');
+    $composites = $compositeRegistry['components'] ?? [];
 
-    if ($sourceNames !== $contractNames) {
-        $findings[] = report('DS-CMP-001', 'Blade primitives and component registry entries do not match exactly.');
-    }
+    foreach ([[$componentDir, $components], [$compositeDir, $composites]] as [$directory, $contracts]) {
+        $sourceFiles = glob($directory.'/*.blade.php') ?: [];
+        $sourceNames = array_map(static fn (string $path): string => basename($path, '.blade.php'), $sourceFiles);
+        sort($sourceNames);
+        $contractNames = array_keys($contracts);
+        sort($contractNames);
 
-    $sourceByName = [];
-    foreach ($sourceFiles as $path) {
-        $name = basename($path, '.blade.php');
-        $source = (string) file_get_contents($path);
-        $sourceByName[$name] = $source;
-
-        if (! isset($components[$name])) {
-            continue;
+        if ($sourceNames !== $contractNames) {
+            $findings[] = report('DS-CMP-001', 'Blade directory {$directory} and registry entries do not match exactly.');
         }
 
-        foreach ($expectedFields as $field) {
-            if (! array_key_exists($field, $components[$name])) {
-                $findings[] = report('DS-CMP-001', "Contract for {$name} is missing {$field}.");
-            }
-        }
+        foreach ($sourceFiles as $path) {
+            $name = basename($path, '.blade.php');
+            $source = (string) file_get_contents($path);
 
-        foreach ($components[$name]['rules'] ?? [] as $ruleId) {
-            if (! in_array($ruleId, $ruleIds, true)) {
-                $findings[] = report('DS-CMP-001', "Contract for {$name} references unknown rule {$ruleId}.");
-            }
-        }
-
-        foreach ($components[$name]['props'] ?? [] as $property => $contract) {
-            if (($contract['type'] ?? null) !== 'enum') {
+            if (! isset($contracts[$name])) {
                 continue;
             }
 
-            $actual = enumValuesFromSource($source, $property);
-            $expected = array_map('strval', contractEnumValues($components, $contract));
-            sort($actual);
-            sort($expected);
+            foreach ($expectedFields as $field) {
+                if (! array_key_exists($field, $contracts[$name])) {
+                    $findings[] = report('DS-CMP-001', "Contract for {$name} is missing {$field}.");
+                }
+            }
 
-            if ($actual !== $expected) {
-                $findings[] = report('DS-API-001', "Registry enum for {$name}.{$property} differs from source validation.");
+            foreach ($contracts[$name]['rules'] ?? [] as $ruleId) {
+                if (! in_array($ruleId, $ruleIds, true)) {
+                    $findings[] = report('DS-CMP-001', "Contract for {$name} references unknown rule {$ruleId}.");
+                }
+            }
+
+            foreach ($contracts[$name]['props'] ?? [] as $property => $contract) {
+                if (($contract['type'] ?? null) !== 'enum') {
+                    continue;
+                }
+
+                $actual = enumValuesFromSource($source, $property);
+                $expected = array_map('strval', contractEnumValues($contracts, $contract));
+                sort($actual);
+                sort($expected);
+
+                if ($actual !== $expected) {
+                    $findings[] = report('DS-API-001', "Registry enum for {$name}.{$property} differs from source validation.");
+                }
             }
         }
     }
@@ -170,7 +174,9 @@ try {
         }
 
         $label = substr($path->getPathname(), strlen($root) + 1);
-        $findings = [...$findings, ...bladeFindings((string) file_get_contents($path->getPathname()), $label, $components, $dynamicEnums)];
+        $source = (string) file_get_contents($path->getPathname());
+        $findings = [...$findings, ...bladeFindings($source, $label, $components, $dynamicEnums)];
+        $findings = [...$findings, ...bladeFindings($source, $label, $composites, $dynamicEnums, 'composite')];
     }
 
     $css = (string) file_get_contents($cssPath);
@@ -202,10 +208,14 @@ try {
         'unregistered.blade.php' => ['DS-CMP-001'],
         'invalid-enum.blade.php' => ['DS-API-001'],
         'override.blade.php' => array_fill(0, 7, 'DS-OVR-001'),
+        'composite-valid.blade.php' => [],
+        'composite-invalid.blade.php' => ['DS-CMP-001', 'DS-API-001', 'DS-OVR-001'],
     ];
     foreach ($fixtures as $fixture => $expected) {
         $dynamicFixtureEnums = 0;
-        $result = bladeFindings((string) file_get_contents($root.'/tests/Fixtures/design-system/'.$fixture), 'fixture '.$fixture, $components, $dynamicFixtureEnums);
+        $namespace = str_starts_with($fixture, 'composite-') ? 'composite' : 'ui';
+        $contracts = $namespace === 'composite' ? $composites : $components;
+        $result = bladeFindings((string) file_get_contents($root.'/tests/Fixtures/design-system/'.$fixture), 'fixture '.$fixture, $contracts, $dynamicFixtureEnums, $namespace);
         $actual = array_map(static fn (string $finding): string => strtok($finding, ':'), $result);
         sort($actual);
         sort($expected);
@@ -224,8 +234,10 @@ if ($findings !== []) {
 }
 
 fwrite(STDOUT, sprintf(
-    "Design system checks passed: %d/%d primitive contracts; token references resolved; literal component usages registered; passing and failing fixtures verified; %d dynamic enum binding(s) rely on component source validation.\n",
+    "Design system checks passed: %d/%d primitive contracts and %d/%d composite contracts; token references resolved; literal component usages registered; passing and failing fixtures verified; %d dynamic enum binding(s) rely on component source validation.\n",
     count($components),
     count(glob($componentDir.'/*.blade.php') ?: []),
+    count($composites),
+    count(glob($compositeDir.'/*.blade.php') ?: []),
     $dynamicEnums,
 ));

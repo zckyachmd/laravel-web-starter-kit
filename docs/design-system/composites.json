@@ -1,0 +1,285 @@
+{
+  "version": 1,
+  "source": "resources/views/components/composite",
+  "contract_fields": [
+    "purpose",
+    "use_when",
+    "avoid_when",
+    "props",
+    "slots",
+    "attributes",
+    "semantics",
+    "states",
+    "keyboard",
+    "example",
+    "rules"
+  ],
+  "components": {
+    "action-menu": {
+      "purpose": "A bounded row action disclosure.",
+      "use_when": "A row has contextual navigation links.",
+      "avoid_when": "Do not hide the only critical action.",
+      "props": {
+        "label": {
+          "type": "string",
+          "default": null
+        },
+        "accessibleLabel": {
+          "type": "string",
+          "default": null
+        }
+      },
+      "slots": {
+        "default": "Native row action links"
+      },
+      "attributes": "Native attributes forwarded to the reusable root; classes merge.",
+      "semantics": "Native details/summary; links are not ARIA menu items.",
+      "states": [
+        "closed",
+        "open",
+        "read-only"
+      ],
+      "keyboard": "Tab traverses links; Escape returns to summary when enhanced.",
+      "example": "<x-composite.action-menu label=\"Actions\"><a href=\"/settings\">Settings</a></x-composite.action-menu>",
+      "rules": [
+        "DS-CMP-001",
+        "DS-API-001",
+        "DS-TOK-001",
+        "DS-A11Y-001"
+      ]
+    },
+    "card": {
+      "purpose": "One surface grouping related content.",
+      "use_when": "A related set of controls or fields needs a visual boundary.",
+      "avoid_when": "Do not stack arbitrary nested cards.",
+      "props": {
+        "title": {
+          "type": "string",
+          "default": null
+        },
+        "description": {
+          "type": "string",
+          "default": null
+        }
+      },
+      "slots": {
+        "default": "Card body"
+      },
+      "attributes": "Native attributes forwarded to the reusable root; classes merge.",
+      "semantics": "Section with optional heading and description.",
+      "states": [
+        "default"
+      ],
+      "keyboard": "No new keyboard destination.",
+      "example": "<x-composite.card title=\"Filters\">…</x-composite.card>",
+      "rules": [
+        "DS-CMP-001",
+        "DS-API-001",
+        "DS-TOK-001",
+        "DS-A11Y-001"
+      ]
+    },
+    "data-table": {
+      "purpose": "Native data table inside a bounded scroll region.",
+      "use_when": "Rows and columns convey related information.",
+      "avoid_when": "Use a list for merely sequential content.",
+      "props": {
+        "label": {
+          "type": "string",
+          "default": null
+        }
+      },
+      "slots": {
+        "head": "Header rows with scoped cells",
+        "default": "Body rows"
+      },
+      "attributes": "Native attributes forwarded to the reusable root; classes merge.",
+      "semantics": "Native caption, table, headings and cells; scroll region has a name.",
+      "states": [
+        "default",
+        "overflow"
+      ],
+      "keyboard": "Tab can focus and keyboard-scroll the named region.",
+      "example": "<x-composite.data-table label=\"Workspaces\">…</x-composite.data-table>",
+      "rules": [
+        "DS-CMP-001",
+        "DS-API-001",
+        "DS-TOK-001",
+        "DS-A11Y-001"
+      ]
+    },
+    "dialog": {
+      "purpose": "Inline overlay content progressively enhanced as a native dialog.",
+      "use_when": "A short confirmation or supporting record detail needs focus.",
+      "avoid_when": "Do not use for full edit forms or long multi-step work.",
+      "props": {
+        "title": {
+          "type": "string",
+          "default": null
+        },
+        "labelId": {
+          "type": "string",
+          "default": null
+        },
+        "returnUrl": {
+          "type": "string",
+          "default": null
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "modal",
+            "confirm",
+            "drawer"
+          ],
+          "default": "modal"
+        }
+      },
+      "slots": {
+        "default": "Body and actions"
+      },
+      "attributes": "Native attributes forwarded to the reusable root; classes merge.",
+      "semantics": "Server-visible inline region; native modal on supported JS browsers; confirm uses alertdialog.",
+      "states": [
+        "inline",
+        "open",
+        "cancelled"
+      ],
+      "keyboard": "Focus enters the initial action; Escape or Cancel returns to context.",
+      "example": "<x-composite.dialog title=\"Delete?\" label-id=\"confirm\" return-url=\"/items\" variant=\"confirm\">…</x-composite.dialog>",
+      "rules": [
+        "DS-CMP-001",
+        "DS-API-001",
+        "DS-TOK-001",
+        "DS-A11Y-001"
+      ]
+    },
+    "filter-bar": {
+      "purpose": "Native GET filter form.",
+      "use_when": "Filtering must be shareable and navigable with browser history.",
+      "avoid_when": "Do not use for mutation or secret input.",
+      "props": {
+        "action": {
+          "type": "string",
+          "default": null
+        },
+        "label": {
+          "type": "string",
+          "default": null
+        }
+      },
+      "slots": {
+        "default": "Fields and submit"
+      },
+      "attributes": "Native attributes forwarded to the reusable root; classes merge.",
+      "semantics": "Named search landmark; real URL GET submission.",
+      "states": [
+        "default",
+        "filtered"
+      ],
+      "keyboard": "Native label, keyboard, and submit behavior.",
+      "example": "<x-composite.filter-bar action=\"/items\" label=\"Filters\">…</x-composite.filter-bar>",
+      "rules": [
+        "DS-CMP-001",
+        "DS-API-001",
+        "DS-TOK-001",
+        "DS-A11Y-001"
+      ]
+    },
+    "pagination": {
+      "purpose": "Previous, current, and next page navigation.",
+      "use_when": "A bounded paginator has more than one page.",
+      "avoid_when": "Do not render controls for a single page.",
+      "props": {
+        "paginator": {
+          "type": "paginator"
+        }
+      },
+      "slots": {},
+      "attributes": "Native attributes forwarded to the reusable root; classes merge.",
+      "semantics": "Named nav and current page; context stays in href.",
+      "states": [
+        "first",
+        "middle",
+        "last",
+        "omitted"
+      ],
+      "keyboard": "Real links with native browsing and history.",
+      "example": "<x-composite.pagination :paginator=\"$listing\" />",
+      "rules": [
+        "DS-CMP-001",
+        "DS-API-001",
+        "DS-TOK-001",
+        "DS-A11Y-001"
+      ]
+    },
+    "state": {
+      "purpose": "Persistent named feedback for list states.",
+      "use_when": "A list is empty, filtered, failed, or unavailable to a role.",
+      "avoid_when": "Do not use for a fleeting notification.",
+      "props": {
+        "title": {
+          "type": "string",
+          "default": null
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "empty",
+            "filtered",
+            "error",
+            "forbidden"
+          ],
+          "default": "empty"
+        }
+      },
+      "slots": {
+        "default": "Description and optional recovery"
+      },
+      "attributes": "Native attributes forwarded to the reusable root; classes merge.",
+      "semantics": "Readable heading and recovery controls.",
+      "states": [
+        "empty",
+        "filtered",
+        "error",
+        "forbidden"
+      ],
+      "keyboard": "Recovery uses native links/buttons.",
+      "example": "<x-composite.state title=\"No results\" variant=\"filtered\">…</x-composite.state>",
+      "rules": [
+        "DS-CMP-001",
+        "DS-API-001",
+        "DS-TOK-001",
+        "DS-A11Y-001"
+      ]
+    },
+    "toast": {
+      "purpose": "Dismissible status for a completed low-stakes action.",
+      "use_when": "A short success notification should not interrupt the task.",
+      "avoid_when": "Do not make errors or decisions available only in a toast.",
+      "props": {
+        "label": {
+          "type": "string",
+          "default": null
+        }
+      },
+      "slots": {
+        "default": "Status message"
+      },
+      "attributes": "Native attributes forwarded to the reusable root; classes merge.",
+      "semantics": "Status role; without JS remains visible inline.",
+      "states": [
+        "visible",
+        "dismissed"
+      ],
+      "keyboard": "Dismiss is a native button; focus returns to results.",
+      "example": "<x-composite.toast label=\"Dismiss\">Item saved</x-composite.toast>",
+      "rules": [
+        "DS-CMP-001",
+        "DS-API-001",
+        "DS-TOK-001",
+        "DS-A11Y-001"
+      ]
+    }
+  }
+}

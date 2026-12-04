@@ -1,0 +1,78 @@
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const { mkdirSync } = require('node:fs');
+const { join } = require('node:path');
+
+const out = process.env.DESIGN_SCREENSHOT_DIR;
+if (out) mkdirSync(out, { recursive: true });
+const root = process.env.DESIGN_LISTING_ORIGIN || 'http://127.0.0.1:8175';
+const rootId = process.env.DESIGN_LISTING_ID_ORIGIN || 'http://127.0.0.1:8176';
+const path = '/__dev/design-system/listings';
+
+(async () => {
+    const browser = await chromium.launch({ executablePath: process.env.SELECT_CHROMIUM_PATH || undefined });
+    try {
+        const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+        await page.goto(root + path);
+        await page.locator('#listing-results').waitFor();
+        if (out) await page.screenshot({ path: join(out, 'listing-desktop.png'), animations: 'disabled' });
+        await page.locator('#listing-q').fill('Design Ops');
+        await Promise.all([page.waitForURL(/q=Design\+Ops/), page.getByRole('button', { name: 'Apply filters' }).click()]);
+        assert.equal(await page.locator('tbody tr').count(), 1);
+        assert.equal(await page.locator('tbody th').innerText(), 'Design Ops');
+        await page.getByRole('button', { name: 'Actions for Design Ops' }).click();
+
+        await page.getByRole('link', { name: 'Details' }).click();
+        const drawer = page.locator('dialog[data-variant="drawer"]');
+        await drawer.waitFor();
+        assert.equal(await drawer.evaluate((el) => el.matches(':modal')), true);
+        assert.equal(await page.getByRole('link', { name: 'Close', exact: true }).evaluate((el) => document.activeElement === el), true);
+        await page.keyboard.press('Escape');
+        await page.waitForURL(/#listing-actions-1$/);
+        await page.waitForFunction(() => document.activeElement?.id === 'listing-actions-1');
+
+        await page.getByRole('link', { name: 'Edit', exact: true }).click();
+        await page.locator('#edit-name').fill('Design Ops revised');
+        await page.getByRole('button', { name: 'Save changes' }).click();
+        await page.getByRole('status').getByText('Workspace updated in this preview session.').waitFor();
+        await page.getByRole('button', { name: 'Dismiss notification' }).click();
+        assert.equal(await page.locator('[data-listing-toast]').isVisible(), false);
+        assert.equal(await page.locator('#listing-results').evaluate((el) => document.activeElement === el), true);
+        await page.getByRole('button', { name: 'Actions for Design Ops revised' }).click();
+
+        await page.getByRole('link', { name: 'Delete', exact: true }).click();
+        const confirmation = page.getByRole('alertdialog');
+        await confirmation.waitFor();
+        if (out) await page.screenshot({ path: join(out, 'listing-confirm.png'), animations: 'disabled' });
+        assert.equal(await confirmation.getByRole('link', { name: 'Cancel' }).evaluate((el) => document.activeElement === el), true);
+        await page.keyboard.press('Shift+Tab');
+        assert.equal(await confirmation.evaluate((el) => el.contains(document.activeElement)), true);
+        await confirmation.getByRole('button', { name: 'Delete', exact: true }).click();
+        await page.getByRole('heading', { name: 'No matching workspaces' }).waitFor();
+        await page.getByRole('status').getByText('Workspace removed from this preview session.').waitFor();
+        await page.close();
+
+        const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: 'dark' });
+        await mobile.goto(rootId + path + '?per_page=10');
+        await mobile.locator('#listing-results').waitFor();
+        assert.equal(await mobile.locator('html').getAttribute('lang'), 'id');
+        assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+        const table = mobile.getByRole('region', { name: 'Ruang kerja' });
+        assert.equal(await table.getAttribute('tabindex'), '0');
+        if (out) await mobile.screenshot({ path: join(out, 'listing-mobile-id.png'), fullPage: true, animations: 'disabled' });
+        await mobile.getByRole('button', { name: 'Aksi untuk Mobile Navigation and Accessibility Review' }).tap();
+        assert.equal(await mobile.getByText('Hanya baca', { exact: true }).isVisible(), true);
+        await mobile.close();
+
+        const noJS = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 820 } });
+        await noJS.goto(root + path + '?mode=confirm&row=1');
+        const inline = noJS.locator('[data-listing-overlay]');
+        assert.equal(await inline.isVisible(), true);
+        assert.equal(await noJS.locator('dialog').count(), 0);
+        await inline.getByRole('button', { name: 'Delete', exact: true }).click();
+        await noJS.getByText('Workspace removed from this preview session.').waitFor();
+        console.log('Listing: URL state, edit/confirm/PRG, drawer focus, permission-aware mobile, and native no-JS passed');
+    } finally {
+        await browser.close();
+    }
+})().catch((error) => { console.error(error); process.exitCode = 1; });

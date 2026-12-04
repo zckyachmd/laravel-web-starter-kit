@@ -1,0 +1,26 @@
+# M02-02 composite patterns
+
+The [M02-01 foundation](DESIGN-SYSTEM.md) owns typography, palettes, inputs and button behavior. This slice adds reusable Blade contracts around those controls. The single task specimen is `/__dev/design-system/listings`; it is local-only, uses fictional data in the current preview session, and never implements production Users admin, authentication, persistence or the full #8 component catalog.
+
+| Pattern | Implementation | Contract |
+|---|---|---|
+| Card and filters | `x-composite.card`, `x-composite.filter-bar` | One task surface and a native GET form with visible search label; dates remain secondary in a native disclosure. Filter submission resets pagination. |
+| Listing / pagination | `x-composite.data-table`, `x-composite.pagination` | Semantic caption, headers and rows, labeled keyboard-scrollable region, explicit sort state. The page does not scroll horizontally. Previous/next preserve allowlisted context. |
+| Edit / row and bulk actions | Full SSR edit page, `x-composite.action-menu` | Native forms, GET for reads, CSRF POST and 303 PRG for mutations. Row actions are ordinary links in a disclosure, not ARIA menu items. Read-only actions are omitted and rejected by the server. Selectable bulk action submits bounded IDs and checks all before changing any. |
+| Detail drawer and delete confirmation | `x-composite.dialog` | Render inline with a native link and form first. Supported JS promotes that panel to a native modal; safe initial action receives focus; Escape or Cancel returns to the invoking row. NoJS still reaches the panel and can submit. Real destructive workflows must replace the demo policy with their own resource authorization. |
+| Feedback | `x-composite.state`, `x-composite.toast`, existing alerts | Persistent field/form errors, first-use empty vs no matching results, read-only explanation, true post-redirect success and dismiss; no fake pending. Pending status follows actual form submit. Mutation errors are not toast-only. |
+
+## URL state and scope
+
+Accepted GET parameters: `q` (100 chars), `status`, `view`, `from`, `to`, `sort`, `dir`, `per_page` (5/10), `page`. Dates use ISO day values. Reject malformed input server-side, bound pages and filters, use an ID tie-breaker for stable sort, and preserve only the allowlisted context in pagination and PRG. `mode` and `row` are preview interaction state, not listing filters. Do not put credentials or private form data in the URL. In a production export, pass the same validated filter/sort scope but not pagination; no export endpoint is added here.
+
+## Evidence
+
+- `php scripts/design-system-check.php` covers `x-ui.*` and `x-composite.*` separately, with valid, unregistered, invalid enum and raw-color coverage. No primitive check was removed.
+- `php artisan test --filter=DevListingTest` covers query behavior, malformed input, denied mutations, validation, session-only PRG and state, and cached route isolation.
+- Start two local Laravel preview servers with `APP_ENV=local`, `APP_LOCALE=en/id`, and a file/session store appropriate for local preview. Defaults for `node tests/browser/design-system-listing.cjs` are loopback 8175 (EN) and 8176 (ID); override using `DESIGN_LISTING_ORIGIN` and `DESIGN_LISTING_ID_ORIGIN`. The browser fixture checks actual filters, focus entry/return, keyboard containment, real save/delete, mobile ID and no-JS with Chromium.
+- Device handling remains separate from emulation. #27 tracks physical touch and actual assistive technology. The branch requires independent review; #7 is not merged or accepted by automated checks alone.
+
+## Skill decisions
+
+Modern Web Guidance (platform-first and official-source fallback), Interaction Design (state/feedback), Impeccable Operate (one visible task, no nested card grid), Emil Design Engineering / Review Animations (no showy motion during frequent controls), Laravel conventions for validation/guard and PRG, and the Code Review standards/spec axes informed this slice. See [WAI-ARIA modal guidance](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) and the [HTML dialog element](https://html.spec.whatwg.org/multipage/interactive-elements.html#the-dialog-element). No design or motion dependency was added.

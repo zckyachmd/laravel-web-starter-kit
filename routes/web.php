@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DevListingController;
 use Illuminate\Support\Facades\Route;
 
 Route::name('public.')->group(function (): void {
@@ -7,6 +8,9 @@ Route::name('public.')->group(function (): void {
 });
 
 if (app()->environment(['local', 'testing'])) {
+    Route::get('/__dev/design-system/listings', [DevListingController::class, 'index'])->name('dev.listings');
+    Route::post('/__dev/design-system/listings', [DevListingController::class, 'store'])->name('dev.listings.store');
+
     Route::get('/__dev/design-system', function () {
         abort_unless(app()->environment('local') || (app()->environment('testing') && app()->runningUnitTests()), 404);
 
