@@ -113,4 +113,8 @@ return [
     'palette' => 'Palet permukaan',
     'palette_neutral' => 'Netral',
     'palette_sand' => 'Putih hangat',
+    'file_label' => 'Lampiran',
+    'file_help' => 'Pilih PDF atau PNG. Pratinjau ini tidak mengunggah file.',
+    'password_label' => 'Contoh kata sandi',
+    'password_help' => 'Pakai teks contoh saja. Tidak ada yang disimpan.',
 ];

@@ -599,20 +599,19 @@ body {
     .ui-select__trigger:not(:disabled):hover { background-color: var(--muted); }
 }
 
-/* Keep quiet native tap feedback where the browser delays :active during touch. */
-@media (hover: none) and (pointer: coarse) {
-    .ui-button:not(:disabled) {
-        -webkit-tap-highlight-color: color-mix(in srgb, currentColor 20%, transparent);
-    }
+/* The native WebKit highlight is rectangular. Use the shared rounded edge
+   once the enhanced touch/pen feedback is ready; no-JS keeps browser behavior. */
+:root[data-ui-button-press] .ui-button {
+    -webkit-tap-highlight-color: transparent;
 }
 
 /* Press confirms input without moving its target, label or neighbors. */
-.ui-button:active:not(:disabled) {
+.ui-button:is(:active, [data-ui-pressed]):not(:disabled) {
     --button-press-edge: inset 0 0 0 2px color-mix(in srgb, currentColor 32%, transparent);
     transition-duration: var(--motion-instant);
 }
-.ui-button--ghost:active:not(:disabled) { background-color: var(--accent); }
-.ui-button--link:active:not(:disabled) {
+.ui-button--ghost:is(:active, [data-ui-pressed]):not(:disabled) { background-color: var(--accent); }
+.ui-button--link:is(:active, [data-ui-pressed]):not(:disabled) {
     --button-press-edge: inset 0 0 0 0 transparent;
     text-decoration-thickness: 3px;
 }
@@ -692,6 +691,50 @@ body {
 .ui-select[aria-invalid='true'],
 .ui-select__trigger[aria-invalid='true'] { border-color: var(--danger); }
 .ui-input[type='search'] { appearance: none; }
+
+.ui-file-input {
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    padding-inline-end: var(--control-padding-x);
+}
+.ui-file-input::file-selector-button {
+    min-height: calc(var(--control-height) - 2px);
+    margin-inline-end: var(--control-gap);
+    padding-inline: var(--control-padding-x);
+    border: 0;
+    border-inline-end: 1px solid var(--control-boundary);
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+    font: inherit;
+    font-weight: 550;
+    cursor: pointer;
+}
+.ui-file-input:disabled::file-selector-button { color: var(--muted-foreground); cursor: not-allowed; }
+
+.ui-password-input {
+    --password-toggle-size: 2rem;
+    position: relative;
+    min-width: 0;
+}
+.ui-password-input .ui-password-input__control {
+    padding-inline-end: calc(var(--password-toggle-size) + var(--control-gap));
+}
+.ui-password-input .ui-password-input__toggle {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: 1px;
+    translate: 0 -50%;
+    width: var(--password-toggle-size);
+    height: var(--password-toggle-size);
+    min-width: var(--password-toggle-size);
+    min-height: var(--password-toggle-size);
+}
+.ui-password-input [hidden] { display: none; }
+@media (width <= 40rem) {
+    .ui-password-input { --password-toggle-size: 2.75rem; }
+}
+
 
 .ui-select-field { position: relative; width: 100%; min-width: 0; }
 .ui-select-field:not([data-enhanced])::after {
@@ -833,7 +876,7 @@ body {
 
 @media (forced-colors: active) {
     .ui-button:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
-    .ui-button:active:not(:disabled):not(.ui-button--link) { border-color: Highlight; border-style: dashed; }
+    .ui-button:is(:active, [data-ui-pressed]):not(:disabled):not(.ui-button--link) { border-color: Highlight; border-style: dashed; }
     .ui-choice { appearance: auto; accent-color: Highlight; }
     .ui-choice--checkbox:checked::after { content: none; }
     .ui-switch { forced-color-adjust: none; border-color: ButtonText; }

@@ -79,19 +79,27 @@ async function load(browser, options) {
             isMobile: true, hasTouch: true });
         try {
             const before = await state(button);
+            await page.waitForFunction(() => document.documentElement.hasAttribute('data-ui-button-press'));
             const highlight = await button.evaluate((el) => getComputedStyle(el).webkitTapHighlightColor);
-            assert.ok(highlight && highlight !== 'rgba(0, 0, 0, 0)' && highlight !== 'transparent');
+            assert.ok(highlight === 'rgba(0, 0, 0, 0)' || highlight === 'transparent');
             await button.evaluate((el) => {
                 el.addEventListener('touchstart', () => {
                     const { x, y, width, height } = el.getBoundingClientRect();
                     el.dataset.touchBox = JSON.stringify([x, y, width, height]);
+                    const css = getComputedStyle(el);
+                    el.dataset.touchCue = JSON.stringify([el.hasAttribute('data-ui-pressed'), css.borderTopLeftRadius, css.boxShadow]);
                 }, { once: true, passive: true });
             });
             await button.tap();
             assert.deepEqual(JSON.parse(await button.getAttribute('data-touch-box')), before.box);
             assert.deepEqual((await state(button)).box, before.box);
             assert.equal(await button.getAttribute('data-review-clicks'), '1');
-            console.log('390px: emulated tap stationary, native highlight styled, one click delivered');
+            const [pressed, radius, shadow] = JSON.parse(await button.getAttribute('data-touch-cue'));
+            assert.equal(pressed, true);
+            assert.ok(parseFloat(radius) > 0);
+            assert.notEqual(shadow, before.shadow);
+            assert.equal(await button.getAttribute('data-ui-pressed'), null);
+            console.log('390px: emulated tap uses rounded cue, stable geometry, one click, then clears');
         } finally { await page.close(); }
     } finally { await browser.close(); }
 })().catch((error) => { console.error(error); process.exitCode = 1; });

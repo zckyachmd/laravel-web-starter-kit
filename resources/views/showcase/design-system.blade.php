@@ -160,6 +160,16 @@
                                 <x-ui.field-error for="example-email">{{ __('design-system.validation_required') }}</x-ui.field-error>
                             </div>
                             <div class="grid content-start gap-field">
+                                <x-ui.label for="example-file">{{ __('design-system.file_label') }}</x-ui.label>
+                                <x-ui.file-input id="example-file" accept=".pdf,.png" aria-describedby="example-file-help" />
+                                <x-ui.text id="example-file-help" size="xs" tone="muted">{{ __('design-system.file_help') }}</x-ui.text>
+                            </div>
+                            <div class="grid content-start gap-field">
+                                <x-ui.label for="example-password">{{ __('design-system.password_label') }}</x-ui.label>
+                                <x-ui.password-input id="example-password" autocomplete="new-password" aria-describedby="example-password-help" />
+                                <x-ui.text id="example-password-help" size="xs" tone="muted">{{ __('design-system.password_help') }}</x-ui.text>
+                            </div>
+                            <div class="grid content-start gap-field">
                                 <x-ui.label for="example-notes">{{ __('design-system.textarea_label') }}</x-ui.label>
                                 <x-ui.textarea id="example-notes" placeholder="{{ __('design-system.textarea_placeholder') }}" rows="3"></x-ui.textarea>
                             </div>

@@ -171,4 +171,24 @@ class DesignSystemTest extends TestCase
         $this->expectExceptionMessage('single selection only');
         $this->blade('<x-ui.select id="category" name="category" multiple><option>One</option></x-ui.select>');
     }
+
+    public function test_basic_file_and_password_controls_preserve_native_behavior(): void
+    {
+        $view = $this->blade('<x-ui.file-input id="attachment" name="attachment[]" accept=".pdf" multiple aria-describedby="attachment-help" value="should-not-render" :error="$message" /><x-ui.password-input id="password" type="text" name="password" autocomplete="new-password" value="also-not-rendered" :error="$message" />', [
+            'message' => 'Invalid',
+        ]);
+
+        $view->assertSee('type="file"', false)
+            ->assertSee('accept=".pdf"', false)
+            ->assertSee('multiple')
+            ->assertSee('aria-describedby="attachment-help attachment-error"', false)
+            ->assertSee('type="password"', false)
+            ->assertSee('autocomplete="new-password"', false)
+            ->assertSee('aria-controls="password"', false)
+            ->assertSee('aria-pressed="false"', false)
+            ->assertSee('data-ui-password-toggle')
+            ->assertSee('hidden')
+            ->assertDontSee('should-not-render')
+            ->assertDontSee('also-not-rendered');
+    }
 }

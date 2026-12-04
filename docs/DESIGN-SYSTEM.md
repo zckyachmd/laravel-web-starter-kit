@@ -65,9 +65,15 @@ The native `<select>` is the only named/value-bearing control, so required valid
 
 The custom list supports arrow keys, Home/End, Enter/Space, Escape and typeahead; disabled options are skipped. Focus stays on the trigger and `aria-activedescendant` tracks the active option. Outside pointer interaction dismisses the popup. The popup is fixed to the trigger, chooses the side with more viewport room, and is capped at 320px with internal scrolling. It uses the same semantic surface, border, elevation, focus, density, accent and reduced-motion tokens as other controls. Search, multi-select, async options and remote data are out of scope.
 
+## Basic file and password inputs
+
+- `<x-ui.file-input>` stays native, including keyboard and no-JS use. It forwards `accept` and `multiple`; these are picker hints, not upload validation or storage. Do not populate a file field from prior input.
+- `<x-ui.password-input>` starts masked and does not render a value. A localized eye toggle is enhanced only when JavaScript is available, has native button semantics and preserves the field's value and autocomplete. Use a visible field label and pass the appropriate `current-password` or `new-password` token. Never repopulate a password from old input.
+- The shared button uses its rounded inset press cue for touch and pen as well as pointer/keyboard. It disables the browser's rectangular highlight only after enhancement has initialized; native activation and scrolling stay unchanged. Touch cancel/release clears the cue.
+
 ## JavaScript entry and preview isolation
 
-`resources/js/app.js` is the only application JavaScript entry in `vite.config.js`. It checks for DOM markers and dynamically imports the select UI component from `resources/js/components/select.js` only on pages with `[data-ui-select]`; page-specific behavior such as `resources/js/modules/design-showcase.js` loads only on the local preview with `[data-design-showcase]`. Components hold reusable UI behavior, while modules hold page or feature behavior. Each stays a separate generated dynamic chunk, not a Vite entry or an eager dependency. No Alpine, React, Vue, UI framework or global application state is introduced.
+`resources/js/app.js` is the only application JavaScript entry in `vite.config.js`. It checks for DOM markers and dynamically imports the select UI component from `resources/js/components/select.js` only on pages with `[data-ui-select]`; page-specific behavior such as `resources/js/modules/design-showcase.js` loads only on the local preview with `[data-design-showcase]`. The rounded touch feedback and password toggle are also conditionally loaded from reusable components. Components hold reusable UI behavior, while modules hold page or feature behavior. Each stays a separate generated dynamic chunk, not a Vite entry or an eager dependency. No Alpine, React, Vue, UI framework or global application state is introduced.
 
 The local preview's small inline head resolver runs before the stylesheet to apply allowlisted, device-local appearance, density and accent values for first paint. It catches unavailable storage. The dynamically loaded preview module synchronizes its native settings selects and persists changes; it does not duplicate initial preference resolution. CSP and other security headers are unchanged.
 

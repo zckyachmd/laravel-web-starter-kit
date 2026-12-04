@@ -113,4 +113,8 @@ return [
     'palette' => 'Surface palette',
     'palette_neutral' => 'Neutral',
     'palette_sand' => 'Warm White',
+    'file_label' => 'Attachment',
+    'file_help' => 'Choose a PDF or PNG. Nothing is uploaded in this preview.',
+    'password_label' => 'Example password',
+    'password_help' => 'Use sample text only. Nothing is saved.',
 ];

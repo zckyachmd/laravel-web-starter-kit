@@ -30,6 +30,17 @@
             <circle cx="12" cy="12" r="9" />
             <path d="M12 11v5m0-8h.01" />
             @break
+        @case('eye')
+            <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2.5 12s3.5-5.5 9.5-5.5 9.5 5.5 9.5 5.5-3.5 5.5-9.5 5.5S2.5 12 2.5 12Z" />
+                <circle cx="12" cy="12" r="2.3" />
+            </g>
+            @break
+        @case('eye-off')
+            <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m3 3 18 18M9.3 6.9A10 10 0 0 1 12 6.5c6 0 9.5 5.5 9.5 5.5a14 14 0 0 1-2.8 3.1M6.2 8.3A15 15 0 0 0 2.5 12s3.5 5.5 9.5 5.5a9 9 0 0 0 3-.5" />
+            </g>
+            @break
         @default
             <circle cx="12" cy="12" r="9" />
             <path d="M12 11v5m0-8h.01" />
