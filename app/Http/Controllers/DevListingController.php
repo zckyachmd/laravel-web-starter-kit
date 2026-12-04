@@ -47,12 +47,13 @@ class DevListingController
         }
 
         $needle = mb_strtolower(trim((string) $filters['q']));
-        $matching = array_values(array_filter($rows, static fn (array $row): bool =>
-            ($needle === '' || str_contains(mb_strtolower($row['name'].' '.$row['description']), $needle))
-            && ($filters['status'] === null || $row['status'] === $filters['status'])
-            && ($filters['view'] !== 'managed' || $row['manageable'])
-            && ($filters['from'] === null || $row['updated'] >= $filters['from'])
-            && ($filters['to'] === null || $row['updated'] <= $filters['to'])));
+        $matching = array_values(array_filter($rows, static function (array $row) use ($needle, $filters): bool {
+            return ($needle === '' || str_contains(mb_strtolower($row['name'].' '.$row['description']), $needle))
+                && ($filters['status'] === null || $row['status'] === $filters['status'])
+                && ($filters['view'] !== 'managed' || $row['manageable'])
+                && ($filters['from'] === null || $row['updated'] >= $filters['from'])
+                && ($filters['to'] === null || $row['updated'] <= $filters['to']);
+        }));
         usort($matching, static function (array $left, array $right) use ($filters): int {
             $sort = $filters['sort'];
             $result = strnatcasecmp($left[$sort], $right[$sort]);

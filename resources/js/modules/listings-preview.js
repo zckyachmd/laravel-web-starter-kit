@@ -61,7 +61,20 @@ function enhanceForm(form) {
     window.addEventListener('pageshow', restore);
 }
 
+function enhanceBulkSelection() {
+    const form = document.getElementById('listing-bulk-form');
+    const submit = form?.querySelector('button[type="submit"]');
+    if (!submit) return;
+
+    const choices = [...document.querySelectorAll('input[type="checkbox"][form="listing-bulk-form"]:not(:disabled)')];
+    const sync = () => { submit.disabled = !choices.some((control) => control.checked); };
+    for (const choice of choices) choice.addEventListener('change', sync);
+    window.addEventListener('pageshow', sync);
+    sync();
+}
+
 export function init() {
+    enhanceBulkSelection();
     document.querySelectorAll('[data-listing-menu]').forEach(enhanceMenu);
     document.querySelectorAll('[data-listing-overlay]').forEach(enhanceOverlay);
     document.querySelectorAll('[data-listing-form]').forEach(enhanceForm);
