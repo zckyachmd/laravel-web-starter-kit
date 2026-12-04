@@ -23,6 +23,13 @@ export function init() {
             toast.dispatchEvent(new CustomEvent('ui:toast-show', { detail: { opener } }));
         });
     }
+    toastDemo?.querySelector('[data-toast-demo-stack]')?.addEventListener('click', event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        for (const toast of toastDemo.querySelectorAll('[data-toast-stack-sample]')) {
+            toast.dispatchEvent(new CustomEvent('ui:toast-show', { detail: { opener: event.currentTarget } }));
+        }
+    });
     toastDemo?.addEventListener('ui:toast-action', () => {
         const result = toastDemo.querySelector('[data-toast-demo-result]');
         result.hidden = false;

@@ -46,7 +46,7 @@ class DevDesignSystemController
             'example_date_time_zone' => ['nullable', Rule::in(self::TIMEZONES)],
             'example_time_zone' => ['nullable', Rule::in(self::TIMEZONES)],
             'date_specimen' => ['nullable', Rule::in(['1'])],
-            'toast_preview' => ['nullable', Rule::in(['top-start', 'top-end', 'bottom-start', 'bottom-end', '1'])],
+            'toast_preview' => ['nullable', Rule::in(['top-start', 'top-end', 'bottom-start', 'bottom-end', 'stack', '1'])],
         ]);
 
         if ($validator->fails()) {

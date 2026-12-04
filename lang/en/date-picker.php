@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'period' => 'AM / PM',
     'now' => 'Now',
     'second' => 'Second',
     'timezone' => 'Time zone',

@@ -403,6 +403,10 @@
                         <div class="mt-3 grid items-start gap-group sm:grid-cols-2">
                             <x-ui.date-picker id="example-disabled-date" name="disabled_date" :label="__('design-system.catalog.disabled_date')" value="2026-11-04" disabled />
                             <x-ui.date-picker id="example-invalid-date" name="invalid_date" :label="__('design-system.catalog.invalid_date')" :error="__('design-system.catalog.date_error')" required />
+                            <div class="grid min-w-0 gap-field sm:col-span-2">
+                                <x-ui.label for="example-minute-time">{{ __('design-system.catalog.minute_time') }}</x-ui.label>
+                                <x-ui.time-input id="example-minute-time" value="09:30" />
+                            </div>
                         </div>
                     </details>
                 </section>

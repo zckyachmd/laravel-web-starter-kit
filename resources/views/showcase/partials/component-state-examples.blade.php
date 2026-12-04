@@ -3,19 +3,22 @@
         <x-ui.heading id="state-examples" level="2" size="section">{{ __('design-system.catalog.feedback_title') }}</x-ui.heading>
         <x-ui.text tone="muted">{{ __('design-system.catalog.feedback_intro') }}</x-ui.text>
     </div>
-    <div class="grid items-start gap-group lg:grid-cols-3">
+    <div class="grid gap-group lg:grid-cols-3">
         @foreach (['empty', 'error', 'forbidden'] as $variant)
-            <x-composite.card>
-                <x-composite.state :variant="$variant" presentation="plain" :level="3" :title="__('design-system.catalog.state_'.$variant)">
-                    <x-ui.text size="sm" tone="muted">{{ __('design-system.catalog.state_'.$variant.'_hint') }}</x-ui.text>
-                </x-composite.state>
-            </x-composite.card>
+            <x-composite.state :variant="$variant" presentation="plain" :level="3" :title="__('design-system.catalog.state_'.$variant)">
+                <x-ui.text size="sm" tone="muted">{{ __('design-system.catalog.state_'.$variant.'_hint') }}</x-ui.text>
+            </x-composite.state>
         @endforeach
     </div>
     <section id="toast-examples" aria-labelledby="toast-heading" class="grid gap-field">
         <x-ui.heading id="toast-heading" level="3" size="subsection">Toast</x-ui.heading>
         <x-ui.text size="sm" tone="muted">{{ __('design-system.catalog.toast_intro') }}</x-ui.text>
         @php
+            $stackExamples = [
+                ['variant' => 'success', 'icon' => 'check', 'duration' => 8000],
+                ['variant' => 'warning', 'icon' => 'info', 'duration' => 0],
+                ['variant' => 'info', 'icon' => 'info', 'duration' => 0],
+            ];
             $toastExamples = [
                 'top-start' => ['variant' => 'success', 'icon' => 'check', 'duration' => 5000, 'dismissible' => false],
                 'top-end' => ['variant' => 'info', 'icon' => 'info', 'duration' => 0, 'dismissible' => true],
@@ -23,6 +26,32 @@
                 'bottom-end' => ['variant' => 'danger', 'icon' => 'x', 'duration' => 0, 'dismissible' => true],
             ];
         @endphp
+        <div class="ds-toast-preview-stack">
+            <div class="min-w-0">
+                <x-ui.text size="sm" strong>{{ __('design-system.catalog.toast_stack_heading') }}</x-ui.text>
+                <x-ui.text size="xs" tone="muted">{{ __('design-system.catalog.toast_stack_hint') }}</x-ui.text>
+            </div>
+            <div>
+                <x-ui.button id="toast-example-stack" variant="secondary" leading-icon="plus" :href="route('dev.design-system', $query + ['toast_preview' => 'stack']).'#toast-examples'" data-toast-demo-stack>
+                    {{ __('design-system.catalog.toast_stack_demo') }}
+                </x-ui.button>
+            </div>
+        </div>
+        @foreach ($stackExamples as $index => $example)
+            <x-composite.toast
+                :id="'toast-preview-stack-'.($index + 1)"
+                position="bottom-end"
+                :variant="$example['variant']"
+                :duration="$example['duration']"
+                :icon="$example['icon']"
+                :title="__('design-system.catalog.toast_stack_title_'.($index + 1))"
+                data-toast-stack-sample
+                data-toast-return="toast-example-stack"
+                :hidden="$toastPreview !== 'stack'"
+            >
+                {{ __('design-system.catalog.toast_stack_message_'.($index + 1)) }}
+            </x-composite.toast>
+        @endforeach
         <div class="grid gap-field sm:grid-cols-2">
             @foreach ($toastExamples as $position => $example)
                 @php($opener = $position === 'bottom-end' ? 'toast-example-trigger' : 'toast-example-'.$position)

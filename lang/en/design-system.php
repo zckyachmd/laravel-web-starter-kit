@@ -2,6 +2,18 @@
 
 return [
     'catalog' => [
+        'toast_stack_heading' => 'Stacked notifications',
+        'toast_stack_hint' => 'Three messages share a corner; open the stack to read them.',
+        'toast_stack_demo' => 'Show a stack',
+        'toast_stack_toggle' => 'Show notification stack',
+        'toast_stack_next' => 'Show next notification',
+        'toast_stack_title_1' => 'Preview saved',
+        'toast_stack_title_2' => 'Review the changes',
+        'toast_stack_title_3' => 'Preview ready',
+        'toast_stack_message_1' => 'This message closes when its reading time ends.',
+        'toast_stack_message_2' => 'You can close this message when you are done.',
+        'toast_stack_message_3' => 'Open the stack to read the earlier messages.',
+        'minute_time' => 'Time without seconds',
         'toast_intro' => 'Try four floating placements. Each example shows a different color and dismissal behavior.',
         'toast_top-start' => 'Top left',
         'toast_top-end' => 'Top right',

@@ -827,11 +827,44 @@ body {
     color: var(--foreground);
     box-shadow: var(--shadow-overlay);
 }
-.ui-time-input__parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: var(--space-field); }
-.ui-time-input__parts:has([data-ui-time-second-field]:not([hidden])) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ui-time-input__panel { container-type: inline-size; }
+.ui-time-input__parts {
+    --clock-columns: 2;
+    display: grid;
+    grid-template-columns: repeat(var(--clock-columns), minmax(0, 1fr));
+    align-items: end;
+    gap: var(--space-field);
+}
+.ui-time-input__parts:has([data-ui-time-second-field]:not([hidden])),
+.ui-time-input__parts:has([data-ui-time-period-field]:not([hidden])) { --clock-columns: 3; }
+.ui-time-input__parts:has([data-ui-time-second-field]:not([hidden])):has([data-ui-time-period-field]:not([hidden])) { --clock-columns: 4; }
 .ui-time-input__parts > div[hidden] { display: none; }
-.ui-time-input__parts > div { display: grid; gap: var(--space-field); }
+.ui-time-input__parts > div { position: relative; display: grid; min-inline-size: 0; gap: var(--space-field); }
 .ui-time-input__parts .ui-select, .ui-time-input__parts .ui-select__trigger { font-variant-numeric: tabular-nums; }
+.ui-time-input__parts .ui-select__search { padding-inline: .375rem 1.125rem; }
+.ui-time-input__parts .ui-select__search-mark { display: none; }
+.ui-time-input__parts .ui-select__search-chevron { margin-inline-end: .25rem; }
+.ui-time-input__parts > [data-ui-time-hour-field]::after,
+.ui-time-input__parts:has([data-ui-time-second-field]:not([hidden])) > [data-ui-time-minute-field]::after {
+    position: absolute;
+    inset-inline-end: calc(var(--space-field) / -1);
+    inset-block-end: 1rem;
+    z-index: 1;
+    inline-size: var(--space-field);
+    transform: translateY(50%);
+    color: var(--muted-foreground);
+    text-align: center;
+    content: ':';
+    pointer-events: none;
+}
+@media (pointer: coarse) {
+    .ui-time-input__parts > div::after { inset-block-end: 1.375rem; }
+}
+@container (max-width: 11rem) {
+    .ui-time-input__parts:has([data-ui-time-period-field]:not([hidden])),
+    .ui-time-input__parts:has([data-ui-time-second-field]:not([hidden])) { --clock-columns: 2; }
+    .ui-time-input__parts > div::after { display: none; }
+}
 .ui-picker-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .375rem; }
 .ui-picker-actions__secondary, .ui-picker-actions__commit { display: flex; flex-wrap: wrap; gap: .25rem; }
 .ui-picker-actions__commit { margin-inline-start: auto; }
@@ -1720,6 +1753,18 @@ body {
 /* The local visual preview uses layout tokens, not a separate theme. */
 .ds-preview-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-action); }
 .ds-preview-links a { min-inline-size: 0; overflow-wrap: anywhere; }
+.ds-toast-preview-stack {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-action);
+    padding: .75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel-token);
+    background: var(--surface);
+    margin-block: .25rem .5rem;
+}
 .ds-catalog-code {
     min-inline-size: 0;
     border: 1px solid var(--border);

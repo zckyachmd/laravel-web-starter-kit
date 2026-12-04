@@ -21,17 +21,21 @@
     @endunless
     <div id="{{ $id }}-time-panel" class="ui-time-input__panel" tabindex="-1" role="{{ $inline ? 'group' : 'dialog' }}" aria-label="{{ __('date-picker.time') }}" data-ui-time-panel data-empty-part="{{ __('date-picker.choose_time_part') }}" hidden>
         <div class="ui-time-input__parts">
-            <div>
+            <div data-ui-time-hour-field>
                 <x-ui.label :for="$id.'-hour'">{{ __('date-picker.hour') }}</x-ui.label>
-                <x-ui.select :id="$id.'-hour'" size="sm" data-ui-select-managed data-ui-time-hour form="" />
+                <x-ui.select :id="$id.'-hour'" size="sm" searchable data-ui-select-managed data-ui-time-hour form="" />
             </div>
-            <div>
+            <div data-ui-time-minute-field>
                 <x-ui.label :for="$id.'-minute'">{{ __('date-picker.minute') }}</x-ui.label>
-                <x-ui.select :id="$id.'-minute'" size="sm" data-ui-select-managed data-ui-time-minute form="" />
+                <x-ui.select :id="$id.'-minute'" size="sm" searchable data-ui-select-managed data-ui-time-minute form="" />
             </div>
             <div data-ui-time-second-field hidden>
                 <x-ui.label :for="$id.'-second'">{{ __('date-picker.second') }}</x-ui.label>
-                <x-ui.select :id="$id.'-second'" size="sm" data-ui-select-managed data-ui-time-second form="" />
+                <x-ui.select :id="$id.'-second'" size="sm" searchable data-ui-select-managed data-ui-time-second form="" />
+            </div>
+            <div data-ui-time-period-field hidden>
+                <x-ui.label :for="$id.'-period'">{{ __('date-picker.period') }}</x-ui.label>
+                <x-ui.select :id="$id.'-period'" size="sm" searchable data-ui-select-managed data-ui-time-period form="" />
             </div>
         </div>
         <p data-ui-time-error data-invalid-message="{{ __('date-picker.invalid_time') }}" role="status" hidden></p>

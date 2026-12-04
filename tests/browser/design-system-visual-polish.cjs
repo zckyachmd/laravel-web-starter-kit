@@ -10,7 +10,10 @@ const capture = async (page, name) => {
 
 async function choose(panel, native, option, firstOpen) {
     const field = panel.locator(native).locator('..');
-    await field.locator('[data-ui-select-trigger]').click();
+    const control = field.locator('[data-ui-select-trigger]');
+    assert.equal(await control.getAttribute('aria-autocomplete'), 'list');
+    await control.click();
+    await control.fill(option);
     const popup = panel.getByRole('listbox');
     await popup.waitFor();
     if (firstOpen) await firstOpen(popup);
@@ -47,25 +50,40 @@ async function choose(panel, native, option, firstOpen) {
             await page.keyboard.press('Escape');
             await monthList.waitFor({ state: 'hidden' });
             assert.ok(await dialog.isVisible());
-            await choose(dialog, '[data-ui-time-hour]', '07 PM', async popup => {
+            await choose(dialog, '[data-ui-time-hour]', '07', async popup => {
                 assert.ok((await popup.boundingBox()).height <= 216);
                 if (width === 320) await capture(page, 'polish-datetime-bounded-options-320');
             });
             await choose(dialog, '[data-ui-time-minute]', '04');
             await choose(dialog, '[data-ui-time-second]', '09');
-            if (width === 390) await capture(page, 'polish-datetime-12-hour-390');
+            await choose(dialog, '[data-ui-time-period]', 'PM');
+            const order = await dialog.locator('.ui-time-input__parts > div:not([hidden]) select').evaluateAll(fields => fields.map(field => field.id.split('-').at(-1)));
+            assert.deepEqual(order, ['hour', 'minute', 'second', 'period']);
+            if (width === 390) await capture(page, 'clock-period-separated-390');
             await dialog.locator('[data-ui-date-apply]').click();
             assert.match(await dateTime.innerText(), /07:04:09 PM/);
             assert.equal(await page.locator('#example-date-time').inputValue(), '2026-11-04T19:04:09');
             await localTime.click();
             const time = page.locator('#example-time-time-panel');
-            await choose(time, '[data-ui-time-hour]', '12 AM');
+            await choose(time, '[data-ui-time-hour]', '12');
+            await choose(time, '[data-ui-time-period]', 'AM');
             await choose(time, '[data-ui-time-minute]', '01');
             await choose(time, '[data-ui-time-second]', '07');
             await time.locator('[data-ui-time-apply]').click();
             assert.match(await localTime.innerText(), /12:01:07 AM/);
             assert.equal(await page.locator('#example-time').inputValue(), '00:01:07');
-            console.log(width + ': 12-hour single row, seconds, bounded Month/Hour menus and native form value passed');
+            const minuteDemo = page.locator('#example-minute-time-time-trigger');
+            await page.locator('details', { has: minuteDemo }).locator('summary').click();
+            await minuteDemo.click();
+            const noSeconds = page.locator('#example-minute-time-time-panel');
+            assert.deepEqual(await noSeconds.locator('.ui-time-input__parts > div:not([hidden]) select').evaluateAll(fields => fields.map(field => field.id.split('-').at(-1))), ['hour', 'minute', 'period']);
+            await choose(noSeconds, '[data-ui-time-hour]', '12');
+            await choose(noSeconds, '[data-ui-time-minute]', '03');
+            await choose(noSeconds, '[data-ui-time-period]', 'PM');
+            if (width === 320) await capture(page, 'clock-period-without-seconds-320');
+            await noSeconds.locator('[data-ui-time-apply]').click();
+            assert.equal(await page.locator('#example-minute-time').inputValue(), '12:03');
+            console.log(width + ': searchable hour/minute/second/AM–PM, separate period, minute-only and native form values passed');
             if (!mobile) {
                 for (const [position, opener] of [
                     ['top-start', 'toast-example-top-start'],

@@ -36,4 +36,17 @@
             </x-ui.icon-button>
         @endif
     </div>
+    <div class="ui-toast__stack-controls" data-toast-stack-controls hidden>
+        <x-ui.button type="button" size="sm" variant="ghost" leading-icon="chevron-up" :aria-label="__('design-system.catalog.toast_stack_toggle')" aria-pressed="false" data-toast-stack-toggle>
+            <span aria-hidden="true" data-toast-stack-count></span>
+        </x-ui.button>
+        <x-ui.icon-button :label="__('design-system.catalog.toast_stack_next')" size="sm" variant="ghost" data-toast-stack-next hidden>
+            <x-ui.icon name="chevron-right" />
+        </x-ui.icon-button>
+    </div>
+    @if ($duration > 0)
+        <div class="ui-toast__progress" data-toast-progress aria-hidden="true" hidden>
+            <div class="ui-toast__progress-fill" data-toast-progress-fill></div>
+        </div>
+    @endif
 </div>

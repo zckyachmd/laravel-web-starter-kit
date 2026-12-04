@@ -74,7 +74,7 @@ const out = process.env.DESIGN_SCREENSHOT_DIR;
             assert.ok(await clear.isVisible() && await now.isVisible());
             const clockPart = panel.locator('[data-ui-time-hour]');
             assert.equal(await clockPart.evaluate(el => el instanceof HTMLSelectElement), true);
-            assert.equal(await panel.locator('.ui-select__chevron:visible').count(), 3);
+            assert.equal(await panel.locator('.ui-select__search-chevron:visible').count(), 3);
             await clear.click();
             assert.equal(await input.inputValue(), '');
             await trigger.click();

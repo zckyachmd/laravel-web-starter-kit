@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'period' => 'AM / PM',
     'now' => 'Sekarang',
     'second' => 'Detik',
     'timezone' => 'Zona waktu',

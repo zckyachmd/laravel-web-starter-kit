@@ -2,6 +2,18 @@
 
 return [
     'catalog' => [
+        'toast_stack_heading' => 'Tumpukan notifikasi',
+        'toast_stack_hint' => 'Tiga pesan memakai sudut yang sama. Buka tumpukannya untuk membaca semuanya.',
+        'toast_stack_demo' => 'Coba tumpukan',
+        'toast_stack_toggle' => 'Tampilkan tumpukan notifikasi',
+        'toast_stack_next' => 'Tampilkan notifikasi berikutnya',
+        'toast_stack_title_1' => 'Pratinjau tersimpan',
+        'toast_stack_title_2' => 'Tinjau perubahan',
+        'toast_stack_title_3' => 'Pratinjau siap',
+        'toast_stack_message_1' => 'Pesan ini tutup sendiri setelah waktu baca habis.',
+        'toast_stack_message_2' => 'Kamu bisa menutup pesan ini setelah selesai membaca.',
+        'toast_stack_message_3' => 'Buka tumpukan untuk membaca pesan sebelumnya.',
+        'minute_time' => 'Waktu tanpa detik',
         'toast_intro' => 'Coba empat posisi mengambang. Setiap contoh memakai warna dan cara menutup yang berbeda.',
         'toast_top-start' => 'Kiri atas',
         'toast_top-end' => 'Kanan atas',

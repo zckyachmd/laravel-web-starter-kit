@@ -1,6 +1,6 @@
 export const clockFormatEvent = 'ui:clock-format';
 
-function usesTwelveHourClock() {
+export function usesTwelveHourClock() {
     return document.documentElement.dataset.clock === '12';
 }
 

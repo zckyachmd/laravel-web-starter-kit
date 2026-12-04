@@ -51,11 +51,13 @@ async function open(page, id) {
         await timeButton.click();
         const hourPicker = timePanel.locator('[data-ui-time-hour]');
         assert.equal(await timePanel.locator('[data-ui-time-second-field]').isVisible(), true);
-        await hourPicker.selectOption({ label: '12 AM' }, { force: true });
+        await hourPicker.selectOption('12', { force: true });
+        await timePanel.locator('[data-ui-time-period]').selectOption('AM', { force: true });
         await timePanel.getByRole('button', { name: 'Apply' }).click();
         assert.equal(await desktop.locator('#example-time').inputValue(), '00:45:00');
         await timeButton.click();
-        await hourPicker.selectOption({ label: '12 PM' }, { force: true });
+        await hourPicker.selectOption('12', { force: true });
+        await timePanel.locator('[data-ui-time-period]').selectOption('PM', { force: true });
         await timePanel.getByRole('button', { name: 'Apply' }).click();
         assert.equal(await desktop.locator('#example-time').inputValue(), '12:45:00');
         await desktop.locator('[data-clock-format="24"]').click();
