@@ -16,6 +16,18 @@ class DesignSystemTest extends TestCase
         $this->withoutVite();
     }
 
+    public function test_searchable_select_retains_the_native_submitted_field(): void
+    {
+        $this->blade('<x-ui.label for="team">Team</x-ui.label><x-ui.select id="team" name="team" searchable><option value="ops">Operations</option></x-ui.select>')
+            ->assertSee('data-ui-select-searchable', false)
+            ->assertSee('name="team"', false)
+            ->assertSee('aria-autocomplete="list"', false)
+            ->assertSee('role="status"', false);
+
+        $this->blade('<x-ui.select name="team"><option value="ops">Operations</option></x-ui.select>')
+            ->assertDontSee('aria-autocomplete="list"', false);
+    }
+
     public function test_local_showcase_renders_bilingual_primitives_without_database_queries(): void
     {
         $queries = 0;
@@ -38,6 +50,29 @@ class DesignSystemTest extends TestCase
             ->assertSee('aria-invalid="true"', false);
 
         $this->assertSame(0, $queries);
+    }
+
+    public function test_language_button_changes_only_the_preview_locale(): void
+    {
+        config(['app.locale' => 'en']);
+        app()->setLocale('en');
+
+        $this->get('/__dev/design-system?lang=id')
+            ->assertOk()
+            ->assertHeader('Content-Language', 'id')
+            ->assertSee('<html lang="id"', false)
+            ->assertSee('data-clock-format="12"', false);
+
+        $this->get('/__dev/design-system')
+            ->assertOk()
+            ->assertHeader('Content-Language', 'id');
+
+        $this->get('/')
+            ->assertHeader('Content-Language', 'en');
+
+        $this->get('/__dev/design-system?lang=en')
+            ->assertOk()
+            ->assertHeader('Content-Language', 'en');
     }
 
     public function test_stale_local_showcase_route_fails_closed_in_production_and_staging(): void
@@ -192,5 +227,16 @@ class DesignSystemTest extends TestCase
             ->assertSee('hidden')
             ->assertDontSee('should-not-render')
             ->assertDontSee('also-not-rendered');
+    }
+
+    public function test_buttons_share_icon_geometry_and_keep_link_semantics(): void
+    {
+        $button = $this->blade('<x-ui.button type="submit" leading-icon="filter" trailing-icon="chevron-right">Apply filters</x-ui.button>');
+        $button->assertSee('type="submit"', false)->assertSee('ui-button__icon', false)->assertSee('aria-hidden="true"', false);
+        $link = $this->blade('<x-ui.button href="/items" variant="ghost" leading-icon="filter-x">Clear filters</x-ui.button>');
+        $link->assertSee('href="/items"', false)->assertSee('Clear filters')->assertDontSee('<button', false);
+        $this->blade('<x-ui.button href="/items" disabled>Unavailable</x-ui.button>')
+            ->assertSee('aria-disabled="true"', false)
+            ->assertDontSee('href="/items"', false);
     }
 }

@@ -578,8 +578,11 @@ async function checkBrowserZoom() {
         }));
         assert.ok(Math.abs(size.inner - initial.width / 4) <= 2);
         assert.ok(size.scroll <= size.client + 1, JSON.stringify(size));
-        await page.locator('#example-category-combobox').press('End');
-        await page.locator('#example-category-combobox').press('Enter');
+        const trigger = page.locator('#example-category-combobox');
+        await trigger.scrollIntoViewIfNeeded();
+        await trigger.press('End');
+        await page.locator('#example-category-listbox').waitFor();
+        await trigger.press('Enter');
         assert.equal(await page.locator('#example-category').inputValue(), 'two');
         console.log('Chromium browser zoom 400%: ' + JSON.stringify(size));
         if (captureDir) await page.screenshot({ path: join(captureDir, 'id-400pct-chromium.png'), animations: 'disabled' });

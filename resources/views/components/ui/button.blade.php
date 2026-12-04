@@ -4,6 +4,9 @@
     'type' => 'button',
     'disabled' => false,
     'loading' => false,
+    'href' => null,
+    'leadingIcon' => null,
+    'trailingIcon' => null,
 ])
 
 @php
@@ -19,13 +22,24 @@
     }
 @endphp
 
-<button
-    type="{{ $type }}"
-    @disabled($disabled)
-    {{ $attributes->class(['ui-button', 'ui-button--'.$variant, 'ui-button--'.$size]) }}
->
+@php($classes = $attributes->class(['ui-button', 'ui-button--'.$variant, 'ui-button--'.$size]))
+
+@if ($href)
+    <a @if ($disabled) aria-disabled="true" tabindex="-1" @else href="{{ $href }}" @endif {{ $classes->except($disabled ? ['tabindex'] : []) }}>
+@else
+    <button type="{{ $type }}" @disabled($disabled) {{ $classes }}>
+@endif
     @if ($loading)
         <x-ui.spinner decorative class="ui-button__spinner" />
+    @elseif ($leadingIcon)
+        <x-ui.icon :name="$leadingIcon" class="ui-button__icon" />
     @endif
     {{ $slot }}
-</button>
+    @if ($trailingIcon)
+        <x-ui.icon :name="$trailingIcon" class="ui-button__icon" />
+    @endif
+@if ($href)
+    </a>
+@else
+    </button>
+@endif

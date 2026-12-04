@@ -83,7 +83,7 @@ const url = process.env.DESIGN_PREVIEW_ID || 'http://127.0.0.1:8176/__dev/design
                     await page.mouse.down();
                     assert.deepEqual(await chrome(), ['0px', 'rgba(0, 0, 0, 0)', 'none']);
                     await page.mouse.up();
-                    assert.equal(await eye.getAttribute('aria-pressed'), 'true');
+                    await page.waitForFunction(() => document.querySelector('[data-ui-password-toggle]').getAttribute('aria-pressed') === 'true', null, { timeout: 1500 });
                 } else {
                     assert.equal(await eye.isVisible(), false);
                 }

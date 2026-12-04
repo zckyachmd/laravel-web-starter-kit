@@ -1,0 +1,74 @@
+export function positionPanel(trigger, panel, { centeredFallback = false, minimumRoom = 240, align = 'start', matchWidth = false, maxHeight = Infinity, gap = 6, contentHeight } = {}) {
+    const viewport = window.visualViewport;
+    const margin = 8;
+    const viewportLeft = viewport?.offsetLeft ?? 0;
+    const viewportTop = viewport?.offsetTop ?? 0;
+    const viewportRight = viewportLeft + (viewport?.width ?? document.documentElement.clientWidth);
+    const viewportBottom = viewportTop + (viewport?.height ?? document.documentElement.clientHeight);
+    const anchor = trigger.getBoundingClientRect();
+    const below = viewportBottom - margin - anchor.bottom - gap;
+    const above = anchor.top - gap - viewportTop - margin;
+    const width = Math.max(1, viewportRight - viewportLeft - margin * 2);
+    panel.style.maxInlineSize = width + 'px';
+    if (matchWidth) panel.style.inlineSize = Math.min(anchor.width, width) + 'px';
+    const height = Math.min(maxHeight, contentHeight?.() ?? Math.max(panel.offsetHeight, panel.scrollHeight + panel.offsetHeight - panel.clientHeight));
+    const opensBelow = below >= height || below >= above;
+    const available = opensBelow ? below : above;
+
+    if (centeredFallback && available < Math.min(height, minimumRoom)) {
+        for (const property of ['inset', 'margin', 'max-block-size', 'max-inline-size']) {
+            panel.style.removeProperty(property);
+        }
+        delete panel.dataset.anchored;
+        return;
+    }
+
+    panel.style.maxBlockSize = Math.max(1, Math.min(maxHeight, available)) + 'px';
+    const isRtl = getComputedStyle(trigger).direction === 'rtl';
+    const alignRight = align === (isRtl ? 'start' : 'end');
+    const leading = alignRight ? anchor.right - panel.offsetWidth : anchor.left;
+    const left = Math.max(viewportLeft + margin, Math.min(leading, viewportRight - panel.offsetWidth - margin));
+    const top = opensBelow ? anchor.bottom + gap : anchor.top - panel.offsetHeight - gap;
+    panel.style.inset = top + 'px auto auto ' + left + 'px';
+    panel.style.margin = '0';
+    panel.dataset.anchored = '';
+    return opensBelow ? 'bottom' : 'top';
+}
+
+export function observePanel(trigger, panel, place, onAnchorHidden) {
+    const viewport = window.visualViewport;
+    let frame;
+    const update = () => {
+        if (frame) return;
+        frame = requestAnimationFrame(() => {
+            frame = undefined;
+            place();
+        });
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(trigger);
+    observer.observe(panel);
+    window.addEventListener('scroll', update, { capture: true, passive: true });
+    window.addEventListener('resize', update);
+    viewport?.addEventListener('resize', update);
+    viewport?.addEventListener('scroll', update);
+    const visibility = onAnchorHidden ? new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) onAnchorHidden();
+    }) : null;
+    visibility?.observe(trigger);
+    place();
+
+    return () => {
+        cancelAnimationFrame(frame);
+        observer.disconnect();
+        visibility?.disconnect();
+        window.removeEventListener('scroll', update, true);
+        window.removeEventListener('resize', update);
+        viewport?.removeEventListener('resize', update);
+        viewport?.removeEventListener('scroll', update);
+    };
+}
+
+export function trackPanel(trigger, panel, options = {}) {
+    return observePanel(trigger, panel, () => positionPanel(trigger, panel, options), options.onAnchorHidden);
+}

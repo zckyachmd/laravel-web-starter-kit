@@ -1,4 +1,4 @@
-@props(['label', 'variant' => 'ghost', 'size' => 'md', 'disabled' => false])
+@props(['label', 'variant' => 'ghost', 'size' => 'md', 'disabled' => false, 'href' => null])
 
 @php
     $variant = in_array($variant, ['primary', 'secondary', 'outline', 'ghost', 'destructive', 'link'], true) ? $variant : 'ghost';
@@ -9,6 +9,7 @@
     :variant="$variant"
     :size="$size"
     :disabled="$disabled"
+    :href="$href"
     {{ $attributes->class(['ui-icon-button'])->merge(['aria-label' => $label]) }}
 >
     {{ $slot }}

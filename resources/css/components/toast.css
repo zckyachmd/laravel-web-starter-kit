@@ -1,0 +1,103 @@
+.ui-toast {
+    --toast-inset: 1rem;
+    --toast-offset: 0px;
+    --toast-scale: 1;
+    --toast-depth: 0;
+    --toast-direction: 1;
+    --toast-status: var(--foreground);
+    --toast-surface: var(--elevated);
+    min-inline-size: 0;
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel-token);
+    background: var(--toast-surface);
+    color: var(--foreground);
+    overflow-wrap: anywhere;
+}
+
+.ui-toast[hidden],
+.ui-toast__close[hidden],
+.ui-toast [data-toast-stack-controls][hidden],
+.ui-toast [data-toast-stack-next][hidden],
+.ui-toast [data-toast-progress][hidden] { display: none; }
+.ui-toast[data-toast-variant='info'] { --toast-status: var(--info-subtle-foreground); --toast-surface: var(--info-subtle); }
+.ui-toast[data-toast-variant='success'] { --toast-status: var(--success-subtle-foreground); --toast-surface: var(--success-subtle); }
+.ui-toast[data-toast-variant='warning'] { --toast-status: var(--warning-subtle-foreground); --toast-surface: var(--warning-subtle); }
+.ui-toast[data-toast-variant='danger'] { --toast-status: var(--danger-subtle-foreground); --toast-surface: var(--danger-subtle); }
+
+.ui-toast__inner { display: flex; align-items: flex-start; gap: var(--space-action); }
+.ui-toast__icon { flex: none; margin-block-start: 0.125rem; color: var(--toast-status); }
+.ui-toast__content { flex: 1; min-inline-size: 0; }
+.ui-toast__title { color: var(--toast-status); font-weight: 650; }
+.ui-toast__title + .ui-toast__message { margin-block-start: 0.125rem; }
+.ui-toast__message { font-size: var(--type-support-size); }
+.ui-toast__action { display: flex; flex-wrap: wrap; gap: var(--space-action); margin-block-start: var(--space-action); }
+.ui-toast__close { flex: none; }
+
+.ui-toast__stack-controls {
+    display: flex;
+    align-items: center;
+    justify-content: end;
+    gap: var(--space-action);
+    margin-block-start: var(--space-action);
+}
+.ui-toast__stack-controls [data-toast-stack-toggle][aria-expanded='true'] .ui-icon { rotate: 180deg; }
+.ui-toast__progress {
+    block-size: 0.1875rem;
+    margin-block-start: 0.625rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--toast-status) 16%, transparent);
+    overflow: clip;
+}
+.ui-toast__progress-fill {
+    block-size: 100%;
+    background: var(--toast-status);
+    transform-origin: left center;
+}
+.ui-toast__progress-fill:dir(rtl) { transform-origin: right center; }
+
+.ui-toast[data-ui-toast-enhanced] {
+    --toast-safe-inline: max(var(--toast-inset), env(safe-area-inset-left), env(safe-area-inset-right));
+    position: fixed;
+    z-index: calc(55 + var(--toast-depth));
+    inline-size: min(24rem, calc(min(100dvi, var(--toast-viewport-width, 100dvi)) - var(--toast-safe-inline) * 2));
+    max-block-size: min(24rem, var(--toast-max-height, calc(100dvb - 2rem)));
+    overflow: auto;
+    overscroll-behavior: contain;
+    transform: translateY(calc(var(--toast-offset) * var(--toast-direction))) scale(var(--toast-scale));
+    box-shadow: var(--shadow-overlay);
+    transition: transform var(--motion-normal) var(--ease-standard-token),
+        box-shadow var(--motion-normal) var(--ease-standard-token);
+}
+.ui-toast[data-toast-lane^='top-'] {
+    inset-block-start: calc(var(--toast-viewport-top, 0px) + max(var(--toast-inset), env(safe-area-inset-top)));
+    transform-origin: center top;
+}
+.ui-toast[data-toast-lane^='bottom-'] {
+    --toast-direction: -1;
+    inset-block-end: calc(var(--toast-viewport-bottom, 0px) + max(var(--toast-inset), env(safe-area-inset-bottom)));
+    transform-origin: center bottom;
+}
+.ui-toast[data-toast-lane$='-start'] { inset-inline-start: calc(var(--toast-viewport-start, 0px) + var(--toast-safe-inline)); }
+.ui-toast[data-toast-lane$='-end'] { inset-inline-end: calc(var(--toast-viewport-end, 0px) + var(--toast-safe-inline)); }
+.ui-toast[data-toast-layer='queued'] { visibility: hidden; pointer-events: none; }
+.ui-toast[data-toast-layer='peek'] { pointer-events: none; box-shadow: none; }
+.ui-toast[data-toast-layer='front']:not([data-toast-leaving]) { animation: ui-toast-enter var(--motion-normal) var(--ease-enter-token); }
+.ui-toast[data-toast-leaving] {
+    pointer-events: none;
+    animation: ui-toast-exit var(--motion-normal) var(--ease-exit-token) both;
+}
+
+@keyframes ui-toast-enter {
+    from { opacity: 0; translate: 0 calc(-0.5rem * var(--toast-direction)); }
+}
+@keyframes ui-toast-exit {
+    to { opacity: 0; translate: 0 calc(-0.5rem * var(--toast-direction)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ui-toast[data-ui-toast-enhanced], .ui-toast[data-toast-layer='front']:not([data-toast-leaving]), .ui-toast[data-toast-leaving] {
+        animation: none;
+        transition: none;
+    }
+}

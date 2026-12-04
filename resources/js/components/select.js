@@ -1,3 +1,5 @@
+import { observePanel, positionPanel } from './anchored-panel.js';
+
 let generatedId = 0;
 
 function setAttributeWhenPresent(element, name, value) {
@@ -8,14 +10,28 @@ function setAttributeWhenPresent(element, name, value) {
     }
 }
 
-function enhance(root) {
+function normalizeSearch(value) {
+    return value.normalize('NFD').replace(/\p{M}+/gu, '').toLocaleLowerCase().trim();
+}
+
+export function enhanceSelect(root) {
+    if (!root || root.hasAttribute('data-enhanced')) return;
     const select = root.querySelector('[data-ui-select-native]');
     const trigger = root.querySelector('[data-ui-select-trigger]');
     const valueNode = root.querySelector('[data-ui-select-value]');
     const popup = root.querySelector('[data-ui-select-popup]');
     const listbox = root.querySelector('[data-ui-select-listbox]');
+    const emptyStatus = root.querySelector('[data-ui-select-empty]');
+    const searchable = root.hasAttribute('data-ui-select-searchable');
+    const compact = select?.hasAttribute('data-ui-select-managed');
 
-    if (!select || !trigger || !valueNode || !popup || !listbox || select.multiple) return;
+    if (!select || !trigger || !popup || !listbox || select.multiple
+        || (compact && typeof popup.showPopover !== 'function')
+        || (searchable ? !(trigger instanceof HTMLInputElement) || !emptyStatus : !valueNode)) return;
+    if (compact) {
+        popup.popover = 'manual';
+        popup.dataset.uiSelectCompact = '';
+    }
 
     if (!select.id) {
         do {
@@ -46,21 +62,26 @@ function enhance(root) {
     let typeahead = '';
     let typeaheadTimer;
     let validationMessage;
+    let stopTracking;
     let open = false;
 
     trigger.id = triggerId;
     listbox.id = listboxId;
-    valueNode.id = valueId;
+    if (valueNode) valueNode.id = valueId;
     trigger.setAttribute('aria-controls', listboxId);
     setAttributeWhenPresent(trigger, 'aria-describedby', initialDescription);
     trigger.setAttribute('aria-haspopup', 'listbox');
     const labelledBy = [...labelIds, suppliedLabelledBy].filter(Boolean).join(' ');
     if (labelledBy) {
-        trigger.setAttribute('aria-labelledby', `${labelledBy} ${valueId}`);
+        trigger.setAttribute('aria-labelledby', searchable ? labelledBy : `${labelledBy} ${valueId}`);
         listbox.setAttribute('aria-labelledby', labelledBy);
     } else if (suppliedLabel) {
         trigger.setAttribute('aria-label', suppliedLabel);
         listbox.setAttribute('aria-label', suppliedLabel);
+    } else if (searchable) {
+        const fallbackLabel = trigger.getAttribute('placeholder');
+        trigger.setAttribute('aria-label', fallbackLabel);
+        listbox.setAttribute('aria-label', fallbackLabel);
     } else {
         trigger.setAttribute('aria-labelledby', valueId);
         listbox.setAttribute('aria-labelledby', valueId);
@@ -117,7 +138,7 @@ function enhance(root) {
             node.classList.add('ui-select__option--disabled');
         }
 
-        items.push({ native: option, node });
+        items.push({ native: option, node, searchLabel: searchable ? normalizeSearch(option.label) : '' });
         return node;
     }
 
@@ -125,12 +146,37 @@ function enhance(root) {
         return items.findIndex(({ native }) => native.selected);
     }
 
+    function isNavigable(index) {
+        const item = items[index];
+        return item && !optionIsDisabled(item.native) && !item.node.hidden;
+    }
+
+    function setOptionFilter(query) {
+        const tokens = normalizeSearch(query).split(/\s+/).filter(Boolean);
+        let visible = 0;
+        for (const item of items) {
+            item.node.hidden = !tokens.every((token) => item.searchLabel.includes(token));
+            if (!item.node.hidden) visible++;
+        }
+        for (const group of listbox.querySelectorAll('[role="group"]')) {
+            group.hidden = [...group.children].every((child) => child.hidden);
+        }
+        const message = visible === 0 ? emptyStatus.dataset.message : '';
+        if (emptyStatus.textContent !== message) emptyStatus.textContent = message;
+    }
+
+    function clearActive() {
+        activeIndex = -1;
+        trigger.removeAttribute('aria-activedescendant');
+        for (const item of items) item.node.removeAttribute('data-active');
+    }
+
     function findEnabledIndex(start, direction) {
         if (!items.length) return -1;
 
         for (let offset = 0; offset < items.length; offset += 1) {
             const index = (start + offset * direction + items.length) % items.length;
-            if (!optionIsDisabled(items[index].native)) return index;
+            if (isNavigable(index)) return index;
         }
 
         return -1;
@@ -143,15 +189,23 @@ function enhance(root) {
     function syncValue() {
         const index = selectedIndex();
         const selected = items[index]?.native;
-        valueNode.textContent = selected?.label ?? '';
-        const placeholder = isRequiredPlaceholder(selected, index);
+        const placeholder = isRequiredPlaceholder(selected, index) || (searchable && selected?.value === '');
+        if (searchable) {
+            if (!open) trigger.value = placeholder ? '' : selected?.label ?? '';
+        } else {
+            valueNode.textContent = selected?.label ?? '';
+        }
         trigger.dataset.placeholder = String(placeholder);
 
         for (const [optionIndex, item] of items.entries()) {
+            const disabled = optionIsDisabled(item.native);
             item.node.setAttribute('aria-selected', String(optionIndex === index && !placeholder));
+            if (disabled) item.node.setAttribute('aria-disabled', 'true');
+            else item.node.removeAttribute('aria-disabled');
+            item.node.classList.toggle('ui-select__option--disabled', disabled);
         }
 
-        if (suppliedLabel) {
+        if (suppliedLabel && !searchable) {
             trigger.setAttribute('aria-label', `${suppliedLabel}, ${selected?.label ?? ''}`.trim());
         }
 
@@ -168,7 +222,7 @@ function enhance(root) {
     }
 
     function setActive(index, scroll = true) {
-        if (index < 0 || optionIsDisabled(items[index].native)) return;
+        if (!isNavigable(index)) return;
 
         activeIndex = index;
         for (const [optionIndex, item] of items.entries()) {
@@ -192,60 +246,46 @@ function enhance(root) {
     function updatePosition() {
         if (!open) return;
 
-        const rect = trigger.getBoundingClientRect();
-        const viewportWidth = document.documentElement.clientWidth;
-        const viewportHeight = document.documentElement.clientHeight;
-        const margin = 8;
-        const gap = 4;
-        const width = Math.min(rect.width, viewportWidth - margin * 2);
-        const left = Math.max(margin, Math.min(rect.left, viewportWidth - width - margin));
-        const desiredHeight = Math.min(listbox.scrollHeight + popup.clientTop * 2, 320);
-        const below = Math.max(0, viewportHeight - rect.bottom - gap - margin);
-        const above = Math.max(0, rect.top - gap - margin);
-        const opensAbove = below < desiredHeight && above > below;
-        const room = opensAbove ? above : below;
-        const maxHeight = Math.max(0, Math.min(320, room));
-        const height = Math.min(desiredHeight, maxHeight);
-
-        root.dataset.placement = opensAbove ? 'top' : 'bottom';
-        popup.style.left = `${left}px`;
-        popup.style.top = `${opensAbove ? Math.max(margin, rect.top - gap - height) : rect.bottom + gap}px`;
-        popup.style.width = `${width}px`;
-        popup.style.maxHeight = `${maxHeight}px`;
+        root.dataset.placement = positionPanel(trigger, popup, {
+            matchWidth: true,
+            maxHeight: compact ? 216 : 320,
+            gap: 4,
+            contentHeight: () => listbox.scrollHeight + (emptyStatus?.offsetHeight ?? 0) + popup.clientTop * 2,
+        });
     }
 
     function close() {
         if (!open) return;
 
         open = false;
+        if (compact && popup.matches(':popover-open')) popup.hidePopover();
         popup.hidden = true;
         trigger.setAttribute('aria-expanded', 'false');
-        trigger.removeAttribute('aria-activedescendant');
+        clearActive();
         root.removeAttribute('data-open');
         root.removeAttribute('data-placement');
-        window.removeEventListener('resize', updatePosition);
-        window.removeEventListener('scroll', updatePosition, true);
-        window.visualViewport?.removeEventListener('resize', updatePosition);
-        window.visualViewport?.removeEventListener('scroll', updatePosition);
-        for (const item of items) item.node.removeAttribute('data-active');
-        activeIndex = -1;
+        stopTracking?.();
+        if (searchable) {
+            setOptionFilter('');
+            syncValue();
+        }
     }
 
-    function openPopup(index = selectedIndex()) {
+    function openPopup(index = selectedIndex(), query = '') {
         if (syncDisabled() || open) return;
 
         open = true;
         popup.hidden = false;
         trigger.setAttribute('aria-expanded', 'true');
         root.setAttribute('data-open', '');
-        activeIndex = optionIsDisabled(items[index]?.native) ? -1 : index;
+        if (searchable) setOptionFilter(query);
+        activeIndex = isNavigable(index) ? index : -1;
         if (activeIndex < 0) activeIndex = findEnabledIndex(0, 1);
-        updatePosition();
+        const host = root.closest('[data-ui-time-panel][popover], dialog[open], [data-column-filter-panel]');
+        (host || document.body).append(popup);
+        if (compact) popup.showPopover();
+        stopTracking = observePanel(trigger, popup, updatePosition, close);
         if (activeIndex >= 0) setActive(activeIndex);
-        window.addEventListener('resize', updatePosition, { passive: true });
-        window.addEventListener('scroll', updatePosition, { capture: true, passive: true });
-        window.visualViewport?.addEventListener('resize', updatePosition, { passive: true });
-        window.visualViewport?.addEventListener('scroll', updatePosition, { passive: true });
     }
 
     function moveActive(direction) {
@@ -256,7 +296,7 @@ function enhance(root) {
 
     function selectActive() {
         if (!open || syncDisabled()) return;
-        if (activeIndex < 0 || optionIsDisabled(items[activeIndex].native)) return;
+        if (!isNavigable(activeIndex)) return;
 
         select.selectedIndex = items[activeIndex].native.index;
         select.dispatchEvent(new Event('input', { bubbles: true }));
@@ -283,30 +323,56 @@ function enhance(root) {
     }
 
     trigger.addEventListener('click', () => {
-        if (open) close();
+        if (searchable) {
+            if (!open) {
+                openPopup();
+                trigger.select();
+            }
+        } else if (open) close();
         else openPopup();
     });
+
+    if (searchable) {
+        trigger.addEventListener('focus', () => trigger.select());
+        const handleSearch = () => {
+            if (syncDisabled()) return;
+            if (!open) {
+                openPopup(-1, trigger.value);
+                return;
+            }
+            setOptionFilter(trigger.value);
+            clearActive();
+            updatePosition();
+            const first = findEnabledIndex(0, 1);
+            if (first >= 0) setActive(first);
+        };
+        trigger.addEventListener('input', (event) => {
+            if (!event.isComposing) handleSearch();
+        });
+        trigger.addEventListener('compositionend', handleSearch);
+    }
 
     trigger.addEventListener('blur', close);
 
     trigger.addEventListener('keydown', (event) => {
-        if (syncDisabled()) return;
+        if (syncDisabled() || event.isComposing) return;
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
             if (!open) openPopup();
             else moveActive(event.key === 'ArrowDown' ? 1 : -1);
-        } else if (event.key === 'Home' || event.key === 'End') {
+        } else if (!searchable && (event.key === 'Home' || event.key === 'End')) {
             event.preventDefault();
             if (!open) openPopup(event.key === 'Home' ? findEnabledIndex(0, 1) : findEnabledIndex(items.length - 1, -1));
             else setActive(event.key === 'Home' ? findEnabledIndex(0, 1) : findEnabledIndex(items.length - 1, -1));
-        } else if (event.key === 'Enter' || event.key === ' ') {
+        } else if (event.key === 'Enter' || (!searchable && event.key === ' ')) {
             event.preventDefault();
             if (open) selectActive();
             else openPopup();
         } else if (event.key === 'Escape' && open) {
             event.preventDefault();
             close();
-        } else if (event.key.length === 1 && !event.altKey && !event.ctrlKey && !event.metaKey && !/\s/.test(event.key)) {
+            if (searchable) trigger.select();
+        } else if (!searchable && event.key.length === 1 && !event.altKey && !event.ctrlKey && !event.metaKey && !/\s/.test(event.key)) {
             event.preventDefault();
             typeaheadMatch(event.key);
         }
@@ -316,7 +382,7 @@ function enhance(root) {
         if (event.pointerType !== 'mouse') return;
         const option = event.target.closest('[role="option"]');
         const index = items.findIndex((item) => item.node === option);
-        if (index >= 0 && !optionIsDisabled(items[index].native)) setActive(index, false);
+        if (isNavigable(index)) setActive(index, false);
     });
 
     listbox.addEventListener('pointerdown', (event) => {
@@ -327,7 +393,7 @@ function enhance(root) {
         if (!open || syncDisabled()) return;
         const option = event.target.closest('[role="option"]');
         const index = items.findIndex((item) => item.node === option);
-        if (index < 0 || optionIsDisabled(items[index].native)) return;
+        if (!isNavigable(index)) return;
         setActive(index, false);
         selectActive();
     });
@@ -359,10 +425,19 @@ function enhance(root) {
     select.addEventListener('input', clearConstraintError);
     select.addEventListener('change', clearConstraintError);
     select.addEventListener('change', syncValue);
+    select.addEventListener('ui:select-refresh', event => {
+        if (event.detail?.options) {
+            close();
+            buildOptions();
+        } else {
+            syncValue();
+        }
+    });
     select.form?.addEventListener('reset', () => {
         window.requestAnimationFrame(() => {
             validationMessage?.remove();
             validationMessage = undefined;
+            if (searchable) close();
             setAttributeWhenPresent(trigger, 'aria-invalid', initialInvalid);
             syncValue();
         });
@@ -380,7 +455,10 @@ function enhance(root) {
     }
 
     buildOptions();
-    document.body.append(popup);
+    const host = root.closest('[data-ui-time-panel][popover], [data-column-filter-panel]');
+    host?.addEventListener('toggle', (event) => {
+        if (event.target === host && event.newState === 'closed') close();
+    });
     select.classList.add('ui-select__native--enhanced');
     select.tabIndex = -1;
     select.setAttribute('aria-hidden', 'true');
@@ -389,5 +467,11 @@ function enhance(root) {
 }
 
 export function init() {
-    document.querySelectorAll('[data-ui-select]').forEach(enhance);
+    document.querySelectorAll('[data-ui-select]').forEach(root => {
+        if (!root.querySelector('[data-ui-select-managed]')) enhanceSelect(root);
+    });
+}
+
+export function refreshSelect(select, options = false) {
+    select.dispatchEvent(new CustomEvent('ui:select-refresh', { detail: { options } }));
 }

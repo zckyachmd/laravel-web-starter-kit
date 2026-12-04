@@ -1,3 +1,5 @@
+import { clockFormatEvent } from '../components/clock-format.js';
+
 const preferences = {
     appearance: 'theme',
     density: 'density',
@@ -8,6 +10,60 @@ const preferences = {
 export function init() {
     const root = document.querySelector('[data-design-showcase]');
     if (!root) return;
+
+    const toastDemo = root.querySelector('#toast-examples');
+    for (const opener of toastDemo?.querySelectorAll('[data-toast-demo]') || []) {
+        const toast = document.getElementById(opener.dataset.toastDemo);
+        if (!toast) continue;
+        const action = toast.querySelector('[data-toast-action]');
+        if (action) action.hidden = false;
+        opener.addEventListener('click', event => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            toast.dispatchEvent(new CustomEvent('ui:toast-show', { detail: { opener } }));
+        });
+    }
+    toastDemo?.querySelector('[data-toast-demo-stack]')?.addEventListener('click', event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        for (const toast of toastDemo.querySelectorAll('[data-toast-stack-sample]')) {
+            toast.dispatchEvent(new CustomEvent('ui:toast-show', { detail: { opener: event.currentTarget } }));
+        }
+    });
+    toastDemo?.addEventListener('ui:toast-action', () => {
+        const result = toastDemo.querySelector('[data-toast-demo-result]');
+        result.hidden = false;
+        result.textContent = result.dataset.actionResult;
+    });
+
+    const appearanceLink = root.querySelector('[data-preview-appearance]');
+    const details = root.querySelector('#preview-preferences');
+    appearanceLink?.addEventListener('click', () => {
+        if (details) details.open = true;
+    });
+
+    const clockButtons = [...root.querySelectorAll('[data-clock-format]')];
+    function syncClockButtons() {
+        for (const button of clockButtons) {
+            button.setAttribute('aria-pressed', String(button.dataset.clockFormat === document.documentElement.dataset.clock));
+        }
+    }
+
+    syncClockButtons();
+    for (const button of clockButtons) {
+        button.addEventListener('click', () => {
+            const format = button.dataset.clockFormat;
+            if (format === document.documentElement.dataset.clock) return;
+            document.documentElement.dataset.clock = format;
+            syncClockButtons();
+            document.dispatchEvent(new Event(clockFormatEvent));
+            try {
+                window.localStorage.setItem('starter-kit:clock', format);
+            } catch {
+                // The preview still works for this visit when browser storage is unavailable.
+            }
+        });
+    }
 
     for (const [preference, attribute] of Object.entries(preferences)) {
         const select = root.querySelector(`[data-showcase-preference="${preference}"]`);

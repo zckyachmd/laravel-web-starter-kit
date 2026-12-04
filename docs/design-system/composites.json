@@ -1,0 +1,353 @@
+{
+  "version": 1,
+  "source": "resources/views/components/composite",
+  "contract_fields": [
+    "purpose",
+    "use_when",
+    "avoid_when",
+    "props",
+    "slots",
+    "attributes",
+    "semantics",
+    "states",
+    "keyboard",
+    "example",
+    "rules"
+  ],
+  "components": {
+    "card": {
+      "purpose": "One surface grouping related content.",
+      "use_when": "A related set of controls or fields needs a visual boundary.",
+      "avoid_when": "Do not stack arbitrary nested cards.",
+      "props": {
+        "title": {
+          "type": "string",
+          "default": null
+        },
+        "description": {
+          "type": "string",
+          "default": null
+        },
+        "collapsible": {"type": "boolean", "default": false},
+        "open": {"type": "boolean", "default": false},
+        "level": {"type": "integer", "default": 2}
+      },
+      "slots": {
+        "default": "Card body"
+      },
+      "attributes": "Native attributes forwarded to the reusable root; classes merge.",
+      "semantics": "Section with optional heading and description.",
+      "states": [
+        "default"
+      ],
+      "keyboard": "Collapsible cards use the native details summary with Space and Enter.",
+      "example": "<x-composite.card title=\"Filters\" :level=\"3\">\n    <p>Choose how to narrow the list.</p>\n</x-composite.card>",
+      "rules": [
+        "DS-CMP-001",
+        "DS-API-001",
+        "DS-TOK-001",
+        "DS-A11Y-001"
+      ]
+    },
+    "dialog": {
+      "purpose": "Inline overlay content progressively enhanced as a native dialog.",
+      "use_when": "A short confirmation or supporting record detail needs focus.",
+      "avoid_when": "Do not use for full edit forms or long multi-step work.",
+      "props": {
+        "title": {
+          "type": "string",
+          "default": null
+        },
+        "labelId": {
+          "type": "string",
+          "default": null
+        },
+        "returnUrl": {
+          "type": "string",
+          "default": null
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "modal",
+            "confirm",
+            "drawer"
+          ],
+          "default": "modal"
+        },
+        "size": {
+          "type": "enum",
+          "values": ["sm", "md", "lg", "2lg", "fullscreen"],
+          "default": "md"
+        },
+        "level": {"type": "integer", "default": 2}
+      },
+      "slots": {
+        "default": "Scrollable body content",
+        "footer": "Optional footer actions kept outside the scrollable body"
+      },
+      "attributes": "Native attributes forwarded to the reusable root; classes merge.",
+      "semantics": "Server-visible inline region; native modal on supported JS browsers; confirm uses alertdialog. Native close submits a method=dialog form, with a return link for inline fallback. Size applies to modal.",
+      "states": [
+        "inline",
+        "open",
+        "cancelled"
+      ],
+      "keyboard": "Focus enters the initial action; Escape or Cancel returns to context.",
+      "example": "<x-composite.dialog title=\"Review changes\" label-id=\"review-title\" return-url=\"/items\">\n    <p>No changes have been applied yet.</p>\n    <x-slot:footer><x-ui.button href=\"/items\" variant=\"outline\">Cancel</x-ui.button></x-slot:footer>\n</x-composite.dialog>",
+      "rules": [
+        "DS-CMP-001",
+        "DS-API-001",
+        "DS-TOK-001",
+        "DS-A11Y-001"
+      ]
+    },
+    "state": {
+      "purpose": "Persistent named feedback for list states.",
+      "use_when": "A list is empty, filtered, failed, or unavailable to a role.",
+      "avoid_when": "Do not use for a fleeting notification.",
+      "props": {
+        "title": {
+          "type": "string",
+          "default": null
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "empty",
+            "filtered",
+            "error",
+            "forbidden"
+          ],
+          "default": "empty"
+        },
+        "presentation": {
+          "type": "enum",
+          "values": [
+            "plain",
+            "centered"
+          ],
+          "default": "plain"
+        },
+        "level": {
+          "type": "integer",
+          "default": 2
+        }
+      },
+      "slots": {
+        "default": "Description and optional recovery",
+        "icon": "Optional decorative icon.",
+        "actions": "Optional separate recovery action."
+      },
+      "attributes": "Native attributes forwarded to the reusable root; classes merge.",
+      "semantics": "Readable heading and recovery controls.",
+      "states": [
+        "empty",
+        "filtered",
+        "error",
+        "forbidden"
+      ],
+      "keyboard": "Recovery uses native links/buttons.",
+      "example": "<x-composite.state title=\"No results\" variant=\"filtered\" presentation=\"centered\">\n    <p>Try a different search.</p>\n    <x-slot:actions><x-ui.button href=\"/items\" variant=\"outline\">Clear filters</x-ui.button></x-slot:actions>\n</x-composite.state>",
+      "rules": [
+        "DS-CMP-001",
+        "DS-API-001",
+        "DS-TOK-001",
+        "DS-A11Y-001"
+      ]
+    },
+    "toast": {
+      "purpose": "Floating non-modal feedback, with an inline no-JavaScript fallback.",
+      "use_when": "A short result or an optional follow-up action should not interrupt the task.",
+      "avoid_when": "Do not make critical errors, irreversible decisions, or required recovery available only in a toast.",
+      "props": {
+        "label": {"type": "string", "default": null},
+        "title": {"type": "string", "default": null},
+        "variant": {"type": "enum", "values": ["default", "info", "success", "warning", "danger"], "default": "default"},
+        "position": {"type": "enum", "values": ["top-start", "top-end", "bottom-start", "bottom-end", "top-left", "top-right", "bottom-left", "bottom-right"], "default": "bottom-end"},
+        "duration": {"type": "integer", "default": 0},
+        "dismissible": {"type": "boolean", "default": true},
+        "icon": {"type": "string", "default": null}
+      },
+      "slots": {
+        "default": "Short feedback message.",
+        "action": "Optional native action button, link, or submit control."
+      },
+      "attributes": "Root attributes merge. Specify data-toast-return for explicit focus restoration. Optional data-toast-action emits ui:toast-action; opt in to data-toast-dismiss-on-action.",
+      "semantics": "Status, or alert for danger. Duration 0 stays until dismissed; timed notifications pause on hover, focus, or when the page is hidden. Without JS feedback is inline.",
+      "states": ["visible", "timed", "paused", "persistent", "dismissed"],
+      "keyboard": "Toast does not take focus when shown. When configured, close and Escape dismiss; focusing an action pauses auto-close.",
+      "example": "<x-composite.toast variant=\"success\" position=\"top-end\" :duration=\"5000\" icon=\"check\">Item saved</x-composite.toast>",
+      "rules": ["DS-CMP-001", "DS-API-001", "DS-TOK-001", "DS-A11Y-001"]
+    },
+    "tables.table": {
+      "purpose": "One shared Blade table with optional GET toolbar and pagination; callers provide columns and data.",
+      "use_when": "Rows and columns convey related information.",
+      "avoid_when": "Use a list for merely sequential content.",
+      "props": {
+        "id": {
+          "type": "string",
+          "required": true
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "filterAction": {
+          "type": "string|null",
+          "default": null
+        },
+        "filterLabel": {
+          "type": "string|null",
+          "default": null
+        },
+        "resetUrl": {
+          "type": "string|null",
+          "default": null
+        },
+        "paginator": {
+          "type": "paginator|null",
+          "default": null
+        },
+        "pageSizes": {
+          "type": "array",
+          "default": []
+        },
+        "query": {
+          "type": "array",
+          "default": []
+        },
+        "bulkForm": {
+          "type": "string|null",
+          "default": null
+        }
+      },
+      "slots": {
+        "head": "Native header rows.",
+        "default": "Native data rows.",
+        "search": "Optional search input.",
+        "filters": "Optional primary filters.",
+        "fields": "Optional secondary fields, always visible.",
+        "filterContext": "Optional hidden GET fields other than per_page.",
+        "actions": "Optional bulk form in the toolbar footer.",
+        "empty": "Optional empty-result content."
+      },
+      "attributes": "Forwarded to the table group wrapper; classes merge.",
+      "semantics": "Native caption, table, headings and cells; scroll region has a name.",
+      "states": [
+        "populated",
+        "empty",
+        "selection-none",
+        "selection-mixed",
+        "selection-all"
+      ],
+      "keyboard": "Scrollable region. Optional select-all and row checkboxes use native Space, scoped to the current page and the declared bulk form.",
+      "example": "<x-composite.tables.table id=\"workspaces\" label=\"Workspaces\">\n    <x-slot:head><tr><th scope=\"col\">Name</th></tr></x-slot:head>\n    <tr><th scope=\"row\">Design Ops</th></tr>\n</x-composite.tables.table>",
+      "rules": [
+        "DS-CMP-001",
+        "DS-API-001",
+        "DS-TOK-001",
+        "DS-A11Y-001"
+      ]
+    },
+    "tables.action-menu": {
+      "purpose": "A bounded row action disclosure.",
+      "use_when": "A row has contextual navigation links.",
+      "avoid_when": "Do not hide the only critical action.",
+      "props": {
+        "label": {
+          "type": "string",
+          "default": null
+        },
+        "accessibleLabel": {
+          "type": "string",
+          "default": null
+        },
+        "triggerId": {
+          "type": "string|null",
+          "default": null
+        },
+        "detailId": {
+          "type": "string|null",
+          "default": null
+        },
+        "detailUrl": {
+          "type": "string|null",
+          "default": null
+        },
+        "detailLabel": {
+          "type": "string|null",
+          "default": null
+        },
+        "closeDetailLabel": {
+          "type": "string|null",
+          "default": null
+        },
+        "detailOpen": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "slots": {
+        "default": "Native row action links",
+        "details": "Optional, separately named row-details link next to the ellipsis. It can open the module's drawer or detail page."
+      },
+      "attributes": "Native attributes forwarded to the reusable root; classes merge.",
+      "semantics": "Named ellipsis disclosure. Optional separate button controls an adjacent child tr, with a GET link for no-JS. The module supplies authorized detail content.",
+      "states": [
+        "closed",
+        "open",
+        "read-only",
+        "detail-open",
+        "detail-closed"
+      ],
+      "keyboard": "Tab traverses links; Escape returns to summary when enhanced.",
+      "example": "<x-composite.tables.action-menu label=\"Actions\"><a href=\"/settings\">Settings</a></x-composite.tables.action-menu>",
+      "rules": [
+        "DS-CMP-001",
+        "DS-API-001",
+        "DS-TOK-001",
+        "DS-A11Y-001"
+      ]
+    },
+    "tables.sort-header": {
+      "purpose": "A column header for sort, filter, or both using native GET navigation.",
+      "use_when": "A data table column supports server-side sorting or filtering.",
+      "avoid_when": "Use a plain th for a column with no controls.",
+      "props": {
+        "href": {
+          "type": "string|null",
+          "default": null
+        },
+        "direction": {
+          "type": "enum",
+          "values": [
+            "none",
+            "ascending",
+            "descending"
+          ],
+          "default": "none"
+        },
+        "filtered": {"type": "boolean", "default": false}
+      },
+      "slots": {
+        "default": "Visible column label and disclosure trigger when a filter slot is supplied.",
+        "filter": "Optional searchable filter panel and sort actions. Omit href for filter-only or omit the slot for sort-only. Submit bounded option values with GET and preserve other validated criteria except page."
+      },
+      "attributes": "Forwarded to th; classes merge.",
+      "semantics": "Only the active header emits aria-sort; icons are decorative.",
+      "states": [
+        "none",
+        "ascending",
+        "descending"
+      ],
+      "keyboard": "Native link focus and Enter; never mutates sort on focus.",
+      "example": "<x-composite.tables.sort-header href=\"/listing?sort=name\" direction=\"ascending\">Name</x-composite.tables.sort-header>",
+      "rules": [
+        "DS-CMP-001",
+        "DS-API-001",
+        "DS-A11Y-001"
+      ]
+    }
+  }
+}

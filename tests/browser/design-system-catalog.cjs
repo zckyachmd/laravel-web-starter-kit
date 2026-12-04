@@ -1,0 +1,116 @@
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const { join } = require('node:path');
+const en = process.env.DESIGN_PREVIEW_EN || 'http://127.0.0.1:8175/__dev/design-system';
+const id = process.env.DESIGN_PREVIEW_ID || 'http://127.0.0.1:8176/__dev/design-system';
+const out = process.env.DESIGN_SCREENSHOT_DIR;
+
+(async () => {
+    const browser = await chromium.launch({ executablePath: process.env.SELECT_CHROMIUM_PATH || undefined });
+    try {
+        const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
+        let releaseAvatar;
+        let imageRequested;
+        const requested = new Promise(resolve => { imageRequested = resolve; });
+        const imageGate = new Promise(resolve => { releaseAvatar = resolve; });
+        await page.route('**/images/design-system-avatar.svg', async (route) => {
+            imageRequested();
+            await imageGate;
+            await route.continue();
+        });
+        await page.goto(en);
+        assert.equal(await page.locator('h1').innerText(), 'Design system');
+        assert.equal(await page.locator('[data-catalog-entry], #catalog-index').count(), 0);
+        assert.equal(await page.locator('.ds-preview-links a').count(), 6);
+        assert.equal(await page.locator('#example-email').evaluate(el => el.readOnly), true);
+        await page.locator('#feedback-examples').scrollIntoViewIfNeeded();
+        const sampleImage = page.locator('img[data-ui-avatar-image][src$="design-system-avatar.svg"]');
+        const sampleFallback = sampleImage.locator('..').locator('[data-ui-avatar-fallback]');
+        const broken = page.locator('img[data-ui-avatar-image][src^="data:"]').locator('..');
+        try {
+            await requested;
+            assert.equal(await sampleFallback.isVisible(), true, 'Initials are visible while the image is loading.');
+            assert.equal(await sampleImage.isVisible(), false);
+        } finally {
+            releaseAvatar();
+        }
+        await sampleImage.waitFor();
+        assert.equal(await sampleFallback.isVisible(), false);
+        assert.equal(await broken.locator('[data-ui-avatar-fallback]').isVisible(), true);
+        assert.equal(await broken.locator('img').isVisible(), false);
+        assert.equal(await page.locator('#icon-catalog-heading + ul > li').count(), 8);
+        const gallery = page.locator('#icon-catalog-heading').locator('..').locator('details');
+        const additionalIconCount = await gallery.locator('li').count();
+        assert.ok((await gallery.locator('summary').innerText()).endsWith('(' + additionalIconCount + ')'));
+        await gallery.locator('summary').click();
+        assert.ok(await page.getByText('Filter x', { exact: true }).isVisible());
+
+        await page.locator('#overlay-modal-fullscreen').click();
+        const overlay = page.locator('dialog:modal');
+        await overlay.waitFor();
+        await overlay.locator('#overlay-workspace-name').fill('   ');
+        await Promise.all([page.waitForURL(/overlay_size=fullscreen/), overlay.getByRole('button', { name: 'Save changes' }).click()]);
+        await overlay.waitFor();
+        const input = overlay.locator('#overlay-workspace-name');
+        assert.equal(await input.getAttribute('aria-invalid'), 'true');
+        assert.equal(await overlay.getAttribute('data-size'), 'fullscreen');
+        assert.equal(await input.evaluate(el => el === document.activeElement), true);
+        await overlay.locator('#overlay-workspace-name-error').waitFor();
+        if (out) await overlay.screenshot({ path: join(out, 'catalog-modal-field-error.png'), animations: 'disabled' });
+        await input.fill('Design Demo');
+        await Promise.all([page.waitForURL(/#listing-preview$/), overlay.getByRole('button', { name: 'Save changes' }).click()]);
+        await page.locator('#listing-preview [data-listing-toast]').waitFor();
+        await page.locator('#toast-example-trigger').click();
+        await page.locator('#toast-preview-bottom-end').waitFor();
+        await page.locator('#toast-preview-bottom-end [data-listing-dismiss]').click();
+        assert.equal(await page.locator('#toast-example-trigger').evaluate(el => el === document.activeElement), true);
+
+        const mobile = await browser.newPage({ viewport: { width: 320, height: 800 }, colorScheme: 'dark', isMobile: true, hasTouch: true });
+        await mobile.goto(id);
+        await mobile.locator('#example-date-time-picker-trigger').tap();
+        const actualYear = mobile.locator('dialog[open] [data-ui-date-year]');
+        const year = actualYear.locator('..').locator('[data-ui-select-value]');
+        const month = mobile.locator('dialog[open] [data-ui-date-month-select]').locator('..').locator('[data-ui-select-value]');
+        const checkFit = async () => {
+            await year.waitFor();
+            assert.match(await year.innerText(), /^[0-9]{4}$/);
+            for (const control of [year, month]) {
+                const dimensions = await control.evaluate(el => ({ clientWidth: el.clientWidth, scrollWidth: el.scrollWidth }));
+                assert.ok(dimensions.clientWidth > 0 && dimensions.scrollWidth <= dimensions.clientWidth + 1, JSON.stringify(dimensions));
+            }
+        };
+        await checkFit();
+        if (out) await mobile.locator('dialog[open]').screenshot({ path: join(out, 'catalog-mobile-year.png'), animations: 'disabled' });
+        await mobile.keyboard.press('Escape');
+        await mobile.evaluate(() => document.documentElement.style.fontSize = '200%');
+        await mobile.locator('#example-date-time-picker-trigger').tap();
+        await checkFit();
+        if (out) await mobile.locator('dialog[open]').screenshot({ path: join(out, 'catalog-mobile-year-200.png'), animations: 'disabled' });
+        const largeCalendar = mobile.locator('dialog[open]');
+        await largeCalendar.locator('[data-ui-date-day="2026-11-07"]').click();
+        await largeCalendar.locator('[data-ui-date-apply]').click();
+        assert.match(await mobile.locator('#example-date-time').inputValue(), /^2026-11-07T09:30(?::00)?$/);
+        assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+
+        const native = await browser.newPage({ javaScriptEnabled: false });
+        await native.goto(en + '?sort=name');
+        assert.equal(await native.locator('img[data-ui-avatar-image][src^="data:"]').locator('..').locator('[data-ui-avatar-fallback]').isVisible(), true);
+        await native.locator('#example-date-time').fill('2026-11-06T17:45');
+        await native.locator('#example-date-time-timezone').selectOption('Asia/Makassar');
+        await native.locator('#example-time').fill('08:45');
+        await Promise.all([native.waitForURL(/date_specimen=1/), native.getByRole('button', { name: 'Show submitted values' }).click()]);
+        const payload = JSON.parse(await native.locator('#date-preview-payload code').innerText());
+        assert.equal(payload.example_date_time, '2026-11-06T17:45');
+        assert.equal(payload.example_date_time_zone, 'Asia/Makassar');
+        assert.equal(payload.example_time, '08:45');
+        assert.equal(new URL(native.url()).searchParams.get('sort'), 'name');
+        await native.goto(en + '?overlay=modal&overlay_size=lg');
+        await native.locator('#overlay-workspace-name').fill('   ');
+        await Promise.all([native.waitForURL(/#overlay-example-title$/), native.locator('[data-listing-overlay]').getByRole('button', { name: 'Save changes' }).click()]);
+        await native.locator('#overlay-workspace-name-error').waitFor();
+        assert.equal(await native.locator('#overlay-workspace-name').isVisible(), true);
+        console.log('Visual preview: section links, curated icons, error recovery, avatars, mobile year fits, GET payload and no-JS passed');
+    } finally {
+        await browser.close();
+    }
+})().catch((error) => { console.error(error); process.exitCode = 1; });
