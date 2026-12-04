@@ -60,14 +60,15 @@ function layout() {
         const entries = group.entries.sort((a, b) => b.state.order - a.state.order);
         const active = document.activeElement;
         const focused = entries.find(entry => entry.toast.contains(active));
-        const current = preferences.get(key) || { pinned: null, expanded: false, deferred: null };
+        const current = preferences.get(key) || { override: null, touchOpen: false, expanded: false, deferred: null };
         preferences.set(key, current);
         const hovered = entries.some(({ toast, state }) => state.hover || (!state.gestureTouch && toast.matches(':hover')));
-        if (current.pinned === false && !focused && !hovered) current.pinned = null;
+        if (!focused && !hovered && !current.touchOpen) current.override = null;
         const focusedIndex = entries.indexOf(focused);
-        const expanded = entries.length > 1 && Boolean(current.pinned === true || focusedIndex > 0
-            || current.pinned === null && (focused && !focused.state.gestureTouch || hovered));
-        const blocked = document.hidden || Boolean(focused || hovered || current.pinned);
+        // Keep an operated notice visible even while the rest of the stack collapses.
+        const autoOpen = Boolean((focused && !focused.state.gestureTouch) || hovered);
+        const expanded = entries.length > 1 && (focusedIndex > 0 || (current.override ?? autoOpen));
+        const blocked = document.hidden || Boolean(focused || hovered || current.touchOpen);
         const opposite = (group.edge === 'top' ? 'bottom' : 'top') + ':' + group.column;
         const hasOpposite = groups.has(opposite);
         const margin = rootFont;
@@ -319,7 +320,8 @@ function enhance(toast) {
     toggle?.addEventListener('click', () => {
         const lane = preferences.get(state.lane);
         if (!lane) return;
-        lane.pinned = lane.pinned === true ? false : true;
+        lane.override = !lane.expanded;
+        lane.touchOpen = lane.override && state.gestureTouch;
         layout();
     });
     next?.addEventListener('click', () => {
@@ -384,6 +386,17 @@ function enhance(toast) {
     return state;
 }
 
+function releaseTouchStack(event) {
+    let changed = false;
+    for (const [key, lane] of preferences) {
+        if (!lane.touchOpen || [...notices].some(toast => states.get(toast).lane === key && toast.contains(event.target))) continue;
+        lane.touchOpen = false;
+        lane.override = false;
+        changed = true;
+    }
+    if (changed) scheduleLayout();
+}
+
 let activated = false;
 
 export function init() {
@@ -393,6 +406,8 @@ export function init() {
         window.visualViewport?.addEventListener('resize', scheduleLayout, { passive: true });
         window.visualViewport?.addEventListener('scroll', scheduleLayout, { passive: true });
         document.addEventListener('visibilitychange', layout);
+        document.addEventListener('pointerdown', releaseTouchStack, { capture: true, passive: true });
+        document.addEventListener('focusin', releaseTouchStack);
         reducedMotion.addEventListener('change', () => {
             for (const toast of notices) pause(states.get(toast));
             layout();

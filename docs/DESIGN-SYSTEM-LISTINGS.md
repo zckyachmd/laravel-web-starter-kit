@@ -70,3 +70,7 @@ The 12-hour clock shows zero-padded hours, minutes and seconds followed by AM/PM
 Toast examples cover four positions, semantic colors, icon, persistent or timed display, close button and a native action slot. Dismissible feedback never steals focus; auto-close can pause during reading or interaction. The example action reports only a local preview outcome. Forms still redirect and do not change fixture data.
 
 The hour, minute, second and AM/PM controls share the bounded searchable Select. In 12-hour mode the period is independent and comes after the second, or minute when seconds are omitted. Committed data remains a 24-hour wall-clock value. Toast stacking is inspired by [shadcn Sonner](https://ui.shadcn.com/docs/components/radix/sonner), adapted without a dependency. The preview shows a shared-corner stack and timed feedback.
+
+### Post-audit interaction regressions
+
+The shared Toast stack toggle reverses the state already presented to the user, including when hover or keyboard focus expanded it first. Leaving a stack resumes timed notices; a touch-open stack also releases when the user taps or focuses outside it. Avatar initials are readable before a lazy image loads and remain available on failure or without JavaScript. The table action disclosure suppresses WebKit's native marker so the shared kebab supplies the only visible glyph. Regression evidence lives in the design-system browser checks; physical Safari and VoiceOver follow-up remains in #27.

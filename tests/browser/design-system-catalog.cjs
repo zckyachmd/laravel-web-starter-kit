@@ -9,16 +9,40 @@ const out = process.env.DESIGN_SCREENSHOT_DIR;
     const browser = await chromium.launch({ executablePath: process.env.SELECT_CHROMIUM_PATH || undefined });
     try {
         const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
+        let releaseAvatar;
+        let imageRequested;
+        const requested = new Promise(resolve => { imageRequested = resolve; });
+        const imageGate = new Promise(resolve => { releaseAvatar = resolve; });
+        await page.route('**/images/design-system-avatar.svg', async (route) => {
+            imageRequested();
+            await imageGate;
+            await route.continue();
+        });
         await page.goto(en);
         assert.equal(await page.locator('h1').innerText(), 'Design system');
         assert.equal(await page.locator('[data-catalog-entry], #catalog-index').count(), 0);
         assert.equal(await page.locator('.ds-preview-links a').count(), 6);
         assert.equal(await page.locator('#example-email').evaluate(el => el.readOnly), true);
         await page.locator('#feedback-examples').scrollIntoViewIfNeeded();
-        await page.locator('[data-ui-avatar-fallback]:visible').waitFor();
-        assert.equal(await page.locator('img[data-ui-avatar-image]:visible').count(), 1);
+        const sampleImage = page.locator('img[data-ui-avatar-image][src$="design-system-avatar.svg"]');
+        const sampleFallback = sampleImage.locator('..').locator('[data-ui-avatar-fallback]');
+        const broken = page.locator('img[data-ui-avatar-image][src^="data:"]').locator('..');
+        try {
+            await requested;
+            assert.equal(await sampleFallback.isVisible(), true, 'Initials are visible while the image is loading.');
+            assert.equal(await sampleImage.isVisible(), false);
+        } finally {
+            releaseAvatar();
+        }
+        await sampleImage.waitFor();
+        assert.equal(await sampleFallback.isVisible(), false);
+        assert.equal(await broken.locator('[data-ui-avatar-fallback]').isVisible(), true);
+        assert.equal(await broken.locator('img').isVisible(), false);
         assert.equal(await page.locator('#icon-catalog-heading + ul > li').count(), 8);
-        await page.locator('#icon-catalog-heading').locator('..').locator('summary').click();
+        const gallery = page.locator('#icon-catalog-heading').locator('..').locator('details');
+        const additionalIconCount = await gallery.locator('li').count();
+        assert.ok((await gallery.locator('summary').innerText()).endsWith('(' + additionalIconCount + ')'));
+        await gallery.locator('summary').click();
         assert.ok(await page.getByText('Filter x', { exact: true }).isVisible());
 
         await page.locator('#overlay-modal-fullscreen').click();
@@ -70,6 +94,7 @@ const out = process.env.DESIGN_SCREENSHOT_DIR;
 
         const native = await browser.newPage({ javaScriptEnabled: false });
         await native.goto(en + '?sort=name');
+        assert.equal(await native.locator('img[data-ui-avatar-image][src^="data:"]').locator('..').locator('[data-ui-avatar-fallback]').isVisible(), true);
         await native.locator('#example-date-time').fill('2026-11-06T17:45');
         await native.locator('#example-date-time-timezone').selectOption('Asia/Makassar');
         await native.locator('#example-time').fill('08:45');

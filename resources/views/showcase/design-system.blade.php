@@ -502,16 +502,19 @@
 
             <section aria-labelledby="icon-catalog-heading" class="grid gap-field">
                 <x-ui.heading id="icon-catalog-heading" level="2" size="section">{{ __('design-system.icon_catalog') }}</x-ui.heading>
-                @php($featuredIcons = ['check', 'plus', 'search', 'calendar', 'clock', 'chevron-down', 'more-vertical', 'x'])
+                @php
+                    $featuredIcons = ['check', 'plus', 'search', 'calendar', 'clock', 'chevron-down', 'more-vertical', 'x'];
+                    $remainingIcons = array_diff($iconNames, $featuredIcons);
+                @endphp
                 <ul class="ds-icon-preview">
                     @foreach ($featuredIcons as $name)
                         <li><x-ui.icon :name="$name" /><x-ui.text size="sm">{{ ucfirst(str_replace('-', ' ', $name)) }}</x-ui.text></li>
                     @endforeach
                 </ul>
                 <details class="grid gap-field">
-                    <summary class="ui-disclosure-label">{{ __('design-system.catalog.more_icons') }} ({{ count($iconNames) }})</summary>
+                    <summary class="ui-disclosure-label">{{ __('design-system.catalog.more_icons') }} ({{ count($remainingIcons) }})</summary>
                     <ul class="ds-icon-preview pt-2">
-                        @foreach (array_diff($iconNames, $featuredIcons) as $name)
+                        @foreach ($remainingIcons as $name)
                             <li><x-ui.icon :name="$name" /><x-ui.text size="sm">{{ ucfirst(str_replace('-', ' ', $name)) }}</x-ui.text></li>
                         @endforeach
                     </ul>

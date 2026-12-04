@@ -2,15 +2,9 @@
 
 @php($size = in_array($size, ['sm', 'md', 'lg'], true) ? $size : 'md')
 
-@if ($src)
-    <span {{ $attributes->class(['ui-avatar', 'ui-avatar--'.$size]) }}>
-        <img src="{{ $src }}" alt="{{ $alt ?? $name }}" loading="lazy" data-ui-avatar-image>
-        <span role="img" aria-label="{{ $alt ?? $name }}" data-ui-avatar-fallback hidden>
-            <span aria-hidden="true">{{ $slot }}</span>
-        </span>
-    </span>
-@else
-    <span role="img" aria-label="{{ $name }}" {{ $attributes->class(['ui-avatar', 'ui-avatar--'.$size]) }}>
-        <span aria-hidden="true">{{ $slot }}</span>
-    </span>
-@endif
+<span role="img" aria-label="{{ ($src ? $alt : null) ?? $name }}" {{ $attributes->class(['ui-avatar', 'ui-avatar--'.$size]) }}>
+    <span aria-hidden="true" data-ui-avatar-fallback>{{ trim((string) $slot) !== '' ? $slot : \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($name, 0, 1)) }}</span>
+    @if ($src)
+        <img src="{{ $src }}" alt="" aria-hidden="true" loading="lazy" data-ui-avatar-image>
+    @endif
+</span>

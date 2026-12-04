@@ -31,6 +31,20 @@ const scale = node => node.evaluate(el => new DOMMatrix(getComputedStyle(el).tra
         await desktop.locator(stack + '[data-toast-layer="expanded"]').first().waitFor();
         assert.equal(await desktop.locator(stack + '[data-toast-layer="expanded"]:not([inert])').count(), 2);
         await capture(desktop, 'toast-stack-expanded');
+        const toggle = front.locator('[data-toast-stack-toggle]');
+        assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
+        await toggle.click();
+        assert.equal(await toggle.getAttribute('aria-pressed'), 'false', 'Toggle must collapse the already-expanded stack.');
+        assert.equal(await back.count(), 2);
+        await desktop.mouse.move(700, 400);
+        await opener.focus();
+        // Let pointer and focus both leave before verifying keyboard expansion.
+        await desktop.waitForTimeout(160);
+        await toggle.focus();
+        assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
+        await desktop.keyboard.press('Space');
+        assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
+        await opener.focus();
 
         await desktop.locator('#toast-example-trigger').click();
         await desktop.locator('#toast-preview-bottom-end[data-toast-layer="front"]').waitFor();
@@ -67,6 +81,20 @@ const scale = node => node.evaluate(el => new DOMMatrix(getComputedStyle(el).tra
                 assert.ok(parent.x >= -1 && parent.x + parent.width <= width + 1 && parent.y >= -1 && parent.y + parent.height <= 761, JSON.stringify(parent));
             }
             if (width === 390) await capture(mobile, 'toast-stack-mobile-390');
+            await mobile.evaluate(() => {
+                const target = document.createElement('button');
+                target.id = 'toast-audit-outside';
+                target.textContent = 'Outside stack';
+                target.style.cssText = 'position:fixed;top:0;left:0;width:125px;height:44px';
+                document.body.append(target);
+            });
+            await toast.locator('[data-toast-stack-toggle]').tap();
+            await mobile.locator(stack + '[data-toast-layer="expanded"]').first().waitFor({ state: 'hidden' });
+            await toast.locator('[data-toast-stack-toggle]').tap();
+            await mobile.locator(stack + '[data-toast-layer="expanded"]').first().waitFor();
+            await mobile.locator('#toast-audit-outside').tap();
+            await mobile.locator(stack + '[data-toast-layer="expanded"]').first().waitFor({ state: 'hidden' });
+            assert.equal(await toast.locator('[data-toast-stack-toggle]').getAttribute('aria-pressed'), 'false');
             await mobile.close();
         }
         console.log('Toast stack: layers, queue, pointer/touch expansion, visible timer, pause/expiry and bounds passed');

@@ -1161,6 +1161,7 @@ body {
 .ui-badge--info { background: var(--info-subtle); color: var(--info-subtle-foreground); }
 
 .ui-avatar {
+    position: relative;
     display: inline-flex;
     width: 2.5rem;
     height: 2.5rem;
@@ -1179,7 +1180,16 @@ body {
 
 .ui-avatar--sm { width: 2rem; height: 2rem; font-size: 0.6875rem; }
 .ui-avatar--lg { width: 3rem; height: 3rem; font-size: 0.9375rem; }
-.ui-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.ui-avatar [data-ui-avatar-image] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    visibility: hidden;
+}
+.ui-avatar[data-ui-avatar-ready] [data-ui-avatar-image] { visibility: visible; }
+.ui-avatar[data-ui-avatar-ready] [data-ui-avatar-fallback] { visibility: hidden; }
 
 .ui-separator {
     display: block;
@@ -1536,7 +1546,7 @@ body {
 .ds-sort-header:not([aria-sort]) .ds-sort-control > .ui-icon { color: var(--muted-foreground); }
 .ds-action-menu > summary { justify-content: center; width: 2.25rem; min-height: 2.25rem; padding: 0; }
 .ds-action-menu > summary { list-style: none; cursor: pointer; }
-.ds-action-menu > summary::-webkit-details-marker::-webkit-details-marker { display: none; }
+.ds-action-menu > summary::-webkit-details-marker { display: none; }
 .ds-action-menu[open] > summary { background: var(--accent); }
 .ds-sort-control:active:active, .ds-action-menu > summary:active {
     background: var(--accent);
@@ -1752,7 +1762,21 @@ body {
 
 /* The local visual preview uses layout tokens, not a separate theme. */
 .ds-preview-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-action); }
-.ds-preview-links a { min-inline-size: 0; overflow-wrap: anywhere; }
+.ds-preview-links a {
+    display: inline-flex;
+    align-items: center;
+    min-inline-size: 0;
+    min-block-size: 2rem;
+    padding-inline: .625rem;
+    border-radius: var(--radius-control-token);
+    overflow-wrap: anywhere;
+}
+@media (width < 40rem), (pointer: coarse) {
+    .ds-preview-links a { min-block-size: 2.75rem; }
+}
+@media (hover: hover) {
+    .ds-preview-links a:hover { background: var(--accent); }
+}
 .ds-toast-preview-stack {
     display: flex;
     flex-wrap: wrap;

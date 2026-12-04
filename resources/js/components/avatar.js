@@ -1,10 +1,9 @@
 export function init() {
     for (const image of document.querySelectorAll('[data-ui-avatar-image]')) {
-        const fallback = image.parentElement.querySelector('[data-ui-avatar-fallback]');
-        if (!fallback) continue;
+        const wrapper = image.parentElement;
+        if (!wrapper) continue;
         const sync = () => {
-            image.hidden = !image.naturalWidth;
-            fallback.hidden = !image.hidden;
+            wrapper.toggleAttribute('data-ui-avatar-ready', image.complete && image.naturalWidth > 0);
         };
         image.addEventListener('error', sync);
         image.addEventListener('load', sync);
