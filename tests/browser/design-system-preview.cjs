@@ -400,6 +400,29 @@ async function check(name) {
                         (indicator) => getComputedStyle(indicator).visibility,
                     ), 'visible');
                     await trigger.press('Escape');
+
+                    // The active option is only a preview until the user confirms it.
+                    // Tab must move focus and clear the popup without changing the form value.
+                    await trigger.press('Home');
+                    await choices.waitFor();
+                    const uncommitted = await trigger.getAttribute('aria-activedescendant');
+                    assert.ok(uncommitted && uncommitted !== await choices.locator('[aria-selected="true"]').getAttribute('id'));
+                    await page.keyboard.press('Tab');
+                    await choices.waitFor({ state: 'hidden' });
+                    assert.equal(await trigger.evaluate((el) => document.activeElement === el), false);
+                    assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
+                    assert.equal(await trigger.getAttribute('aria-activedescendant'), null);
+                    assert.equal(await choices.locator('[data-active]').count(), 0);
+                    assert.equal(await select.inputValue(), 'two');
+
+                    // Dismissing with an outside click follows the same rule.
+                    await trigger.press('Home');
+                    await choices.waitFor();
+                    await page.locator('#workspace-heading').click();
+                    await choices.waitFor({ state: 'hidden' });
+                    assert.equal(await trigger.getAttribute('aria-activedescendant'), null);
+                    assert.equal(await select.inputValue(), 'two');
+
                     const reset = page.locator('button[form="example-category-form"][type="reset"]');
                     const submit = page.locator('button[form="example-category-form"][type="submit"]');
                     await reset.click();

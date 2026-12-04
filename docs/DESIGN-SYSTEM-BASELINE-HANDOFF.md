@@ -1,6 +1,6 @@
 # M02-01 baseline handoff
 
-**Status: visual direction accepted; baseline not frozen.** The owner accepted the Warm White comparison and asked to continue. This records the appearance decision, not independent approval, device verification, or permission to merge. Review against [PR #35](https://github.com/zckyachmd/laravel-web-starter-kit/pull/35) and [issue #6](https://github.com/zckyachmd/laravel-web-starter-kit/issues/6).
+**Status: acceptance decisions recorded; baseline not frozen.** The owner accepted the visual result, reports that independent review and Safari Mac VoiceOver passed, and agreed to defer physical handset touch. The final regression run and the merge/freeze decision are separate. Review against [PR #35](https://github.com/zckyachmd/laravel-web-starter-kit/pull/35) and [issue #6](https://github.com/zckyachmd/laravel-web-starter-kit/issues/6).
 
 ## What to review
 
@@ -13,6 +13,11 @@
 [Acceptance run](https://github.com/zckyachmd/laravel-web-starter-kit/actions/runs/47252277479) passed four real-render Chromium cases with touch emulation: EN 320 light, ID 320 dark, ID 390 light, EN 390 dark. It verified 44×44 CSS px minimum targets for the workspace select/reset/apply, accessible names and references, error and required/selected state, and native submission. Run `node tests/browser/design-system-accessibility.cjs` with the existing Playwright and EN/ID server setup. The fixture is intentionally browser-only and is not a screen-reader or device test.
 
 Keep the regular quality gate. [Benchmark diagnostic flake #41](https://github.com/zckyachmd/laravel-web-starter-kit/issues/41) is separate and was not waived.
+
+## Accepted select and device dispositions
+
+- **Select:** Tab moves focus and dismisses the popup without committing the highlighted option. Outside click/tap dismisses the same way. Enter/Space or explicitly choosing an option commits. The Tab behavior deliberately avoids saving a choice the user only previewed. The browser fixture covers preserved value and cleared highlight.
+- **Devices:** the owner checked mobile layout in browser DevTools and agreed to **defer physical handset touch** during #6 acceptance. Do not label touch emulation a hardware pass. Safari Mac VoiceOver was separately reported as passing; it is not iOS VoiceOver evidence. Carry the physical checklist below into [the follow-up design audit (#27)](https://github.com/zckyachmd/laravel-web-starter-kit/issues/27).
 
 ## Device and assistive technology check
 
