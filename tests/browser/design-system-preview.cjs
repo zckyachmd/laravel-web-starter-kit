@@ -1,6 +1,7 @@
 const { chromium, firefox, webkit } = require('playwright');
 const assert = require('node:assert/strict');
-const { mkdirSync } = require('node:fs');
+const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = require('node:fs');
+const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 
 const captureDir = process.env.DESIGN_SCREENSHOT_DIR;
@@ -53,6 +54,12 @@ async function check(name) {
                     );
                     if (capture) await page.screenshot({ path: join(captureDir, locale + '-' + width + '-' + theme + '.png'), fullPage: true, animations: 'disabled' });
 
+                    if (width >= 1440) {
+                        const preferenceHeights = await page.locator('#appearance-combobox, #density-combobox, #accent-combobox').evaluateAll(
+                            (controls) => controls.map((control) => control.getBoundingClientRect().height),
+                        );
+                        assert.equal(new Set(preferenceHeights).size, 1, 'Desktop preference controls should fit on one line.');
+                    }
                     const positions = await page.evaluate(() => {
                         const control = document.querySelector('#example-category');
                         const buttons = Array.from(control.form.elements).filter((element) =>
@@ -110,6 +117,63 @@ async function check(name) {
     }
 }
 
+// A temporary local-only Chromium extension uses the real browser zoom API,
+// not CSS zoom, viewport spoofing, or CDP pinch scaling.
+async function checkBrowserZoom() {
+    const dir = mkdtempSync(join(tmpdir(), 'starter-kit-zoom-'));
+    let context;
+    try {
+        const extension = join(dir, 'extension');
+        mkdirSync(extension);
+        writeFileSync(join(extension, 'manifest.json'), JSON.stringify({
+            manifest_version: 3,
+            name: 'Starter Kit Local Zoom Test',
+            version: '1.0',
+            permissions: ['tabs'],
+            background: { service_worker: 'worker.js' },
+        }));
+        writeFileSync(join(extension, 'worker.js'), 'chrome.runtime.onInstalled.addListener(() => {});');
+        context = await chromium.launchPersistentContext(join(dir, 'profile'), {
+            channel: 'chromium',
+            viewport: null,
+            args: [
+                '--window-size=1280,1000',
+                '--disable-extensions-except=' + extension,
+                '--load-extension=' + extension,
+            ],
+        });
+        const [worker] = context.serviceWorkers();
+        const service = worker || await context.waitForEvent('serviceworker', { timeout: 10000 });
+        const page = await context.newPage();
+        await page.goto(previews.id);
+        await page.locator('#example-category-combobox').waitFor();
+        const initial = await page.evaluate(() => ({ width: innerWidth, scale: devicePixelRatio }));
+        const zoom = await service.evaluate(async (url) => {
+            const target = (await chrome.tabs.query({})).find((candidate) => candidate.url === url);
+            if (!target) throw new Error('Local preview tab not found.');
+            await chrome.tabs.setZoom(target.id, 4);
+            return chrome.tabs.getZoom(target.id);
+        }, page.url());
+        assert.equal(zoom, 4);
+        await page.waitForFunction((scale) => devicePixelRatio >= scale * 3.9, initial.scale);
+        const size = await page.evaluate(() => ({
+            inner: innerWidth,
+            client: document.documentElement.clientWidth,
+            scroll: document.documentElement.scrollWidth,
+        }));
+        assert.ok(Math.abs(size.inner - initial.width / 4) <= 2);
+        assert.ok(size.scroll <= size.client + 1, JSON.stringify(size));
+        await page.locator('#example-category-combobox').press('End');
+        await page.locator('#example-category-combobox').press('Enter');
+        assert.equal(await page.locator('#example-category').inputValue(), 'two');
+        console.log('Chromium browser zoom 400%: ' + JSON.stringify(size));
+        if (captureDir) await page.screenshot({ path: join(captureDir, 'id-400pct-chromium.png'), animations: 'disabled' });
+    } finally {
+        await context?.close();
+        rmSync(dir, { force: true, recursive: true });
+    }
+}
+
 (async () => {
     const names = (process.env.DESIGN_BROWSERS || 'chromium,firefox,webkit').split(',');
     const failures = [];
@@ -119,6 +183,14 @@ async function check(name) {
         } catch (error) {
             failures.push(name);
             console.error(name, error);
+        }
+    }
+    if (process.env.DESIGN_REAL_ZOOM === '1') {
+        try {
+            await checkBrowserZoom();
+        } catch (error) {
+            failures.push('chromium-real-zoom');
+            console.error('chromium-real-zoom', error);
         }
     }
     if (failures.length) process.exitCode = 1;

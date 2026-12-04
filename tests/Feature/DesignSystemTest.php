@@ -62,7 +62,7 @@ class DesignSystemTest extends TestCase
             ->assertDontSee('value="<script>"', false);
     }
 
-    public function test_specimen_actions_share_the_native_category_form_without_submitting_demo_fields(): void
+    public function test_specimen_actions_share_the_native_category_form(): void
     {
         $response = $this->get('/__dev/design-system')->assertOk();
 

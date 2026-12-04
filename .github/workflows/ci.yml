@@ -98,7 +98,7 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/m02-playwright/node_modules"
           "$RUNNER_TEMP/m02-playwright/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
           result=0
-          DESIGN_BROWSERS=chromium,firefox,webkit node tests/browser/design-system-preview.cjs || result=1
+          DESIGN_REAL_ZOOM=1 DESIGN_BROWSERS=chromium,firefox,webkit node tests/browser/design-system-preview.cjs || result=1
           SELECT_SCREENSHOT_DIR="$DESIGN_SCREENSHOT_DIR" node tests/browser/select-overflow.cjs || result=1
           exit "$result"
       - name: Upload provisional M02-01 screenshots

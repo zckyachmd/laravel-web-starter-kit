@@ -46,7 +46,7 @@
 <body>
     <div data-design-showcase class="min-h-screen bg-background text-foreground">
         <header class="border-b border-border bg-surface">
-            <div class="mx-auto grid max-w-5xl gap-5 px-4 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(24rem,0.95fr)] lg:items-end lg:px-8">
+            <div class="mx-auto grid max-w-5xl gap-5 px-4 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(30rem,1fr)] lg:items-end lg:px-8">
                 <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-2">
                         <x-ui.badge variant="outline">{{ __('design-system.development_only') }}</x-ui.badge>
@@ -141,7 +141,7 @@
 
                     <div class="flex flex-col gap-3 rounded-b-panel border-t border-border bg-muted px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                         <x-ui.text size="xs" tone="muted" class="max-w-prose">{{ __('design-system.specimen_submission_note') }}</x-ui.text>
-                        <div class="flex flex-wrap items-center gap-2 sm:shrink-0">
+                        <div class="flex flex-wrap items-center justify-end gap-2 sm:shrink-0">
                             <x-ui.button form="example-category-form" type="reset" variant="ghost">{{ __('design-system.reset_selection') }}</x-ui.button>
                             <x-ui.button form="example-category-form" type="submit">{{ __('design-system.submit_selection') }}</x-ui.button>
                         </div>
