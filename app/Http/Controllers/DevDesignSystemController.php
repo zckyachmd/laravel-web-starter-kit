@@ -67,7 +67,7 @@ class DevDesignSystemController
 
         $perPage = (int) $filters['per_page'];
         $page = min((int) $filters['page'], max(1, (int) ceil(count($matching) / $perPage)));
-        if ($mode === 'detail' && $selected !== null) {
+        if ($mode === 'detail') {
             $detailIndex = array_search($selected['id'], array_column($matching, 'id'), true);
             abort_if($detailIndex === false, 404);
             $page = intdiv((int) $detailIndex, $perPage) + 1;

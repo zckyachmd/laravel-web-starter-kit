@@ -543,7 +543,7 @@ body {
 }
 
 .ui-button:is(a):not(.ui-button--link) { text-decoration: none; }
-.ui-button__icon { inline-size: 1.125em; block-size: 1.125em; flex: none; display: block; }
+.ui-button > .ui-button__icon { font-size: inherit; inline-size: 1.125em; block-size: 1.125em; flex: none; display: block; }
 .ui-button[aria-disabled='true'] { pointer-events: none; }
 
 .ui-button--primary {
