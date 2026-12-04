@@ -65,7 +65,7 @@
                         @error('description')<x-ui.field-error for="edit-description">{{ $message }}</x-ui.field-error>@enderror
                     </div>
                     <div class="ds-actions">
-                        <a class="ds-text-link" href="{{ $returnUrl }}">{{ __('listings.cancel') }}</a>
+                        <a class="ds-action-link" href="{{ $returnUrl }}">{{ __('listings.cancel') }}</a>
                         <x-ui.button type="submit">{{ __('listings.save') }}</x-ui.button>
                     </div>
                     <p data-listing-pending hidden role="status">{{ __('listings.pending') }}</p>
@@ -88,7 +88,7 @@
 
             <x-composite.card :title="__('listings.filters')" :description="__('listings.filters_description')">
                 <x-composite.filter-bar :action="route('dev.listings')" :label="__('listings.filters')">
-                    <div class="grid gap-field">
+                    <div class="ds-filter-search grid gap-field">
                         <x-ui.label for="listing-q">{{ __('listings.search') }}</x-ui.label>
                         <x-ui.input id="listing-q" name="q" type="search" maxlength="100" :value="$filters['q']" />
                     </div>
@@ -107,13 +107,6 @@
                             <option value="managed" @selected($filters['view'] === 'managed')>{{ __('listings.managed_view') }}</option>
                         </x-ui.select>
                     </div>
-                    <div class="grid gap-field">
-                        <x-ui.label for="listing-per-page">{{ __('listings.per_page') }}</x-ui.label>
-                        <x-ui.select id="listing-per-page" name="per_page">
-                            <option value="5" @selected((int) $filters['per_page'] === 5)>5</option>
-                            <option value="10" @selected((int) $filters['per_page'] === 10)>10</option>
-                        </x-ui.select>
-                    </div>
                     <details class="ds-filter-details" @if($filters['from'] || $filters['to']) open @endif>
                         <summary>{{ __('listings.date_range') }}</summary>
                         <div class="ds-date-range">
@@ -124,6 +117,13 @@
                             <div class="grid gap-field">
                                 <x-ui.label for="listing-to">{{ __('listings.to') }}</x-ui.label>
                                 <x-ui.input id="listing-to" type="date" name="to" :value="$filters['to']" />
+                            </div>
+                            <div class="grid gap-field">
+                                <x-ui.label for="listing-per-page">{{ __('listings.per_page') }}</x-ui.label>
+                                <x-ui.select id="listing-per-page" name="per_page">
+                                    <option value="5" @selected((int) $filters['per_page'] === 5)>5</option>
+                                    <option value="10" @selected((int) $filters['per_page'] === 10)>10</option>
+                                </x-ui.select>
                             </div>
                             <div class="grid gap-field">
                                 <x-ui.label for="listing-sort">{{ __('listings.sort_by') }}</x-ui.label>
@@ -228,7 +228,7 @@
                         <input type="hidden" name="intent" value="delete">
                         <input type="hidden" name="id" value="{{ $selected['id'] }}">
                         <div class="ds-actions">
-                            <a class="ds-text-link" data-listing-initial href="{{ $returnUrl }}">{{ __('listings.cancel') }}</a>
+                            <a class="ds-action-link" data-listing-initial href="{{ $returnUrl }}">{{ __('listings.cancel') }}</a>
                             <x-ui.button type="submit" variant="destructive">{{ __('listings.delete') }}</x-ui.button>
                         </div>
                         <p data-listing-pending hidden role="status">{{ __('listings.pending') }}</p>
