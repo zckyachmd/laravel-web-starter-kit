@@ -1080,7 +1080,6 @@ body {
 .ds-card__heading { gap: var(--space-field); }
 .ds-edit-form { max-width: var(--measure-reading); }
 
-.ds-listing-page { scrollbar-gutter: stable; }
 .ds-table-toolbar {
     display: grid;
     gap: .625rem;

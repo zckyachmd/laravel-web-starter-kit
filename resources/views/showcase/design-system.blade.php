@@ -21,7 +21,7 @@
         'amber' => __('design-system.accent_amber'),
     ];
 @endphp
-<html class="ds-listing-page" lang="{{ app()->getLocale() }}" data-theme="system" data-density="comfortable" data-accent="zinc" data-palette="neutral"
+<html lang="{{ app()->getLocale() }}" data-theme="system" data-density="comfortable" data-accent="zinc" data-palette="neutral"
     data-appearance-options="{{ implode(' ', array_keys($appearanceOptions)) }}"
     data-density-options="{{ implode(' ', array_keys($densityOptions)) }}"
     data-accent-options="{{ implode(' ', array_keys($accentOptions)) }}"
