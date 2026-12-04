@@ -26,7 +26,12 @@ class DevListingTest extends TestCase
             ->assertDontSee('Design Ops');
 
         $this->get(self::URL.'?q=unknown-fixture&status=active')->assertOk()->assertSee('No matching workspaces')->assertSee('0 rows');
-        $this->withSession(['dev.listings.rows' => []])->get(self::URL)->assertOk()->assertSee('No workspaces yet');
+        $this->get(self::URL.'?q=workspace&status=active&view=managed&from=2026-11-01&per_page=5')
+            ->assertOk()
+            ->assertSee('rel="next"', false)
+            ->assertSee('q=workspace&amp;status=active&amp;view=managed', false)
+            ->assertSee('from=2026-11-01&amp;per_page=5', false);
+        $this->get(self::URL.'?sort=status&per_page=10')->assertOk()->assertSee('class="ds-toolbar-reset" disabled', false);
     }
 
     public function test_invalid_query_and_arrays_are_rejected_without_breaking_the_view(): void
@@ -51,7 +56,7 @@ class DevListingTest extends TestCase
         $this->assertNull(session('dev.listings.rows'));
     }
 
-    public function test_real_native_mutations_are_scoped_to_the_preview_session(): void
+    public function test_preview_actions_validate_without_changing_data(): void
     {
         $this->from(self::URL.'?mode=edit&row=1')
             ->post(self::URL, ['intent' => 'save', 'id' => 1, 'name' => ''])
@@ -62,12 +67,13 @@ class DevListingTest extends TestCase
             ->assertStatus(303)
             ->assertRedirect(route('dev.listings', ['sort' => 'name', 'page' => '1']))
             ->assertSessionHas('listing_preview_result', 'save');
-        $this->get(self::URL.'?q=New+demo+name')->assertOk()->assertSee('New demo name');
+        $this->get(self::URL.'?q=New+demo+name')->assertOk()->assertSee('No matching workspaces');
 
         $this->post(self::URL, ['intent' => 'archive', 'ids' => [1, 2]])->assertStatus(303)->assertSessionHas('listing_preview_result', 'archive');
-        $this->assertSame('archived', session('dev.listings.rows.1.status'));
+        $this->get(self::URL.'?q=Design+Ops&status=active')->assertOk()->assertSee('Design Ops');
         $this->post(self::URL, ['intent' => 'delete', 'id' => 1])->assertStatus(303)->assertSessionHas('listing_preview_result', 'delete');
-        $this->get(self::URL.'?mode=detail&row=1')->assertNotFound();
+        $this->get(self::URL.'?mode=detail&row=1')->assertOk()->assertSee('Design Ops');
+        $this->assertNull(session('dev.listings.rows'));
     }
 
     public function test_cached_dev_route_is_rejected_in_production_and_staging(): void

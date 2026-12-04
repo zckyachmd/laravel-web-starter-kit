@@ -10,6 +10,7 @@ return [
     'table_next' => 'Next',
     'table_page_of' => 'Page :page of :last',
     'table_page_size_form' => 'Change rows per page',
+    'table_selected_count' => ':count selected',
     'table_page_size' => 'Rows per page',
     'table_apply_page_size' => 'Apply page size',
     'table_single_range' => 'Row :from of :total',

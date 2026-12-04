@@ -51,7 +51,7 @@
     {
       "id": "DS-DEC-006",
       "question": "How do listing patterns and dialogs degrade without JavaScript?",
-      "decision": "Compose registered x-composite controls with native GET listing state and POST/redirect. Show overlay content inline first; enhance with a native modal only where available. Never depend on JS for authorization or form submission.",
+      "decision": "Compose registered x-composite.tables controls with shareable native GET state and no-JS fallbacks. Row and bulk actions in the local specimen validate and redirect without writes. Show overlay content inline first; enhance with a native modal only where available. Never depend on JS for authorization or form submission.",
       "rules": [
         "DS-CMP-001",
         "DS-API-001",

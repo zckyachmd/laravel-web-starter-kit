@@ -54,10 +54,25 @@ function contractEnumValues(array $components, array $contract): array
     return $contract['values'] ?? [];
 }
 
+function bladeComponentFiles(string $directory): array
+{
+    $files = [];
+    $entries = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS));
+    foreach ($entries as $entry) {
+        if ($entry->isFile() && str_ends_with($entry->getFilename(), '.blade.php')) {
+            $path = $entry->getPathname();
+            $name = str_replace(DIRECTORY_SEPARATOR, '.', substr($path, strlen($directory) + 1, -strlen('.blade.php')));
+            $files[$name] = $path;
+        }
+    }
+
+    return $files;
+}
+
 function bladeFindings(string $source, string $label, array $components, int &$dynamicEnums, string $namespace = 'ui'): array
 {
     $findings = [];
-    preg_match_all('/<x-'.preg_quote($namespace, '/').'\.([a-z0-9-]+)\b(.*?)(?:\/?>)/s', $source, $tags, PREG_SET_ORDER);
+    preg_match_all('/<x-'.preg_quote($namespace, '/').'\.([a-z0-9-]+(?:\.[a-z0-9-]+)*)\b(.*?)(?:\/?>)/s', $source, $tags, PREG_SET_ORDER);
 
     foreach ($tags as $tag) {
         $name = $tag[1];
@@ -120,18 +135,17 @@ try {
     $composites = $compositeRegistry['components'] ?? [];
 
     foreach ([[$componentDir, $components], [$compositeDir, $composites]] as [$directory, $contracts]) {
-        $sourceFiles = glob($directory.'/*.blade.php') ?: [];
-        $sourceNames = array_map(static fn (string $path): string => basename($path, '.blade.php'), $sourceFiles);
+        $sourceFiles = bladeComponentFiles($directory);
+        $sourceNames = array_keys($sourceFiles);
         sort($sourceNames);
         $contractNames = array_keys($contracts);
         sort($contractNames);
 
         if ($sourceNames !== $contractNames) {
-            $findings[] = report('DS-CMP-001', 'Blade directory {$directory} and registry entries do not match exactly.');
+            $findings[] = report('DS-CMP-001', "Blade directory {$directory} and registry entries do not match exactly.");
         }
 
-        foreach ($sourceFiles as $path) {
-            $name = basename($path, '.blade.php');
+        foreach ($sourceFiles as $name => $path) {
             $source = (string) file_get_contents($path);
 
             if (! isset($contracts[$name])) {
@@ -209,7 +223,7 @@ try {
         'invalid-enum.blade.php' => ['DS-API-001'],
         'override.blade.php' => array_fill(0, 7, 'DS-OVR-001'),
         'composite-valid.blade.php' => [],
-        'composite-invalid.blade.php' => ['DS-CMP-001', 'DS-API-001', 'DS-OVR-001'],
+        'composite-invalid.blade.php' => ['DS-CMP-001', 'DS-CMP-001', 'DS-API-001', 'DS-OVR-001'],
     ];
     foreach ($fixtures as $fixture => $expected) {
         $dynamicFixtureEnums = 0;
@@ -236,8 +250,8 @@ if ($findings !== []) {
 fwrite(STDOUT, sprintf(
     "Design system checks passed: %d/%d primitive contracts and %d/%d composite contracts; token references resolved; literal component usages registered; passing and failing fixtures verified; %d dynamic enum binding(s) rely on component source validation.\n",
     count($components),
-    count(glob($componentDir.'/*.blade.php') ?: []),
+    count(bladeComponentFiles($componentDir)),
     count($composites),
-    count(glob($compositeDir.'/*.blade.php') ?: []),
+    count(bladeComponentFiles($compositeDir)),
     $dynamicEnums,
 ));

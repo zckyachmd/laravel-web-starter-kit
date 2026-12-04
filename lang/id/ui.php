@@ -10,6 +10,7 @@ return [
     'table_next' => 'Berikutnya',
     'table_page_of' => 'Halaman :page dari :last',
     'table_page_size_form' => 'Ubah baris per halaman',
+    'table_selected_count' => ':count dipilih',
     'table_page_size' => 'Baris per halaman',
     'table_apply_page_size' => 'Terapkan jumlah baris',
     'table_single_range' => 'Baris :from dari :total',

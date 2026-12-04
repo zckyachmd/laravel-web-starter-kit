@@ -11,8 +11,6 @@ use Illuminate\Validation\Rule;
 
 class DevListingController
 {
-    private const SESSION_KEY = 'dev.listings.rows';
-
     public function index(Request $request): View|RedirectResponse
     {
         $this->ensurePreview();
@@ -37,8 +35,14 @@ class DevListingController
         $validated = $validator->validated();
         $query = array_filter(array_intersect_key($validated, array_flip(['q', 'status', 'sort', 'dir', 'view', 'from', 'to', 'per_page', 'page'])),
             static fn ($value): bool => $value !== null && $value !== '');
+        if (isset($query['q'])) {
+            $query['q'] = trim((string) $query['q']);
+            if ($query['q'] === '') {
+                unset($query['q']);
+            }
+        }
         $filters = $query + ['q' => '', 'status' => null, 'sort' => 'name', 'dir' => 'asc', 'view' => 'all', 'from' => null, 'to' => null, 'per_page' => 5, 'page' => 1];
-        $rows = $this->rows($request);
+        $rows = $this->rows();
         $mode = $validated['mode'] ?? null;
         $selected = isset($validated['row']) ? ($rows[(int) $validated['row']] ?? null) : null;
         if ($mode !== null) {
@@ -82,7 +86,8 @@ class DevListingController
             'query' => $query,
             'mode' => $mode,
             'selected' => $selected,
-            'hasAnyRows' => $rows !== [],
+            'hasFilters' => $filters['q'] !== '' || $filters['status'] !== null || $filters['view'] === 'managed'
+                || $filters['from'] !== null || $filters['to'] !== null,
         ]);
     }
 
@@ -97,25 +102,14 @@ class DevListingController
             'name' => ['required_if:intent,save', 'nullable', 'string', 'max:80'],
             'description' => ['nullable', 'string', 'max:240'],
         ]);
-        $rows = $this->rows($request);
+        $rows = $this->rows();
         $ids = $intent['intent'] === 'archive' ? $intent['ids'] : [(int) $intent['id']];
         foreach ($ids as $id) {
             abort_if(! isset($rows[$id]), 404);
             abort_unless($rows[$id]['manageable'], 403);
         }
 
-        foreach ($ids as $id) {
-            if ($intent['intent'] === 'delete') {
-                unset($rows[$id]);
-            } elseif ($intent['intent'] === 'archive') {
-                $rows[$id]['status'] = 'archived';
-            } else {
-                $rows[$id]['name'] = $intent['name'];
-                $rows[$id]['description'] = $intent['description'] ?? '';
-            }
-        }
-        $request->session()->put(self::SESSION_KEY, $rows);
-
+        // The specimen demonstrates validation and feedback without changing fixture data.
         // Keep only explicitly bounded context keys; the listing validates their values.
         $context = array_intersect_key($request->query(), array_flip(['q', 'status', 'sort', 'dir', 'view', 'from', 'to', 'per_page', 'page']));
         $context = array_filter($context, static fn ($value): bool => is_string($value) && strlen($value) <= 400);
@@ -130,7 +124,7 @@ class DevListingController
     }
 
     /** @return array<int, array{id:int,name:string,description:string,status:string,updated:string,manageable:bool}> */
-    private function rows(Request $request): array
+    private function rows(): array
     {
         $fixtures = [];
         foreach (['Design Ops', 'Document Library', 'Engineering', 'Field Research', 'Help Desk', 'Mobile Navigation and Accessibility Review', 'Operations', 'Public Content', 'Quality Lab', 'Release Planning', 'Studio', 'Training'] as $index => $name) {
@@ -145,6 +139,6 @@ class DevListingController
             ];
         }
 
-        return $request->session()->get(self::SESSION_KEY, $fixtures);
+        return $fixtures;
     }
 }
