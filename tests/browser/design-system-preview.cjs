@@ -199,6 +199,18 @@ async function check(name) {
                     await trigger.focus();
                     await trigger.press('ArrowDown');
                     await choices.waitFor();
+                    const radii = await page.evaluate(() => {
+                        const corner = (node) => getComputedStyle(node).borderTopLeftRadius;
+                        const list = document.querySelector('#example-category-listbox');
+                        return {
+                            panel: corner(document.querySelector('[data-preview-panel]')),
+                            field: corner(document.querySelector('#example-category-combobox')),
+                            action: corner(document.querySelector('button[form="example-category-form"][type="submit"]')),
+                            dropdown: corner(list.parentElement),
+                            option: corner(list.querySelector('[role="option"]')),
+                        };
+                    });
+                    assert.deepEqual(radii, { panel: '20px', field: '12px', action: '12px', dropdown: '16px', option: '12px' });
                     const placeholder = choices.getByRole('option').first();
                     assert.equal(await trigger.getAttribute('data-placeholder'), 'true');
                     assert.equal(await placeholder.getAttribute('aria-selected'), 'false');

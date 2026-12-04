@@ -124,3 +124,10 @@ The implementation audit addresses the previous optical hierarchy and mobile ord
 ## Surface palette candidate
 
 Neutral and Sand are provisional palette inputs, not accepted branding. Both separate canvas, panel and overlay in light and dark. Sand changes the surface tone without changing primary action or status colors. The dev-only **Surface palette** picker demonstrates customization and fallback; production Appearance and saved account preferences remain in #8/#12. Verification requires matched renders at the same mode, viewport and accent, and documented browser contrast, keyboard and fallback behavior.
+
+
+### Approved shape direction
+
+The owner approved 12px controls, 16px select overlays and 20px outer panels as the next visual direction, not the baseline. A list option follows the overlay radius minus the list inset. Switches and badges retain their existing shapes. The reference is [Apple’s design system guidance](https://developer.apple.com/videos/play/wwdc2025/356/) on visually related corners, not native controls, translucent materials, or new motion. Browser assertions cover the computed radii of the panel, control, action, opened dropdown and option without changing focus behavior or target size.
+
+The palette and shape evidence remain provisional until the combined revision is rendered and the review gates are met.

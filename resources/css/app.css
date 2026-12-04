@@ -8,6 +8,7 @@
     --spacing: 0.25rem;
     --radius-control: var(--radius-control-token);
     --radius-panel: var(--radius-panel-token);
+    --radius-popover: var(--radius-popover-token);
     --ease-standard: var(--ease-standard-token);
     --ease-enter: var(--ease-enter-token);
     --color-background: var(--background);
@@ -114,8 +115,10 @@
     font-family: var(--font-family);
     --font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     --spacing-unit: 0.25rem;
-    --radius-control-token: 0.5rem;
-    --radius-panel-token: 0.75rem;
+    --radius-control-token: 0.75rem;
+    --radius-popover-token: 1rem;
+    --radius-panel-token: 1.25rem;
+    --select-list-inset: 0.25rem;
     --shadow-overlay: 0 18px 40px rgb(16 24 40 / 14%), 0 3px 10px rgb(16 24 40 / 7%);
     --type-display-size: clamp(1.875rem, 2.8vw, 2.25rem);
     --type-display-weight: 650;
@@ -617,20 +620,20 @@ body {
     flex-direction: column;
     overflow: hidden;
     border: 1px solid var(--control-boundary);
-    border-radius: var(--radius-control-token);
+    border-radius: var(--radius-popover-token);
     background: var(--elevated);
     color: var(--foreground);
     box-shadow: var(--shadow-overlay);
     animation: ui-select-open var(--motion-fast) var(--ease-enter-token) both;
 }
-.ui-select__listbox { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.25rem; }
+.ui-select__listbox { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--select-list-inset); }
 .ui-select__option {
     display: flex;
     min-height: 2.5rem;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    border-radius: calc(var(--radius-control-token) - 0.125rem);
+    border-radius: calc(var(--radius-popover-token) - var(--select-list-inset));
     padding: 0.5rem 0.625rem;
     cursor: pointer;
     overflow-wrap: anywhere;
