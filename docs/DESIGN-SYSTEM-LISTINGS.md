@@ -25,3 +25,5 @@ Search, filters, sorting and page size are in the GET query so a listing URL can
 
 
 Row chevrons point down when collapsed and up when expanded. The content fades at the shared short motion duration; no height animation or movement of the target. Rapid toggles cancel the previous fade, and reduced-motion preference skips the animation. At the start of collapse, the child row is no longer exposed to focus or assistive technology, even while it is visually fading out.
+
+The single Date/DateTime fields and the listing range share a whole-field calendar launcher. `tests/browser/design-system-date-picker.cjs` covers month navigation, keyboard draft/cancel, local time, real range submission, 320px with 200% text scaling, and native no-JS operation.

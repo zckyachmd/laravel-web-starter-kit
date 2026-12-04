@@ -707,23 +707,74 @@ body {
 .ui-date-picker__field { display: grid; min-inline-size: 0; gap: var(--space-field); }
 .ui-date-picker__control { position: relative; min-inline-size: 0; }
 .ui-date-picker__control > .ui-input { min-inline-size: 0; max-inline-size: 100%; }
-.ui-date-picker__control[data-ui-date-enhanced] > .ui-input { padding-inline-end: 2.75rem; }
-.ui-date-picker__control[data-ui-date-enhanced] > .ui-input::-webkit-calendar-picker-indicator { display: none; }
-.ui-date-picker__launch:not([hidden]) {
+.ui-date-picker__control[data-ui-date-enhanced] > [data-ui-date-native] {
     position: absolute;
-    inset-block: 2px;
-    inset-inline-end: 2px;
-    inline-size: 2.5rem;
-    display: grid;
-    place-items: center;
-    border-radius: var(--radius-control-token);
-    color: var(--muted-foreground);
+    inline-size: 1px;
+    block-size: 1px;
+    min-block-size: 0;
+    padding: 0;
+    border: 0;
+    clip-path: inset(50%);
+    pointer-events: none;
+}
+.ui-date-picker__launch:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: .5rem;
+    padding-block: .375rem;
+    text-align: start;
     cursor: pointer;
 }
+.ui-date-picker__launch > .ui-icon { flex: none; color: var(--muted-foreground); pointer-events: none; }
+.ui-date-picker__launch > span { overflow-wrap: anywhere; }
 @media (hover: hover) {
-    .ui-date-picker__launch:hover { background: var(--accent); color: var(--foreground); }
+    .ui-date-picker__launch:hover { background: var(--accent); }
 }
-.ui-date-picker__launch:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.ui-date-picker__dialog {
+    position: fixed;
+    inset: 0;
+    inline-size: min(22rem, calc(100dvw - 1rem));
+    max-block-size: calc(100dvh - 1rem);
+    min-inline-size: 0;
+    margin: auto;
+    padding: clamp(.5rem, 3vw, .875rem);
+    overflow: auto;
+    border: 1px solid var(--control-boundary);
+    border-radius: var(--radius-popover-token);
+    background: var(--elevated);
+    color: var(--foreground);
+    box-shadow: var(--shadow-overlay);
+}
+.ui-date-picker__dialog::backdrop { background: color-mix(in srgb, var(--ref-black) 25%, transparent); }
+.ui-date-picker__month-nav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .25rem; }
+.ui-date-picker__month { margin: 0; font-weight: 650; text-align: center; overflow-wrap: anywhere; }
+.ui-date-picker__calendar { inline-size: 100%; margin-block: .25rem; table-layout: fixed; text-align: center; }
+.ui-date-picker__calendar td, .ui-date-picker__calendar th { padding: 0; }
+.ui-date-picker__calendar th { color: var(--muted-foreground); font-size: var(--type-caption-size); }
+.ui-date-picker__calendar button, .ui-date-picker__month-button {
+    display: grid;
+    place-items: center;
+    min-inline-size: 0;
+    min-block-size: max(1.875rem, 24px);
+    border-radius: var(--radius-control-token);
+    font-size: var(--type-support-size);
+}
+.ui-date-picker__calendar button { inline-size: 100%; }
+.ui-date-picker__month-button { min-inline-size: 2rem; }
+.ui-date-picker__month-button[data-ui-date-prev] > .ui-icon { scale: -1 1; }
+:dir(rtl) .ui-date-picker__month-button[data-ui-date-prev] > .ui-icon { scale: 1 1; }
+:dir(rtl) .ui-date-picker__month-button[data-ui-date-next] > .ui-icon { scale: -1 1; }
+.ui-date-picker__calendar button[aria-current="date"] { box-shadow: inset 0 0 0 1px var(--control-boundary); }
+.ui-date-picker__calendar button:not(:disabled):hover, .ui-date-picker__month-button:not(:disabled):hover { background: var(--accent); color: var(--foreground); }
+.ui-date-picker__calendar button[data-selected], .ui-date-picker__calendar button[data-selected]:hover { background: var(--primary); color: var(--primary-foreground); }
+.ui-date-picker__calendar button:focus-visible, .ui-date-picker__month-button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.ui-date-picker__calendar button:disabled, .ui-date-picker__month-button:disabled { opacity: .45; }
+.ui-date-picker__time { display: grid; gap: var(--space-field); margin-block: var(--space-field); }
+.ui-date-picker__error { margin-block: .25rem; color: var(--danger); overflow-wrap: anywhere; font-size: var(--type-support-size); }
+.ui-date-picker__error:empty { margin-block: 0; }
+.ui-date-picker__dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .25rem; margin-block-start: .375rem; }
+.ui-date-picker__dialog-actions .ui-button { max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
 
 .ui-file-input {
     min-width: 0;

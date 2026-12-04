@@ -100,8 +100,13 @@ const path = '/__dev/design-system';
         await Promise.all([page.waitForURL(/per_page=10/), size.press('Enter')]);
         assert.equal(await page.getByText('1–10 of 12 rows', { exact: true }).isVisible(), true);
         await page.locator('#listing-q').fill('Design Ops');
-        await page.locator('#listing-from').fill('2026-11-01');
-        await page.locator('#listing-from-end').fill('2026-11-12');
+        // The dedicated calendar browser suite selects both endpoints through the real UI.
+        for (const [id, value] of [['listing-from', '2026-11-01'], ['listing-from-end', '2026-11-12']]) {
+            await page.locator('#' + id).evaluate((el, date) => {
+                el.value = date;
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+            }, value);
+        }
         const filterStatus = page.locator('#listing-status-combobox');
         await filterStatus.press('Home');
         await filterStatus.press('ArrowDown');
@@ -196,7 +201,7 @@ const path = '/__dev/design-system';
         assert.equal(await table.getAttribute('tabindex'), '0');
         if (out) await mobile.screenshot({ path: join(out, 'listing-mobile-id.png'), fullPage: true, animations: 'disabled' });
         if (out) await mobile.locator('[data-listing-surface]').screenshot({ path: join(out, 'listing-table-toolbar-mobile.png'), animations: 'disabled' });
-        assert.equal(await mobile.locator('#listing-from').isVisible(), true);
+        assert.equal(await mobile.locator('#listing-from-picker-trigger').isVisible(), true);
         assert.equal(await mobile.locator('.ui-date-picker--range input[type=date]').evaluateAll(
             (dates) => dates.every((date) => date.getBoundingClientRect().width <= date.parentElement.getBoundingClientRect().width + 1),
         ), true);

@@ -164,7 +164,7 @@ Use `<x-ui.select searchable>` for a bounded, already-rendered single-selection 
 
 ### Date and local date/time inputs
 
-Use `x-ui.date-picker` for a single field or a labeled `variant="range"` with two native names. `mode="datetime-local"` preserves local wall time without a timezone. The [shadcn/ui Date Picker](https://ui.shadcn.com/docs/components/base/date-picker) informs the outlined controls and calendar affordance; the popup and mobile picker are browser-native, not a custom calendar. Resolve timezone and validate range order in the consuming form. Native controls submit without JavaScript.
+Use `x-ui.date-picker` for a single field or a labeled `variant="range"` with two native names. `mode="datetime-local"` preserves local wall time without a timezone. The [shadcn/ui Date Picker](https://ui.shadcn.com/docs/components/base/date-picker) informs the whole-field trigger and localized month grid. The decorative calendar icon never creates a separate action. A native dialog anchors near the field when space allows and centers within narrow viewports. DateTime adds a local time control. Apply commits the draft; Escape or Cancel preserves the value and restores focus. The [APG date-picker dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/) informs roving day focus and date navigation. Without JavaScript the original named native inputs remain visible and valid. Resolve timezone and validate range order in the consuming form.
 
 
 ### Buttons with icons

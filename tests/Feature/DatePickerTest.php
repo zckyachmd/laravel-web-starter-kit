@@ -31,7 +31,11 @@ class DatePickerTest extends TestCase
             ->assertSee('value="2026-11-04T09:30"', false)
             ->assertSee('form="schedule"', false)
             ->assertSee('required')
-            ->assertDontSee('data-ui-date-launch', false);
+            ->assertSee('data-ui-date-launch', false)
+            ->assertSee('aria-haspopup="dialog"', false)
+            ->assertSee('id="starts-picker-dialog"', false)
+            ->assertSee('type="time"', false)
+            ->assertSee('data-ui-date-time', false);
     }
 
     public function test_disabled_date_keeps_the_native_disabled_field_without_extra_trigger(): void
