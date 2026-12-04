@@ -100,4 +100,22 @@ The provisional direction keeps neutral surfaces and existing control tokens. On
 
 The required native placeholder remains the form's first value for fallback and validation. In the enhanced listbox it may receive keyboard focus, but it is not announced or drawn as a committed selection. A legitimate empty option in an optional select still participates in selection normally. Committed option styling remains distinct from keyboard focus.
 
-These changes require a matched real-browser capture, keyboard and long-list regressions, preview fallback and confirmation checks, and review of the applicable accessibility and performance gates. The earlier candidate and the screenshots below are not an accepted baseline.
+### Actual renders and review notes
+
+Source revision [`77b0b07`](https://github.com/zckyachmd/laravel-web-starter-kit/commit/77b0b074e8f60242527bb22172573108c177d34e), verified in [CI run 47](https://github.com/zckyachmd/laravel-web-starter-kit/actions/runs/47236883204). The checked-in specimens are **provisional**, not golden images. All are from actual Blade renders in Linux Chromium 159.0.8154.6 with reduced motion. The [earlier matched bundle](https://github.com/zckyachmd/laravel-web-starter-kit/actions/runs/47233546486/artifacts/15787511900) and [new complete bundle](https://github.com/zckyachmd/laravel-web-starter-kit/actions/runs/47236883204/artifacts/15788528717) have seven-day artifact retention. Representative new captures are retained here:
+
+| Specimen | Matched settings | Observed result |
+|---|---|---|
+| [Desktop default](screenshots/candidate-workspace-flow/en-1440-light.png) | 1440×1000, EN, system → light, comfortable, zinc | The workspace decision and actions are grouped before preview tools; the form no longer implies that unrelated demo fields will be submitted. |
+| [Desktop confirmation](screenshots/candidate-workspace-flow/en-1440-light-applied.png) | 1440×1000, EN, system → light, comfortable, zinc | Applying a valid choice shows the selected example and says nothing was saved. |
+| [Small mobile](screenshots/candidate-workspace-flow/id-320-dark.png) | 320×820, ID, system → dark, compact, violet | Both actions appear together in the main task before the preferences disclosure and reference, rather than below unrelated sample inputs. |
+| [Mobile select open](screenshots/candidate-workspace-flow/id-390-dark-open.png) | 390×820, ID, system → dark, compact, violet | The focused empty placeholder has an outline but no selected check. Long-list captures in the bundle show the separate committed-selection state. |
+
+The implementation audit addresses the previous optical hierarchy and mobile ordering findings without changing shared colors or borders. The reference remains a specimen collection intentionally below the main task. Do not approve the neutral visual contract based on this self-review alone.
+
+### Verification and acceptance
+
+- Chromium, Firefox and WebKit each passed 20 responsive combinations covering both languages and presets at 320/375/390/430/1440 px. The suite checks no horizontal overflow, closed preview controls, required placeholder vs committed indicator, optional empty selection, keyboard operation, reset, preview confirmation and native no-JS submission. Eight additional Chromium/WebKit cases cover 40-option lists and native/fieldset disabled transitions.
+- Actual Chromium browser zoom at 400% reported 320/320/320 CSS px (inner/client/scroll) and retained keyboard selection. CI MySQL: 25 tests / 228 assertions. Governance: 20/20 contracts. Vite reported about 9.70 kB CSS and 4.07 kB total JS gzip, including dynamic chunks.
+- CI evidence ran in the existing quality job and the temporary steps were removed afterwards. Browser checks are not claimed as physical-device touch or screen reader testing. Independent visual review, physical touch and assistive-technology checks or their explicit disposition, and owner approval are still open. Do not rebaseline or merge until those gates are resolved.
+
