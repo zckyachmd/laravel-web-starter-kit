@@ -58,3 +58,5 @@ The example modal preserves the bounded size when server validation fails, re-re
 A reusable component neither hard-codes a feature workflow nor accepts arbitrary overrides of its focus, animation, portal, and contrast. Open the registry entry before composing; use the layout wrapper for product-specific spacing. Introduce a shared variant only with a concrete use case and a focused test.
 
 Date/time usability is exercised with actual controls at 1440 EN and 320/390 ID, including the DateTime Apply action, changing and cancelling a draft, and the submitted payload. DateTime uses the centered layout earlier than Date-only so a constrained anchored layout does not hide the extra clock controls. Actions remain reachable while the calendar body scrolls.
+
+At narrow widths with enlarged text, the calendar actions sit in the ordinary scroll flow instead of covering the date grid. Browser tests select a day and commit it even at 320 px with the root text size doubled.
