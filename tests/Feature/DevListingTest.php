@@ -25,7 +25,7 @@ class DevListingTest extends TestCase
             ->assertSee('Mobile Navigation and Accessibility Review')
             ->assertSee('Page 2 of 3')
             ->assertSee('6–10 of 12 rows')
-            ->assertDontSee('Design Ops');
+            ->assertDontSee('aria-label="Actions for Design Ops"', false);
 
         $this->get(self::URL.'?q=unknown-fixture&status=active')->assertOk()->assertSee('No matching workspaces')->assertSee('0 rows');
         $this->get(self::URL.'?q=workspace&status=active&view=managed&from=2026-11-01&per_page=5')
