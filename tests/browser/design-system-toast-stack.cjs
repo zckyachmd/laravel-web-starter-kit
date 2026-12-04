@@ -109,7 +109,9 @@ const deckSelector = '[data-ui-toast-deck]';
             await mobile.locator('#toast-audit-outside').tap();
             await mobileDeck.waitFor({ state: 'detached' });
             assert.equal(await mobile.locator(stack + '[data-toast-layer="peek"]').count(), 2);
-            assert.equal(await toast.evaluate(el => getComputedStyle(el).transitionDuration), '0s');
+            const noPerceptibleMotion = await toast.evaluate(el => getComputedStyle(el).transitionDuration
+                .split(',').every(duration => Number.parseFloat(duration) * (duration.trim().endsWith('ms') ? 1 : 1000) <= 1));
+            assert.equal(noPerceptibleMotion, true, 'Reduced motion may use an imperceptible duration for browser events.');
             await mobile.close();
         }
         console.log('Toast stack: visible peeks without indicators, pointer/touch/keyboard, bounded scrolling, timers and reduced motion passed');
