@@ -45,7 +45,6 @@ return [
         'more_icons' => 'Ikon lainnya',
         'title' => 'Sistem desain',
         'language' => 'Bahasa',
-        'intro' => 'Lihat komponen yang dipakai aplikasi. Coba interaksinya, ubah tampilan, atau langsung pilih contoh.',
         'quick_links' => 'Bagian sistem desain',
         'static_error' => 'Contoh state tidak valid, bukan form yang bisa diedit.',
         'avatar_image' => 'Contoh avatar gambar',

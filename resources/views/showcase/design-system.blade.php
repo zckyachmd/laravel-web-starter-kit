@@ -137,10 +137,6 @@
         </header>
 
         <main class="mx-auto grid min-w-0 max-w-workspace grid-cols-[minmax(0,1fr)] gap-section px-page-inline py-section">
-            <div class="grid gap-field">
-                <x-ui.text tone="muted" class="max-w-reading">{{ __('design-system.catalog.intro') }}</x-ui.text>
-            </div>
-
             <section aria-labelledby="workspace-heading" class="grid gap-group">
                 <div class="grid gap-1">
                     <x-ui.heading id="workspace-heading" level="2" size="title">{{ __('design-system.specimen_title') }}</x-ui.heading>

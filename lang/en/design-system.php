@@ -45,7 +45,6 @@ return [
         'more_icons' => 'More icons',
         'title' => 'Design system',
         'language' => 'Language',
-        'intro' => 'See shared components in use. Try the controls, change the appearance, or jump to an example.',
         'quick_links' => 'Design system sections',
         'static_error' => 'Showing a fixed invalid state, not an editable form.',
         'avatar_image' => 'Image avatar example',
