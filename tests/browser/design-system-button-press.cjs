@@ -7,7 +7,7 @@ const state = (button) => button.evaluate((el) => {
     const { x, y, width, height } = el.getBoundingClientRect();
     const css = getComputedStyle(el);
     return { box: [x, y, width, height], transform: css.transform, shadow: css.boxShadow,
-        outline: css.outlineStyle, border: css.borderTopColor, duration: css.transitionDuration,
+        outline: css.outlineStyle, borderStyle: css.borderTopStyle, duration: css.transitionDuration,
         active: el.matches(':active'), focus: el.matches(':focus-visible') };
 });
 const assertStationary = (before, down) => {
@@ -64,7 +64,8 @@ async function load(browser, options) {
                 assert.equal(down.focus, true);
                 if (forcedColors === 'active') {
                     assert.equal(down.outline, 'solid');
-                    assert.notEqual(down.border, before.border);
+                    assert.equal(down.borderStyle, 'dashed');
+                    assert.notEqual(down.borderStyle, before.borderStyle);
                 } else {
                     assert.notEqual(down.shadow, before.shadow);
                 }

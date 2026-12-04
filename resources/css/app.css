@@ -826,7 +826,7 @@ body {
 
 @media (forced-colors: active) {
     .ui-button:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
-    .ui-button:active:not(:disabled):not(.ui-button--link) { border-color: Highlight; }
+    .ui-button:active:not(:disabled):not(.ui-button--link) { border-color: Highlight; border-style: dashed; }
     .ui-choice { appearance: auto; accent-color: Highlight; }
     .ui-choice--checkbox:checked::after { content: none; }
     .ui-switch { forced-color-adjust: none; border-color: ButtonText; }

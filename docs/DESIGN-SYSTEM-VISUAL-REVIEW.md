@@ -205,3 +205,12 @@ On the reviewed UI revision `7c2b114`, the [Chromium accessibility acceptance jo
 ## Google Fonts delivery
 
 The owner chose Google Fonts for Plus Jakarta Sans. The system stack remains the fallback. Earlier captures and font transfer measurements describe the self-hosted candidate. Cross-browser loading and fallback evidence for the external provider is pending.
+
+## Interaction and press feedback review
+
+Review scope: `74ec6fd` introduced the checked-box marker, moved reusable select JS to `resources/js/components`, and switched the font provider. The button polish addresses the owner's reported jolt and keeps those decisions. Consulted project skills: Interaction Design (states/feedback), Impeccable (Operate, critique/polish), Emil Design Engineering, Review Animations, Animate (whether movement is justified), Modern Web Guidance's official-source fallback, and Code Review (standards/spec). The first-touch skills and before-reuse checks now live in AGENTS.md. This is a self-review, not independent acceptance.
+
+- **Keep:** the checkbox marker is centered without moving content and yields to native appearance in forced colors; the select file move retained conditional loading and behavior.
+- **Press contract:** immediate inset edge, stronger underline for links, native activation, a distinct focus ring and no position or size change. Forced colors keeps the system focus outline and uses the existing border with a dashed press cue. Reduced motion still shows the state without movement. Do not add bounce, ripple or haptics to frequent admin actions.
+- **External font observation:** [Chromium 158 run](https://github.com/zckyachmd/laravel-web-starter-kit/actions/runs/47258640010) loaded 27,348 bytes of font responses at the narrow specimen and measured 0.00747 layout shift in the tested delayed-font fixture. Its blocked-font fallback and 20 responsive combinations passed. The focused press fixture separately exposed indistinguishable forced-color border colors, leading to the dashed non-color cue. The previous self-hosted measurements are historical. Live external-provider verification in Firefox/WebKit, a stylesheet-outage case, and a documented replacement transfer budget remain open; a CSS @import adds a stylesheet dependency to the render path.
+- **Remaining review:** choose and test the select's Tab commit behavior separately. Physical phone and actual VoiceOver tests plus independent review remain requirements before baseline freeze.
