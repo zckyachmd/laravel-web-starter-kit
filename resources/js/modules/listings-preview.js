@@ -1,13 +1,7 @@
-import { openActionMenu } from '../components/action-menu.js';
-
 function restoreContext() {
     const id = location.hash.slice(1);
-    if (!/^listing-actions-\d+$/.test(id)) return;
-    const link = document.getElementById(id);
-    if (!link) return;
-    const menu = link.closest('details');
-    if (menu) openActionMenu(menu);
-    link.focus();
+    if (!/^listing-menu-\d+$/.test(id)) return;
+    document.getElementById(id)?.focus();
 }
 
 function enhanceOverlay(panel) {

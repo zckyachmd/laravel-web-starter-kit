@@ -110,10 +110,24 @@
             "forbidden"
           ],
           "default": "empty"
+        },
+        "presentation": {
+          "type": "enum",
+          "values": [
+            "plain",
+            "centered"
+          ],
+          "default": "plain"
+        },
+        "level": {
+          "type": "integer",
+          "default": 2
         }
       },
       "slots": {
-        "default": "Description and optional recovery"
+        "default": "Description and optional recovery",
+        "icon": "Optional decorative icon.",
+        "actions": "Optional separate recovery action."
       },
       "attributes": "Native attributes forwarded to the reusable root; classes merge.",
       "semantics": "Readable heading and recovery controls.",
@@ -242,6 +256,30 @@
         "accessibleLabel": {
           "type": "string",
           "default": null
+        },
+        "triggerId": {
+          "type": "string|null",
+          "default": null
+        },
+        "detailId": {
+          "type": "string|null",
+          "default": null
+        },
+        "detailUrl": {
+          "type": "string|null",
+          "default": null
+        },
+        "detailLabel": {
+          "type": "string|null",
+          "default": null
+        },
+        "closeDetailLabel": {
+          "type": "string|null",
+          "default": null
+        },
+        "detailOpen": {
+          "type": "boolean",
+          "default": false
         }
       },
       "slots": {
@@ -249,11 +287,13 @@
         "details": "Optional, separately named row-details link next to the ellipsis. It can open the module's drawer or detail page."
       },
       "attributes": "Native attributes forwarded to the reusable root; classes merge.",
-      "semantics": "Named ellipsis summary and native links. Popover enhancement prevents clipping, with inline disclosure fallback.",
+      "semantics": "Named ellipsis disclosure. Optional separate button controls an adjacent child tr, with a GET link for no-JS. The module supplies authorized detail content.",
       "states": [
         "closed",
         "open",
-        "read-only"
+        "read-only",
+        "detail-open",
+        "detail-closed"
       ],
       "keyboard": "Tab traverses links; Escape returns to summary when enhanced.",
       "example": "<x-composite.tables.action-menu label=\"Actions\"><a href=\"/settings\">Settings</a></x-composite.tables.action-menu>",

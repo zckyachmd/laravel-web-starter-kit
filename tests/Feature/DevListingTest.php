@@ -53,7 +53,13 @@ class DevListingTest extends TestCase
             ->assertDontSee('mode=confirm');
 
         $this->get(self::URL.'?mode=edit&row=6')->assertForbidden();
-        $this->get(self::URL.'?mode=detail&row=6')->assertOk()->assertSee('cannot be changed');
+        $this->get(self::URL.'?mode=detail&row=6')
+            ->assertOk()
+            ->assertSee('id="listing-detail-row-6"', false)
+            ->assertSee('Page 2 of 3')
+            ->assertSee('cannot be changed')
+            ->assertDontSee('data-overlay-variant="drawer"', false);
+        $this->get(self::URL.'?q=Design+Ops&mode=detail&row=6')->assertNotFound();
         $this->post(self::URL, ['intent' => 'delete', 'id' => 6])->assertForbidden();
         $this->post(self::URL, ['intent' => 'archive', 'ids' => [1, 6]])->assertForbidden();
         $this->assertNull(session('dev.listings.rows'));

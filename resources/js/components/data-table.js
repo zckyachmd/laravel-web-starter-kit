@@ -45,7 +45,32 @@ function enhancePageSize(form) {
     fallback.hidden = true;
 }
 
+function enhanceDetails(button) {
+    const region = button.closest('.ds-table-region');
+    const row = document.getElementById(button.getAttribute('aria-controls'));
+    const fallback = button.parentElement.querySelector('[data-table-details-fallback]');
+    if (!region || !row?.matches('tr[data-table-details-row]') || !region.contains(row) || !fallback) return;
+
+    function toggle(expanded) {
+        if (!expanded && row.contains(document.activeElement)) button.focus();
+        row.hidden = !expanded;
+        button.setAttribute('aria-expanded', String(expanded));
+    }
+
+    button.hidden = false;
+    fallback.hidden = true;
+    button.addEventListener('click', () => toggle(row.hidden));
+    const dismiss = (event) => {
+        if (event.key !== 'Escape' || row.hidden || event.defaultPrevented) return;
+        event.preventDefault();
+        toggle(false);
+    };
+    button.addEventListener('keydown', dismiss);
+    row.addEventListener('keydown', dismiss);
+}
+
 export function init() {
+    document.querySelectorAll('[data-table-details-toggle]').forEach(enhanceDetails);
     document.querySelectorAll('[data-table-bulk-form]').forEach(enhanceSelection);
     document.querySelectorAll('form[data-table-page-size]').forEach(enhancePageSize);
 }

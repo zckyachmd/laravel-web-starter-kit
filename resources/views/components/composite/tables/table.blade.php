@@ -26,13 +26,11 @@
                     @if ($filterAction)
                         <div class="ds-table-toolbar__actions">
                             @if ($resetUrl)
-                                <a class="ds-toolbar-reset" href="{{ $resetUrl }}">
-                                    <x-ui.icon name="filter-x" size="sm" />
+                                <x-ui.button :href="$resetUrl" variant="ghost" leading-icon="filter-x" class="ds-toolbar-reset">
                                     {{ __('ui.table_clear_filters') }}
-                                </a>
+                                </x-ui.button>
                             @endif
-                            <x-ui.button type="submit" :form="$filterId">
-                                <x-ui.icon name="filter" size="sm" />
+                            <x-ui.button type="submit" :form="$filterId" leading-icon="filter">
                                 {{ __('ui.table_apply_filters') }}
                             </x-ui.button>
                         </div>

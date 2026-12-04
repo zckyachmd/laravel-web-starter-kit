@@ -15,7 +15,7 @@ async function initializePage() {
     if (document.querySelector('[data-listing-menu]')) {
         controls.push(import('./components/action-menu.js').then(({ init }) => init()));
     }
-    if (document.querySelector('[data-table-bulk-form], [data-table-page-size]')) {
+    if (document.querySelector('[data-table-bulk-form], [data-table-page-size], [data-table-details-toggle]')) {
         controls.push(import('./components/data-table.js').then(({ init }) => init()));
     }
     if (document.querySelector('[data-ui-date-launch]')) {

@@ -60,6 +60,13 @@
         @case('reset')
             <path d="M4 11a8 8 0 1 1 2.4 6.7M4 5v6h6" />
             @break
+        @case('chevron-right')
+            <path d="m10 6 6 6-6 6" />
+            @break
+        @case('search-x')
+            <circle cx="10.5" cy="10.5" r="5.75" />
+            <path d="m15 15 4 4m-10-7 3-3m-3 0 3 3" />
+            @break
         @case('chevron-down')
             <path d="m6 9 6 6 6-6" />
             @break

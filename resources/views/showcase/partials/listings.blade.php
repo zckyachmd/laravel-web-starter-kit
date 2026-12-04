@@ -3,11 +3,11 @@
     $clearUrl = $listingUrl(['q' => null, 'status' => null, 'view' => null, 'from' => null, 'to' => null, 'page' => null]).'#listing-preview';
     $listingFormUrl = route('dev.design-system').'#listing-preview';
     $actionUrl = route('dev.design-system.listing-action', $query);
-    $modeUrl = fn (string $name, int $row) => $listingUrl(['mode' => $name, 'row' => $row]).(in_array($name, ['detail', 'confirm'], true) ? '#listing-'.$name : '#listing-preview');
+    $modeUrl = fn (string $name, int $row) => $listingUrl(['mode' => $name, 'row' => $row]).($name === 'confirm' ? '#listing-confirm' : ($name === 'detail' ? '#listing-row-'.$row : '#listing-preview'));
     $sortUrl = fn (string $column) => route('dev.design-system', array_replace(array_diff_key($query, ['page' => true]), [
         'sort' => $column, 'dir' => $filters['sort'] === $column && $filters['dir'] === 'asc' ? 'desc' : 'asc',
     ])).'#listing-preview';
-    $returnUrl = $listingUrl().($selected ? '#listing-actions-'.$selected['id'] : '#listing-preview');
+    $returnUrl = $listingUrl().($selected ? '#listing-menu-'.$selected['id'] : '#listing-preview');
     $sortState = fn (string $column) => $filters['sort'] !== $column ? 'none' : ($filters['dir'] === 'asc' ? 'ascending' : 'descending');
 @endphp
 <section id="listing-preview" data-listing-preview class="grid min-w-0 gap-group">
@@ -88,15 +88,13 @@
             >
                 <x-slot:search>
                     <div class="grid gap-field">
-                        <div class="ds-search-label">
-                            <x-ui.label for="listing-q">{{ __('listings.search') }}</x-ui.label>
-                            <x-ui.tooltip :label="__('listings.search_help_label')" :text="__('listings.filters_description')" popup-id="listing-search-help">
-                                <x-ui.icon name="info" size="sm" />
-                            </x-ui.tooltip>
-                        </div>
+                        <x-ui.label for="listing-q">{{ __('listings.search') }}</x-ui.label>
                         <div class="ds-search-control">
                             <x-ui.icon name="search" size="sm" />
                             <x-ui.input id="listing-q" name="q" type="search" maxlength="100" :value="$filters['q']" />
+                            <x-ui.tooltip :label="__('listings.search_help_label')" :text="__('listings.filters_description')" popup-id="listing-search-help">
+                                <x-ui.icon name="info" />
+                            </x-ui.tooltip>
                         </div>
                     </div>
                 </x-slot:search>
@@ -140,7 +138,7 @@
                         <form id="listing-bulk-form" action="{{ $actionUrl }}" method="post" class="ds-bulk" data-listing-form>
                             @csrf
                             <input type="hidden" name="intent" value="archive">
-                            <x-ui.text size="sm" tone="muted" aria-live="polite" data-table-selection-count data-count-template="{{ __('ui.table_selected_count') }}">{{ __('listings.bulk_help') }}</x-ui.text>
+                            <x-ui.text size="sm" tone="muted" aria-live="polite" data-table-selection-count data-count-template="{{ __('ui.table_selected_count') }}"></x-ui.text>
                             <x-ui.button type="submit" variant="secondary" data-table-bulk-submit>{{ __('listings.archive_selected') }}</x-ui.button>
                             <p data-listing-pending hidden role="status">{{ __('listings.pending') }}</p>
                         </form>
@@ -159,7 +157,12 @@
                     </tr>
                 </x-slot:head>
                 @foreach ($listing as $row)
-                    <tr>
+                    @php
+                        $detailOpen = $mode === 'detail' && $selected['id'] === $row['id'];
+                        $detailId = 'listing-detail-row-'.$row['id'];
+                        $rowId = 'listing-row-'.$row['id'];
+                    @endphp
+                    <tr id="{{ $rowId }}">
                         <td class="ds-table__control">
                             <x-ui.checkbox name="ids[]" :value="$row['id']" form="listing-bulk-form" data-table-row-choice :aria-label="__('listings.select_row', ['name' => $row['name']])" :disabled="! $row['manageable']" />
                         </td>
@@ -187,12 +190,32 @@
                             </x-composite.tables.action-menu>
                         </td>
                     </tr>
+                    <tr id="{{ $detailId }}" class="ds-table__detail" data-table-details-row @if (! $detailOpen) hidden @endif>
+                        <td colspan="4">
+                            <div class="ds-table__detail-content">
+                                <x-ui.text strong size="sm">{{ __('listings.details') }}</x-ui.text>
+                                <x-ui.text size="sm" tone="muted">{{ $row['description'] ?: __('listings.no_description') }}</x-ui.text>
+                                <dl class="ds-table__detail-meta">
+                                    <div><dt>{{ __('listings.updated') }}</dt><dd><time datetime="{{ $row['updated'] }}">{{ $row['updated'] }}</time></dd></div>
+                                    @unless ($row['manageable'])
+                                        <div><dt>{{ __('listings.access') }}</dt><dd>{{ __('listings.read_only_help') }}</dd></div>
+                                    @endunless
+                                </dl>
+                            </div>
+                        </td>
+                        <td class="hidden sm:table-cell" aria-hidden="true"></td>
+                    </tr>
                 @endforeach
                 @if ($listing->isEmpty())
                     <x-slot:empty>
-                        <x-composite.state variant="filtered" :title="__('listings.no_matches')">
-                            <x-ui.text tone="muted">{{ __('listings.no_matches_help') }}</x-ui.text>
-                            @if ($hasFilters)<a class="ds-text-link" href="{{ $clearUrl }}">{{ __('listings.clear') }}</a>@endif
+                        <x-composite.state variant="filtered" presentation="centered" :level="4" :title="__('listings.no_matches')">
+                            <x-slot:icon><x-ui.icon name="search-x" size="lg" /></x-slot:icon>
+                            <x-ui.text tone="muted" size="sm">{{ __('listings.no_matches_help') }}</x-ui.text>
+                            @if ($hasFilters)
+                                <x-slot:actions>
+                                    <x-ui.button :href="$clearUrl" variant="outline" size="sm" leading-icon="filter-x">{{ __('listings.clear') }}</x-ui.button>
+                                </x-slot:actions>
+                            @endif
                         </x-composite.state>
                     </x-slot:empty>
                 @endif
@@ -200,18 +223,7 @@
 
         </section>
 
-        @if ($mode === 'detail' && $selected)
-            <x-composite.dialog :title="$selected['name']" label-id="listing-detail" :return-url="$returnUrl" variant="drawer">
-                <x-ui.text>{{ $selected['description'] ?: __('listings.no_description') }}</x-ui.text>
-                <x-ui.text tone="muted">{{ __('listings.updated') }}: {{ $selected['updated'] }}</x-ui.text>
-                @unless ($selected['manageable'])
-                    <x-composite.state variant="forbidden" :title="__('listings.read_only')">
-                        <x-ui.text tone="muted">{{ __('listings.read_only_help') }}</x-ui.text>
-                    </x-composite.state>
-                @endunless
-                <a class="ds-text-link" data-listing-initial href="{{ $returnUrl }}">{{ __('listings.close') }}</a>
-            </x-composite.dialog>
-        @elseif ($mode === 'confirm' && $selected)
+        @if ($mode === 'confirm' && $selected)
             <x-composite.dialog :title="__('listings.confirm_title')" label-id="listing-confirm" :return-url="$returnUrl" variant="confirm">
                 <x-ui.text>{{ __('listings.confirm_copy', ['name' => $selected['name']]) }}</x-ui.text>
                 <form method="post" action="{{ $actionUrl }}" data-listing-form>

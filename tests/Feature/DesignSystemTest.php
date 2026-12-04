@@ -205,4 +205,15 @@ class DesignSystemTest extends TestCase
             ->assertDontSee('should-not-render')
             ->assertDontSee('also-not-rendered');
     }
+
+    public function test_buttons_share_icon_geometry_and_keep_link_semantics(): void
+    {
+        $button = $this->blade('<x-ui.button type="submit" leading-icon="filter" trailing-icon="chevron-right">Apply filters</x-ui.button>');
+        $button->assertSee('type="submit"', false)->assertSee('ui-button__icon', false)->assertSee('aria-hidden="true"', false);
+        $link = $this->blade('<x-ui.button href="/items" variant="ghost" leading-icon="filter-x">Clear filters</x-ui.button>');
+        $link->assertSee('href="/items"', false)->assertSee('Clear filters')->assertDontSee('<button', false);
+        $this->blade('<x-ui.button href="/items" disabled>Unavailable</x-ui.button>')
+            ->assertSee('aria-disabled="true"', false)
+            ->assertDontSee('href="/items"', false);
+    }
 }
