@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "source": "resources/views/components/ui",
+  "token_source": "resources/css/app.css",
+  "contract_fields": ["purpose", "use_when", "avoid_when", "props", "slots", "attributes", "semantics", "states", "keyboard", "example", "rules"],
+  "components": {
+    "alert": {"purpose":"Inline status or feedback message.","use_when":"A short page-level result or status must remain in reading order.","avoid_when":"The message is a field error or requires an overlay.","props":{"variant":{"type":"enum","values":["info","success","warning","danger"],"default":"info"},"role":{"type":"string|null","default":"variant-derived"}},"slots":{"default":"Message content."},"attributes":"Forwarded to the semantic container; classes merge.","semantics":"div; status is polite by default and danger uses alert by default.","states":["info","success","warning","danger"],"keyboard":"Reading order; no interaction.","example":"<x-ui.alert variant=\"info\">Saved settings are ready.</x-ui.alert>","rules":["DS-CMP-001","DS-API-001","DS-TOK-001","DS-A11Y-001"]},
+    "avatar": {"purpose":"Person or entity identity image with text fallback.","use_when":"A compact identity marker accompanies a name.","avoid_when":"The image is meaningful content that needs a standalone figure.","props":{"name":{"type":"string","required":true},"src":{"type":"url|null","default":null},"alt":{"type":"string|null","default":"name"},"size":{"type":"enum","values":["sm","md","lg"],"default":"md"}},"slots":{"default":"Fallback initials or mark; hidden from assistive technology."},"attributes":"Forwarded to the wrapper; classes merge.","semantics":"Image uses descriptive alt; fallback has role=img and accessible name.","states":["image","fallback"],"keyboard":"Non-interactive.","example":"<x-ui.avatar name=\"Ayu Pratama\">AP</x-ui.avatar>","rules":["DS-CMP-001","DS-API-001","DS-TOK-001","DS-A11Y-001"]},
+    "badge": {"purpose":"Short status or metadata label.","use_when":"A compact non-interactive state needs a visible text label.","avoid_when":"The status requires interactive controls or is expressed by color alone.","props":{"variant":{"type":"enum","values":["default","outline","success","warning","danger","info"],"default":"default"}},"slots":{"default":"Short visible text."},"attributes":"Forwarded to span; classes merge.","semantics":"Non-interactive span; status text remains visible.","states":["default","outline","success","warning","danger","info"],"keyboard":"Non-interactive.","example":"<x-ui.badge variant=\"success\">Completed</x-ui.badge>","rules":["DS-CMP-001","DS-API-001","DS-TOK-001","DS-A11Y-001"]},
+    "button": {"purpose":"Native action or form submit control.","use_when":"The user invokes an action or submits a form.","avoid_when":"The action is navigation; use an anchor.","props":{"variant":{"type":"enum","values":["primary","secondary","outline","ghost","destructive","link"],"default":"primary"},"size":{"type":"enum","values":["sm","md","lg","icon"],"default":"md"},"type":{"type":"enum","values":["button","submit","reset"],"default":"button"},"disabled":{"type":"boolean","default":false},"loading":{"type":"boolean","default":false}},"slots":{"default":"Visible action name and optional icon."},"attributes":"Native button attributes are forwarded; caller classes merge. aria-disabled=true is converted to native disabled. loading sets disabled and aria-busy.","semantics":"Native button; disabled and loading controls cannot activate or submit.","states":["default","hover","pressed","focus-visible","disabled","loading"],"keyboard":"Native Space/Enter activation and focus behavior.","example":"<x-ui.button type=\"submit\">Save changes</x-ui.button>","rules":["DS-CMP-001","DS-API-001","DS-TOK-001","DS-A11Y-001"]},
+    "button-group": {"purpose":"Related buttons with a shared accessible group name.","use_when":"A small set of related actions belongs together.","avoid_when":"Actions need menu behavior or contain unrelated workflows.","props":{"label":{"type":"string|null","default":null}},"slots":{"default":"Related button components."},"attributes":"Forwarded to group; classes merge.","semantics":"div role=group; aria-label is forwarded from label.","states":["default"],"keyboard":"Child buttons retain native keyboard behavior.","example":"<x-ui.button-group label=\"View actions\"><x-ui.button>Open</x-ui.button></x-ui.button-group>","rules":["DS-CMP-001","DS-TOK-001","DS-A11Y-001"]},
+    "checkbox": {"purpose":"Native on/off choice that can submit a value.","use_when":"The user may select zero, one, or several independent choices.","avoid_when":"There are exactly two states for an immediate preference; use switch.","props":{"checked":{"type":"boolean","default":false}},"slots":{},"attributes":"Native input attributes, name/value, validation and class are forwarded; type is fixed to checkbox.","semantics":"Native checkbox; pair with a clickable label, shared name for groups.","states":["checked","unchecked","disabled","focus-visible"],"keyboard":"Native Space toggle; native form submission.","example":"<x-ui.checkbox id=\"updates\" name=\"updates\" value=\"1\" /><x-ui.label for=\"updates\">Product updates</x-ui.label>","rules":["DS-CMP-001","DS-TOK-001","DS-A11Y-001"]},
+    "file-input": {
+      "purpose": "Native file picker with shared styling.",
+      "use_when": "A form lets users choose a local file.",
+      "avoid_when": "The task needs upload progress, retry or storage.",
+      "props": {
+        "size": {
+          "type": "enum",
+          "values": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md"
+        },
+        "error": {
+          "type": "string|null",
+          "default": null
+        }
+      },
+      "slots": {},
+      "attributes": "Forward native accept, multiple, required, disabled and field attributes. Never render a value. accept is a hint, not validation.",
+      "semantics": "Native file selector; no transport or storage.",
+      "states": [
+        "empty",
+        "selected",
+        "focus-visible",
+        "disabled",
+        "invalid"
+      ],
+      "keyboard": "Native keyboard selection and focus, including without JS.",
+      "example": "<x-ui.file-input id=\"attachment\" name=\"attachment\" accept=\".pdf\" />",
+      "rules": [
+        "DS-CMP-001",
+        "DS-API-001",
+        "DS-TOK-001",
+        "DS-A11Y-001"
+      ]
+    },
+    "field-error": {"purpose":"Field-level validation message.","use_when":"A field has a specific correction the user can make.","avoid_when":"The message is general form feedback; use alert.","props":{"for":{"type":"string","required":true}},"slots":{"default":"Localized validation message."},"attributes":"Forwarded to paragraph; default id is {for}-error and caller may override it.","semantics":"Paragraph; associate using aria-describedby and set aria-invalid on the field.","states":["visible"],"keyboard":"Reading order; no interaction.","example":"<x-ui.field-error for=\"email\">Enter a valid email address.</x-ui.field-error>","rules":["DS-CMP-001","DS-TOK-001","DS-A11Y-001"]},
+    "heading": {"purpose":"Semantic heading with a visual type role.","use_when":"A page or section has a meaningful heading level.","avoid_when":"Text is styled like a heading but is not a section heading; use text.","props":{"level":{"type":"enum","values":[1,2,3,4,5,6],"default":2},"size":{"type":"enum","values":["display","title","section","subsection","label"],"default":"level-derived"}},"slots":{"default":"Heading text."},"attributes":"Forwarded to native h1-h6; classes merge.","semantics":"Native heading level is independent from visual size role.","states":["default"],"keyboard":"Document heading navigation.","example":"<x-ui.heading level=\"1\" size=\"display\">Workspace settings</x-ui.heading>","rules":["DS-CMP-001","DS-API-001","DS-TOK-001","DS-A11Y-001"]},
+    "icon": {"purpose":"Small allowlisted decorative or labeled inline SVG.","use_when":"A small interface action or status needs a consistent stroke icon.","avoid_when":"The icon is a brand illustration, data visualization, or only cue for meaning.","props":{"name":{"type":"enum","values":["check","plus","sun","moon","monitor","info", "eye", "eye-off"],"default":"info-fallback"},"size":{"type":"enum","values":["sm","md","lg"],"default":"md"},"label":{"type":"string|null","default":null}},"slots":{},"attributes":"Forwarded to svg; classes merge.","semantics":"Decorative by default; role=img and aria-label when label is provided.","states":["decorative","labeled"],"keyboard":"Non-interactive; parent action supplies its accessible name.","example":"<x-ui.icon name=\"plus\" />","rules":["DS-CMP-001","DS-API-001","DS-TOK-001","DS-A11Y-001"]},
+    "icon-button": {"purpose":"Square native button for an icon-only action.","use_when":"A familiar compact action is paired with a clear accessible label.","avoid_when":"The action label is important for choosing an unfamiliar action; use text button.","props":{"label":{"type":"string","required":true},"variant":{"type":"enum","valuesFrom":"button.variant","default":"ghost"},"size":{"type":"enum","values":["sm","md","lg"],"default":"md"},"disabled":{"type":"boolean","default":false}},"slots":{"default":"Icon; decorative icon recommended because button provides the name."},"attributes":"Native button attributes are forwarded; aria-label defaults from label; classes merge.","semantics":"Native button with equal width/height and accessible name; disabled behavior follows button.","states":["default","hover","pressed","focus-visible","disabled"],"keyboard":"Native Space/Enter activation.","example":"<x-ui.icon-button label=\"Add item\"><x-ui.icon name=\"plus\" /></x-ui.icon-button>","rules":["DS-CMP-001","DS-API-001","DS-TOK-001","DS-A11Y-001"]},
+    "input": {"purpose":"Native single-line form field.","use_when":"A user enters text, email, number, password, or other native input value.","avoid_when":"The value is multi-line; use textarea.","props":{"type":{"type":"string","default":"text"},"size":{"type":"enum","values":["sm","md","lg"],"default":"md"},"error":{"type":"string|null","default":null}},"slots":{},"attributes":"Native input name/value/autocomplete/required/disabled attributes pass through. error connects aria-invalid and {id}-error via aria-describedby.","semantics":"Native input; pair with label and optional helper/error descriptions.","states":["default","hover","focus-visible","disabled","invalid"],"keyboard":"Native browser input and form behavior.","example":"<x-ui.input id=\"email\" name=\"email\" type=\"email\" required />","rules":["DS-CMP-001","DS-API-001","DS-TOK-001","DS-A11Y-001"]},
+    "label": {"purpose":"Visible clickable name for a form control.","use_when":"A control requires an accessible human-readable name.","avoid_when":"A non-interactive heading or helper paragraph is needed.","props":{"required":{"type":"boolean","default":false}},"slots":{"default":"Visible field name."},"attributes":"Native label for/id and classes are forwarded.","semantics":"Native label; required marker is hidden from assistive technology and localized required text is included.","states":["default","required"],"keyboard":"Clicking label focuses or toggles its associated control.","example":"<x-ui.label for=\"email\" required>Email address</x-ui.label>","rules":["DS-CMP-001","DS-TOK-001","DS-A11Y-001"]},
+    "password-input": {
+      "purpose": "Masked native password input with a localized visibility toggle.",
+      "use_when": "A password field needs a reveal control.",
+      "avoid_when": "The field is not a password.",
+      "props": {
+        "size": {
+          "type": "enum",
+          "values": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md"
+        },
+        "error": {
+          "type": "string|null",
+          "default": null
+        }
+      },
+      "slots": {},
+      "attributes": "Forward native name, id, autocomplete and field attributes. Drop any value and caller type.",
+      "semantics": "Masked by default; localized type=button toggle with aria-pressed and aria-controls; native masked fallback without JS.",
+      "states": [
+        "masked",
+        "revealed",
+        "focus-visible",
+        "disabled",
+        "invalid"
+      ],
+      "keyboard": "F2 toggles on the focused password input without submitting or moving focus. The eye is outside sequential Tab order and remains a native button for pointer or assistive-technology activation.",
+      "example": "<x-ui.password-input id=\"password\" name=\"password\" autocomplete=\"new-password\" />",
+      "rules": [
+        "DS-CMP-001",
+        "DS-API-001",
+        "DS-TOK-001",
+        "DS-A11Y-001"
+      ]
+    },
+    "radio": {"purpose":"Native single choice in a named option group.","use_when":"The user chooses exactly one option from a small visible set.","avoid_when":"There are many options or a single-value form field; use select.","props":{"checked":{"type":"boolean","default":false}},"slots":{},"attributes":"Native input attributes, name/value, validation and class are forwarded; type is fixed to radio.","semantics":"Native radio; shared name groups choices; pair each option with a clickable label.","states":["checked","unchecked","disabled","focus-visible"],"keyboard":"Native arrow-key group navigation and Space selection.","example":"<x-ui.radio id=\"private\" name=\"visibility\" value=\"private\" /><x-ui.label for=\"private\">Private</x-ui.label>","rules":["DS-CMP-001","DS-TOK-001","DS-A11Y-001"]},
+    "select": {"purpose":"Single choice from a finite set of options.","use_when":"A value is chosen from a bounded list and native no-JavaScript behavior is required.","avoid_when":"Search, async options, multi-select, or remote data are needed; those are later composite scope.","props":{"size":{"type":"enum","values":["sm","md","lg"],"default":"md"},"error":{"type":"string|null","default":null}},"slots":{"default":"Native option and optgroup elements."},"attributes":"Native select name/value/required/disabled/autocomplete attributes pass through. Disabled attribute changes on the select or existing ancestor fieldsets synchronize the enhanced trigger. Static option list and ancestor structure. multiple throws. error connects invalid state and description.","semantics":"One native select is the only form value; enhancement exposes one select-only combobox and listbox. For a required select, the native empty placeholder is not presented as a committed listbox choice. An optional empty option remains selectable.","states":["default","hover","focus-visible","selected","disabled","placeholder","invalid","open"],"keyboard":"Native fallback; arrows, Home/End and typeahead preview options. Enter/Space commits. Tab moves focus and dismisses without committing; Escape or outside interaction also dismisses without changing the stored value.","example":"<x-ui.select id=\"kind\" name=\"kind\"><option value=\"\">Choose a type</option><option value=\"internal\">Internal</option></x-ui.select>","rules":["DS-CMP-001","DS-API-001","DS-TOK-001","DS-A11Y-001"]},
+    "separator": {"purpose":"Visual or semantic divider between related content.","use_when":"A section boundary needs a simple rule.","avoid_when":"Spacing and grouping already express the relationship.","props":{"orientation":{"type":"enum","values":["horizontal","vertical"],"default":"horizontal"}},"slots":{},"attributes":"Forwarded to hr or separator div; classes merge.","semantics":"Horizontal uses hr; vertical uses role=separator and aria-orientation.","states":["horizontal","vertical"],"keyboard":"Non-interactive.","example":"<x-ui.separator />","rules":["DS-CMP-001","DS-API-001","DS-TOK-001","DS-A11Y-001"]},
+    "skeleton": {"purpose":"Static shape placeholder while actual content is pending.","use_when":"A real asynchronous operation has a known pending state.","avoid_when":"Content is not actually pending or to imply fake progress.","props":{},"slots":{},"attributes":"Forwarded to hidden decorative span; classes merge.","semantics":"aria-hidden presentation only; must not replace real status feedback.","states":["pending-content"],"keyboard":"Non-interactive.","example":"<x-ui.skeleton class=\"h-4 w-32\" />","rules":["DS-CMP-001","DS-TOK-001","DS-A11Y-001"]},
+    "spinner": {"purpose":"Small indication that an operation is pending.","use_when":"A real operation is in progress and has an adjacent or accessible name.","avoid_when":"The page is idle or a fake loading state would imply work is happening.","props":{"label":{"type":"string","default":"localized loading"},"decorative":{"type":"boolean","default":false}},"slots":{},"attributes":"Forwarded to span; classes merge.","semantics":"role=status and accessible label unless decorative=true; motion respects reduced-motion.","states":["pending","decorative"],"keyboard":"Non-interactive.","example":"<x-ui.spinner label=\"Saving changes\" />","rules":["DS-CMP-001","DS-TOK-001","DS-A11Y-001"]},
+    "switch": {"purpose":"Native immediate binary preference control.","use_when":"A setting takes effect immediately and has two states.","avoid_when":"The choice is part of form submission semantics better represented as a checkbox.","props":{"checked":{"type":"boolean","default":false}},"slots":{},"attributes":"Native checkbox name/value/disabled/form attributes pass through; type and role are fixed.","semantics":"Native checkbox with role=switch; pair with a visible clickable label. The thumb has equal end insets in both responsive sizes.","states":["on","off","disabled","focus-visible"],"keyboard":"Native Space toggle and form submission.","example":"<x-ui.switch id=\"mail\" name=\"mail\" value=\"1\" /><x-ui.label for=\"mail\">Email notifications</x-ui.label>","rules":["DS-CMP-001","DS-TOK-001","DS-A11Y-001"]},
+    "text": {"purpose":"Paragraph content with shared type and tone roles.","use_when":"Body, supporting, or short caption text needs semantic paragraph markup.","avoid_when":"A page or section heading is needed.","props":{"size":{"type":"enum","values":["xs","sm","base","lg"],"default":"base"},"tone":{"type":"enum","values":["default","muted","strong"],"default":"default"}},"slots":{"default":"Text content; long words and translations wrap."},"attributes":"Forwarded to paragraph; classes merge.","semantics":"Paragraph; color and size roles come from semantic tokens.","states":["default","muted","strong"],"keyboard":"Reading order; no interaction.","example":"<x-ui.text tone=\"muted\">Supporting information.</x-ui.text>","rules":["DS-CMP-001","DS-API-001","DS-TOK-001","DS-A11Y-001"]},
+    "textarea": {"purpose":"Native multi-line form field.","use_when":"The user enters free-form text across multiple lines.","avoid_when":"A short single-line value is expected; use input.","props":{"size":{"type":"enum","values":["sm","md","lg"],"default":"md"},"error":{"type":"string|null","default":null}},"slots":{"default":"Initial textarea value."},"attributes":"Native textarea name/value/required/disabled attributes pass through. error connects invalid state and description.","semantics":"Native textarea; pair with visible label and helper/error text.","states":["default","hover","focus-visible","disabled","invalid"],"keyboard":"Native browser editing and form behavior.","example":"<x-ui.textarea id=\"notes\" name=\"notes\" rows=\"4\" />","rules":["DS-CMP-001","DS-API-001","DS-TOK-001","DS-A11Y-001"]}
+  }
+}

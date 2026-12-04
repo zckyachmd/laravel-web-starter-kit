@@ -60,6 +60,7 @@ jobs:
       - run: composer check-platform-reqs
       - run: npm ci
       - run: npm run build
+      - run: php scripts/design-system-check.php
       - name: Prepare empty testing environment
         run: touch .env.testing
       - run: php artisan migrate --force

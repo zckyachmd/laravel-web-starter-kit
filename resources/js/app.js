@@ -1,1 +1,20 @@
-//
+async function initializePage() {
+    const controls = [];
+    if (document.querySelector('[data-ui-select]')) {
+        controls.push(import('./components/select.js').then(({ init }) => init()));
+    }
+    if (document.querySelector('.ui-button')) {
+        controls.push(import('./components/button-press.js').then(({ init }) => init()));
+    }
+    if (document.querySelector('[data-ui-password]')) {
+        controls.push(import('./components/password-input.js').then(({ init }) => init()));
+    }
+    await Promise.all(controls);
+
+    if (document.querySelector('[data-design-showcase]')) {
+        const { init } = await import('./modules/design-showcase.js');
+        init();
+    }
+}
+
+initializePage().catch((error) => console.error('Page behavior failed to initialize.', error));
