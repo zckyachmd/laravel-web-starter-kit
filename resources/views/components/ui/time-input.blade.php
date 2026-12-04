@@ -23,20 +23,30 @@
         <div class="ui-time-input__parts">
             <div>
                 <x-ui.label :for="$id.'-hour'">{{ __('date-picker.hour') }}</x-ui.label>
-                <select id="{{ $id }}-hour" class="ui-select ui-select--sm" data-ui-time-hour></select>
+                <div class="ui-select-field">
+                    <select id="{{ $id }}-hour" class="ui-select ui-select--sm" data-ui-time-hour></select>
+                    <x-ui.icon name="chevron-down" class="ui-select__native-chevron" size="sm" />
+                </div>
             </div>
             <div>
                 <x-ui.label :for="$id.'-minute'">{{ __('date-picker.minute') }}</x-ui.label>
-                <select id="{{ $id }}-minute" class="ui-select ui-select--sm" data-ui-time-minute></select>
+                <div class="ui-select-field">
+                    <select id="{{ $id }}-minute" class="ui-select ui-select--sm" data-ui-time-minute></select>
+                    <x-ui.icon name="chevron-down" class="ui-select__native-chevron" size="sm" />
+                </div>
             </div>
             <div data-ui-time-second-field hidden>
                 <x-ui.label :for="$id.'-second'">{{ __('date-picker.second') }}</x-ui.label>
-                <select id="{{ $id }}-second" class="ui-select ui-select--sm" data-ui-time-second></select>
+                <div class="ui-select-field">
+                    <select id="{{ $id }}-second" class="ui-select ui-select--sm" data-ui-time-second></select>
+                    <x-ui.icon name="chevron-down" class="ui-select__native-chevron" size="sm" />
+                </div>
             </div>
         </div>
         <p data-ui-time-error data-invalid-message="{{ __('date-picker.invalid_time') }}" role="status" hidden></p>
         @unless ($inline)
             <div class="ui-time-input__actions">
+                <x-ui.button type="button" size="sm" variant="ghost" data-ui-time-now>{{ __('date-picker.now') }}</x-ui.button>
                 <x-ui.button type="button" size="sm" variant="ghost" data-ui-time-clear hidden>{{ __('date-picker.clear') }}</x-ui.button>
                 <x-ui.button type="button" size="sm" variant="ghost" data-ui-time-cancel>{{ __('date-picker.cancel') }}</x-ui.button>
                 <x-ui.button type="button" size="sm" data-ui-time-apply>{{ __('date-picker.apply') }}</x-ui.button>

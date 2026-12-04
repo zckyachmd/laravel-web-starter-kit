@@ -1,5 +1,5 @@
 import { trackPanel } from './anchored-panel.js';
-import { clockFormatEvent, formatClock } from './clock-format.js';
+import { clockFormatEvent, formatClock, localClock } from './clock-format.js';
 
 const parts = (length) => Array.from({ length }, (_, value) => String(value).padStart(2, '0'));
 const hours = parts(24);
@@ -103,6 +103,8 @@ function initialize(root) {
     }
 
     const clear = panel.querySelector('[data-ui-time-clear]');
+    const now = panel.querySelector('[data-ui-time-now]');
+    const nowValue = () => localClock(new Date(), { seconds: withSeconds });
     const invalid = root.querySelector('[data-ui-time-invalid]');
     const summary = trigger.querySelector('[data-ui-time-value]');
     const originalDescription = input.getAttribute('aria-describedby');
@@ -161,6 +163,7 @@ function initialize(root) {
         probe.max = input.max;
         probe.step = input.step;
         loadParts(input.value);
+        now.disabled = !permits(nowValue());
         clear.hidden = input.required || !input.value;
         panel.showPopover();
         trigger.setAttribute('aria-expanded', 'true');
@@ -185,6 +188,10 @@ function initialize(root) {
         close();
     });
     panel.addEventListener('change', updateOptions);
+    now.addEventListener('click', () => {
+        const value = nowValue();
+        if (permits(value)) loadParts(probe.value);
+    });
     clear.addEventListener('click', () => {
         if (input.required) return;
         writeValue('');

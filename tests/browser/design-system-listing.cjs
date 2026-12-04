@@ -138,9 +138,9 @@ const path = '/__dev/design-system';
                 el.dispatchEvent(new Event('input', { bubbles: true }));
             }, value);
         }
-        const filterStatus = page.locator('#listing-status-combobox');
-        await filterStatus.click();
-        await page.getByRole('option', { name: 'Active', exact: true }).click();
+        const filterStatus = page.locator('#listing-status');
+        assert.equal(await filterStatus.evaluate(el => el instanceof HTMLSelectElement), true);
+        await filterStatus.selectOption('active');
         await Promise.all([page.waitForURL(/q=Design\+Ops/), page.locator('#listing-q').press('Enter')]);
         assert.equal(new URL(page.url()).searchParams.get('status'), 'active');
         assert.equal(new URL(page.url()).searchParams.get('from'), '2026-11-01');
@@ -239,9 +239,9 @@ const path = '/__dev/design-system';
         assert.equal(await mobile.locator('.ui-date-picker--range input[type=date]').evaluateAll(
             (dates) => dates.every((date) => date.getBoundingClientRect().width <= date.parentElement.getBoundingClientRect().width + 1),
         ), true);
-        const mobileSort = mobile.locator('#listing-sort-combobox');
-        await mobileSort.tap();
-        await mobile.getByRole('option', { name: 'Diperbarui', exact: true }).tap();
+        const mobileSort = mobile.locator('#listing-sort');
+        assert.equal(await mobileSort.evaluate(el => el instanceof HTMLSelectElement), true);
+        await mobileSort.selectOption('updated');
         await Promise.all([mobile.waitForURL(/sort=updated/), mobile.getByRole('button', { name: 'Terapkan filter' }).tap()]);
         assert.equal(await mobile.locator('#listing-sort').inputValue(), 'updated');
         await mobile.locator('[data-listing-menu] > summary[aria-label="Aksi untuk Mobile Navigation and Accessibility Review"]').tap();

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'now' => 'Sekarang',
     'second' => 'Detik',
     'timezone' => 'Zona waktu',
     'choose_timezone' => 'Pilih zona waktu',

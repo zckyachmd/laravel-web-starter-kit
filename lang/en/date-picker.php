@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'now' => 'Now',
     'second' => 'Second',
     'timezone' => 'Time zone',
     'choose_timezone' => 'Choose a time zone',

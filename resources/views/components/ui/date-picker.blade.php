@@ -133,7 +133,7 @@
                         @endif
                         <p class="ui-date-picker__error" role="status" data-choose-day="{{ __('date-picker.choose_day') }}" data-choose-time="{{ __('date-picker.choose_time') }}" data-ui-date-feedback></p>
                         <div class="ui-date-picker__dialog-actions">
-                            <x-ui.button type="button" variant="ghost" size="sm" data-ui-date-today>{{ __('date-picker.today') }}</x-ui.button>
+                            <x-ui.button type="button" variant="ghost" size="sm" data-ui-date-today>{{ __($mode === 'date' ? 'date-picker.today' : 'date-picker.now') }}</x-ui.button>
                             @unless ($required)
                                 <x-ui.button type="button" variant="ghost" size="sm" data-ui-date-clear hidden>{{ __('date-picker.clear') }}</x-ui.button>
                             @endunless

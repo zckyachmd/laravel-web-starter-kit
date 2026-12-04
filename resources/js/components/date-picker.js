@@ -1,5 +1,5 @@
 import { positionPanel, trackPanel } from './anchored-panel.js';
-import { clockFormatEvent, formatClock } from './clock-format.js';
+import { clockFormatEvent, formatClock, localClock } from './clock-format.js';
 
 const dateLength = 10;
 const dayCount = (date) => civilDate(date.getUTCFullYear(), date.getUTCMonth() + 1, 0).getUTCDate();
@@ -29,8 +29,7 @@ function shiftMonth(date, offset) {
     return civilDate(month.getUTCFullYear(), month.getUTCMonth(), Math.min(date.getUTCDate(), dayCount(month)));
 }
 
-function localToday() {
-    const now = new Date();
+function localToday(now = new Date()) {
     return civilDate(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
@@ -55,6 +54,14 @@ function initialize(control) {
     const applyButton = dialog.querySelector('[data-ui-date-apply]');
     const todayButton = dialog.querySelector('[data-ui-date-today]');
     const time = dialog.querySelector('[data-ui-date-time]');
+    const panelOptions = { centeredFallback: true, minimumRoom: time ? 420 : 240 };
+    const currentClock = (current) => {
+        const step = Number(time.step || 60);
+        return localClock(current, {
+            seconds: time.step === 'any' || step % 60 !== 0 || time.value.length > 5,
+            fractional: step % 1 !== 0 || time.value.includes('.'),
+        });
+    };
     const locale = document.documentElement.lang || 'en';
     const describes = input.getAttribute('aria-describedby') || '';
     const monthFormat = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -136,7 +143,7 @@ function initialize(control) {
 
     function render(focusDay = false) {
         month.textContent = monthFormat.format(view);
-        if (clearButton) clearButton.hidden = !selected;
+        if (clearButton) clearButton.hidden = !input.value || cleared;
         renderYears(view.getUTCFullYear());
         monthSelect.value = view.getUTCMonth();
         for (const option of monthSelect.options) {
@@ -145,7 +152,10 @@ function initialize(control) {
         }
         prev.disabled = monthKey(view) <= earliest.slice(0, 7);
         next.disabled = monthKey(view) >= latest.slice(0, 7);
-        todayButton.disabled = !within(dateKey(today));
+        const instant = new Date();
+        const key = dateKey(localToday(instant));
+        if (time) probe.value = key + 'T' + currentClock(instant);
+        todayButton.disabled = !within(key) || (time && !probe.validity.valid);
 
         const first = civilDate(view.getUTCFullYear(), view.getUTCMonth(), 1);
         const prefix = (first.getUTCDay() - weekOffset + 7) % 7;
@@ -206,7 +216,7 @@ function initialize(control) {
             : key > latest.slice(0, 7) ? parse(latest) : nextView;
         cursor = view;
         render();
-        positionPanel(trigger, dialog, { centeredFallback: true });
+        positionPanel(trigger, dialog, panelOptions);
     }
 
     for (let index = 0; index < 7; index += 1) {
@@ -249,13 +259,25 @@ function initialize(control) {
         trigger.setAttribute('aria-expanded', 'true');
         render(true);
         stopTracking?.();
-        stopTracking = trackPanel(trigger, dialog, { centeredFallback: true, minimumRoom: time ? 420 : 240 });
+        stopTracking = trackPanel(trigger, dialog, panelOptions);
     });
     prev.addEventListener('click', () => changeView(shiftMonth(view, -1)));
     next.addEventListener('click', () => changeView(shiftMonth(view, 1)));
     monthSelect.addEventListener('change', () => changeView(civilDate(view.getUTCFullYear(), Number(monthSelect.value), 1)));
     year.addEventListener('change', () => changeView(civilDate(Number(year.value), view.getUTCMonth(), 1)));
-    todayButton.addEventListener('click', () => choose(today));
+    todayButton.addEventListener('click', () => {
+        const current = new Date();
+        const day = localToday(current);
+        const key = dateKey(day);
+        if (!within(key)) return;
+        if (time) {
+            probe.value = key + 'T' + currentClock(current);
+            if (!probe.validity.valid) return;
+            setDraftTime(probe.value.split('T')[1]);
+        }
+        today = day;
+        choose(day);
+    });
     days.addEventListener('click', (event) => {
         const button = event.target.closest('button[data-ui-date-day]');
         if (button && !button.disabled) choose(parse(button.dataset.uiDateDay));
@@ -277,7 +299,7 @@ function initialize(control) {
         cursor = candidate;
         view = candidate;
         render(true);
-        positionPanel(trigger, dialog, { centeredFallback: true });
+        positionPanel(trigger, dialog, panelOptions);
     });
 
     clearButton?.addEventListener('click', () => {

@@ -672,7 +672,7 @@ body {
 .ui-input,
 .ui-select,
 .ui-select__trigger { padding: 0 var(--control-padding-x); }
-.ui-select { appearance: none; padding-right: 2.5rem; }
+.ui-select { appearance: none; padding-inline-end: 2.5rem; }
 .ui-input--sm,
 .ui-select--sm { min-height: 2rem; padding-inline: 0.625rem; font-size: var(--type-control-small-size); }
 .ui-input--lg,
@@ -830,9 +830,10 @@ body {
 .ui-time-input__parts:has([data-ui-time-second-field]:not([hidden])) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ui-time-input__parts > div[hidden] { display: none; }
 .ui-time-input__parts > div { display: grid; gap: var(--space-field); }
-.ui-time-input__parts .ui-select { appearance: auto; min-inline-size: 0; padding-inline: .5rem; font-variant-numeric: tabular-nums; }
+.ui-time-input__parts .ui-select { min-inline-size: 0; padding-inline: .5rem 1.5rem; font-variant-numeric: tabular-nums; }
+.ui-time-input__parts .ui-select__native-chevron { inset-inline-end: .375rem; }
 .ui-time-input__actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-field); }
-.ui-time-input__actions [data-ui-time-clear] { margin-inline-end: auto; }
+.ui-time-input__actions [data-ui-time-now] { margin-inline-end: auto; }
 [data-ui-time-clear][hidden], [data-ui-date-clear][hidden] { display: none; }
 .ui-time-input__panel [data-ui-time-error] { color: var(--danger); font-size: var(--type-support-size); }
 .ui-date-picker__error { margin-block: .25rem; color: var(--danger); overflow-wrap: anywhere; font-size: var(--type-support-size); }
@@ -927,18 +928,16 @@ body {
 }
 
 .ui-select-field { position: relative; width: 100%; min-width: 0; }
-.ui-select-field:not([data-enhanced])::after {
+.ui-select__native-chevron {
     position: absolute;
-    top: calc(50% - 0.25rem);
-    right: 1rem;
-    width: 0.5rem;
-    height: 0.5rem;
-    border-right: 1.5px solid var(--muted-foreground);
-    border-bottom: 1.5px solid var(--muted-foreground);
-    content: '';
+    inset-inline-end: var(--control-padding-x);
+    inset-block: 0;
+    margin-block: auto;
+    color: var(--muted-foreground);
     pointer-events: none;
-    transform: rotate(45deg);
 }
+.ui-select-field[data-enhanced] > .ui-select__native-chevron { display: none; }
+.ui-select-field > .ui-select:not(:disabled) { cursor: pointer; }
 .ui-select-field[data-enhanced] .ui-select__native--enhanced {
     position: absolute;
     width: 1px;
@@ -962,16 +961,13 @@ body {
 .ui-select__search {
     display: block;
     min-inline-size: 0;
-    padding-inline-end: 2.35rem;
+    padding-inline: calc(var(--control-padding-x) + 1.375rem);
     cursor: text;
     text-overflow: ellipsis;
 }
-.ui-select__search-mark {
-    justify-self: end;
-    margin-inline-end: var(--control-padding-x);
-    color: var(--muted-foreground);
-    pointer-events: none;
-}
+.ui-select__search-mark, .ui-select__search-chevron { color: var(--muted-foreground); pointer-events: none; }
+.ui-select__search-mark { justify-self: start; margin-inline-start: var(--control-padding-x); }
+.ui-select__search-chevron { justify-self: end; margin-inline-end: var(--control-padding-x); }
 .ui-select__search::placeholder { color: var(--muted-foreground); }
 .ui-select__option[hidden] { display: none; }
 .ui-select__empty { margin: 0; color: var(--muted-foreground); font-size: var(--type-support-size); }
@@ -980,7 +976,7 @@ body {
 .ui-select__popup[hidden] { display: none; }
 .ui-select__trigger[data-placeholder='true'] [data-ui-select-value] { color: var(--muted-foreground); }
 .ui-select__trigger [data-ui-select-value] { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
-.ui-select__chevron { width: 1rem; height: 1rem; flex: none; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.75; }
+.ui-select__chevron { flex: none; color: var(--muted-foreground); }
 .ui-select__popup {
     position: fixed;
     z-index: 50;
