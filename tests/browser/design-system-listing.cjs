@@ -158,6 +158,9 @@ const path = '/__dev/design-system/listings';
         if (out) await mobile.screenshot({ path: join(out, 'listing-mobile-id.png'), fullPage: true, animations: 'disabled' });
         if (out) await mobile.locator('[data-listing-surface]').screenshot({ path: join(out, 'listing-table-toolbar-mobile.png'), animations: 'disabled' });
         assert.equal(await mobile.locator('#listing-from').isVisible(), true);
+        assert.equal(await mobile.locator('.ds-table-toolbar__fields input[type=date]').evaluateAll(
+            (dates) => dates.every((date) => date.getBoundingClientRect().width <= date.parentElement.getBoundingClientRect().width + 1),
+        ), true);
         const mobileSort = mobile.locator('#listing-sort-combobox');
         await mobileSort.press('End');
         await mobileSort.press('Enter');

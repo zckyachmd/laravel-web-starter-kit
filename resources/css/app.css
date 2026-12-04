@@ -1127,6 +1127,11 @@ body {
     .ds-page-size button, .ds-page-size .ui-select, .ds-page-size .ui-select__trigger { min-height: 2.75rem; }
     .ds-pagination__links { flex-basis: 100%; justify-content: space-between; }
 }
+/* Native date editors have locale-specific minimum widths. Do not squeeze them on phones. */
+@media (width < 26rem) {
+    .ds-table-toolbar__fields > :has(input[type='date']) { grid-column: 1 / -1; }
+}
+.ds-table-toolbar__fields input[type='date'] { min-inline-size: 0; max-inline-size: 100%; }
 @media (width < 23rem) {
     .ds-table-toolbar__fields { grid-template-columns: minmax(0, 1fr); }
 }
