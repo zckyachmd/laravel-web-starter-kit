@@ -23,7 +23,7 @@
         'amber' => __('design-system.accent_amber'),
     ];
 @endphp
-<html data-design-preview lang="{{ app()->getLocale() }}" data-theme="system" data-density="comfortable" data-accent="zinc" data-palette="neutral" data-clock="24"
+<html lang="{{ app()->getLocale() }}" data-design-preview data-theme="system" data-density="comfortable" data-accent="zinc" data-palette="neutral" data-clock="24"
     data-appearance-options="{{ implode(' ', array_keys($appearanceOptions)) }}"
     data-density-options="{{ implode(' ', array_keys($densityOptions)) }}"
     data-accent-options="{{ implode(' ', array_keys($accentOptions)) }}"

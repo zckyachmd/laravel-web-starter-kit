@@ -176,7 +176,7 @@
                                                     <input type="hidden" name="{{ $name }}" value="{{ $value }}">
                                                 @endforeach
                                                 <x-ui.label :for="'listing-column-'.$column">{{ $filterLabel }}</x-ui.label>
-                                                <x-ui.select :id="'listing-column-'.$column" :name="$parameter" size="sm" :searchable="$column === 'name'" data-ui-select-managed>
+                                                <x-ui.select :id="'listing-column-'.$column" :name="$parameter" size="sm" :searchable="$column === 'name'">
                                                     <option value="">{{ __('design-system.listings.all_column_values') }}</option>
                                                     @foreach ($columnOptions[$column] as $value)
                                                         <option value="{{ $value }}" @selected($filters[$parameter] === $value)>{{ $column === 'status' ? __('design-system.listings.'.$value) : $value }}</option>

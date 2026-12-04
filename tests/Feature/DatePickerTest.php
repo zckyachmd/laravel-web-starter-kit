@@ -47,16 +47,26 @@ class DatePickerTest extends TestCase
             ->assertDontSee('data-ui-date-launch', false);
     }
 
-    public function test_timezone_is_a_separate_named_field_and_seconds_enable_one_second_precision(): void
+    public function test_date_time_seconds_enable_one_second_precision_without_owning_a_time_zone(): void
     {
         $this->blade(<<<'BLADE'
             <x-ui.date-picker mode="datetime-local" id="starts" name="starts" label="Starts at"
-                value="2026-11-04T09:30:15" form="schedule" seconds timezone-name="starts_zone"
-                :timezone-options="['UTC', 'Asia/Jakarta']" timezone-value="Asia/Jakarta" />
+                value="2026-11-04T09:30:15" form="schedule" seconds />
             BLADE)
             ->assertSee('name="starts" value="2026-11-04T09:30:15"', false)
             ->assertSee('step="1"', false)
-            ->assertSee('name="starts_zone"', false)
-            ->assertSee('value="Asia/Jakarta" selected', false);
+            ->assertDontSee('name="starts_zone"', false);
+    }
+
+    public function test_time_picker_and_its_compatibility_alias_share_the_native_control(): void
+    {
+        $this->blade('<x-ui.time-picker id="starts-time" name="starts_time" seconds value="09:30:15" />')
+            ->assertSee('type="time"', false)
+            ->assertSee('name="starts_time"', false)
+            ->assertSee('value="09:30:15"', false);
+
+        $this->blade('<x-ui.time-input id="legacy-time" name="legacy_time" value="09:30" />')
+            ->assertSee('id="legacy-time-time-trigger"', false)
+            ->assertSee('name="legacy_time"', false);
     }
 }
