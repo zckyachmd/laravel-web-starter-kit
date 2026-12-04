@@ -260,3 +260,9 @@
     .app-shell-dialog,
     .app-shell-dialog[open] { animation: none; transition: none; }
 }
+
+.app-shell-sidebar__account > span,
+.app-shell-sidebar__account small { display: block; overflow: hidden; text-overflow: ellipsis; }
+.app-shell-sidebar__account small { color: var(--muted-foreground); font-weight: 500; }
+.app-shell-topbar__crumb { flex: none; color: var(--muted-foreground); font-size: 0.8125rem; }
+@media (max-width: 63.9375rem) { .app-shell-topbar__crumb { display: none; } }

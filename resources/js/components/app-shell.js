@@ -92,7 +92,7 @@ export function init() {
     }
 
     const appearance = root.querySelector('[data-preview-appearance-control]');
-    if (appearance && root.hasAttribute('data-app-shell-preview')) {
+    if (appearance) {
         const documentRoot = document.documentElement;
         const reset = root.querySelector('[data-preview-appearance-reset]');
         const set = (value) => {

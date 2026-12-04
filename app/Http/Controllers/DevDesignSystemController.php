@@ -20,6 +20,7 @@ class DevDesignSystemController
         $this->ensurePreview();
 
         return view('pages.workspace.dashboard', [
+            'preview' => true,
             'records' => collect($this->rows())->sortByDesc('updated')->take(3),
         ]);
     }
@@ -28,7 +29,7 @@ class DevDesignSystemController
     {
         $this->ensurePreview();
 
-        return view('pages.workspace.help');
+        return view('pages.workspace.help', ['preview' => true]);
     }
 
     public function index(Request $request): View|RedirectResponse

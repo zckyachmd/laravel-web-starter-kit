@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Tests\TestCase;
 
 class WorkspaceShellTest extends TestCase
@@ -11,6 +12,25 @@ class WorkspaceShellTest extends TestCase
         parent::setUp();
 
         $this->withoutVite();
+    }
+
+    public function test_dashboard_is_the_authenticated_primary_workspace_and_has_no_fixture_links(): void
+    {
+        $this->get('/dashboard')->assertUnauthorized();
+        $this->get('/dashboard/help')->assertUnauthorized();
+
+        $user = User::factory()->make(['name' => 'Jamie Reader']);
+        $this->actingAs($user)->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Jamie Reader')
+            ->assertSee('data-app-shell', false)
+            ->assertSee(route('dashboard.help'))
+            ->assertSee('No workspace data yet')
+            ->assertDontSee('/__dev/')
+            ->assertDontSee('Alya Maulana')
+            ->assertDontSee('Recent workspaces');
+
+        $this->get('/dashboard/help')->assertOk()->assertSee('Find your way around')->assertDontSee('fixture data');
     }
 
     public function test_workspace_dashboard_renders_real_composites_and_identity(): void
@@ -67,7 +87,9 @@ class WorkspaceShellTest extends TestCase
 
             $this->get('/__dev/workspace')->assertNotFound();
             $this->get('/__dev/workspace/listings')->assertNotFound();
-            $this->post('/__dev/workspace/listings', ['intent' => 'archive', 'ids' => [1]])->assertNotFound();
+            $this->withSession(['_token' => 'workspace-preview-test'])
+                ->post('/__dev/workspace/listings', ['_token' => 'workspace-preview-test', 'intent' => 'archive', 'ids' => [1]])
+                ->assertNotFound();
             $this->get('/__dev/workspace/help')->assertNotFound();
         }
     }

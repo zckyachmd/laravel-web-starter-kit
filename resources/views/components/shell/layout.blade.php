@@ -7,17 +7,20 @@
     'commands',
     'account' => null,
     'preview' => false,
+    'appearance' => false,
 ])
 
 <!doctype html>
 <html lang="{{ app()->getLocale() }}" data-theme="system" data-palette="sand" data-accent="zinc"
-    @if ($preview) data-appearance-options="system light dark" @endif>
+    @if ($appearance) data-appearance-options="system light dark" @endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     @if ($preview)
         <meta name="robots" content="noindex, nofollow">
+    @endif
+    @if ($appearance)
         <x-shell.preview-preferences />
     @endif
     <title>{{ $title }} · {{ $brand }}</title>
@@ -40,7 +43,12 @@
             <div class="app-shell-sidebar__footer">
                 @if ($account)
                     <span class="app-shell-brand__mark" aria-hidden="true">{{ $account['initials'] }}</span>
-                    <span class="app-shell-sidebar__account">{{ $account['name'] }}</span>
+                    <span class="app-shell-sidebar__account" title="{{ $account['name'] }}">
+                        <span>{{ $account['name'] }}</span>
+                        @isset($account['description'])
+                            <small>{{ $account['description'] }}</small>
+                        @endisset
+                    </span>
                 @endif
             </div>
         </aside>
@@ -53,14 +61,16 @@
                         <span class="app-shell-brand__mark"><x-ui.icon name="sliders" /></span>
                         <span class="app-shell-mobile-brand__text" aria-hidden="true">{{ $brand }}</span>
                     </a>
+                    <p class="app-shell-topbar__crumb" aria-hidden="true">{{ __('workspace.title') }}</p>
+                    <x-ui.icon name="chevron-right" size="sm" class="app-shell-topbar__crumb" />
                     <p class="app-shell-topbar__title">{{ $title }}</p>
                 </div>
                 <div class="app-shell-topbar__actions">
-                    <x-ui.button class="app-shell-topbar-help" :href="$helpUrl" icon="info" variant="ghost" :label="__('workspace.help')" />
                     <x-ui.button leading-icon="search" variant="outline" class="app-shell-search-trigger" :label="__('workspace.search')" aria-haspopup="dialog" aria-controls="workspace-command" data-shell-open="workspace-command" hidden>
                         <span>{{ __('workspace.search') }}</span>
                         <kbd aria-hidden="true">⌘ / Ctrl K</kbd>
                     </x-ui.button>
+                    <x-ui.button class="app-shell-topbar-help" :href="$helpUrl" icon="info" variant="ghost" :label="__('workspace.help')" />
                     @isset($utilities)
                         {{ $utilities }}
                     @endisset
@@ -91,7 +101,12 @@
                 @if ($account)
                     <div class="app-shell-drawer__account">
                         <span class="app-shell-brand__mark" aria-hidden="true">{{ $account['initials'] }}</span>
-                        <span>{{ $account['name'] }}</span>
+                        <span class="app-shell-sidebar__account">
+                            <span>{{ $account['name'] }}</span>
+                            @isset($account['description'])
+                                <small>{{ $account['description'] }}</small>
+                            @endisset
+                        </span>
                     </div>
                 @endif
             </div>
