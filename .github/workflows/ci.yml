@@ -59,7 +59,9 @@ jobs:
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: composer check-platform-reqs
       - run: npm ci
-      - run: npm run build
+      - name: Build assets
+        id: m02-build
+        run: npm run build
       - run: php scripts/design-system-check.php
       - name: Prepare empty testing environment
         run: touch .env.testing
@@ -72,7 +74,7 @@ jobs:
 
       # Temporary PR #35 evidence. Capture Chromium before optional host dependency setup.
       - name: Render palette and radius with installed Chrome
-        if: github.event_name == 'pull_request' && github.event.pull_request.number == 35 && github.event.pull_request.head.ref == 'feature/m02-01-design-system'
+        if: ${{ !cancelled() && steps.m02-build.outcome == 'success' && github.event_name == 'pull_request' && github.event.pull_request.number == 35 && github.event.pull_request.head.ref == 'feature/m02-01-design-system' }}
         id: m02-browser
         timeout-minutes: 4
         run: |
@@ -110,7 +112,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Check Firefox, WebKit and browser zoom
-        if: github.event_name == 'pull_request' && github.event.pull_request.number == 35 && github.event.pull_request.head.ref == 'feature/m02-01-design-system'
+        if: ${{ !cancelled() && steps.m02-browser.outcome == 'success' && github.event_name == 'pull_request' && github.event.pull_request.number == 35 && github.event.pull_request.head.ref == 'feature/m02-01-design-system' }}
         timeout-minutes: 8
         run: |
           set -euo pipefail

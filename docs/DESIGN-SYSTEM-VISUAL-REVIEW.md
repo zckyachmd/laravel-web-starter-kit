@@ -136,3 +136,6 @@ The palette and shape evidence remain provisional until the combined revision is
 ### Browser runner retry
 
 The [palette-only run](https://github.com/zckyachmd/laravel-web-starter-kit/actions/runs/47240254897) passed 25 PHPUnit tests / 228 assertions, but its browser step timed out while installing host OS packages on the runner. No browser test had started. The bounded retry pins the temporary quality runner to Ubuntu 24.04, captures through preinstalled Chrome before attempting OS dependency setup, and keeps the Firefox/WebKit and real-zoom checks visible as separate steps. This does not waive any browser checks or accept the baseline.
+
+
+The [first retry](https://github.com/zckyachmd/laravel-web-starter-kit/actions/runs/47242844340) built the assets but stopped at the unrelated benchmark preflight diagnostic assertion: the exit code was correct and the server reported its address was in use, but the expected bind-specific summary did not always appear before exit. The retry now permits the temporary screenshot check to run after a successful asset build even if an unrelated check fails. The failing quality test remains a failure; no backend or benchmark code was changed here.
