@@ -21,7 +21,7 @@ class DevDesignSystemController
 
         return view('pages.workspace.dashboard', [
             'preview' => true,
-            'records' => collect($this->rows())->sortByDesc('updated')->take(3),
+            'records' => array_slice($this->rows(workspace: true), 0, 3, true),
         ]);
     }
 
@@ -37,7 +37,7 @@ class DevDesignSystemController
         $this->ensurePreview();
         $listingPage = $request->routeIs('dev.workspace.listings');
         $listingRoute = $listingPage ? 'dev.workspace.listings' : 'dev.design-system';
-        $rows = $this->rows();
+        $rows = $this->rows(workspace: $listingPage);
         $columnOptions = [];
         foreach (['name', 'status', 'updated'] as $column) {
             $columnOptions[$column] = array_values(array_unique(array_column($rows, $column)));
@@ -46,6 +46,7 @@ class DevDesignSystemController
         $validator = Validator::make($request->query(), [
             'q' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::in($columnOptions['status'])],
+            ...($listingPage ? ['visibility' => ['nullable', Rule::in(['internal', 'restricted', 'public'])]] : []),
             'name_filter' => ['nullable', Rule::in($columnOptions['name'])],
             'updated_filter' => ['nullable', Rule::in($columnOptions['updated'])],
             'sort' => ['nullable', Rule::in(['name', 'updated', 'status'])],
@@ -57,7 +58,7 @@ class DevDesignSystemController
             'page' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'overlay_size' => ['nullable', Rule::in(self::OVERLAY_SIZES)],
             'overlay' => ['nullable', Rule::in(['modal', 'drawer', 'confirm'])],
-            'mode' => ['nullable', Rule::in(['edit', 'detail', 'confirm'])],
+            'mode' => ['nullable', Rule::in($listingPage ? ['edit', 'detail', 'confirm', 'create'] : ['edit', 'detail', 'confirm'])],
             'row' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'example_date' => ['nullable', 'date_format:Y-m-d'],
             'example_date_time' => ['nullable', 'date_format:Y-m-d\TH:i,Y-m-d\TH:i:s'],
@@ -73,7 +74,7 @@ class DevDesignSystemController
         }
 
         $validated = $validator->validated();
-        $query = array_filter(array_intersect_key($validated, array_flip(['q', 'status', 'name_filter', 'updated_filter', 'sort', 'dir', 'view', 'from', 'to', 'per_page', 'page'])),
+        $query = array_filter(array_intersect_key($validated, array_flip(['q', 'status', 'visibility', 'name_filter', 'updated_filter', 'sort', 'dir', 'view', 'from', 'to', 'per_page', 'page'])),
             static fn ($value): bool => $value !== null && $value !== '');
         if (isset($query['q'])) {
             $query['q'] = trim((string) $query['q']);
@@ -81,10 +82,10 @@ class DevDesignSystemController
                 unset($query['q']);
             }
         }
-        $filters = $query + ['q' => '', 'status' => null, 'name_filter' => null, 'updated_filter' => null, 'sort' => 'name', 'dir' => 'asc', 'view' => 'all', 'from' => null, 'to' => null, 'per_page' => 5, 'page' => 1];
+        $filters = $query + ['q' => '', 'status' => null, 'visibility' => null, 'name_filter' => null, 'updated_filter' => null, 'sort' => $listingPage ? 'updated' : 'name', 'dir' => $listingPage ? 'desc' : 'asc', 'view' => 'all', 'from' => null, 'to' => null, 'per_page' => 5, 'page' => 1];
         $mode = $validated['mode'] ?? null;
         $selected = isset($validated['row']) ? ($rows[(int) $validated['row']] ?? null) : null;
-        if ($mode !== null) {
+        if ($mode !== null && $mode !== 'create') {
             abort_if($selected === null, 404);
             abort_if($mode !== 'detail' && ! $selected['manageable'], 403);
         }
@@ -93,6 +94,7 @@ class DevDesignSystemController
         $matching = array_values(array_filter($rows, static function (array $row) use ($needle, $filters): bool {
             return ($needle === '' || str_contains(mb_strtolower($row['name'].' '.$row['description']), $needle))
                 && ($filters['status'] === null || $row['status'] === $filters['status'])
+                && ($filters['visibility'] === null || $row['visibility'] === $filters['visibility'])
                 && ($filters['name_filter'] === null || $row['name'] === $filters['name_filter'])
                 && ($filters['updated_filter'] === null || $row['updated'] === $filters['updated_filter'])
                 && ($filters['view'] !== 'managed' || $row['manageable'])
@@ -134,7 +136,7 @@ class DevDesignSystemController
             'selected' => $selected,
             'hasFilters' => $filters['q'] !== '' || $filters['status'] !== null || $filters['view'] === 'managed'
                 || $filters['name_filter'] !== null || $filters['updated_filter'] !== null
-                || $filters['from'] !== null || $filters['to'] !== null,
+                || $filters['visibility'] !== null || $filters['from'] !== null || $filters['to'] !== null,
         ];
 
         if ($listingPage) {
@@ -169,16 +171,19 @@ class DevDesignSystemController
         $this->ensurePreview();
         $listingRoute = $request->routeIs('dev.workspace.listing-action') ? 'dev.workspace.listings' : 'dev.design-system';
         // Use explicit, bounded context so failed native modal submits reopen the right specimen.
-        $context = array_intersect_key($request->query(), array_flip(['q', 'status', 'name_filter', 'updated_filter', 'sort', 'dir', 'view', 'from', 'to', 'per_page', 'page']));
+        $context = array_intersect_key($request->query(), array_flip(['q', 'status', 'visibility', 'name_filter', 'updated_filter', 'sort', 'dir', 'view', 'from', 'to', 'per_page', 'page']));
         $context = array_filter($context, static fn ($value): bool => is_string($value) && strlen($value) <= 400);
+        if ($listingRoute !== 'dev.workspace.listings') {
+            unset($context['visibility']);
+        }
         $overlaySize = $request->input('preview_overlay_size');
         $fromModal = $listingRoute === 'dev.design-system' && $request->input('intent') === 'save' && in_array($overlaySize, self::OVERLAY_SIZES, true);
         $validator = Validator::make($request->all(), [
-            'intent' => ['required', Rule::in(['save', 'delete', 'archive'])],
-            'id' => ['required_unless:intent,archive', 'nullable', 'integer', 'min:1', 'max:1000'],
+            'intent' => ['required', Rule::in($listingRoute === 'dev.workspace.listings' ? ['save', 'delete', 'archive', 'create'] : ['save', 'delete', 'archive'])],
+            'id' => ['required_if:intent,save,delete', 'nullable', 'integer', 'min:1', 'max:1000'],
             'ids' => ['required_if:intent,archive', 'array', 'max:10'],
             'ids.*' => ['integer', 'distinct', 'min:1', 'max:1000'],
-            'name' => ['required_if:intent,save', 'nullable', 'string', 'max:80'],
+            'name' => ['required_if:intent,save,create', 'nullable', 'string', 'max:80'],
             'description' => ['nullable', 'string', 'max:240'],
         ]);
         if ($fromModal && $validator->fails()) {
@@ -189,8 +194,12 @@ class DevDesignSystemController
                 ->withInput(is_string($name) ? ['name' => $name] : []);
         }
         $intent = $validator->validate();
-        $rows = $this->rows();
-        $ids = $intent['intent'] === 'archive' ? $intent['ids'] : [(int) $intent['id']];
+        $rows = $this->rows(workspace: $listingRoute === 'dev.workspace.listings');
+        $ids = match ($intent['intent']) {
+            'archive' => $intent['ids'],
+            'create' => [],
+            default => [(int) $intent['id']],
+        };
         foreach ($ids as $id) {
             abort_if(! isset($rows[$id]), 404);
             abort_unless($rows[$id]['manageable'], 403);
@@ -208,7 +217,7 @@ class DevDesignSystemController
     }
 
     /** @return array<int, array{id:int,name:string,description:string,status:string,updated:string,manageable:bool,owner:string,ownerInitials:string,visibility:string,category:string}> */
-    private function rows(): array
+    private function rows(bool $workspace = false): array
     {
         $fixtures = [];
         foreach (['Design Ops', 'Document Library', 'Engineering', 'Field Research', 'Help Desk', 'Mobile Navigation and Accessibility Review', 'Operations', 'Public Content', 'Quality Lab', 'Release Planning', 'Studio', 'Training'] as $index => $name) {
@@ -225,6 +234,20 @@ class DevDesignSystemController
                 'category' => ['collaboration', 'documentation', 'operations'][$index % 3],
                 'visibility' => ['internal', 'restricted', 'public'][$index % 3],
             ];
+        }
+
+        if ($workspace) {
+            $examples = [
+                1 => ['name' => 'Design Ops', 'category' => 'design', 'updated' => '2026-12-04', 'description' => __('workspace.design_detail')],
+                2 => ['name' => 'Engineering', 'category' => 'product', 'updated' => '2026-12-04'],
+                3 => ['name' => 'Field Research', 'category' => 'research', 'updated' => '2026-12-03', 'status' => 'archived', 'owner' => 'M. Fikri', 'ownerInitials' => 'MF', 'visibility' => 'internal'],
+                4 => ['name' => 'Document Library', 'category' => 'operations', 'updated' => '2026-12-03', 'status' => 'active', 'owner' => 'Nina Putri', 'ownerInitials' => 'NP'],
+                5 => ['category' => 'support', 'updated' => '2026-12-02', 'visibility' => 'public'],
+            ];
+
+            foreach ($examples as $id => $example) {
+                $fixtures[$id] = $example + $fixtures[$id];
+            }
         }
 
         return $fixtures;

@@ -64,10 +64,31 @@ export function init() {
                 else if (dialog === drawer && !mobile.matches) collapse.focus();
             });
         }
-        mobile.addEventListener('change', () => {
+        const utilities = root.querySelector('[data-shell-utilities]');
+        const utilitiesHome = root.querySelector('[data-shell-utilities-home]');
+        const utilitiesMobile = drawer.querySelector('[data-shell-utilities-mobile]');
+        function syncMobile() {
             if (!mobile.matches && drawer.open) drawer.close();
-        });
+            const focusedUtility = utilities?.contains(document.activeElement);
+            if (utilities) {
+                utilities.querySelectorAll('details[open]').forEach((detail) => { detail.open = false; });
+                (mobile.matches ? utilitiesMobile : utilitiesHome).append(utilities);
+                const appearanceUtility = utilities.querySelector('[data-shell-appearance]');
+                if (appearanceUtility) {
+                    if (mobile.matches) utilities.prepend(appearanceUtility);
+                    else utilities.append(appearanceUtility);
+                }
+            }
+            if (mobile.matches && focusedUtility) root.querySelector('[data-shell-open="workspace-navigation"]').focus();
+        }
+        mobile.addEventListener('change', syncMobile);
+        syncMobile();
         search.addEventListener('input', updateResults);
+        search.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape' || event.isComposing) return;
+            event.preventDefault();
+            command.close();
+        });
         command.addEventListener('keydown', (event) => {
             if (!['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) return;
             const links = activeLinks();
@@ -113,9 +134,40 @@ export function init() {
         });
     }
 
+    const preferences = [...root.querySelectorAll('details[name="workspace-preferences"]')];
+    if (preferences.length) {
+        function dismissOtherPreferences(event) {
+            if (!(event.target instanceof Element)) return;
+
+            for (const preference of preferences) {
+                if (!preference.open || preference.contains(event.target)) continue;
+
+                // The shared select may render its options outside the disclosure.
+                const listboxId = preference.querySelector('[data-ui-select-trigger]')?.getAttribute('aria-controls');
+                const popup = listboxId && document.getElementById(listboxId)?.closest('[data-ui-select-popup]');
+                if (popup && popup.contains(event.target)) continue;
+
+                preference.open = false;
+            }
+        }
+
+        document.addEventListener('pointerdown', dismissOtherPreferences, true);
+        document.addEventListener('focusin', dismissOtherPreferences);
+        // Also cover keyboard activation on browsers without native details grouping.
+        for (const preference of preferences) {
+            preference.querySelector('summary').addEventListener('click', dismissOtherPreferences);
+        }
+        drawer.addEventListener('close', () => {
+            for (const preference of preferences) {
+                if (drawer.contains(preference)) preference.open = false;
+            }
+        });
+    }
+
     for (const utility of root.querySelectorAll('.app-shell-utility')) {
         utility.addEventListener('keydown', (event) => {
-            if (event.key !== 'Escape' || !utility.open) return;
+            if (event.defaultPrevented || event.key !== 'Escape' || !utility.open) return;
+            event.preventDefault();
             event.stopPropagation();
             utility.open = false;
             utility.querySelector('summary').focus();

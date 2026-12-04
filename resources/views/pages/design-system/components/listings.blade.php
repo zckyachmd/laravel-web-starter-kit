@@ -3,7 +3,7 @@
     $listingActionRoute ??= 'dev.design-system.listing-action';
     $isWorkspaceListing = $listingRoute === 'dev.workspace.listings';
     $listingUrl = fn (array $overrides = []) => route($listingRoute, array_replace($query, $overrides));
-    $clearUrl = $listingUrl(['q' => null, 'status' => null, 'name_filter' => null, 'updated_filter' => null, 'view' => null, 'from' => null, 'to' => null, 'page' => null]).'#listing-preview';
+    $clearUrl = $listingUrl(['q' => null, 'status' => null, 'visibility' => null, 'name_filter' => null, 'updated_filter' => null, 'view' => null, 'from' => null, 'to' => null, 'page' => null]).'#listing-preview';
     $listingFormUrl = route($listingRoute).'#listing-preview';
     $actionUrl = route($listingActionRoute, $query);
     $modeUrl = fn (string $name, int $row) => $listingUrl(['mode' => $name, 'row' => $row]).($name === 'confirm' ? '#listing-confirm' : ($name === 'detail' ? '#listing-row-'.$row : '#listing-preview'));
@@ -14,10 +14,10 @@
     $sortState = fn (string $column) => $filters['sort'] !== $column ? 'none' : ($filters['dir'] === 'asc' ? 'ascending' : 'descending');
 @endphp
 <section id="listing-preview" data-listing-preview class="grid min-w-0 gap-group">
-    @if ($mode === 'edit' && $selected)
+    @if (($mode === 'edit' && $selected) || $mode === 'create')
         <div class="grid gap-field">
             <a class="ds-text-link" href="{{ $returnUrl }}">{{ __('design-system.listings.back') }}</a>
-            <x-ui.heading level="2" size="title">{{ __('design-system.listings.edit_heading') }}</x-ui.heading>
+            <x-ui.heading level="2" size="title">{{ __($mode === 'create' ? 'workspace.new_workspace' : 'design-system.listings.edit_heading') }}</x-ui.heading>
             <x-ui.text tone="muted">{{ __('design-system.listings.session_only') }}</x-ui.text>
         </div>
         @if ($errors->any())
@@ -39,16 +39,16 @@
         <x-composite.card>
             <form class="ds-edit-form" method="post" action="{{ $actionUrl }}" data-listing-form>
                 @csrf
-                <input type="hidden" name="intent" value="save">
-                <input type="hidden" name="id" value="{{ $selected['id'] }}">
+                <input type="hidden" name="intent" value="{{ $mode === 'create' ? 'create' : 'save' }}">
+                @if ($mode === 'edit')<input type="hidden" name="id" value="{{ $selected['id'] }}">@endif
                 <div class="grid gap-field">
                     <x-ui.label for="edit-name" required>{{ __('design-system.listings.name') }}</x-ui.label>
-                    <x-ui.input id="edit-name" name="name" maxlength="80" :value="old('name', $selected['name'])" :error="$errors->first('name')" required />
+                    <x-ui.input id="edit-name" name="name" maxlength="80" :value="old('name', $selected['name'] ?? '')" :error="$errors->first('name')" required />
                     @error('name')<x-ui.field-error for="edit-name">{{ $message }}</x-ui.field-error>@enderror
                 </div>
                 <div class="grid gap-field">
                     <x-ui.label for="edit-description">{{ __('design-system.listings.description') }}</x-ui.label>
-                    <x-ui.textarea id="edit-description" name="description" maxlength="240" :error="$errors->first('description')">{{ old('description', $selected['description']) }}</x-ui.textarea>
+                    <x-ui.textarea id="edit-description" name="description" maxlength="240" :error="$errors->first('description')">{{ old('description', $selected['description'] ?? '') }}</x-ui.textarea>
                     @error('description')<x-ui.field-error for="edit-description">{{ $message }}</x-ui.field-error>@enderror
                 </div>
                 <div class="ds-actions">
@@ -69,7 +69,7 @@
         @if ($errors->any())
             <x-ui.alert variant="danger" role="alert">{{ __('design-system.listings.invalid_request') }} {{ $errors->first() }}</x-ui.alert>
         @endif
-        @if (in_array(session('listing_preview_result'), ['save', 'delete', 'archive'], true))
+        @if (in_array(session('listing_preview_result'), ['save', 'delete', 'archive', 'create'], true))
             <x-composite.toast :label="__('design-system.listings.dismiss')">
                 {{ __('design-system.listings.preview_result') }}
             </x-composite.toast>
@@ -94,6 +94,8 @@
                 :paginator="$listing"
                 :page-sizes="[5, 10]"
                 :query="$query"
+                :compact-filters="$isWorkspaceListing"
+                :compact-pager="$isWorkspaceListing"
                 bulk-form="listing-bulk-form"
             >
                 <x-slot:filterContext>
@@ -111,28 +113,58 @@
                         </div>
                         <div class="ds-search-control">
                             <x-ui.icon name="search" size="sm" />
-                            <x-ui.input id="listing-q" name="q" type="search" maxlength="100" :value="$filters['q']" />
+                            <x-ui.input id="listing-q" name="q" type="search" maxlength="100" :value="$filters['q']"
+                                :placeholder="$isWorkspaceListing ? __('workspace.search_workspace') : null" enterkeyhint="search" />
                         </div>
                     </div>
                 </x-slot:search>
                 <x-slot:filters>
-                    <div class="grid gap-field">
+                    <div @class(['grid gap-field', 'app-shell-filter-status' => $isWorkspaceListing])>
+                        @if ($isWorkspaceListing)<x-ui.icon name="filter" size="sm" />@endif
                         <x-ui.label for="listing-status">{{ __('design-system.listings.status') }}</x-ui.label>
                         <x-ui.select id="listing-status" name="status">
-                            <option value="">{{ __('design-system.listings.all_status') }}</option>
+                            <option value="">{{ __($isWorkspaceListing ? 'design-system.listings.status' : 'design-system.listings.all_status') }}</option>
                             <option value="active" @selected($filters['status'] === 'active')>{{ __('design-system.listings.active') }}</option>
                             <option value="archived" @selected($filters['status'] === 'archived')>{{ __('design-system.listings.archived') }}</option>
                         </x-ui.select>
                     </div>
-                    <div class="grid gap-field">
-                        <x-ui.label for="listing-view">{{ __('design-system.listings.view') }}</x-ui.label>
-                        <x-ui.select id="listing-view" name="view">
-                            <option value="all">{{ __('design-system.listings.all_view') }}</option>
-                            <option value="managed" @selected($filters['view'] === 'managed')>{{ __('design-system.listings.managed_view') }}</option>
-                        </x-ui.select>
-                    </div>
+                    @if ($isWorkspaceListing)
+                        <div class="grid gap-field">
+                            <x-ui.label for="listing-visibility">{{ __('design-system.listings.access') }}</x-ui.label>
+                            <x-ui.select id="listing-visibility" name="visibility">
+                                <option value="">{{ __('design-system.listings.access') }}</option>
+                                @foreach (['internal', 'restricted', 'public'] as $visibility)
+                                    <option value="{{ $visibility }}" @selected($filters['visibility'] === $visibility)>{{ __('workspace.visibility_'.$visibility) }}</option>
+                                @endforeach
+                            </x-ui.select>
+                        </div>
+                    @else
+                        <div class="grid gap-field">
+                            <x-ui.label for="listing-view">{{ __('design-system.listings.view') }}</x-ui.label>
+                            <x-ui.select id="listing-view" name="view">
+                                <option value="all">{{ __('design-system.listings.all_view') }}</option>
+                                <option value="managed" @selected($filters['view'] === 'managed')>{{ __('design-system.listings.managed_view') }}</option>
+                            </x-ui.select>
+                        </div>
+                    @endif
                 </x-slot:filters>
                 <x-slot:fields>
+                    @if ($isWorkspaceListing)
+                        <details class="ds-column-filter app-shell-range-filter">
+                            <summary class="ui-button ui-button--outline ui-button--md">
+                                <x-ui.icon name="clock" size="sm" />
+                                {{ __('workspace.range_sort') }}
+                                <x-ui.icon name="chevron-down" size="sm" />
+                            </summary>
+                            <div data-column-filter-panel class="app-shell-range-fields">
+                                <div class="grid gap-field">
+                                    <x-ui.label for="listing-view">{{ __('design-system.listings.view') }}</x-ui.label>
+                                    <x-ui.select id="listing-view" name="view">
+                                        <option value="all">{{ __('design-system.listings.all_view') }}</option>
+                                        <option value="managed" @selected($filters['view'] === 'managed')>{{ __('design-system.listings.managed_view') }}</option>
+                                    </x-ui.select>
+                                </div>
+                    @endif
                     <x-ui.date-picker variant="range" id="listing-from" name="from" end-name="to" :label="__('date-picker.range_label')" :value="$filters['from']" :end-value="$filters['to']" />
                     <div class="grid gap-field">
                         <x-ui.label for="listing-sort">{{ __('design-system.listings.sort_by') }}</x-ui.label>
@@ -149,14 +181,18 @@
                             <option value="desc" @selected($filters['dir'] === 'desc')>{{ __('design-system.listings.descending') }}</option>
                         </x-ui.select>
                     </div>
+                    @if ($isWorkspaceListing)
+                            </div>
+                        </details>
+                    @endif
                 </x-slot:fields>
                 @if ($listing->isNotEmpty())
                     <x-slot:actions>
                         <form id="listing-bulk-form" action="{{ $actionUrl }}" method="post" class="ds-bulk" data-listing-form>
                             @csrf
                             <input type="hidden" name="intent" value="archive">
-                            <x-ui.text size="sm" tone="muted" aria-live="polite" data-table-selection-count data-count-template="{{ __('ui.table_selected_count') }}"></x-ui.text>
-                            <x-ui.button type="submit" variant="secondary" data-table-bulk-submit>{{ __('design-system.listings.archive_selected') }}</x-ui.button>
+                            <x-ui.text size="sm" tone="muted" aria-live="polite" data-table-selection-count data-count-template="{{ __($isWorkspaceListing ? 'workspace.selected_count' : 'ui.table_selected_count') }}"></x-ui.text>
+                            <x-ui.button type="submit" variant="secondary" :leading-icon="$isWorkspaceListing ? 'archive' : null" data-table-bulk-submit>{{ __('design-system.listings.archive_selected') }}</x-ui.button>
                             <p data-listing-pending hidden role="status">{{ __('design-system.listings.pending') }}</p>
                         </form>
                     </x-slot:actions>
@@ -165,7 +201,9 @@
                     <tr>
                         <th scope="col" class="ds-table__control">
                             <span class="sr-only">{{ __('design-system.listings.selection') }}</span>
+                            @if ($isWorkspaceListing)<label class="app-shell-choice">@endif
                             <x-ui.checkbox :aria-label="__('design-system.listings.select_page')" data-table-select-all hidden disabled />
+                            @if ($isWorkspaceListing)</label>@endif
                         </th>
                         @foreach (['name' => 'name_filter', 'status' => 'status', 'updated' => 'updated_filter'] as $column => $parameter)
                             @if ($isWorkspaceListing && $column === 'updated')
@@ -173,12 +211,17 @@
                                 <th scope="col" class="app-shell-listing-meta">{{ __('workspace.owner') }}</th>
                             @endif
                             <x-composite.tables.sort-header
-                                :class="match ($column) { 'status' => 'w-24 sm:w-36', 'updated' => 'hidden w-40 sm:table-cell', default => '' }"
+                                :class="match ($column) { 'status' => 'w-24 sm:w-36 app-shell-listing-status', 'updated' => 'hidden w-40 sm:table-cell', default => '' }"
                                 :direction="$sortState($column)"
                                 :href="$column === 'status' ? null : $sortUrl($column)"
                                 :filtered="$filters[$parameter] !== null"
                             >
-                                {{ __('design-system.listings.'.$column) }}
+                                @if ($isWorkspaceListing && $column === 'name')
+                                    <span class="app-shell-column-name">{{ __('workspace.name') }}</span>
+                                    <span class="app-shell-column-name-compact" aria-hidden="true">{{ __('design-system.listings.name') }}</span>
+                                @else
+                                    {{ __('design-system.listings.'.$column) }}
+                                @endif
                                 @if ($column !== 'updated')
                                     <x-slot:filter>
                                         @php
@@ -225,28 +268,24 @@
                     @endphp
                     <tr id="{{ $rowId }}">
                         <td class="ds-table__control">
+                            @if ($isWorkspaceListing)<label class="app-shell-choice">@endif
                             <x-ui.checkbox name="ids[]" :value="$row['id']" form="listing-bulk-form" data-table-row-choice :aria-label="__('design-system.listings.select_row', ['name' => $row['name']])" :disabled="! $row['manageable']" />
+                            @if ($isWorkspaceListing)</label>@endif
                         </td>
                         <th scope="row">
-                            <span>{{ $row['name'] }}</span>
                             @if ($isWorkspaceListing)
-                                <span class="app-shell-listing-summary">{{ __('workspace.category_'.$row['category']) }}</span>
+                                @include('pages.workspace.row-identity')
+                            @else
+                                <span>{{ $row['name'] }}</span>
+                                <time class="block text-muted-foreground sm:hidden" datetime="{{ $row['updated'] }}">{{ $row['updated'] }}</time>
                             @endif
-                            <time class="block text-muted-foreground sm:hidden" datetime="{{ $row['updated'] }}">{{ $row['updated'] }}</time>
                         </th>
-                        <td>
-                            <x-ui.badge :variant="! $isWorkspaceListing && $row['status'] === 'active' ? 'success' : 'default'">{{ __('design-system.listings.'.$row['status']) }}</x-ui.badge>
-                        </td>
                         @if ($isWorkspaceListing)
-                            <td class="app-shell-listing-meta">{{ __('workspace.visibility_'.$row['visibility']) }}</td>
-                            <td class="app-shell-listing-meta">
-                                <span class="app-shell-table-owner">
-                                    <span class="app-shell-table-owner__initials" aria-hidden="true">{{ $row['ownerInitials'] }}</span>
-                                    <span>{{ $row['owner'] }}</span>
-                                </span>
-                            </td>
+                            @include('pages.workspace.row-meta')
+                        @else
+                            <td><x-ui.badge :variant="$row['status'] === 'active' ? 'success' : 'default'">{{ __('design-system.listings.'.$row['status']) }}</x-ui.badge></td>
+                            <td class="hidden sm:table-cell"><time datetime="{{ $row['updated'] }}">{{ $row['updated'] }}</time></td>
                         @endif
-                        <td class="hidden sm:table-cell"><time datetime="{{ $row['updated'] }}">{{ $row['updated'] }}</time></td>
                         <td class="ds-table__control">
                             <x-composite.tables.action-menu
                                 :label="__('design-system.listings.actions')"
@@ -258,6 +297,11 @@
                                 :close-detail-label="__('design-system.listings.hide_details_for', ['name' => $row['name']])"
                                 :detail-open="$detailOpen"
                             >
+                                @if ($isWorkspaceListing)
+                                    <a class="app-shell-listing-mobile-detail" href="{{ $detailOpen ? $listingUrl().'#'.$rowId : $modeUrl('detail', $row['id']) }}">
+                                        {{ __($detailOpen ? 'design-system.listings.hide_details_for' : 'design-system.listings.details_for', ['name' => $row['name']]) }}
+                                    </a>
+                                @endif
                                 @if ($row['manageable'])
                                     <a href="{{ $modeUrl('edit', $row['id']) }}">{{ __('design-system.listings.edit') }}</a>
                                     <a class="ds-action-menu__danger" href="{{ $modeUrl('confirm', $row['id']) }}">{{ __('design-system.listings.delete') }}</a>
@@ -269,6 +313,13 @@
                     </tr>
                     <tr id="{{ $detailId }}" class="ds-table__detail" data-table-details-row @if (! $detailOpen) hidden @endif>
                         <td colspan="4">
+                            @if ($isWorkspaceListing)
+                                <div class="ds-table__detail-content">
+                                    <x-ui.text strong size="sm">{{ __('workspace.detail') }}</x-ui.text>
+                                    <x-ui.text size="sm" tone="muted">{{ $row['description'] }}</x-ui.text>
+                                    <span class="app-shell-mobile-workspace-id">{{ __('workspace.workspace_id') }} · {{ sprintf('WS-%04d', $row['id']) }}</span>
+                                </div>
+                            @else
                             <div class="ds-table__detail-content">
                                 <x-ui.text strong size="sm">{{ __('design-system.listings.details') }}</x-ui.text>
                                 <x-ui.text size="sm" tone="muted">{{ $row['description'] ?: __('design-system.listings.no_description') }}</x-ui.text>
@@ -283,9 +334,12 @@
                                     @endunless
                                 </dl>
                             </div>
+                            @endif
                         </td>
                         @if ($isWorkspaceListing)
-                            <td class="app-shell-listing-meta" aria-hidden="true"></td>
+                            <td class="app-shell-listing-meta">
+                                <dl class="app-shell-workspace-id"><dt>{{ __('workspace.workspace_id') }}</dt><dd>{{ sprintf('WS-%04d', $row['id']) }}</dd></dl>
+                            </td>
                             <td class="app-shell-listing-meta" aria-hidden="true"></td>
                         @endif
                         <td class="hidden sm:table-cell" aria-hidden="true"></td>

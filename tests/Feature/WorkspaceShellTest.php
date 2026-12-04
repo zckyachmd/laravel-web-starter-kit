@@ -67,6 +67,31 @@ class WorkspaceShellTest extends TestCase
             ->assertRedirect(route('dev.workspace.listings', ['q' => 'Design Ops']).'#listing-preview');
     }
 
+    public function test_directory_filters_access_and_creation_remains_a_fixture(): void
+    {
+        $filtered = route('dev.workspace.listings', ['visibility' => 'public']);
+        $this->get($filtered)
+            ->assertOk()
+            ->assertSee('Help Desk')
+            ->assertDontSee('id="listing-row-1"', false);
+
+        $this->get(route('dev.workspace.listings', ['mode' => 'create']))
+            ->assertOk()
+            ->assertSee('name="intent" value="create"', false);
+
+        $this->post(route('dev.workspace.listing-action', ['visibility' => 'public']), [
+            'intent' => 'create',
+            'name' => 'Example practice workspace',
+        ])->assertStatus(303)->assertRedirect($filtered.'#listing-preview');
+
+        $this->get($filtered)->assertSee('Preview action submitted. No data was changed.')
+            ->assertDontSee('Example practice workspace');
+        $this->post(route('dev.design-system.listing-action'), [
+            'intent' => 'create',
+            'name' => 'Example practice workspace',
+        ])->assertSessionHasErrors('intent');
+    }
+
     public function test_localization_is_retained_when_using_the_help_link(): void
     {
         $this->get(route('dev.workspace', ['lang' => 'id']))

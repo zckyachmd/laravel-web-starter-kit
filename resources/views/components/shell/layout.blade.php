@@ -49,13 +49,7 @@
             </div>
             <div class="app-shell-sidebar__footer">
                 @if ($account)
-                    <span class="app-shell-brand__mark" aria-hidden="true">{{ $account['initials'] }}</span>
-                    <span class="app-shell-sidebar__account" title="{{ $account['name'] }}">
-                        <span>{{ $account['name'] }}</span>
-                        @isset($account['description'])
-                            <small>{{ $account['description'] }}</small>
-                        @endisset
-                    </span>
+                    @include('pages.workspace.profile')
                 @endif
             </div>
         </aside>
@@ -66,26 +60,37 @@
                     <x-ui.button icon="menu" variant="ghost" :label="__('workspace.open_navigation')" aria-haspopup="dialog" aria-controls="workspace-navigation" data-shell-open="workspace-navigation" hidden />
                     <a class="app-shell-mobile-brand" href="{{ $homeUrl }}" aria-label="{{ $brand }}">
                         <span class="app-shell-brand__mark"><x-ui.icon name="layers" /></span>
-                        <span class="app-shell-mobile-brand__text" aria-hidden="true">{{ $brandLabel ?? $brand }}</span>
+                        <span class="app-shell-brand__name" aria-hidden="true">
+                            <strong>{{ $brandLabel ?? $brand }}</strong>
+                            @if ($brandDescription)<small>{{ $brandDescription }}</small>@endif
+                        </span>
                     </a>
                     <p class="app-shell-topbar__crumb" aria-hidden="true">{{ __('workspace.title') }}</p>
                     <x-ui.icon name="chevron-right" size="sm" class="app-shell-topbar__crumb" />
                     <p class="app-shell-topbar__title">{{ $title }}</p>
                 </div>
                 <div class="app-shell-topbar__actions">
-                    <x-ui.button leading-icon="search" variant="outline" class="app-shell-search-trigger" :label="__('workspace.search')" aria-haspopup="dialog" aria-controls="workspace-command" data-shell-open="workspace-command" hidden>
+                    <x-ui.button leading-icon="search" variant="secondary" class="app-shell-search-trigger" :label="__('workspace.search')" aria-haspopup="dialog" aria-controls="workspace-command" data-shell-open="workspace-command" hidden>
                         <span>{{ __('workspace.search') }}</span>
-                        <kbd aria-hidden="true">⌘ / Ctrl K</kbd>
+                        <kbd aria-hidden="true">⌘ K</kbd>
                     </x-ui.button>
                     <x-ui.button class="app-shell-topbar-help" :href="$helpUrl" icon="info" variant="ghost" :label="__('workspace.help')" />
                     @isset($utilities)
-                        {{ $utilities }}
+                        <div class="app-shell-topbar__utilities" data-shell-utilities-home>
+                            <div class="app-shell-utilities" data-shell-utilities>{{ $utilities }}</div>
+                        </div>
                     @endisset
                     @if ($account)
-                        <span class="app-shell-topbar__account" title="{{ $account['name'] }}">
-                            <span aria-hidden="true">{{ $account['initials'] }}</span>
-                            <span class="sr-only">{{ $account['name'] }}</span>
-                        </span>
+                        <details class="app-shell-utility app-shell-account-menu">
+                            <summary aria-label="{{ $account['name'] }}">
+                                <span class="app-shell-topbar__account" aria-hidden="true">{{ $account['initials'] }}</span>
+                                <x-ui.icon name="chevron-down" size="sm" />
+                            </summary>
+                            <div class="app-shell-utility__surface">
+                                <strong>{{ $account['name'] }}</strong>
+                                <small>{{ $account['description'] ?? '' }}</small>
+                            </div>
+                        </details>
                     @endif
                 </div>
             </header>
@@ -96,33 +101,37 @@
                 <p>© {{ now()->year }} {{ $brand }}</p>
                 <div class="app-shell-footer__links">
                     <a class="ds-text-link" href="{{ $helpUrl }}">{{ __('workspace.help') }}</a>
-                    <span>{{ __('workspace.version', ['version' => config('app.version')]) }}</span>
+                    <span><span class="sr-only">{{ __('workspace.version', ['version' => config('app.version')]) }}</span><span aria-hidden="true">{{ preg_match('/^\d/', config('app.version')) ? 'v'.config('app.version') : config('app.version') }}</span></span>
                 </div>
             </footer>
         </div>
 
         <dialog id="workspace-navigation" class="app-shell-dialog app-shell-drawer" aria-labelledby="workspace-navigation-title">
-            <div class="app-shell-dialog__heading">
-                <x-ui.heading id="workspace-navigation-title" size="subsection">{{ __('workspace.navigation') }}</x-ui.heading>
-                <form method="dialog"><x-ui.button type="submit" icon="x" variant="ghost" :label="__('workspace.close')" /></form>
+            <div class="app-shell-drawer__heading">
+                <span class="app-shell-brand__mark"><x-ui.icon name="layers" size="lg" /></span>
+                <span class="app-shell-brand__name">
+                    <strong>{{ $brandLabel ?? $brand }}</strong>
+                    @if ($brandDescription)
+                        <small>{{ $brandDescription }}</small>
+                    @endif
+                </span>
+                <span class="sr-only" id="workspace-navigation-title">{{ __('workspace.navigation') }}</span>
+                <form method="dialog"><x-ui.button type="submit" icon="x" variant="ghost" :label="__('workspace.close')" autofocus /></form>
             </div>
             <div class="app-shell-drawer__body">
                 @isset($mobileContext)
                     {{ $mobileContext }}
                 @endisset
                 <x-shell.navigation :groups="$navigation" />
-                @if ($account)
-                    <div class="app-shell-drawer__account">
-                        <span class="app-shell-brand__mark" aria-hidden="true">{{ $account['initials'] }}</span>
-                        <span class="app-shell-sidebar__account">
-                            <span>{{ $account['name'] }}</span>
-                            @isset($account['description'])
-                                <small>{{ $account['description'] }}</small>
-                            @endisset
-                        </span>
-                    </div>
-                @endif
             </div>
+            @isset($utilities)
+                <div class="app-shell-drawer__utilities" data-shell-utilities-mobile></div>
+            @endisset
+            @if ($account)
+                <div class="app-shell-drawer__account">
+                    @include('pages.workspace.profile')
+                </div>
+            @endif
         </dialog>
 
         <dialog id="workspace-command" class="app-shell-dialog app-shell-command" aria-labelledby="workspace-command-title">
@@ -132,7 +141,10 @@
             </div>
             <div class="app-shell-command__body">
                 <x-ui.label for="workspace-command-search">{{ __('workspace.search_label') }}</x-ui.label>
-                <x-ui.input id="workspace-command-search" type="search" maxlength="100" autocomplete="off" aria-controls="workspace-command-results" data-shell-search autofocus />
+                <div class="ds-search-control">
+                    <x-ui.icon name="search" size="sm" />
+                    <x-ui.input id="workspace-command-search" type="search" maxlength="100" autocomplete="off" aria-controls="workspace-command-results" data-shell-search autofocus />
+                </div>
                 <ul id="workspace-command-results" class="app-shell-command__results" aria-label="{{ __('workspace.search_results') }}">
                     @foreach ($commands as $command)
                         <li>

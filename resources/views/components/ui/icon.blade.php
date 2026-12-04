@@ -9,6 +9,24 @@
     {{ $attributes->class(['ui-icon', 'ui-icon--'.$size]) }}
 >
     @switch($name)
+        @case('grid')
+            <rect x="4" y="4" width="6" height="6" /><rect x="14" y="4" width="6" height="6" /><rect x="4" y="14" width="6" height="6" /><rect x="14" y="14" width="6" height="6" />
+            @break
+        @case('activity')
+            <path d="M3 12h4l3-6 4 12 3-6h4" />
+            @break
+        @case('archive')
+            <path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4" />
+            @break
+        @case('shield')
+            <path d="M12 3 5 6v5c0 4 3 8 7 10 4-2 7-6 7-10V6zM9 12l2 2 4-4" />
+            @break
+        @case('users')
+            <circle cx="9" cy="8" r="3" /><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m5 9v-2a6 6 0 0 0-3-5" />
+            @break
+        @case('book')
+            <path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14" />
+            @break
         @case('layers')
             <path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Zm-9 9 9 4.5 9-4.5m-18 4.5 9 4.5 9-4.5" />
             @break

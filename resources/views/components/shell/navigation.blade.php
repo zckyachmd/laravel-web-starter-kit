@@ -7,10 +7,17 @@
             <ul>
                 @foreach ($group['links'] as $link)
                     <li>
-                        <a class="app-shell-nav__link" href="{{ $link['url'] }}" @if ($link['current'] ?? false) aria-current="page" @endif>
-                            <x-ui.icon :name="$link['icon']" />
-                            <span>{{ $link['label'] }}</span>
-                        </a>
+                        @if (isset($link['url']))
+                            <a class="app-shell-nav__link" href="{{ $link['url'] }}" @if ($link['current'] ?? false) aria-current="page" @endif>
+                                <x-ui.icon :name="$link['icon']" />
+                                <span>{{ $link['label'] }}</span>
+                            </a>
+                        @else
+                            <span class="app-shell-nav__link" aria-disabled="true" title="{{ __('workspace.preview_only') }}">
+                                <x-ui.icon :name="$link['icon']" />
+                                <span>{{ $link['label'] }}</span>
+                            </span>
+                        @endif
                     </li>
                 @endforeach
             </ul>

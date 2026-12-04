@@ -1317,6 +1317,18 @@ body {
 .ds-card__heading { gap: var(--space-field); }
 .ds-edit-form { max-width: var(--measure-reading); }
 
+.app-shell {
+    --font-family: 'Plus Jakarta Sans Local', system-ui, sans-serif;
+    --background: light-dark(color-mix(in oklab, var(--palette-light-background) 55%, var(--palette-light-surface)), var(--ref-neutral-900));
+    --shell-row-accent: light-dark(var(--palette-light-muted), var(--palette-dark-muted));
+    --shell-warm-accent: light-dark(color-mix(in oklab, var(--ref-stone-200) 76%, var(--ref-amber-50)), var(--palette-dark-muted));
+    --shell-warm-border: light-dark(color-mix(in oklab, var(--ref-neutral-300) 67%, var(--ref-amber-50)), var(--border));
+    --shell-selected: light-dark(var(--palette-light-secondary), color-mix(in oklab, var(--ref-neutral-800) 65%, var(--ref-neutral-700)));
+    --sidebar: light-dark(var(--palette-light-sidebar), var(--ref-neutral-900));
+    --surface: light-dark(var(--palette-light-surface), color-mix(in oklab, var(--ref-neutral-900) 60%, var(--ref-neutral-800)));
+    --topbar: light-dark(var(--palette-light-topbar), var(--surface));
+}
+
 .ds-table-stack { display: grid; min-inline-size: 0; gap: var(--space-action); }
 .ds-table-toolbar {
     display: grid;
@@ -1357,6 +1369,25 @@ body {
     gap: var(--space-action);
 }
 .ds-table-toolbar__actions { justify-content: end; margin-inline-start: auto; }
+.ds-table-toolbar__toggle[hidden] { display: none; }
+.ds-table-toolbar__active {
+    inline-size: .375rem;
+    block-size: .375rem;
+    border-radius: 50%;
+    background: currentColor;
+}
+[data-table-filters-mobile] .ds-table-toolbar__controls { grid-template-columns: minmax(0, 1fr) auto; }
+[data-table-filters-mobile] :is(.ds-table-toolbar__filters, .ds-table-toolbar__fields) { grid-column: 1 / -1; }
+[data-table-filters-mobile] .ds-search-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+[data-table-filters-mobile] .ds-search-label .ds-tooltip-trigger { display: none; }
+[data-table-filters-collapsed] :is(.ds-table-toolbar__filters, .ds-table-toolbar__fields, .ds-table-toolbar__actions) { display: none; }
+[data-table-filters-collapsed] .ds-table-toolbar__footer:not(:has([data-table-bulk-submit]:enabled)) { display: none; }
 .ds-search-control { display: grid; align-items: center; }
 .ds-search-control > * { grid-area: 1 / 1; }
 .ds-search-control > .ui-icon {
