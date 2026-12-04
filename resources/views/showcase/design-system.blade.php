@@ -21,7 +21,7 @@
         'amber' => __('design-system.accent_amber'),
     ];
 @endphp
-<html lang="{{ app()->getLocale() }}" data-theme="system" data-density="comfortable" data-accent="zinc" data-palette="neutral"
+<html class="ds-listing-page" lang="{{ app()->getLocale() }}" data-theme="system" data-density="comfortable" data-accent="zinc" data-palette="neutral"
     data-appearance-options="{{ implode(' ', array_keys($appearanceOptions)) }}"
     data-density-options="{{ implode(' ', array_keys($densityOptions)) }}"
     data-accent-options="{{ implode(' ', array_keys($accentOptions)) }}"
@@ -54,6 +54,7 @@
             <div class="mx-auto flex max-w-workspace flex-wrap items-center gap-x-3 gap-y-1 px-page-inline py-3">
                 <x-ui.text size="sm" strong>{{ __('design-system.title') }}</x-ui.text>
                 <x-ui.text size="xs" tone="muted">{{ __('design-system.development_only') }}</x-ui.text>
+                <a class="ds-text-link ms-auto" href="#listing-preview">{{ __('listings.heading') }}</a>
             </div>
         </header>
 
@@ -136,6 +137,8 @@
                     </div>
                 </div>
             </details>
+
+            @include('showcase.partials.listings')
 
             <section aria-labelledby="primitives-heading" class="grid gap-4">
                 <div class="grid gap-field">

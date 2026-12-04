@@ -9,7 +9,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
-class DevListingController
+class DevDesignSystemController
 {
     public function index(Request $request): View|RedirectResponse
     {
@@ -29,7 +29,7 @@ class DevListingController
         ]);
 
         if ($validator->fails()) {
-            return redirect()->route('dev.listings')->withErrors($validator);
+            return redirect()->route('dev.design-system')->withErrors($validator);
         }
 
         $validated = $validator->validated();
@@ -76,11 +76,13 @@ class DevListingController
             count($matching),
             $perPage,
             $page,
-            ['path' => route('dev.listings')],
+            ['path' => route('dev.design-system')],
         );
-        $listing->appends(array_diff_key($query, ['page' => true]));
+        $listing->appends(array_diff_key($query, ['page' => true]))->fragment('listing-preview');
+        $category = $request->query('category');
 
-        return view('showcase.listings', [
+        return view('showcase.design-system', [
+            'selectedCategory' => in_array($category, ['one', 'two'], true) ? $category : null,
             'listing' => $listing,
             'filters' => $filters,
             'query' => $query,
@@ -114,7 +116,7 @@ class DevListingController
         $context = array_intersect_key($request->query(), array_flip(['q', 'status', 'sort', 'dir', 'view', 'from', 'to', 'per_page', 'page']));
         $context = array_filter($context, static fn ($value): bool => is_string($value) && strlen($value) <= 400);
 
-        return redirect()->route('dev.listings', $context, 303)
+        return redirect()->to(route('dev.design-system', $context).'#listing-preview', 303)
             ->with('listing_preview_result', $intent['intent']);
     }
 

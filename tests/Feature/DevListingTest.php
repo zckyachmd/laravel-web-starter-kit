@@ -6,13 +6,15 @@ use Tests\TestCase;
 
 class DevListingTest extends TestCase
 {
-    private const URL = '/__dev/design-system/listings';
+    private const URL = '/__dev/design-system';
 
     public function test_listing_uses_bounded_query_context_and_distinguishes_empty_results(): void
     {
         $this->get(self::URL.'?sort=name&per_page=5')
             ->assertOk()
             ->assertSee('aria-label="Actions for Design Ops"', false)
+            ->assertSee('id="workspace-heading"', false)
+            ->assertSee('id="listing-preview"', false)
             ->assertSee('Design Ops')
             ->assertSee('Page 1 of 3')
             ->assertSee('1–5 of 12 rows')
@@ -31,13 +33,14 @@ class DevListingTest extends TestCase
             ->assertSee('rel="next"', false)
             ->assertSee('q=workspace&amp;status=active&amp;view=managed', false)
             ->assertSee('from=2026-11-01&amp;per_page=5', false);
-        $this->get(self::URL.'?sort=status&per_page=10')->assertOk()->assertSee('class="ds-toolbar-reset" disabled', false);
+        $this->get(self::URL.'?sort=status&per_page=10')->assertOk()->assertDontSee('class="ds-toolbar-reset"', false);
+        $this->get(self::URL.'/listings')->assertNotFound();
     }
 
     public function test_invalid_query_and_arrays_are_rejected_without_breaking_the_view(): void
     {
         $this->get(self::URL.'?sort=unknown&per_page=1000&q[]=not-a-string')
-            ->assertRedirect(route('dev.listings'))
+            ->assertRedirect(route('dev.design-system'))
             ->assertSessionHasErrors(['sort', 'per_page', 'q']);
     }
 
@@ -65,7 +68,7 @@ class DevListingTest extends TestCase
 
         $this->post(self::URL.'?sort=name&page=1', ['intent' => 'save', 'id' => 1, 'name' => 'New demo name'])
             ->assertStatus(303)
-            ->assertRedirect(route('dev.listings', ['sort' => 'name', 'page' => '1']))
+            ->assertRedirect(route('dev.design-system', ['sort' => 'name', 'page' => '1']).'#listing-preview')
             ->assertSessionHas('listing_preview_result', 'save');
         $this->get(self::URL.'?q=New+demo+name')->assertOk()->assertSee('No matching workspaces');
 

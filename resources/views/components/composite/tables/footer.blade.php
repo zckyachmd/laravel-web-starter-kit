@@ -1,11 +1,10 @@
 @props(['paginator'])
 <div {{ $attributes->class(['ds-pagination']) }}>
-    @isset($actions)<div class="ds-pagination__actions">{{ $actions }}</div>@endisset
     <div class="ds-pagination__meta">
+        @isset($pageSize)<div>{{ $pageSize }}</div>@endisset
         <p>{{ $paginator->total() === 0
             ? __('ui.table_empty_count')
             : __($paginator->firstItem() === $paginator->lastItem() ? 'ui.table_single_range' : 'ui.table_range', ['from' => $paginator->firstItem(), 'to' => $paginator->lastItem(), 'total' => $paginator->total()]) }}</p>
-        @isset($pageSize)<div>{{ $pageSize }}</div>@endisset
         @if ($paginator->hasPages())
             <nav class="ds-pagination__links" aria-label="{{ __('ui.table_pages') }}">
                 @if ($paginator->previousPageUrl())

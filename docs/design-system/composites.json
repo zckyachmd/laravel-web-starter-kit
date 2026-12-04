@@ -209,23 +209,28 @@
         "label": {
           "type": "string",
           "default": null
+        },
+        "formId": {
+          "type": "string",
+          "required": true
         }
       },
       "slots": {
         "search": "Search field",
         "filters": "Visible Select or other filter fields",
-        "actions": "Apply button and optional reset control. Reset is disabled if no applied filter exists.",
+        "actions": "Optional bulk form/actions in the footer of the toolbar, separate from the GET form.",
         "default": "Hidden state only",
-        "fields": "Optional visible date/sort or additional form controls."
+        "fields": "Optional visible date/sort or additional form controls.",
+        "filterActions": "Apply control targets formId; clear link is omitted until there are applied filter criteria."
       },
       "attributes": "Native attributes forwarded to the reusable root; classes merge.",
-      "semantics": "Named search landmark; real URL GET submission.",
+      "semantics": "Labeled native GET search form and sibling action footer; do not nest forms.",
       "states": [
         "unfiltered",
         "filtered"
       ],
       "keyboard": "Native label, keyboard, and submit behavior.",
-      "example": "<x-composite.tables.toolbar action=\"/items\" label=\"Filter items\">…</x-composite.tables.toolbar>",
+      "example": "<x-composite.tables.toolbar action=\"/items\" label=\"Filter items\" form-id=\"items-filter\">…</x-composite.tables.toolbar>",
       "rules": [
         "DS-CMP-001",
         "DS-API-001",
@@ -234,7 +239,7 @@
       ]
     },
     "tables.footer": {
-      "purpose": "Shared table footer with actions, row count and page controls.",
+      "purpose": "Shared table pagination: page-size at inline start, range, then page navigation.",
       "use_when": "A bounded paginator has more than one page.",
       "avoid_when": "Do not render controls for a single page.",
       "props": {
@@ -243,8 +248,7 @@
         }
       },
       "slots": {
-        "pageSize": "Optional x-composite.tables.page-size form.",
-        "actions": "Optional bulk actions and current-page selection summary beneath the table."
+        "pageSize": "Optional x-composite.tables.page-size form."
       },
       "attributes": "Native attributes forwarded to the reusable root; classes merge.",
       "semantics": "Persistent result range/total; optional page-size control; named navigation and current page when applicable.",
