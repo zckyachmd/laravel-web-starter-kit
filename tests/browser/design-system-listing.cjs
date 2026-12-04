@@ -26,7 +26,8 @@ const path = '/__dev/design-system';
         assert.equal(await page.locator('.ds-search-label').evaluate(row => {
             const label = row.querySelector('label').getBoundingClientRect();
             const icon = row.querySelector('svg').getBoundingClientRect();
-            return icon.left - label.right <= 8;
+            return icon.left - label.right <= 8
+                && Math.abs(icon.top + icon.height / 2 - (label.top + label.height / 2)) <= 2;
         }), true);
         assert.equal(await page.locator('.ds-toolbar-reset').count(), 0);
         const all = page.getByRole('checkbox', { name: 'Select all available rows on this page' });
@@ -58,7 +59,7 @@ const path = '/__dev/design-system';
         assert.equal(await page.locator('.ds-table-region').evaluate(el => el.offsetHeight), heightBefore);
         if (out) await page.locator('[data-listing-surface]').screenshot({ path: join(out, 'listing-table-actions-desktop.png'), animations: 'disabled' });
         await page.keyboard.press('Tab');
-        assert.equal(await panel.getByRole('link', { name: 'Details' }).evaluate(el => el === document.activeElement), true);
+        assert.equal(await panel.getByRole('link', { name: 'Edit' }).evaluate(el => el === document.activeElement), true);
         await page.keyboard.press('Escape');
         await panel.waitFor({ state: 'hidden' });
         assert.equal(await action.evaluate(el => el === document.activeElement), true);
@@ -123,9 +124,8 @@ const path = '/__dev/design-system';
         assert.equal(new URL(page.url()).searchParams.get('q'), 'Design Ops');
         assert.equal(new URL(page.url()).searchParams.has('page'), false);
         assert.equal(await page.getByText('Row 1 of 1', { exact: true }).isVisible(), true);
-        await page.locator('[data-listing-menu] > summary[aria-label="Actions for Design Ops"]').click();
-
-        await page.getByRole('link', { name: 'Details' }).click();
+        const details = page.getByRole('link', { name: 'Details for Design Ops', exact: true });
+        await details.click();
         const drawer = page.locator('dialog[data-variant="drawer"]');
         await drawer.waitFor();
         assert.equal(await drawer.evaluate((el) => el.matches(':modal')), true);
@@ -133,7 +133,7 @@ const path = '/__dev/design-system';
         await page.keyboard.press('Escape');
         await page.waitForURL(/#listing-actions-1$/);
         await page.waitForFunction(() => document.activeElement?.id === 'listing-actions-1');
-
+        await page.locator('[data-listing-menu] > summary[aria-label="Actions for Design Ops"]').click();
         await page.getByRole('link', { name: 'Edit', exact: true }).click();
         await page.locator('#edit-name').fill('Design Ops revised');
         await page.getByRole('button', { name: 'Save changes' }).click();
@@ -186,7 +186,7 @@ const path = '/__dev/design-system';
         await noJS.goto(root + path + '?mode=confirm&row=1');
         const fallbackAction = noJS.locator('[data-listing-menu] > summary[aria-label="Actions for Design Ops"]');
         await fallbackAction.click();
-        assert.equal(await noJS.getByRole('link', { name: 'Details', exact: true }).isVisible(), true);
+        assert.equal(await noJS.getByRole('link', { name: 'Edit', exact: true }).isVisible(), true);
         await fallbackAction.click();
         const inline = noJS.locator('[data-listing-overlay]');
         assert.equal(await inline.isVisible(), true);
@@ -208,7 +208,7 @@ const path = '/__dev/design-system';
             return {
                 width,
                 scroll: document.documentElement.scrollWidth,
-                offenders: [...document.querySelectorAll('[data-listing-preview] *')]
+                offenders: [...document.querySelectorAll('body *')]
                     .filter(el => el.getBoundingClientRect().right > width + 1 && !el.closest('.ds-table-region'))
                     .slice(0, 12)
                     .map(el => [el.tagName, el.id, el.className, el.getBoundingClientRect().right]),

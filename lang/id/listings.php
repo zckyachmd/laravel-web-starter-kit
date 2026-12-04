@@ -48,6 +48,7 @@ return [
     'actions' => 'Aksi',
     'actions_for' => 'Aksi untuk :name',
     'select_row' => 'Pilih :name',
+    'details_for' => 'Detail untuk :name',
     'details' => 'Detail',
     'delete' => 'Hapus',
     'read_only' => 'Hanya baca',

@@ -1080,6 +1080,7 @@ body {
 .ds-card__heading { gap: var(--space-field); }
 .ds-edit-form { max-width: var(--measure-reading); }
 
+.ds-table-stack { display: grid; min-inline-size: 0; gap: var(--space-action); }
 .ds-table-toolbar {
     display: grid;
     min-inline-size: 0;
@@ -1120,6 +1121,8 @@ body {
 }
 .ds-table-toolbar__actions { justify-content: end; margin-inline-start: auto; }
 .ds-search-label { gap: .125rem; }
+.ds-search-label > label { align-self: center; }
+.ds-search-label .ui-icon-button > .ui-icon { display: block; }
 .ds-search-label .ui-icon-button {
     justify-content: flex-start;
     padding-inline-start: .125rem;
@@ -1180,6 +1183,7 @@ body {
 }
 
 .ds-table-region {
+    position: relative;
     max-width: 100%;
     min-width: 0;
     overflow-x: auto;
@@ -1189,6 +1193,7 @@ body {
 }
 .ds-table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: start; font-size: var(--type-support-size); }
 .ds-table th, .ds-table td { padding: .375rem .75rem; text-align: start; vertical-align: middle; }
+.ds-table:has(.ds-table__actions) { min-inline-size: 21rem; }
 .ds-table thead {
     border-block-end: 1px solid var(--border);
     background: color-mix(in srgb, var(--muted) 55%, var(--surface));
@@ -1198,6 +1203,19 @@ body {
 .ds-table tbody tr:has(.ds-table__control input:checked) { background: var(--accent); }
 .ds-table tbody th[scope='row'] { max-width: 28ch; overflow-wrap: anywhere; font-weight: var(--type-label-weight); }
 .ds-table .ds-table__control { width: 3.75rem; text-align: center; }
+.ds-table .ds-table__actions { width: 6rem; }
+.ds-row-actions { display: inline-flex; align-items: center; gap: .125rem; }
+.ds-row-details {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    min-height: 2.25rem;
+    border-radius: var(--radius-control-token);
+    color: var(--muted-foreground);
+}
+.ds-row-details:hover, .ds-row-details:active { color: var(--foreground); background: var(--accent); }
+.ds-row-details:focus-visible { outline-offset: -1px; }
 .ds-table-region__empty { padding: var(--space-field); }
 .ds-table .ds-table__control .ui-choice { vertical-align: middle; }
 .ds-table time { white-space: nowrap; }
@@ -1345,7 +1363,9 @@ body {
 }
 @media (width < 40rem) {
     .ds-table th, .ds-table td { padding: .4rem; }
-    .ds-table .ds-table__control { width: 3.6rem; }
+    .ds-table .ds-table__control { width: 3.125rem; }
+    .ds-table .ds-table__actions { width: 6.375rem; }
+    .ds-row-details { width: 2.75rem; min-height: 2.75rem; }
     .ds-action-menu > summary { width: 2.75rem; }
     .ds-sort-control, .ds-pagination a, .ds-toolbar-reset,
     .ds-action-menu > summary, .ds-action-menu__items a { min-height: 2.75rem; }

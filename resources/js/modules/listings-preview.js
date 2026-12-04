@@ -4,9 +4,9 @@ function restoreContext() {
     const id = location.hash.slice(1);
     if (!/^listing-actions-\d+$/.test(id)) return;
     const link = document.getElementById(id);
-    const menu = link?.closest('details');
-    if (!menu) return;
-    openActionMenu(menu);
+    if (!link) return;
+    const menu = link.closest('details');
+    if (menu) openActionMenu(menu);
     link.focus();
 }
 

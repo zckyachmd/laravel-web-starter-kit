@@ -47,8 +47,11 @@
         @case('sliders')
             <path d="M4 7h5m4 0h7M4 17h9m4 0h3M9 4v6m4 4v6" />
             @break
+        @case('filter')
+            <path d="M4 5h16l-6 7v6l-4-2v-4L4 5Z" />
+            @break
         @case('filter-x')
-            <path d="M20 4H4l6 7v5l3 2m3-6 5 5m0-5-5 5" />
+            <path d="M20 4H4l6 7v5l3 2m7-14-5 5m1 3 5 5m0-5-5 5" />
             @break
         @case('reset')
             <path d="M4 11a8 8 0 1 1 2.4 6.7M4 5v6h6" />

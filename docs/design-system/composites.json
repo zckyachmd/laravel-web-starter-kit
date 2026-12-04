@@ -161,13 +161,41 @@
       ]
     },
     "tables.table": {
-      "purpose": "Native data table inside a bounded scroll region.",
+      "purpose": "One shared Blade table with optional GET toolbar and pagination; callers provide columns and data.",
       "use_when": "Rows and columns convey related information.",
       "avoid_when": "Use a list for merely sequential content.",
       "props": {
+        "id": {
+          "type": "string",
+          "required": true
+        },
         "label": {
           "type": "string",
+          "required": true
+        },
+        "filterAction": {
+          "type": "string|null",
           "default": null
+        },
+        "filterLabel": {
+          "type": "string|null",
+          "default": null
+        },
+        "resetUrl": {
+          "type": "string|null",
+          "default": null
+        },
+        "paginator": {
+          "type": "paginator|null",
+          "default": null
+        },
+        "pageSizes": {
+          "type": "array",
+          "default": []
+        },
+        "query": {
+          "type": "array",
+          "default": []
         },
         "bulkForm": {
           "type": "string|null",
@@ -175,11 +203,16 @@
         }
       },
       "slots": {
-        "head": "Native header rows; use x-composite.tables.sort-header for sortable columns and stable widths on header cells.",
-        "default": "Body rows",
-        "empty": "Optional empty result content rendered after the semantic table."
+        "head": "Native header rows.",
+        "default": "Native data rows.",
+        "search": "Optional search input.",
+        "filters": "Optional primary filters.",
+        "fields": "Optional secondary fields, always visible.",
+        "filterContext": "Optional hidden GET fields other than per_page.",
+        "actions": "Optional bulk form in the toolbar footer.",
+        "empty": "Optional empty-result content."
       },
-      "attributes": "Native attributes forwarded to the reusable root; classes merge.",
+      "attributes": "Forwarded to the table group wrapper; classes merge.",
       "semantics": "Native caption, table, headings and cells; scroll region has a name.",
       "states": [
         "populated",
@@ -189,78 +222,7 @@
         "selection-all"
       ],
       "keyboard": "Scrollable region. Optional select-all and row checkboxes use native Space, scoped to the current page and the declared bulk form.",
-      "example": "<x-composite.tables.table label=\"Workspaces\">…</x-composite.tables.table>",
-      "rules": [
-        "DS-CMP-001",
-        "DS-API-001",
-        "DS-TOK-001",
-        "DS-A11Y-001"
-      ]
-    },
-    "tables.toolbar": {
-      "purpose": "Reusable toolbar for a GET-driven table.",
-      "use_when": "A table needs search or filters.",
-      "avoid_when": "Global navigation or commands; use the shell Command Palette.",
-      "props": {
-        "action": {
-          "type": "string",
-          "default": null
-        },
-        "label": {
-          "type": "string",
-          "default": null
-        },
-        "formId": {
-          "type": "string",
-          "required": true
-        }
-      },
-      "slots": {
-        "search": "Search field",
-        "filters": "Visible Select or other filter fields",
-        "actions": "Optional bulk form/actions in the footer of the toolbar, separate from the GET form.",
-        "default": "Hidden state only",
-        "fields": "Optional visible date/sort or additional form controls.",
-        "filterActions": "Apply control targets formId; clear link is omitted until there are applied filter criteria."
-      },
-      "attributes": "Native attributes forwarded to the reusable root; classes merge.",
-      "semantics": "Labeled native GET search form and sibling action footer; do not nest forms.",
-      "states": [
-        "unfiltered",
-        "filtered"
-      ],
-      "keyboard": "Native label, keyboard, and submit behavior.",
-      "example": "<x-composite.tables.toolbar action=\"/items\" label=\"Filter items\" form-id=\"items-filter\">…</x-composite.tables.toolbar>",
-      "rules": [
-        "DS-CMP-001",
-        "DS-API-001",
-        "DS-TOK-001",
-        "DS-A11Y-001"
-      ]
-    },
-    "tables.footer": {
-      "purpose": "Shared table pagination: page-size at inline start, range, then page navigation.",
-      "use_when": "A bounded paginator has more than one page.",
-      "avoid_when": "Do not render controls for a single page.",
-      "props": {
-        "paginator": {
-          "type": "paginator"
-        }
-      },
-      "slots": {
-        "pageSize": "Optional x-composite.tables.page-size form."
-      },
-      "attributes": "Native attributes forwarded to the reusable root; classes merge.",
-      "semantics": "Persistent result range/total; optional page-size control; named navigation and current page when applicable.",
-      "states": [
-        "empty",
-        "single",
-        "first",
-        "middle",
-        "last"
-      ],
-      "keyboard": "Real links with native browsing and history.",
-      "example": "<x-composite.tables.footer :paginator=\"$listing\" />",
+      "example": "<x-composite.tables.table id=\"workspaces\" label=\"Workspaces\" :paginator=\"$results\"><x-slot:head>…</x-slot:head>…</x-composite.tables.table>",
       "rules": [
         "DS-CMP-001",
         "DS-API-001",
@@ -283,7 +245,8 @@
         }
       },
       "slots": {
-        "default": "Native row action links"
+        "default": "Native row action links",
+        "details": "Optional, separately named row-details link next to the ellipsis. It can open the module's drawer or detail page."
       },
       "attributes": "Native attributes forwarded to the reusable root; classes merge.",
       "semantics": "Named ellipsis summary and native links. Popover enhancement prevents clipping, with inline disclosure fallback.",
@@ -332,46 +295,6 @@
       ],
       "keyboard": "Native link focus and Enter; never mutates sort on focus.",
       "example": "<x-composite.tables.sort-header href=\"/listing?sort=name\" direction=\"ascending\">Name</x-composite.tables.sort-header>",
-      "rules": [
-        "DS-CMP-001",
-        "DS-API-001",
-        "DS-A11Y-001"
-      ]
-    },
-    "tables.page-size": {
-      "purpose": "Compact URL-driven rows-per-page choice.",
-      "use_when": "A server-paginated table supports multiple permitted page sizes.",
-      "avoid_when": "The module has only one page size.",
-      "props": {
-        "action": {
-          "type": "string",
-          "required": true
-        },
-        "id": {
-          "type": "string",
-          "required": true
-        },
-        "options": {
-          "type": "array",
-          "required": true
-        },
-        "current": {
-          "type": "int|string",
-          "required": true
-        }
-      },
-      "slots": {
-        "default": "Allowlisted hidden query fields, excluding page and per_page."
-      },
-      "attributes": "Forwarded to the native GET form; classes merge.",
-      "semantics": "Labeled Select submits on committed change; fallback submit without JS.",
-      "states": [
-        "current-size",
-        "changed",
-        "native-fallback"
-      ],
-      "keyboard": "Arrow keys highlight; explicit activation commits and requests data. Escape or Tab does not submit.",
-      "example": "<x-composite.tables.page-size action=\"/workspaces\" id=\"size\" :options=\"[5, 10]\" :current=\"5\" />",
       "rules": [
         "DS-CMP-001",
         "DS-API-001",

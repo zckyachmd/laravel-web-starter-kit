@@ -48,6 +48,7 @@ return [
     'actions' => 'Actions',
     'actions_for' => 'Actions for :name',
     'select_row' => 'Select :name',
+    'details_for' => 'Details for :name',
     'details' => 'Details',
     'delete' => 'Delete',
     'read_only' => 'Read only',

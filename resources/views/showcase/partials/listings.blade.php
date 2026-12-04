@@ -75,7 +75,17 @@
                 <x-ui.heading id="listing-results" level="3" size="section">{{ __('listings.results') }}</x-ui.heading>
             </div>
 
-            <x-composite.tables.toolbar :action="$listingFormUrl" :label="__('listings.filters')" form-id="listing-filter-form">
+            <x-composite.tables.table
+                id="listing"
+                :label="__('listings.table_region')"
+                :filter-action="$listingFormUrl"
+                :filter-label="__('listings.filters')"
+                :reset-url="$hasFilters ? $clearUrl : null"
+                :paginator="$listing"
+                :page-sizes="[5, 10]"
+                :query="$query"
+                bulk-form="listing-bulk-form"
+            >
                 <x-slot:search>
                     <div class="grid gap-field">
                         <div class="ds-search-label">
@@ -143,19 +153,6 @@
                         </form>
                     </x-slot:actions>
                 @endif
-                <x-slot:filterActions>
-                    @if ($hasFilters)
-                        <a class="ds-toolbar-reset" href="{{ $clearUrl }}">
-                            <x-ui.icon name="filter-x" size="sm" />
-                            {{ __('listings.clear') }}
-                        </a>
-                    @endif
-                    <x-ui.button type="submit" form="listing-filter-form">{{ __('listings.apply') }}</x-ui.button>
-                </x-slot:filterActions>
-                <input type="hidden" name="per_page" value="{{ $filters['per_page'] }}">
-            </x-composite.tables.toolbar>
-
-            <x-composite.tables.table :label="__('listings.table_region')" bulk-form="listing-bulk-form">
                 <x-slot:head>
                     <tr>
                         <th scope="col" class="ds-table__control">
@@ -165,7 +162,7 @@
                         <x-composite.tables.sort-header :direction="$sortState('name')" :href="$sortUrl('name')">{{ __('listings.name') }}</x-composite.tables.sort-header>
                         <x-composite.tables.sort-header class="w-24 sm:w-36" :direction="$sortState('status')" :href="$sortUrl('status')">{{ __('listings.status') }}</x-composite.tables.sort-header>
                         <x-composite.tables.sort-header class="hidden w-40 sm:table-cell" :direction="$sortState('updated')" :href="$sortUrl('updated')">{{ __('listings.updated') }}</x-composite.tables.sort-header>
-                        <th scope="col" class="ds-table__control"><span class="sr-only">{{ __('listings.actions') }}</span></th>
+                        <th scope="col" class="ds-table__control ds-table__actions"><span class="sr-only">{{ __('listings.actions') }}</span></th>
                     </tr>
                 </x-slot:head>
                 @foreach ($listing as $row)
@@ -183,7 +180,11 @@
                         <td class="hidden sm:table-cell"><time datetime="{{ $row['updated'] }}">{{ $row['updated'] }}</time></td>
                         <td class="ds-table__control">
                             <x-composite.tables.action-menu :label="__('listings.actions')" :accessible-label="__('listings.actions_for', ['name' => $row['name']])">
-                                <a id="listing-actions-{{ $row['id'] }}" href="{{ $modeUrl('detail', $row['id']) }}">{{ __('listings.details') }}</a>
+                                <x-slot:details>
+                                    <a class="ds-row-details" id="listing-actions-{{ $row['id'] }}" href="{{ $modeUrl('detail', $row['id']) }}" aria-label="{{ __('listings.details_for', ['name' => $row['name']]) }}">
+                                        <x-ui.icon name="info" />
+                                    </a>
+                                </x-slot:details>
                                 @if ($row['manageable'])
                                     <a href="{{ $modeUrl('edit', $row['id']) }}">{{ __('listings.edit') }}</a>
                                     <a class="ds-action-menu__danger" href="{{ $modeUrl('confirm', $row['id']) }}">{{ __('listings.delete') }}</a>
@@ -204,15 +205,6 @@
                 @endif
             </x-composite.tables.table>
 
-            <x-composite.tables.footer :paginator="$listing">
-                <x-slot:pageSize>
-                    <x-composite.tables.page-size :action="$listingFormUrl" id="listing-per-page" :options="[5, 10]" :current="$filters['per_page']">
-                        @foreach (array_diff_key($query, ['page' => true, 'per_page' => true]) as $key => $value)
-                            <input type="hidden" name="{{ $key }}" value="{{ $value }}">
-                        @endforeach
-                    </x-composite.tables.page-size>
-                </x-slot:pageSize>
-            </x-composite.tables.footer>
         </section>
 
         @if ($mode === 'detail' && $selected)
