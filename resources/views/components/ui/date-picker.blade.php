@@ -14,9 +14,6 @@
     'max' => null,
     'step' => null,
     'seconds' => false,
-    'timezoneName' => null,
-    'timezoneOptions' => [],
-    'timezoneValue' => null,
     'form' => null,
     'error' => null,
     'endError' => null,
@@ -128,7 +125,7 @@
                                     $hasFractionalSeconds = ($step !== null && $step !== 'any' && fmod((float) $step, 1) !== 0.0)
                                         || str_contains((string) $field['value'].$min.$max, '.');
                                 @endphp
-                                <x-ui.time-input form="" :id="$field['id'].'-picker-time'" :step="$hasFractionalSeconds ? ($step ?? 'any') : ($hasSeconds ? 1 : 60)" :seconds="$hasSeconds" :native-only="$hasFractionalSeconds" inline data-ui-date-time />
+                                <x-ui.time-picker form="" :id="$field['id'].'-picker-time'" :step="$hasFractionalSeconds ? ($step ?? 'any') : ($hasSeconds ? 1 : 60)" :seconds="$hasSeconds" :native-only="$hasFractionalSeconds" inline data-ui-date-time />
                             </div>
                         @endif
                         <p class="ui-date-picker__error" role="status" data-choose-day="{{ __('date-picker.choose_day') }}" data-choose-time="{{ __('date-picker.choose_time') }}" data-ui-date-feedback></p>
@@ -157,7 +154,4 @@
     </fieldset>
 @else
     </div>
-@endif
-@if ($mode === 'datetime-local' && $timezoneName)
-    <x-ui.timezone-select :id="$id.'-timezone'" :name="$timezoneName" :options="$timezoneOptions" :value="$timezoneValue" :form="$form" :disabled="$disabled" />
 @endif

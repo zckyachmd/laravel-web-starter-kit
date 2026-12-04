@@ -174,9 +174,9 @@
         "action": "Optional native action button, link, or submit control."
       },
       "attributes": "Root attributes merge. Specify data-toast-return for explicit focus restoration. Optional data-toast-action emits ui:toast-action; opt in to data-toast-dismiss-on-action.",
-      "semantics": "Status, or alert for danger. Duration 0 stays until dismissed; timed notifications pause on hover, focus, or when the page is hidden. Without JS feedback is inline.",
-      "states": ["visible", "timed", "paused", "persistent", "dismissed"],
-      "keyboard": "Toast does not take focus when shown. When configured, close and Escape dismiss; focusing an action pauses auto-close.",
+      "semantics": "Status, or alert for danger. Duration 0 stays until dismissed. Only the newest notice runs a timer in a collapsed stack. Hover, focus or tapping the toast surface reveals every notice in a bounded scrolling region, pausing timers. The collapsed stack shows up to two card edges without a count. Without JS feedback is inline.",
+      "states": ["visible", "peek", "expanded", "queued", "timed", "paused", "persistent", "dismissed"],
+      "keyboard": "Toast does not take focus when shown. Focusing the front card reveals the stack. Escape collapses an expanded stack first and dismisses a standalone notice when configured; focusing an action pauses auto-close.",
       "example": "<x-composite.toast variant=\"success\" position=\"top-end\" :duration=\"5000\" icon=\"check\">Item saved</x-composite.toast>",
       "rules": ["DS-CMP-001", "DS-API-001", "DS-TOK-001", "DS-A11Y-001"]
     },

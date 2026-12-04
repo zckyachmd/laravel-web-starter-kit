@@ -6,5 +6,5 @@
     type="file"
     :size="$size"
     :error="$error"
-    {{ $attributes->except(['type', 'value'])->class(['ui-file-input']) }}
+    {{ $attributes->except(['type', 'reveal']) }}
 />

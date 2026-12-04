@@ -1765,7 +1765,10 @@ body {
 }
 
 /* The local visual preview uses layout tokens, not a separate theme. */
-html[data-design-preview] { scroll-padding-block-start: calc(var(--preview-header-height, 7.5rem) + .5rem); }
+html[data-design-preview] {
+    --preview-header-height: 7.5rem;
+    scroll-padding-block-start: calc(var(--preview-header-height) + .5rem);
+}
 .ds-preview-header {
     position: sticky;
     inset-block-start: 0;

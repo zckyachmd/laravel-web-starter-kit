@@ -10,7 +10,8 @@
     :size="$size"
     :disabled="$disabled"
     :href="$href"
-    {{ $attributes->class(['ui-icon-button'])->merge(['aria-label' => $label]) }}
+    :label="$label"
+    {{ $attributes->class(['ui-icon-button']) }}
 >
     {{ $slot }}
 </x-ui.button>

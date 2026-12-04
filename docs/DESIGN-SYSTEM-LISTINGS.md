@@ -51,7 +51,7 @@ The example modal preserves the bounded size when server validation fails, re-re
 | Surface | Built-in baseline | Consumer extension point |
 | --- | --- | --- |
 | Select / Searchable Select | Keyboard, typed filtering where enabled, disabled/options behavior, placement and native form fallback | `id`, `name`, options/optgroups, size, required/disabled, `searchable` only for longer option sets |
-| DatePicker / TimeInput / TimezoneSelect | Calendar/clock editing, focus restoration, bounded overflow, locale and native value | Date versus DateTime, single/range, min/max/step, labels, zone choices and field names. Apps own conversion and server validation |
+| DatePicker / TimePicker | Calendar/clock editing, focus restoration, bounded overflow, locale and native value | Date versus DateTime, single/range, min/max/step, labels and field names. Consuming forms compose any zone field using Select, and own conversion and server validation |
 | Tooltip / Dialog / Card | Escape, native disclosure/modality, hierarchy and shared surface tokens | Supplemental text and preferred tooltip side; dialog variant, size, heading level, footer slot; card title, level, and body |
 | Table / Row actions | Sort semantics, scroll boundary, native table/URL flow, optional bulk/paging rules | Column widths and row data; named toolbar/filter/empty/action slots; listing module owns URL contract, permissions and state |
 
@@ -65,7 +65,7 @@ The four short toolbar controls and the Status column picker use the shared enha
 
 ## Temporal and feedback previews
 
-The 12-hour clock shows zero-padded hours, minutes and seconds followed by AM/PM when seconds are enabled. The DateTime example keeps a separate zone field; the standalone Local Time example sends only the clock. Zone support on the shared component remains optional. Standard visual widths keep the DateTime field value on one line. Month, year and clock options use the shared bounded listbox, not a full-screen native options sheet. Native Date/Time inputs remain the fallback if enhancement is not available. Picker actions group the optional shortcuts apart from Cancel and Apply.
+The 12-hour clock shows zero-padded hours, minutes and seconds followed by AM/PM when seconds are enabled. The DateTime example keeps a separate zone field; the standalone Local Time example sends only the clock. The shared pickers do not own time zone fields; the showcase composes a normal searchable Select for DateTime. `x-ui.time-input` remains a compatibility alias; use `x-ui.time-picker` in new templates. Standard visual widths keep the DateTime field value on one line. Month, year and clock options use the shared bounded listbox, not a full-screen native options sheet. Native Date/Time inputs remain the fallback if enhancement is not available. Picker actions group the optional shortcuts apart from Cancel and Apply.
 
 Toast examples cover four positions, semantic colors, icon, persistent or timed display, close button and a native action slot. Dismissible feedback never steals focus; auto-close can pause during reading or interaction. The example action reports only a local preview outcome. Forms still redirect and do not change fixture data.
 
@@ -73,6 +73,8 @@ The hour, minute, second and AM/PM controls share the bounded searchable Select.
 
 ### Post-audit interaction regressions
 
-The shared Toast stack toggle reverses the state already presented to the user, including when hover or keyboard focus expanded it first. Leaving a stack resumes timed notices; a touch-open stack also releases when the user taps or focuses outside it. Avatar initials are readable before a lazy image loads and remain available on failure or without JavaScript. The table action disclosure suppresses WebKit's native marker so the shared kebab supplies the only visible glyph. Regression evidence lives in the design-system browser checks; physical Safari and VoiceOver follow-up remains in #27.
+A collapsed Toast stack shows limited card edges behind the front notice without a count or toggle. The bounded expanded deck scrolls to earlier notices and releases when the pointer, focus or touch leaves. Timed notices pause while being read and resume after exit. Avatar initials are readable before a lazy image loads and remain available on failure or without JavaScript. The table action disclosure suppresses WebKit's native marker so the shared kebab supplies the only visible glyph. Regression evidence lives in the design-system browser checks; physical Safari and VoiceOver follow-up remains in #27.
 
 The local preview places one scrollable row of quick navigation and shared Appearance/Language icon buttons in a sticky, labeled header. The selected locale is a normal link, and jump links leave room under the header. This does not introduce an application shell dependency. The display-name specimen carries the field-help tooltip; the compact Tooltip section demonstrates only placement. The collapsible card specimen opens initially without changing the shared default.
+
+Prefer `<x-ui.input type="file" … />` and `<x-ui.input type="password" reveal … />` instead of separate file and password aliases. Use `<x-ui.button icon="globe" label="Change language" … />` for a standard icon-only action. SVG Icon can stand alone and Button Group groups controls without changing their semantics. Legacy wrappers still delegate to these APIs. The same password interaction module enhances the reveal variant; file uses native browser behavior and icon-only buttons use the same shared press logic.
