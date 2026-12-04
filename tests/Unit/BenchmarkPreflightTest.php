@@ -85,6 +85,9 @@ for argument do
                     printf 'Failed to listen on 127.0.0.1:%s (reason: Address already in use)\n' "$BENCH_PORT" >&2
                     exit 1
                     ;;
+                delayed-bind-diagnostic)
+                    exit 1
+                    ;;
             esac
             printf '%s\n' "$$" > "$BENCH_SERVER_PID"
             printf 'Server running on [http://127.0.0.1:%s]\n' "$BENCH_PORT" >&2
@@ -93,6 +96,37 @@ for argument do
     esac
 done
 exit 97
+SH);
+        file_put_contents($this->directory.'/grep', <<<'SH'
+#!/bin/sh
+case "$*" in
+    *'Failed to listen on'*)
+        "$BENCH_REAL_GREP" "$@"
+        result=$?
+        if [ "$BENCH_SERVER_MODE" = delayed-bind-diagnostic ] && [ ! -e "$BENCH_GREP_MARKER" ]; then
+            : > "$BENCH_GREP_MARKER"
+            for argument do
+                log_file="$argument"
+            done
+            printf '%s\n' "$log_file" > "$BENCH_SERVER_LOG_PATH"
+        fi
+        exit "$result"
+        ;;
+    *)
+        exec "$BENCH_REAL_GREP" "$@"
+        ;;
+esac
+SH);
+        file_put_contents($this->directory.'/bash-env', <<<'SH'
+kill() {
+    if [ "$1" = "-0" ] && [ "$BENCH_SERVER_MODE" = delayed-bind-diagnostic ] && [ -e "$BENCH_GREP_MARKER" ] && [ ! -e "$BENCH_KILL_MARKER" ]; then
+        : > "$BENCH_KILL_MARKER"
+        log_file=$(cat "$BENCH_SERVER_LOG_PATH")
+        printf 'Failed to listen on 127.0.0.1:%s (reason: Address already in use)\n' "$BENCH_PORT" >> "$log_file"
+        return 1
+    fi
+    builtin kill "$@"
+}
 SH);
         file_put_contents($this->directory.'/ss', <<<'SH'
 #!/bin/sh
@@ -128,6 +162,7 @@ printf 'called\n' >> "$BENCH_AB_MARKER"
 exit 99
 SH);
         chmod($this->directory.'/php', 0755);
+        chmod($this->directory.'/grep', 0755);
         chmod($this->directory.'/ss', 0755);
         chmod($this->directory.'/curl', 0755);
         chmod($this->directory.'/ab', 0755);
@@ -136,7 +171,7 @@ SH);
         $serverGate = fopen($this->directory.'/server-gate', 'c');
         $this->assertIsResource($serverGate);
         $this->assertTrue(flock($serverGate, LOCK_EX | LOCK_NB));
-        foreach (['bind-failure', 'foreign-listener', 'multiple-pids', 'missing-pid-row', 'inspection-failure', 'owned-listener'] as $mode) {
+        foreach (['bind-failure', 'delayed-bind-diagnostic', 'foreign-listener', 'multiple-pids', 'missing-pid-row', 'inspection-failure', 'owned-listener'] as $mode) {
             $curlMarker = $this->directory.'/'.$mode.'-curl-called';
             $abMarker = $this->directory.'/'.$mode.'-ab-called';
             $serverArgs = $this->directory.'/'.$mode.'-server-args';
@@ -150,14 +185,24 @@ SH);
                 'BENCH_SERVER_GATE' => $this->directory.'/server-gate',
                 'BENCH_SERVER_ARGS' => $serverArgs,
                 'BENCH_SERVER_PID' => $serverPid,
+                'BENCH_SERVER_LOG_PATH' => $this->directory.'/'.$mode.'-server-log-path',
                 'BENCH_SERVER_MODE' => $mode,
                 'BENCH_FOREIGN_PID' => (string) getmypid(),
+                'BENCH_GREP_MARKER' => $this->directory.'/'.$mode.'-grep-called',
+                'BENCH_KILL_MARKER' => $this->directory.'/'.$mode.'-kill-called',
+                'BENCH_REAL_GREP' => exec('command -v grep'),
                 'BENCH_SS_MODE' => $mode,
                 'OSTYPE' => 'linux',
                 'PATH' => $this->directory.PATH_SEPARATOR.getenv('PATH'),
+                'BASH_ENV' => $this->directory.'/bash-env',
             ]);
             $process->setTimeout(10);
             $process->run();
+            if ($mode === 'delayed-bind-diagnostic') {
+                $this->assertFileExists($this->directory.'/'.$mode.'-grep-called', $process->getErrorOutput());
+                $this->assertFileExists($this->directory.'/'.$mode.'-kill-called', $process->getErrorOutput());
+                $this->assertStringContainsString('Address already in use', $process->getErrorOutput());
+            }
 
             if ($mode === 'owned-listener') {
                 $this->assertSame(99, $process->getExitCode(), $process->getErrorOutput());
@@ -165,7 +210,7 @@ SH);
                 $this->assertFileExists($abMarker);
             } else {
                 $this->assertSame(1, $process->getExitCode(), $process->getErrorOutput());
-                if ($mode === 'bind-failure') {
+                if (in_array($mode, ['bind-failure', 'delayed-bind-diagnostic'], true)) {
                     $this->assertStringContainsString('could not bind the benchmark port', $process->getErrorOutput());
                 } else {
                     $this->assertStringContainsString('does not exclusively own port', $process->getErrorOutput());
