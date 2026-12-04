@@ -1806,7 +1806,21 @@ html[data-design-preview] {
     color: var(--muted-foreground);
     font-size: var(--type-caption-size);
     line-height: 1.35;
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ds-preview-brand .ui-heading {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ds-preview-header :is([data-preview-appearance], [data-preview-language]) {
+    --preview-action-size: clamp(40px, var(--control-height), 56px);
+    inline-size: var(--preview-action-size);
+    block-size: var(--preview-action-size);
+    min-inline-size: var(--preview-action-size);
+    min-block-size: var(--preview-action-size);
 }
 .ds-preview-popover {
     position: fixed;
@@ -1870,7 +1884,7 @@ html[data-design-preview] {
 }
 .ds-preview-links a:focus-visible { outline-offset: -2px; }
 @media (width < 40rem), (pointer: coarse) {
-    .ds-preview-links a { min-block-size: 2.75rem; }
+    .ds-preview-links a { min-block-size: max(44px, 1.5em); }
 }
 @media (hover: hover) {
     .ds-preview-links a:hover { background: var(--accent); }
