@@ -1,3 +1,5 @@
+import { observePanel, positionPanel } from './anchored-panel.js';
+
 let generatedId = 0;
 
 function setAttributeWhenPresent(element, name, value) {
@@ -53,6 +55,7 @@ function enhance(root) {
     let typeahead = '';
     let typeaheadTimer;
     let validationMessage;
+    let stopTracking;
     let open = false;
 
     trigger.id = triggerId;
@@ -179,7 +182,7 @@ function enhance(root) {
     function syncValue() {
         const index = selectedIndex();
         const selected = items[index]?.native;
-        const placeholder = isRequiredPlaceholder(selected, index);
+        const placeholder = isRequiredPlaceholder(selected, index) || (searchable && selected?.value === '');
         if (searchable) {
             if (!open) trigger.value = placeholder ? '' : selected?.label ?? '';
         } else {
@@ -232,52 +235,12 @@ function enhance(root) {
     function updatePosition() {
         if (!open) return;
 
-        const rect = trigger.getBoundingClientRect();
-        if (searchable) {
-            // The editable control can open a soft keyboard. Position against what is visible,
-            // not against the area hidden by that keyboard.
-            const viewport = window.visualViewport;
-            const leftEdge = viewport?.offsetLeft ?? 0;
-            const topEdge = viewport?.offsetTop ?? 0;
-            const width = viewport?.width ?? document.documentElement.clientWidth;
-            const height = viewport?.height ?? document.documentElement.clientHeight;
-            const margin = 8;
-            const gap = 4;
-            const popupWidth = Math.min(rect.width, width - margin * 2);
-            const left = Math.max(leftEdge + margin, Math.min(rect.left, leftEdge + width - popupWidth - margin));
-            popup.style.width = `${popupWidth}px`;
-            popup.style.maxHeight = '320px';
-            const desired = Math.min(listbox.scrollHeight + emptyStatus.offsetHeight + popup.clientTop * 2, 320);
-            const above = Math.max(0, rect.top - topEdge - gap - margin);
-            const below = Math.max(0, topEdge + height - rect.bottom - gap - margin);
-            const opensAbove = below < desired && above > below;
-            const room = opensAbove ? above : below;
-            root.dataset.placement = opensAbove ? 'top' : 'bottom';
-            popup.style.left = `${left}px`;
-            popup.style.top = `${opensAbove ? Math.max(topEdge + margin, rect.top - gap - Math.min(desired, room)) : rect.bottom + gap}px`;
-            popup.style.maxHeight = `${Math.min(320, room)}px`;
-            return;
-        }
-
-        const viewportWidth = document.documentElement.clientWidth;
-        const viewportHeight = document.documentElement.clientHeight;
-        const margin = 8;
-        const gap = 4;
-        const width = Math.min(rect.width, viewportWidth - margin * 2);
-        const left = Math.max(margin, Math.min(rect.left, viewportWidth - width - margin));
-        const desiredHeight = Math.min(listbox.scrollHeight + popup.clientTop * 2, 320);
-        const below = Math.max(0, viewportHeight - rect.bottom - gap - margin);
-        const above = Math.max(0, rect.top - gap - margin);
-        const opensAbove = below < desiredHeight && above > below;
-        const room = opensAbove ? above : below;
-        const maxHeight = Math.max(0, Math.min(320, room));
-        const height = Math.min(desiredHeight, maxHeight);
-
-        root.dataset.placement = opensAbove ? 'top' : 'bottom';
-        popup.style.left = `${left}px`;
-        popup.style.top = `${opensAbove ? Math.max(margin, rect.top - gap - height) : rect.bottom + gap}px`;
-        popup.style.width = `${width}px`;
-        popup.style.maxHeight = `${maxHeight}px`;
+        root.dataset.placement = positionPanel(trigger, popup, {
+            matchWidth: true,
+            maxHeight: 320,
+            gap: 4,
+            contentHeight: () => listbox.scrollHeight + (emptyStatus?.offsetHeight ?? 0) + popup.clientTop * 2,
+        });
     }
 
     function close() {
@@ -289,10 +252,7 @@ function enhance(root) {
         clearActive();
         root.removeAttribute('data-open');
         root.removeAttribute('data-placement');
-        window.removeEventListener('resize', updatePosition);
-        window.removeEventListener('scroll', updatePosition, true);
-        window.visualViewport?.removeEventListener('resize', updatePosition);
-        window.visualViewport?.removeEventListener('scroll', updatePosition);
+        stopTracking?.();
         if (searchable) {
             setOptionFilter('');
             syncValue();
@@ -309,12 +269,10 @@ function enhance(root) {
         if (searchable) setOptionFilter(query);
         activeIndex = isNavigable(index) ? index : -1;
         if (activeIndex < 0) activeIndex = findEnabledIndex(0, 1);
-        updatePosition();
+        const host = root.closest('dialog[open], [data-column-filter-panel]');
+        (host || document.body).append(popup);
+        stopTracking = observePanel(trigger, popup, updatePosition, close);
         if (activeIndex >= 0) setActive(activeIndex);
-        window.addEventListener('resize', updatePosition, { passive: true });
-        window.addEventListener('scroll', updatePosition, { capture: true, passive: true });
-        window.visualViewport?.addEventListener('resize', updatePosition, { passive: true });
-        window.visualViewport?.addEventListener('scroll', updatePosition, { passive: true });
     }
 
     function moveActive(direction) {
@@ -476,7 +434,10 @@ function enhance(root) {
     }
 
     buildOptions();
-    document.body.append(popup);
+    const host = root.closest('[data-column-filter-panel]');
+    host?.addEventListener('toggle', (event) => {
+        if (event.target === host && event.newState === 'closed') close();
+    });
     select.classList.add('ui-select__native--enhanced');
     select.tabIndex = -1;
     select.setAttribute('aria-hidden', 'true');

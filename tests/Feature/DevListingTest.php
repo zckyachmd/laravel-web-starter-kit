@@ -37,6 +37,57 @@ class DevListingTest extends TestCase
         $this->get(self::URL.'/listings')->assertNotFound();
     }
 
+    public function test_header_filter_options_include_rows_from_other_pages_and_preserve_sort(): void
+    {
+        $this->get(self::URL.'?per_page=5')
+            ->assertOk()
+            ->assertSee('value="Training"', false)
+            ->assertSee('href="'.e(route('dev.design-system', ['per_page' => 5, 'sort' => 'name', 'dir' => 'desc']).'#listing-preview').'"', false)
+            ->assertDontSee('amp;amp;dir', false)
+            ->assertDontSee('aria-label="Actions for Training"', false);
+
+        $this->get(self::URL.'?name_filter=Training&sort=updated&dir=desc')
+            ->assertOk()
+            ->assertSee('aria-label="Actions for Training"', false)
+            ->assertDontSee('aria-label="Actions for Design Ops"', false)
+            ->assertSee('aria-sort="descending"', false)
+            ->assertSee('name="name_filter" value="Training"', false);
+
+        $this->get(self::URL.'?updated_filter=2026-11-12')
+            ->assertOk()
+            ->assertSee('aria-label="Actions for Training"', false)
+            ->assertDontSee('aria-label="Actions for Design Ops"', false);
+
+        $this->get(self::URL.'?name_filter[]=Training')
+            ->assertRedirect(route('dev.design-system'))
+            ->assertSessionHasErrors('name_filter');
+    }
+
+    public function test_catalog_renders_shared_drawer_and_registered_icon_names(): void
+    {
+        $this->get(self::URL.'?overlay=drawer')
+            ->assertOk()
+            ->assertSee('data-overlay-variant="drawer"', false)
+            ->assertSee('id="overlay-example-title"', false)
+            ->assertSee('>filter-x</code>', false)
+            ->assertSee('id="tooltip-example"', false)
+            ->assertSee('data-tooltip-side="right"', false)
+            ->assertSee('id="card-examples-heading"', false)
+            ->assertSee('class="ds-card ds-card--collapsible"', false)
+            ->assertSee('method="dialog" id="overlay-example-title-close"', false);
+
+        $this->get(self::URL.'?overlay=confirm')
+            ->assertOk()
+            ->assertSee('data-overlay-variant="confirm"', false)
+            ->assertSee('aria-describedby="preview-confirm-description"', false)
+            ->assertSee('name="example_time" value="09:30"', false);
+
+        $this->get(self::URL.'?overlay=modal&overlay_size=fullscreen')
+            ->assertOk()
+            ->assertSee('data-overlay-size="fullscreen"', false)
+            ->assertSee('#overlay-modal-fullscreen', false);
+    }
+
     public function test_invalid_query_and_arrays_are_rejected_without_breaking_the_view(): void
     {
         $this->get(self::URL.'?sort=unknown&per_page=1000&q[]=not-a-string')
@@ -49,7 +100,7 @@ class DevListingTest extends TestCase
         $this->get(self::URL.'?q=Mobile+Navigation')
             ->assertOk()
             ->assertSee('Read only')
-            ->assertDontSee('mode=edit')
+            ->assertDontSee('mode=edit&amp;row=6', false)
             ->assertDontSee('mode=confirm');
 
         $this->get(self::URL.'?mode=edit&row=6')->assertForbidden();
@@ -58,7 +109,7 @@ class DevListingTest extends TestCase
             ->assertSee('id="listing-detail-row-6"', false)
             ->assertSee('Page 2 of 3')
             ->assertSee('cannot be changed')
-            ->assertDontSee('data-overlay-variant="drawer"', false);
+            ->assertViewHas('overlay', fn ($overlay): bool => $overlay === null);
         $this->get(self::URL.'?q=Design+Ops&mode=detail&row=6')->assertNotFound();
         $this->post(self::URL, ['intent' => 'delete', 'id' => 6])->assertForbidden();
         $this->post(self::URL, ['intent' => 'archive', 'ids' => [1, 6]])->assertForbidden();

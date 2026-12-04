@@ -27,7 +27,48 @@ async function open(page, id) {
     try {
         const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
         await desktop.goto(root + route + '?from=2026-11-03&to=2026-11-12');
+        const timeInput = desktop.locator('.ui-time-input', { has: desktop.locator('#example-time') });
+        const timeButton = timeInput.locator('[data-ui-time-trigger]');
+        await timeButton.evaluate(button => button.scrollIntoView({ block: 'center' }));
+        await timeButton.click();
+        const timePanel = timeInput.getByRole('dialog', { name: 'Local time' });
+        await desktop.evaluate(() => window.scrollBy(0, 40));
+        await desktop.waitForFunction(() => {
+            const popup = document.querySelector('#example-time-time-panel');
+            const trigger = document.querySelector('[aria-controls="example-time-time-panel"]');
+            const panel = popup.getBoundingClientRect();
+            const button = trigger.getBoundingClientRect();
+            const gap = Math.min(Math.abs(panel.top - button.bottom), Math.abs(button.top - panel.bottom));
+            return popup.matches(':popover-open') && gap <= 8;
+        });
+        await timePanel.getByLabel('Hour', { exact: true }).selectOption('17');
+        await timePanel.getByLabel('Minute').selectOption('45');
+        await timePanel.getByRole('button', { name: 'Apply' }).click();
+        assert.equal(await desktop.locator('#example-time').inputValue(), '17:45');
+        await desktop.locator('[data-preview-appearance]').click();
+        await desktop.locator('[data-clock-format="12"]').click();
+        assert.match(await timeButton.innerText(), /5:45 PM/);
+        await timeButton.click();
+        const hourPicker = timePanel.getByLabel('Hour', { exact: true });
+        assert.equal(await timePanel.locator('[data-ui-time-second]').isVisible(), false);
+        await hourPicker.selectOption({ label: '12 AM' });
+        await timePanel.getByRole('button', { name: 'Apply' }).click();
+        assert.equal(await desktop.locator('#example-time').inputValue(), '00:45');
+        await timeButton.click();
+        await hourPicker.selectOption({ label: '12 PM' });
+        await timePanel.getByRole('button', { name: 'Apply' }).click();
+        assert.equal(await desktop.locator('#example-time').inputValue(), '12:45');
+        await desktop.locator('[data-clock-format="24"]').click();
+        await timeButton.click();
+        await timePanel.getByRole('button', { name: 'Clear' }).click();
+        assert.equal(await desktop.locator('#example-time').inputValue(), '');
+        await timeButton.click();
+        assert.equal(await timePanel.locator('[data-ui-time-clear]').isVisible(), false);
+        await timePanel.getByRole('button', { name: 'Cancel' }).click();
+
         const date = await open(desktop, 'example-date');
+        assert.equal(await date.getAttribute('data-anchored'), '');
+        assert.ok(await date.locator('[data-outside-month]').count() > 0);
         assert.equal(await day(date, '2026-11-04').evaluate(el => el === document.activeElement), true);
         assert.equal(await trigger(desktop, 'example-date').locator('svg').count(), 1);
         assert.equal(await trigger(desktop, 'example-date').locator('button').count(), 0);
@@ -44,14 +85,19 @@ async function open(page, id) {
             if (el !== document.activeElement) throw new Error('Escape must restore launcher focus');
         });
         await open(desktop, 'example-date');
-        await date.locator('[data-ui-date-next]').click();
-        await day(date, '2026-12-05').click();
+        await date.getByRole('combobox', { name: 'Month' }).selectOption('11');
+        await date.getByRole('combobox', { name: 'Year' }).selectOption('2027');
+        await day(date, '2027-12-05').click();
         await apply(date).click();
-        assert.equal(await desktop.locator('#example-date').inputValue(), '2026-12-05');
+        assert.equal(await desktop.locator('#example-date').inputValue(), '2027-12-05');
         await open(desktop, 'example-date');
         await date.locator('[data-ui-date-clear]').click();
         await apply(date).click();
         assert.equal(await desktop.locator('#example-date').inputValue(), '');
+        await open(desktop, 'example-date');
+        assert.equal(await date.locator('[data-ui-date-clear]').isVisible(), false);
+        await desktop.keyboard.press('Escape');
+        await date.waitFor({ state: 'hidden' });
         const from = await open(desktop, 'listing-from');
         await day(from, '2026-11-05').click();
         await apply(from).click();
@@ -70,9 +116,13 @@ async function open(page, id) {
         assert.equal(await dateTime.locator('[data-ui-date-time]').inputValue(), '09:30');
         if (out) await dateTime.screenshot({ path: join(out, 'datetime-picker-open-mobile-id.png'), animations: 'disabled' });
         await day(dateTime, '2026-11-06').tap();
-        await dateTime.locator('[data-ui-date-time]').fill('17:45');
+        assert.equal(await dateTime.locator('[data-ui-time-trigger]').count(), 0);
+        await dateTime.locator('[data-ui-time-hour]').selectOption('17');
+        await dateTime.locator('[data-ui-time-minute]').selectOption('45');
+        assert.equal(await dateTime.locator('[data-ui-time-second]').isVisible(), false);
         await apply(dateTime).tap();
         assert.equal(await mobile.locator('#example-date-time').inputValue(), '2026-11-06T17:45');
+        assert.equal(await mobile.locator('#example-date-time-timezone').inputValue(), 'Asia/Jakarta');
         await mobile.evaluate(() => document.documentElement.style.fontSize = '200%');
         assert.equal(await mobile.evaluate(() => getComputedStyle(document.documentElement).fontSize), '32px');
         await open(mobile, 'example-date-time');
@@ -81,6 +131,11 @@ async function open(page, id) {
             return rect.left >= 0 && rect.right <= innerWidth + 1 && rect.height <= innerHeight + 1
                 && el.scrollWidth <= el.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1;
         }), true);
+        await dateTime.locator('[data-ui-date-clear]').tap();
+        await apply(dateTime).tap();
+        assert.equal(await mobile.locator('#example-date-time').inputValue(), '');
+        await open(mobile, 'example-date-time');
+        assert.equal(await dateTime.locator('[data-ui-date-clear]').isVisible(), false);
         await mobile.close();
 
         const plain = await browser.newPage({ javaScriptEnabled: false });

@@ -1,3 +1,6 @@
+import { positionPanel, trackPanel } from './anchored-panel.js';
+import { clockFormatEvent, formatClock } from './clock-format.js';
+
 const dateLength = 10;
 const dayCount = (date) => civilDate(date.getUTCFullYear(), date.getUTCMonth() + 1, 0).getUTCDate();
 const dateKey = (date) => date.toISOString().slice(0, dateLength);
@@ -42,15 +45,20 @@ function initialize(control) {
     const feedback = dialog.querySelector('[data-ui-date-feedback]');
     const invalid = control.querySelector('[data-ui-date-invalid]');
     const month = dialog.querySelector('[data-ui-date-month]');
+    const monthSelect = dialog.querySelector('[data-ui-date-month-select]');
+    const year = dialog.querySelector('[data-ui-date-year]');
     const week = dialog.querySelector('[data-ui-date-week]');
     const days = dialog.querySelector('[data-ui-date-days]');
     const prev = dialog.querySelector('[data-ui-date-prev]');
     const next = dialog.querySelector('[data-ui-date-next]');
+    const clearButton = dialog.querySelector('[data-ui-date-clear]');
+    const applyButton = dialog.querySelector('[data-ui-date-apply]');
     const todayButton = dialog.querySelector('[data-ui-date-today]');
     const time = dialog.querySelector('[data-ui-date-time]');
     const locale = document.documentElement.lang || 'en';
     const describes = input.getAttribute('aria-describedby') || '';
     const monthFormat = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const monthName = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' });
     const dayFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'UTC' });
     const shortFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
     const weekNarrow = new Intl.DateTimeFormat(locale, { weekday: 'narrow', timeZone: 'UTC' });
@@ -68,6 +76,36 @@ function initialize(control) {
     let today;
     let cursor;
     let cleared;
+    let stopTracking;
+    const firstYear = Number(earliest.slice(0, 4));
+    const lastYear = Number(latest.slice(0, 4));
+    let yearBlock;
+    const yearFormat = new Intl.NumberFormat(locale, { useGrouping: false });
+
+    function renderYears(currentYear) {
+        const block = Math.floor(currentYear / 20) * 20;
+        if (block !== yearBlock) {
+            yearBlock = block;
+            const first = Math.max(firstYear, block);
+            const last = Math.min(lastYear, block + 19);
+            const options = [];
+            const range = (from, through) => yearFormat.format(from) + '–' + yearFormat.format(through);
+            if (first > firstYear) {
+                options.push(new Option(range(Math.max(firstYear, block - 20), first - 1), first - 1));
+            }
+            for (let value = first; value <= last; value += 1) {
+                options.push(new Option(yearFormat.format(value), value));
+            }
+            if (last < lastYear) {
+                options.push(new Option(range(last + 1, Math.min(lastYear, block + 39)), last + 1));
+            }
+            year.replaceChildren(...options);
+        }
+        year.value = currentYear;
+    }
+    for (let index = 0; index < 12; index += 1) {
+        monthSelect.add(new Option(monthName.format(civilDate(2026, index, 1)), index));
+    }
 
     function describeError(message = '') {
         invalid.hidden = !message;
@@ -82,7 +120,7 @@ function initialize(control) {
     function showValue() {
         const day = parse(input.value.slice(0, dateLength));
         const clock = input.value.split('T')[1];
-        summary.textContent = day ? [shortFormat.format(day), clock].filter(Boolean).join(' · ') : trigger.dataset.emptyLabel;
+        summary.textContent = day ? [shortFormat.format(day), formatClock(clock)].filter(Boolean).join(' · ') : trigger.dataset.emptyLabel;
     }
 
     function within(key) {
@@ -98,6 +136,13 @@ function initialize(control) {
 
     function render(focusDay = false) {
         month.textContent = monthFormat.format(view);
+        if (clearButton) clearButton.hidden = !selected;
+        renderYears(view.getUTCFullYear());
+        monthSelect.value = view.getUTCMonth();
+        for (const option of monthSelect.options) {
+            const key = monthKey(civilDate(view.getUTCFullYear(), Number(option.value), 1));
+            option.disabled = key < earliest.slice(0, 7) || key > latest.slice(0, 7);
+        }
         prev.disabled = monthKey(view) <= earliest.slice(0, 7);
         next.disabled = monthKey(view) >= latest.slice(0, 7);
         todayButton.disabled = !within(dateKey(today));
@@ -115,24 +160,24 @@ function initialize(control) {
             for (let column = 0; column < 7; column += 1) {
                 const index = row * 7 + column - prefix + 1;
                 const cell = document.createElement('td');
-                if (index >= 1 && index <= count) {
-                    const date = shiftDay(first, index - 1);
-                    const key = dateKey(date);
-                    const isSelected = selected && dateKey(selected) === key;
-                    const button = document.createElement('button');
-                    button.type = 'button';
-                    button.dataset.uiDateDay = key;
-                    button.textContent = dayNumber.format(index);
-                    button.setAttribute('aria-label', dayFormat.format(date));
-                    button.tabIndex = -1;
-                    button.disabled = !within(key);
-                    if (key === dateKey(today)) button.setAttribute('aria-current', 'date');
-                    cell.setAttribute('aria-selected', String(Boolean(isSelected)));
-                    if (isSelected) button.setAttribute('data-selected', '');
-                    if (!button.disabled && !firstEnabled) firstEnabled = button;
-                    if (key === target) current = button;
-                    cell.append(button);
-                }
+                const date = shiftDay(first, index - 1);
+                const key = dateKey(date);
+                const outsideMonth = index < 1 || index > count;
+                const isSelected = selected && dateKey(selected) === key;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.dataset.uiDateDay = key;
+                button.textContent = dayNumber.format(date.getUTCDate());
+                if (outsideMonth) button.dataset.outsideMonth = '';
+                button.setAttribute('aria-label', dayFormat.format(date));
+                button.tabIndex = -1;
+                button.disabled = !within(key);
+                if (key === dateKey(today)) button.setAttribute('aria-current', 'date');
+                cell.setAttribute('aria-selected', String(Boolean(isSelected)));
+                if (isSelected) button.setAttribute('data-selected', '');
+                if (!outsideMonth && !button.disabled && !firstEnabled) firstEnabled = button;
+                if (key === target) current = button;
+                cell.append(button);
                 line.append(cell);
             }
             fragment.append(line);
@@ -155,30 +200,13 @@ function initialize(control) {
         render(true);
     }
 
-    function position() {
-        dialog.style.removeProperty('inset');
-        dialog.style.removeProperty('margin');
-        if (window.innerWidth < 640) return;
-        const anchor = trigger.getBoundingClientRect();
-        const popup = dialog.getBoundingClientRect();
-        const below = anchor.bottom + 8;
-        const above = anchor.top - popup.height - 8;
-        const top = below + popup.height <= window.innerHeight - 8 ? below : above;
-        if (top < 8) return;
-        const leading = getComputedStyle(trigger).direction === 'rtl' ? anchor.right - popup.width : anchor.left;
-        const left = Math.min(Math.max(8, leading), window.innerWidth - popup.width - 8);
-        dialog.style.inset = top + 'px auto auto ' + left + 'px';
-        dialog.style.margin = '0';
-    }
-
-    function changeMonth(offset) {
-        const nextView = shiftMonth(view, offset);
+    function changeView(nextView) {
         const key = monthKey(nextView);
-        if (key < earliest.slice(0, 7) || key > latest.slice(0, 7)) return;
-        view = nextView;
-        cursor = nextView;
+        view = key < earliest.slice(0, 7) ? parse(earliest)
+            : key > latest.slice(0, 7) ? parse(latest) : nextView;
+        cursor = view;
         render();
-        position();
+        positionPanel(trigger, dialog, { centeredFallback: true });
     }
 
     for (let index = 0; index < 7; index += 1) {
@@ -190,6 +218,12 @@ function initialize(control) {
         week.append(cell);
     }
 
+    function setDraftTime(value) {
+        if (!time) return;
+        time.value = value;
+        time.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
     trigger.addEventListener('click', () => {
         if (input.matches(':disabled') || input.readOnly || dialog.open) return;
         today = localToday();
@@ -199,7 +233,7 @@ function initialize(control) {
         view = selected || startingDay || today;
         cursor = view;
         cleared = false;
-        if (time) time.value = input.value.split('T')[1] || '';
+        setDraftTime(input.value.split('T')[1] || '');
         feedback.textContent = '';
         try {
             dialog.showModal();
@@ -212,11 +246,15 @@ function initialize(control) {
             input.focus();
             return;
         }
+        trigger.setAttribute('aria-expanded', 'true');
         render(true);
-        position();
+        stopTracking?.();
+        stopTracking = trackPanel(trigger, dialog, { centeredFallback: true });
     });
-    prev.addEventListener('click', () => changeMonth(-1));
-    next.addEventListener('click', () => changeMonth(1));
+    prev.addEventListener('click', () => changeView(shiftMonth(view, -1)));
+    next.addEventListener('click', () => changeView(shiftMonth(view, 1)));
+    monthSelect.addEventListener('change', () => changeView(civilDate(view.getUTCFullYear(), Number(monthSelect.value), 1)));
+    year.addEventListener('change', () => changeView(civilDate(Number(year.value), view.getUTCMonth(), 1)));
     todayButton.addEventListener('click', () => choose(today));
     days.addEventListener('click', (event) => {
         const button = event.target.closest('button[data-ui-date-day]');
@@ -239,25 +277,27 @@ function initialize(control) {
         cursor = candidate;
         view = candidate;
         render(true);
-        position();
+        positionPanel(trigger, dialog, { centeredFallback: true });
     });
 
-    dialog.querySelector('[data-ui-date-clear]')?.addEventListener('click', () => {
+    clearButton?.addEventListener('click', () => {
         selected = null;
         cleared = true;
-        if (time) time.value = '';
+        setDraftTime('');
         feedback.textContent = '';
         render();
+        applyButton.focus({ preventScroll: true });
     });
     dialog.querySelector('[data-ui-date-cancel]').addEventListener('click', () => dialog.close());
-    dialog.querySelector('[data-ui-date-apply]').addEventListener('click', () => {
+    applyButton.addEventListener('click', () => {
         if (!selected && !cleared) {
             feedback.textContent = feedback.dataset.chooseDay;
             return;
         }
         if (selected && time && !time.value) {
             feedback.textContent = feedback.dataset.chooseTime;
-            time.focus();
+            const timeTrigger = time.closest('[data-time-enhanced]')?.querySelector('[data-ui-time-hour]');
+            (timeTrigger || time).focus();
             return;
         }
         probe.value = selected ? dateKey(selected) + (time ? 'T' + time.value : '') : '';
@@ -272,8 +312,20 @@ function initialize(control) {
         }
         dialog.close();
     });
-    dialog.addEventListener('close', () => trigger.focus({ preventScroll: true }));
+    dialog.addEventListener('click', (event) => {
+        if (event.target !== dialog) return;
+        const box = dialog.getBoundingClientRect();
+        if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) {
+            dialog.close();
+        }
+    });
+    dialog.addEventListener('close', () => {
+        stopTracking?.();
+        trigger.setAttribute('aria-expanded', 'false');
+        trigger.focus({ preventScroll: true });
+    });
 
+    if (time) document.addEventListener(clockFormatEvent, showValue);
     input.addEventListener('input', () => {
         showValue();
         describeError();

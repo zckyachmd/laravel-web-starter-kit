@@ -82,6 +82,19 @@
         @case('more-vertical')
             <circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" />
             @break
+        @case('x')
+            <path d="M6 6l12 12M18 6 6 18" />
+            @break
+        @case('clock')
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+            @break
+        @case('chevron-left')
+            <path d="m14 6-6 6 6 6" />
+            @break
+        @case('chevron-up')
+            <path d="m6 15 6-6 6 6" />
+            @break
         @default
             <circle cx="12" cy="12" r="9" />
             <path d="M12 11v5m0-8h.01" />

@@ -18,8 +18,17 @@ async function initializePage() {
     if (document.querySelector('[data-table-bulk-form], [data-table-page-size], [data-table-details-toggle]')) {
         controls.push(import('./components/data-table.js').then(({ init }) => init()));
     }
+    if (document.querySelector('[data-ui-time-input]')) {
+        controls.push(import('./components/time-input.js').then(({ init }) => init()));
+    }
     if (document.querySelector('[data-ui-date-launch]')) {
         controls.push(import('./components/date-picker.js').then(({ init }) => init()));
+    }
+    if (document.querySelector('.ds-column-filter')) {
+        controls.push(import('./components/column-filter.js').then(({ init }) => init()));
+    }
+    if (document.querySelector('[data-listing-overlay], [data-preview-overlay]')) {
+        controls.push(import('./components/dialog.js').then(({ init }) => init()));
     }
     await Promise.all(controls);
 

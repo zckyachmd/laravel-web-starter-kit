@@ -27,7 +27,9 @@
         "description": {
           "type": "string",
           "default": null
-        }
+        },
+        "collapsible": {"type": "boolean", "default": false},
+        "open": {"type": "boolean", "default": false}
       },
       "slots": {
         "default": "Card body"
@@ -37,7 +39,7 @@
       "states": [
         "default"
       ],
-      "keyboard": "No new keyboard destination.",
+      "keyboard": "Collapsible cards use the native details summary with Space and Enter.",
       "example": "<x-composite.card title=\"Filters\">…</x-composite.card>",
       "rules": [
         "DS-CMP-001",
@@ -71,13 +73,19 @@
             "drawer"
           ],
           "default": "modal"
+        },
+        "size": {
+          "type": "enum",
+          "values": ["sm", "md", "lg", "2lg", "fullscreen"],
+          "default": "md"
         }
       },
       "slots": {
-        "default": "Body and actions"
+        "default": "Scrollable body content",
+        "footer": "Optional footer actions kept outside the scrollable body"
       },
       "attributes": "Native attributes forwarded to the reusable root; classes merge.",
-      "semantics": "Server-visible inline region; native modal on supported JS browsers; confirm uses alertdialog.",
+      "semantics": "Server-visible inline region; native modal on supported JS browsers; confirm uses alertdialog. Native close submits a method=dialog form, with a return link for inline fallback. Size applies to modal.",
       "states": [
         "inline",
         "open",
@@ -305,13 +313,13 @@
       ]
     },
     "tables.sort-header": {
-      "purpose": "A sortable column header using native GET navigation.",
-      "use_when": "A data table column supports server-side sorting.",
-      "avoid_when": "Leave non-sortable headers as plain th elements.",
+      "purpose": "A column header for sort, filter, or both using native GET navigation.",
+      "use_when": "A data table column supports server-side sorting or filtering.",
+      "avoid_when": "Use a plain th for a column with no controls.",
       "props": {
         "href": {
-          "type": "string",
-          "required": true
+          "type": "string|null",
+          "default": null
         },
         "direction": {
           "type": "enum",
@@ -321,10 +329,12 @@
             "descending"
           ],
           "default": "none"
-        }
+        },
+        "filtered": {"type": "boolean", "default": false}
       },
       "slots": {
-        "default": "Visible column label."
+        "default": "Visible column label and disclosure trigger when a filter slot is supplied.",
+        "filter": "Optional searchable filter panel and sort actions. Omit href for filter-only or omit the slot for sort-only. Submit bounded option values with GET and preserve other validated criteria except page."
       },
       "attributes": "Forwarded to th; classes merge.",
       "semantics": "Only the active header emits aria-sort; icons are decorative.",

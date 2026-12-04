@@ -14,9 +14,17 @@ class DevDesignSystemController
     public function index(Request $request): View|RedirectResponse
     {
         $this->ensurePreview();
+        $rows = $this->rows();
+        $columnOptions = [];
+        foreach (['name', 'status', 'updated'] as $column) {
+            $columnOptions[$column] = array_values(array_unique(array_column($rows, $column)));
+        }
+
         $validator = Validator::make($request->query(), [
             'q' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', Rule::in(['active', 'archived'])],
+            'status' => ['nullable', Rule::in($columnOptions['status'])],
+            'name_filter' => ['nullable', Rule::in($columnOptions['name'])],
+            'updated_filter' => ['nullable', Rule::in($columnOptions['updated'])],
             'sort' => ['nullable', Rule::in(['name', 'updated', 'status'])],
             'dir' => ['nullable', Rule::in(['asc', 'desc'])],
             'view' => ['nullable', Rule::in(['all', 'managed'])],
@@ -24,6 +32,8 @@ class DevDesignSystemController
             'to' => ['nullable', 'date_format:Y-m-d', Rule::when($request->filled('from'), ['after_or_equal:from'])],
             'per_page' => ['nullable', Rule::in(['5', '10'])],
             'page' => ['nullable', 'integer', 'min:1', 'max:1000'],
+            'overlay_size' => ['nullable', Rule::in(['sm', 'md', 'lg', '2lg', 'fullscreen'])],
+            'overlay' => ['nullable', Rule::in(['modal', 'drawer', 'confirm'])],
             'mode' => ['nullable', Rule::in(['edit', 'detail', 'confirm'])],
             'row' => ['nullable', 'integer', 'min:1', 'max:1000'],
         ]);
@@ -33,7 +43,7 @@ class DevDesignSystemController
         }
 
         $validated = $validator->validated();
-        $query = array_filter(array_intersect_key($validated, array_flip(['q', 'status', 'sort', 'dir', 'view', 'from', 'to', 'per_page', 'page'])),
+        $query = array_filter(array_intersect_key($validated, array_flip(['q', 'status', 'name_filter', 'updated_filter', 'sort', 'dir', 'view', 'from', 'to', 'per_page', 'page'])),
             static fn ($value): bool => $value !== null && $value !== '');
         if (isset($query['q'])) {
             $query['q'] = trim((string) $query['q']);
@@ -41,8 +51,7 @@ class DevDesignSystemController
                 unset($query['q']);
             }
         }
-        $filters = $query + ['q' => '', 'status' => null, 'sort' => 'name', 'dir' => 'asc', 'view' => 'all', 'from' => null, 'to' => null, 'per_page' => 5, 'page' => 1];
-        $rows = $this->rows();
+        $filters = $query + ['q' => '', 'status' => null, 'name_filter' => null, 'updated_filter' => null, 'sort' => 'name', 'dir' => 'asc', 'view' => 'all', 'from' => null, 'to' => null, 'per_page' => 5, 'page' => 1];
         $mode = $validated['mode'] ?? null;
         $selected = isset($validated['row']) ? ($rows[(int) $validated['row']] ?? null) : null;
         if ($mode !== null) {
@@ -54,6 +63,8 @@ class DevDesignSystemController
         $matching = array_values(array_filter($rows, static function (array $row) use ($needle, $filters): bool {
             return ($needle === '' || str_contains(mb_strtolower($row['name'].' '.$row['description']), $needle))
                 && ($filters['status'] === null || $row['status'] === $filters['status'])
+                && ($filters['name_filter'] === null || $row['name'] === $filters['name_filter'])
+                && ($filters['updated_filter'] === null || $row['updated'] === $filters['updated_filter'])
                 && ($filters['view'] !== 'managed' || $row['manageable'])
                 && ($filters['from'] === null || $row['updated'] >= $filters['from'])
                 && ($filters['to'] === null || $row['updated'] <= $filters['to']);
@@ -86,14 +97,21 @@ class DevDesignSystemController
         $listing->appends(array_diff_key($query, ['page' => true]))->fragment('listing-preview');
         $category = $request->query('category');
 
+        $componentContract = json_decode(file_get_contents(base_path('docs/design-system/components.json')), true, flags: JSON_THROW_ON_ERROR);
+
         return view('showcase.design-system', [
+            'overlay' => $mode === null ? ($validated['overlay'] ?? null) : null,
+            'overlaySize' => $validated['overlay_size'] ?? 'md',
+            'iconNames' => $componentContract['components']['icon']['props']['name']['values'],
             'selectedCategory' => in_array($category, ['one', 'two'], true) ? $category : null,
             'listing' => $listing,
             'filters' => $filters,
+            'columnOptions' => $columnOptions,
             'query' => $query,
             'mode' => $mode,
             'selected' => $selected,
             'hasFilters' => $filters['q'] !== '' || $filters['status'] !== null || $filters['view'] === 'managed'
+                || $filters['name_filter'] !== null || $filters['updated_filter'] !== null
                 || $filters['from'] !== null || $filters['to'] !== null,
         ]);
     }
@@ -118,7 +136,7 @@ class DevDesignSystemController
 
         // The specimen demonstrates validation and feedback without changing fixture data.
         // Keep only explicitly bounded context keys; the listing validates their values.
-        $context = array_intersect_key($request->query(), array_flip(['q', 'status', 'sort', 'dir', 'view', 'from', 'to', 'per_page', 'page']));
+        $context = array_intersect_key($request->query(), array_flip(['q', 'status', 'name_filter', 'updated_filter', 'sort', 'dir', 'view', 'from', 'to', 'per_page', 'page']));
         $context = array_filter($context, static fn ($value): bool => is_string($value) && strlen($value) <= 400);
 
         return redirect()->to(route('dev.design-system', $context).'#listing-preview', 303)
@@ -139,7 +157,7 @@ class DevDesignSystemController
             $fixtures[$id] = [
                 'id' => $id,
                 'name' => $name,
-                'description' => __('listings.fixture_description'),
+                'description' => __('design-system.listings.fixture_description'),
                 'status' => $id % 4 === 0 ? 'archived' : 'active',
                 'updated' => sprintf('2026-11-%02d', $id),
                 'manageable' => $id !== 6,

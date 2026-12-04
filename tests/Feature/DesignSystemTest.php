@@ -52,6 +52,29 @@ class DesignSystemTest extends TestCase
         $this->assertSame(0, $queries);
     }
 
+    public function test_language_button_changes_only_the_preview_locale(): void
+    {
+        config(['app.locale' => 'en']);
+        app()->setLocale('en');
+
+        $this->get('/__dev/design-system?lang=id')
+            ->assertOk()
+            ->assertHeader('Content-Language', 'id')
+            ->assertSee('<html lang="id"', false)
+            ->assertSee('data-clock-format="12"', false);
+
+        $this->get('/__dev/design-system')
+            ->assertOk()
+            ->assertHeader('Content-Language', 'id');
+
+        $this->get('/')
+            ->assertHeader('Content-Language', 'en');
+
+        $this->get('/__dev/design-system?lang=en')
+            ->assertOk()
+            ->assertHeader('Content-Language', 'en');
+    }
+
     public function test_stale_local_showcase_route_fails_closed_in_production_and_staging(): void
     {
         // The route is already registered in the testing app, simulating a locally cached route.

@@ -8,6 +8,15 @@
         "value": "plus jakarta sans",
         "createdAt": "2026-12-04T02:46:28.276Z",
         "reason": "User confirmed Plus Jakarta Sans as the primary typeface in issue #6; intentional licensed design choice."
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "resources/css/app.css"
+        ],
+        "createdAt": "2026-12-04T06:19:20.145Z",
+        "reason": "Codex triage: line 965 is the centered dash for the indeterminate checkbox state, confirmed by the inset and auto margins."
       }
     ]
   }

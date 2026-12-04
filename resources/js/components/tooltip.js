@@ -1,3 +1,5 @@
+import { observePanel } from './anchored-panel.js';
+
 function enhanceTooltip(root) {
     const trigger = root.querySelector('[data-tooltip-trigger]');
     const bubble = root.querySelector('[data-tooltip-bubble]');
@@ -8,6 +10,7 @@ function enhanceTooltip(root) {
     let lastPointerWasTouch = false;
     let pinned = false;
     let timer;
+    let stopTracking;
 
     function place() {
         if (bubble.hidden) return;
@@ -15,15 +18,30 @@ function enhanceTooltip(root) {
         const box = bubble.getBoundingClientRect();
         const margin = 8;
         const gap = 5;
-        const width = document.documentElement.clientWidth;
-        const height = document.documentElement.clientHeight;
-        const left = Math.min(Math.max(margin, anchor.left + (anchor.width - box.width) / 2), Math.max(margin, width - box.width - margin));
-        const above = anchor.top - box.height - gap;
-        const below = anchor.bottom + gap;
-        const top = above >= margin ? above : Math.max(margin, Math.min(below, height - box.height - margin));
-        bubble.dataset.placement = above >= margin ? 'above' : 'below';
-        bubble.style.left = `${left}px`;
-        bubble.style.top = `${top}px`;
+        const viewport = window.visualViewport;
+        const leftEdge = viewport?.offsetLeft ?? 0;
+        const topEdge = viewport?.offsetTop ?? 0;
+        const rightEdge = leftEdge + (viewport?.width ?? document.documentElement.clientWidth);
+        const bottomEdge = topEdge + (viewport?.height ?? document.documentElement.clientHeight);
+        const positions = {
+            top: [anchor.left + (anchor.width - box.width) / 2, anchor.top - box.height - gap],
+            bottom: [anchor.left + (anchor.width - box.width) / 2, anchor.bottom + gap],
+            left: [anchor.left - box.width - gap, anchor.top + (anchor.height - box.height) / 2],
+            right: [anchor.right + gap, anchor.top + (anchor.height - box.height) / 2],
+        };
+        const opposite = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
+        let side = root.dataset.tooltipSide;
+        const fits = {
+            top: positions.top[1] >= topEdge + margin,
+            bottom: positions.bottom[1] + box.height <= bottomEdge - margin,
+            left: positions.left[0] >= leftEdge + margin,
+            right: positions.right[0] + box.width <= rightEdge - margin,
+        };
+        if (!fits[side]) side = fits[opposite[side]] ? opposite[side] : (fits.top ? 'top' : 'bottom');
+        const [left, top] = positions[side];
+        bubble.dataset.placement = side;
+        bubble.style.left = `${Math.min(Math.max(leftEdge + margin, left), Math.max(leftEdge + margin, rightEdge - box.width - margin))}px`;
+        bubble.style.top = `${Math.min(Math.max(topEdge + margin, top), Math.max(topEdge + margin, bottomEdge - box.height - margin))}px`;
     }
 
     function close() {
@@ -31,18 +49,15 @@ function enhanceTooltip(root) {
         pinned = false;
         hoveringBubble = false;
         bubble.hidden = true;
-        window.removeEventListener('resize', place);
-        window.removeEventListener('scroll', place, true);
+        stopTracking?.();
     }
 
     function open() {
         clearTimeout(timer);
         if (!bubble.hidden) return;
-        (trigger.closest('dialog[open]') || document.body).append(bubble);
+        (trigger.closest('dialog[open], [popover]') || document.body).append(bubble);
         bubble.hidden = false;
-        place();
-        window.addEventListener('resize', place, { passive: true });
-        window.addEventListener('scroll', place, { capture: true, passive: true });
+        stopTracking = observePanel(trigger, bubble, place, close);
     }
 
     function scheduleClose() {

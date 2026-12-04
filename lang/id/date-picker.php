@@ -1,6 +1,16 @@
 <?php
 
 return [
+    'second' => 'Detik',
+    'timezone' => 'Zona waktu',
+    'choose_timezone' => 'Pilih zona waktu',
+    'choose_time_part' => 'Pilih',
+    'open_time' => 'Buka pemilih waktu',
+    'hour' => 'Jam',
+    'minute' => 'Menit',
+    'invalid_time' => 'Pilih waktu yang valid.',
+    'month' => 'Bulan',
+    'year' => 'Tahun',
     'start_date' => 'Dari tanggal',
     'end_date' => 'Sampai tanggal',
     'start_datetime' => 'Dari tanggal dan waktu',

@@ -13,6 +13,10 @@
     'min' => null,
     'max' => null,
     'step' => null,
+    'seconds' => false,
+    'timezoneName' => null,
+    'timezoneOptions' => [],
+    'timezoneValue' => null,
     'form' => null,
     'error' => null,
     'endError' => null,
@@ -25,6 +29,7 @@
     $variant = in_array($variant, ['single', 'range'], true) ? $variant : 'single';
     $size = in_array($size, ['sm', 'md', 'lg'], true) ? $size : 'md';
     $range = $variant === 'range';
+    $step ??= $seconds && $mode === 'datetime-local' ? 1 : null;
     if ($range && (! is_string($endName) || $endName === '' || $endName === $name)) {
         throw new \InvalidArgumentException('A date range needs two distinct field names.');
     }
@@ -78,14 +83,15 @@
                         id="{{ $field['id'] }}-picker-trigger"
                         class="ui-input ui-input--{{ $size }} ui-date-picker__launch"
                         aria-haspopup="dialog"
+                        aria-expanded="false"
                         aria-controls="{{ $field['id'] }}-picker-dialog"
                         aria-labelledby="{{ $field['id'] }}-picker-label {{ $field['id'] }}-picker-value"
                         data-empty-label="{{ __($mode === 'date' ? 'date-picker.pick_value' : 'date-picker.pick_datetime') }}"
                         data-ui-date-launch
                         hidden
                     >
-                        <x-ui.icon name="calendar" size="sm" />
                         <span id="{{ $field['id'] }}-picker-value" data-ui-date-value></span>
+                        <x-ui.icon name="calendar" size="sm" />
                     </button>
                     <dialog
                         id="{{ $field['id'] }}-picker-dialog"
@@ -96,7 +102,17 @@
                         <h2 id="{{ $field['id'] }}-picker-title" class="sr-only">{{ __('date-picker.open_calendar', ['field' => $field['label']]) }}</h2>
                         <div class="ui-date-picker__month-nav">
                             <x-ui.icon-button size="sm" :label="__('date-picker.previous_month')" class="ui-date-picker__month-button" data-ui-date-prev><x-ui.icon name="chevron-right" size="sm" /></x-ui.icon-button>
-                            <p id="{{ $field['id'] }}-picker-month" class="ui-date-picker__month" aria-live="polite" data-ui-date-month></p>
+                            <div class="ui-date-picker__period">
+                                <div class="ui-date-picker__period-field">
+                                    <select aria-label="{{ __('date-picker.month') }}" class="ui-select ui-select--sm" data-ui-date-month-select></select>
+                                    <x-ui.icon name="chevron-down" size="sm" />
+                                </div>
+                                <div class="ui-date-picker__period-field">
+                                    <select aria-label="{{ __('date-picker.year') }}" class="ui-select ui-select--sm" data-ui-date-year></select>
+                                    <x-ui.icon name="chevron-down" size="sm" />
+                                </div>
+                            </div>
+                            <p id="{{ $field['id'] }}-picker-month" class="sr-only" aria-live="polite" data-ui-date-month></p>
                             <x-ui.icon-button size="sm" :label="__('date-picker.next_month')" class="ui-date-picker__month-button" data-ui-date-next><x-ui.icon name="chevron-right" size="sm" /></x-ui.icon-button>
                         </div>
                         <table class="ui-date-picker__calendar" role="grid" aria-labelledby="{{ $field['id'] }}-picker-month">
@@ -106,14 +122,20 @@
                         @if ($mode === 'datetime-local')
                             <div class="ui-date-picker__time">
                                 <x-ui.label :for="$field['id'].'-picker-time'">{{ __('date-picker.time') }}</x-ui.label>
-                                <x-ui.input type="time" size="sm" form="" :id="$field['id'].'-picker-time'" :step="$step ?? 60" data-ui-date-time />
+                                @php
+                                    $hasSeconds = $seconds || $step === 'any' || ($step !== null && fmod((float) $step, 60) !== 0.0)
+                                        || max(strlen((string) $field['value']), strlen((string) $min), strlen((string) $max)) > 16;
+                                    $hasFractionalSeconds = ($step !== null && $step !== 'any' && fmod((float) $step, 1) !== 0.0)
+                                        || str_contains((string) $field['value'].$min.$max, '.');
+                                @endphp
+                                <x-ui.time-input form="" :id="$field['id'].'-picker-time'" :step="$hasFractionalSeconds ? ($step ?? 'any') : ($hasSeconds ? 1 : 60)" :seconds="$hasSeconds" :native-only="$hasFractionalSeconds" inline data-ui-date-time />
                             </div>
                         @endif
                         <p class="ui-date-picker__error" role="status" data-choose-day="{{ __('date-picker.choose_day') }}" data-choose-time="{{ __('date-picker.choose_time') }}" data-ui-date-feedback></p>
                         <div class="ui-date-picker__dialog-actions">
                             <x-ui.button type="button" variant="ghost" size="sm" data-ui-date-today>{{ __('date-picker.today') }}</x-ui.button>
                             @unless ($required)
-                                <x-ui.button type="button" variant="ghost" size="sm" data-ui-date-clear>{{ __('date-picker.clear') }}</x-ui.button>
+                                <x-ui.button type="button" variant="ghost" size="sm" data-ui-date-clear hidden>{{ __('date-picker.clear') }}</x-ui.button>
                             @endunless
                             <x-ui.button type="button" variant="ghost" size="sm" data-ui-date-cancel>{{ __('date-picker.cancel') }}</x-ui.button>
                             <x-ui.button type="button" size="sm" data-ui-date-apply>{{ __('date-picker.apply') }}</x-ui.button>
@@ -131,4 +153,7 @@
     </fieldset>
 @else
     </div>
+@endif
+@if ($mode === 'datetime-local' && $timezoneName)
+    <x-ui.timezone-select :id="$id.'-timezone'" :name="$timezoneName" :options="$timezoneOptions" :value="$timezoneValue" :form="$form" :disabled="$disabled" />
 @endif

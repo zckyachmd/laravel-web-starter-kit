@@ -1,47 +1,7 @@
 function restoreContext() {
     const id = location.hash.slice(1);
-    if (!/^listing-menu-\d+$/.test(id)) return;
+    if (!/^(listing-menu-\d+|overlay-modal-(sm|md|lg|2lg|fullscreen)|overlay-drawer|overlay-confirm)$/.test(id)) return;
     document.getElementById(id)?.focus();
-}
-
-function enhanceOverlay(panel) {
-    const dialog = document.createElement('dialog');
-    if (typeof dialog.showModal !== 'function') return;
-
-    const variant = panel.dataset.overlayVariant;
-    dialog.className = 'ds-native-overlay';
-    dialog.dataset.variant = variant;
-    dialog.setAttribute('aria-labelledby', panel.getAttribute('aria-labelledby'));
-    if (variant === 'confirm') dialog.setAttribute('role', 'alertdialog');
-    const returnUrl = new URL(panel.dataset.returnUrl, location.href);
-    if (returnUrl.origin !== location.origin) return;
-
-    panel.before(dialog);
-    dialog.append(panel);
-    dialog.addEventListener('cancel', (event) => {
-        event.preventDefault();
-        location.assign(returnUrl.href);
-    });
-    // The native dialog makes the document inert; explicitly wrap Tab so
-    // browsers cannot put the focus in their own toolbar at either boundary.
-    dialog.addEventListener('keydown', (event) => {
-        if (event.key !== 'Tab') return;
-        const focusable = [...dialog.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')]
-            .filter((element) => element.tabIndex >= 0 && !element.matches(':disabled, [type="hidden"]')
-                && !element.closest('[hidden], [inert]') && element.getClientRects().length);
-        const first = focusable.at(0);
-        const last = focusable.at(-1);
-        if (!first || !last) return;
-        if (event.shiftKey && document.activeElement === first) {
-            event.preventDefault();
-            last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault();
-            first.focus();
-        }
-    });
-    dialog.showModal();
-    dialog.querySelector('[data-listing-initial]')?.focus();
 }
 
 function enhanceForm(form) {
@@ -67,7 +27,6 @@ function enhanceForm(form) {
 }
 
 export function init() {
-    document.querySelectorAll('[data-listing-overlay]').forEach(enhanceOverlay);
     document.querySelectorAll('[data-listing-form]').forEach(enhanceForm);
     document.querySelectorAll('[data-listing-toast]').forEach((toast) => {
         const button = toast.querySelector('[data-listing-dismiss]');

@@ -1,4 +1,4 @@
-@props(['href', 'direction' => 'none'])
+@props(['href' => null, 'direction' => 'none', 'filtered' => false])
 @php
     $direction = in_array($direction, ['none', 'ascending', 'descending'], true) ? $direction : 'none';
     $icon = match ($direction) {
@@ -8,8 +8,20 @@
     };
 @endphp
 <th scope="col" @if ($direction !== 'none') aria-sort="{{ $direction }}" @endif {{ $attributes->class(['ds-sort-header']) }}>
-    <a class="ds-sort-control" href="{{ $href }}">
+    @isset($filter)
+        <details class="ds-column-filter">
+            <summary class="ds-sort-control">
+                {{ $slot }}
+                <x-ui.icon :name="$filtered || ! $href ? 'filter' : 'chevron-down'" size="sm" />
+            </summary>
+            {{ $filter }}
+        </details>
+    @elseif ($href)
+        <a class="ds-sort-control" href="{{ $href }}">
+            {{ $slot }}
+            <x-ui.icon :name="$icon" size="sm" />
+        </a>
+    @else
         {{ $slot }}
-        <x-ui.icon :name="$icon" size="sm" />
-    </a>
+    @endisset
 </th>

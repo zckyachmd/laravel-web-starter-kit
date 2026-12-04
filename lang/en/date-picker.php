@@ -1,6 +1,16 @@
 <?php
 
 return [
+    'second' => 'Second',
+    'timezone' => 'Time zone',
+    'choose_timezone' => 'Choose a time zone',
+    'choose_time_part' => 'Select',
+    'open_time' => 'Open time picker',
+    'hour' => 'Hour',
+    'minute' => 'Minute',
+    'invalid_time' => 'Choose a valid time.',
+    'month' => 'Month',
+    'year' => 'Year',
     'start_date' => 'From date',
     'end_date' => 'Through date',
     'start_datetime' => 'From date and time',
