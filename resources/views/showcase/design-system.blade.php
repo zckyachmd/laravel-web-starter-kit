@@ -57,20 +57,20 @@
             </div>
         </header>
 
-        <main class="mx-auto grid max-w-5xl gap-7 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-            <section aria-labelledby="workspace-heading" class="grid gap-4">
+        <main class="mx-auto grid max-w-5xl gap-section px-4 py-section sm:px-6 lg:px-8">
+            <section aria-labelledby="workspace-heading" class="grid gap-group">
                 <div class="grid gap-1">
                     <x-ui.heading id="workspace-heading" level="1" size="title">{{ __('design-system.specimen_title') }}</x-ui.heading>
                     <x-ui.text tone="muted" class="max-w-prose">{{ __('design-system.specimen_subtitle') }}</x-ui.text>
                 </div>
 
                 <div data-preview-panel class="rounded-panel border border-border bg-surface">
-                    <div class="grid gap-4 p-4 sm:grid-cols-[minmax(0,0.75fr)_minmax(0,1fr)] sm:gap-6 sm:p-6">
+                    <div class="grid gap-group p-panel sm:grid-cols-[minmax(0,0.75fr)_minmax(0,1fr)]">
                         <div class="grid content-start gap-1">
                             <x-ui.heading level="2" size="subsection">{{ __('design-system.workspace_section') }}</x-ui.heading>
                             <x-ui.text size="sm" tone="muted">{{ __('design-system.workspace_description') }}</x-ui.text>
                         </div>
-                        <form id="example-category-form" action="{{ route('dev.design-system') }}" method="get" class="grid content-start gap-1.5" data-native-form-example>
+                        <form id="example-category-form" action="{{ route('dev.design-system') }}" method="get" class="grid content-start gap-field" data-native-form-example>
                             <x-ui.label for="example-category" required>{{ __('design-system.select_label') }}</x-ui.label>
                             <x-ui.select id="example-category" name="category" aria-describedby="example-category-help" required>
                                 <option value="">{{ __('design-system.select_placeholder') }}</option>
@@ -78,7 +78,7 @@
                                 <option value="two" @selected(($selectedCategory ?? null) === 'two')>{{ __('design-system.option_two') }}</option>
                                 <option value="unavailable" disabled>{{ __('design-system.disabled') }}</option>
                             </x-ui.select>
-                            <x-ui.text id="example-category-help" size="xs" tone="muted" class="mt-0.5">{{ __('design-system.select_help') }}</x-ui.text>
+                            <x-ui.text id="example-category-help" size="sm" tone="muted">{{ __('design-system.select_help') }}</x-ui.text>
                         </form>
                         @if (($selectedCategory ?? null) !== null)
                             <x-ui.alert variant="success" id="example-category-result" class="sm:col-span-2">
@@ -87,9 +87,9 @@
                         @endif
                     </div>
 
-                    <div class="flex flex-col gap-2 rounded-b-panel border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                    <div class="flex flex-col gap-action rounded-b-panel border-t border-border px-panel py-3 sm:flex-row sm:items-center sm:justify-between">
                         <x-ui.text size="xs" tone="muted">{{ __('design-system.specimen_submission_note') }}</x-ui.text>
-                        <div class="flex flex-wrap items-center justify-end gap-2 sm:shrink-0">
+                        <div class="flex flex-wrap items-center justify-end gap-action sm:shrink-0">
                             <x-ui.button form="example-category-form" type="reset" variant="ghost">{{ __('design-system.reset_selection') }}</x-ui.button>
                             <x-ui.button form="example-category-form" type="submit">{{ __('design-system.submit_selection') }}</x-ui.button>
                         </div>

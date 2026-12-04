@@ -139,3 +139,12 @@ The [palette-only run](https://github.com/zckyachmd/laravel-web-starter-kit/acti
 
 
 The [first retry](https://github.com/zckyachmd/laravel-web-starter-kit/actions/runs/47242844340) built the assets but stopped at the unrelated benchmark preflight diagnostic assertion: the exit code was correct and the server reported its address was in use, but the expected bind-specific summary did not always appear before exit. The retry now permits the temporary screenshot check to run after a successful asset build even if an unrelated check fails. The failing quality test remains a failure; no backend or benchmark code was changed here.
+
+
+### Verified palette/radius checkpoint and typography follow-up
+
+The [Blade evidence run](https://github.com/zckyachmd/laravel-web-starter-kit/actions/runs/47244378235) rendered the approved palette and shape direction at `a0f10ea`. [Neutral Light](screenshots/candidate-palette-radius/palette-neutral-light.png), [Sand Light](screenshots/candidate-palette-radius/palette-sand-light.png), [Neutral Dark](screenshots/candidate-palette-radius/palette-neutral-dark.png), and [Sand Dark](screenshots/candidate-palette-radius/palette-sand-dark.png) are unchanged, provisional Chrome captures (1440px desktop EN light, 390px mobile ID dark). Among sampled pairs, the lowest body text / canvas ratio was 13.49:1, helper / panel 6.54:1, enabled control border 3.53:1, active option outline / overlay 12.51:1. These are measured samples, not a blanket accessibility certification.
+
+Chrome and Firefox each passed twenty responsive combinations, computed radius, the palette cases and native no-JS submission. Chromium's real 400% zoom and the targeted long-list cases on Chromium/WebKit also passed. The overall job still failed: the unrelated benchmark diagnostic assertion reproduced, and the WebKit palette test read the button color immediately after the key changed, before the displayed accent was verified. This follow-up waits for the exact computed Amber color rather than accepting the key or a transient color as evidence. No benchmark code or CI pass condition was changed.
+
+The owner accepted the palette/radius direction shown, with typography and spacing still to address. The type/spacing follow-up uses a platform system font, role-based sizing in rem, predictable field/action/group/section spacing, and adds 200% text scaling checks at 390px alongside existing browser zoom. The tested web values are not Apple native sizing requirements. The baseline remains provisional until the new renders and review gates are met.

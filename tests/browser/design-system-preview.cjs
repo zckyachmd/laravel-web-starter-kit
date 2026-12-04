@@ -97,8 +97,12 @@ async function paletteEvidence(browser, name) {
             await page.waitForFunction(() => document.documentElement.dataset.accent === 'amber');
             assert.equal(await html.getAttribute('data-palette'), 'sand');
             assert.equal(await page.locator('[data-design-showcase]').evaluate((el) => getComputedStyle(el).backgroundColor), sand.canvas);
-            assert.notEqual(await page.locator('button[form="example-category-form"][type="submit"]')
-                .evaluate((el) => getComputedStyle(el).backgroundColor), sand.action);
+            const amber = mode === 'light' ? 'rgb(146, 64, 14)' : 'rgb(252, 211, 77)';
+            await page.waitForFunction((expected) => {
+                const action = document.querySelector('button[form="example-category-form"][type="submit"]');
+                return getComputedStyle(action).backgroundColor === expected;
+            }, amber);
+            assert.notEqual(amber, sand.action);
 
             await page.reload();
             assert.equal(await html.getAttribute('data-palette'), 'sand');
@@ -158,6 +162,26 @@ async function check(name) {
                     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
                     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), theme);
 
+                    const type = await page.evaluate(() => {
+                        const style = (selector) => getComputedStyle(document.querySelector(selector));
+                        return {
+                            family: style('html').fontFamily,
+                            body: style('body').fontSize,
+                            title: style('#workspace-heading').fontSize,
+                            label: style('label[for="example-category"]').fontSize,
+                            help: style('#example-category-help').fontSize,
+                            value: style('#example-category-combobox').fontSize,
+                            fieldGap: style('#example-category-form').rowGap,
+                            sectionGap: style('main').rowGap,
+                        };
+                    });
+                    assert.match(type.family, /^system-ui,/);
+                    delete type.family;
+                    const narrow = width <= 640;
+                    assert.deepEqual(type, {
+                        body: '15px', title: narrow ? '24px' : '26px', label: '14px', help: '13px',
+                        value: narrow ? '16px' : '14px', fieldGap: '6px', sectionGap: narrow ? '24px' : '32px',
+                    });
                     const choices = page.locator('#example-category-listbox');
                     const capture = name === 'chromium' && captureDir && (
                         (width === 1440 && locale === 'en') ||
@@ -253,6 +277,30 @@ async function check(name) {
         }
 
         await paletteEvidence(browser, name);
+
+        const largeText = await browser.newPage({ viewport: { width: 390, height: 820 }, reducedMotion: 'reduce' });
+        try {
+            await largeText.goto(previews.id);
+            const trigger = largeText.locator('#example-category-combobox');
+            await trigger.waitFor();
+            await largeText.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+            const reflow = await largeText.evaluate(() => ({
+                root: getComputedStyle(document.documentElement).fontSize,
+                width: document.documentElement.clientWidth,
+                scroll: document.documentElement.scrollWidth,
+            }));
+            assert.equal(reflow.root, '32px');
+            assert.ok(reflow.scroll <= reflow.width + 1, '200% text scaling must not introduce horizontal page overflow: ' + JSON.stringify(reflow));
+            await trigger.press('End');
+            await trigger.press('Enter');
+            assert.equal(await largeText.locator('#example-category').inputValue(), 'two');
+            if (name === 'chromium' && captureDir) {
+                await largeText.screenshot({ path: join(captureDir, 'palette-text-200-id.png'), animations: 'disabled' });
+            }
+            console.log(name + ' text scale 200% ' + JSON.stringify(reflow));
+        } finally {
+            await largeText.close();
+        }
 
         const optional = await browser.newPage();
         await optional.route('**/__dev/design-system', async (route) => {
