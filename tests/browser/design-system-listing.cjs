@@ -26,7 +26,7 @@ const path = '/__dev/design-system/listings';
         if (out) await page.locator('[data-listing-surface]').screenshot({ path: join(out, 'listing-table-toolbar-desktop.png'), animations: 'disabled' });
         const sorted = page.locator('.ds-table th[aria-sort]');
         assert.equal(await sorted.count(), 1);
-        const action = page.getByRole('button', { name: 'Actions for Design Ops', exact: true });
+        const action = page.locator('[data-listing-menu] > summary[aria-label="Actions for Design Ops"]');
         const heightBefore = await page.locator('.ds-table-region').evaluate(el => el.offsetHeight);
         await action.focus();
         await action.press('Enter');
@@ -125,7 +125,7 @@ const path = '/__dev/design-system/listings';
 
         const noJS = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 820 } });
         await noJS.goto(root + path + '?mode=confirm&row=1');
-        const fallbackAction = noJS.getByRole('button', { name: 'Actions for Design Ops', exact: true });
+        const fallbackAction = noJS.locator('[data-listing-menu] > summary[aria-label="Actions for Design Ops"]');
         await fallbackAction.click();
         assert.equal(await noJS.getByRole('link', { name: 'Details', exact: true }).isVisible(), true);
         await fallbackAction.click();
