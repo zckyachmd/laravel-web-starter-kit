@@ -84,11 +84,12 @@ const out = process.env.DESIGN_SCREENSHOT_DIR;
         assert.ok(await mobileNav.evaluate(el => el.scrollWidth > el.clientWidth), 'Quick navigation scrolls inside the header.');
         await mobileNav.getByRole('link', { name: 'Tooltip', exact: true }).press('Enter');
         await mobile.waitForURL(/#tooltip-example-heading$/);
-        assert.ok((await mobileHeader.boundingBox()).y <= 1, 'Header stays at the top when jumping to a section.');
-        assert.ok(await mobile.evaluate(() => {
-            const h = document.querySelector('[data-preview-header]').getBoundingClientRect();
-            return document.querySelector('#tooltip-example-heading').getBoundingClientRect().top >= h.bottom - 1;
-        }), 'Sticky header does not cover the destination.');
+        // A hash update precedes the smooth document scroll. Wait for the real destination.
+        await mobile.waitForFunction(() => {
+            const header = document.querySelector('[data-preview-header]').getBoundingClientRect();
+            const target = document.querySelector('#tooltip-example-heading').getBoundingClientRect();
+            return scrollY > 100 && header.top <= 1 && target.top >= header.bottom - 1 && target.bottom < innerHeight;
+        });
         if (out) await mobile.screenshot({ path: join(out, 'catalog-sticky-header-mobile.png'), animations: 'disabled' });
         await mobile.locator('#example-date-time-picker-trigger').tap();
         const actualYear = mobile.locator('dialog[open] [data-ui-date-year]');
