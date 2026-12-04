@@ -309,6 +309,33 @@
                 </div>
             </section>
 
+            <section aria-labelledby="searchable-select-heading" class="grid gap-field">
+                <x-ui.heading id="searchable-select-heading" level="2" size="section">{{ __('ui.select_demo_heading') }}</x-ui.heading>
+                <form method="get" action="{{ route('dev.design-system') }}" class="grid max-w-sm gap-field">
+                    <x-ui.label for="example-searchable-team">{{ __('ui.select_demo_label') }}</x-ui.label>
+                    <x-ui.select id="example-searchable-team" name="team" searchable>
+                        <option value="">{{ __('ui.select_demo_all') }}</option>
+                        <optgroup label="{{ __('ui.select_demo_operations') }}">
+                            <option value="design" @selected(request()->query('team') === 'design')>Design Ops</option>
+                            <option value="cafe" @selected(request()->query('team') === 'cafe')>Café Ops</option>
+                            <option value="field" @selected(request()->query('team') === 'field')>Field Research</option>
+                        </optgroup>
+                        <optgroup label="{{ __('ui.select_demo_archive') }}">
+                            <option value="archived" disabled>Archived Workspaces</option>
+                        </optgroup>
+                    </x-ui.select>
+                    <x-ui.button type="submit" variant="secondary">{{ __('ui.select_demo_submit') }}</x-ui.button>
+                </form>
+            </section>
+
+            <section aria-labelledby="date-input-heading" class="grid gap-field">
+                <x-ui.heading id="date-input-heading" level="2" size="section">{{ __('date-picker.demo_heading') }}</x-ui.heading>
+                <div class="grid gap-group sm:grid-cols-2">
+                    <x-ui.date-picker id="example-date" name="example_date" :label="__('date-picker.demo_date')" value="2026-11-04" />
+                    <x-ui.date-picker mode="datetime-local" id="example-date-time" name="example_date_time" :label="__('date-picker.demo_date_time')" value="2026-11-04T09:30" />
+                </div>
+            </section>
+
             <footer class="border-t border-border pt-4">
                 <x-ui.text size="sm" tone="muted">{{ __('design-system.showcase_footer') }}</x-ui.text>
             </footer>

@@ -118,14 +118,7 @@
                     </div>
                 </x-slot:filters>
                 <x-slot:fields>
-                    <div class="grid gap-field">
-                        <x-ui.label for="listing-from">{{ __('listings.from') }}</x-ui.label>
-                        <x-ui.input id="listing-from" type="date" name="from" :value="$filters['from']" />
-                    </div>
-                    <div class="grid gap-field">
-                        <x-ui.label for="listing-to">{{ __('listings.to') }}</x-ui.label>
-                        <x-ui.input id="listing-to" type="date" name="to" :value="$filters['to']" />
-                    </div>
+                    <x-ui.date-picker variant="range" id="listing-from" name="from" end-name="to" :label="__('date-picker.range_label')" :value="$filters['from']" :end-value="$filters['to']" />
                     <div class="grid gap-field">
                         <x-ui.label for="listing-sort">{{ __('listings.sort_by') }}</x-ui.label>
                         <x-ui.select id="listing-sort" name="sort">

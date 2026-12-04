@@ -47,6 +47,10 @@
         @case('sliders')
             <path d="M4 7h5m4 0h7M4 17h9m4 0h3M9 4v6m4 4v6" />
             @break
+        @case('calendar')
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M16 3v4M8 3v4M3 10h18" />
+            @break
         @case('filter')
             <path d="M4 5h16l-6 7v6l-4-2v-4L4 5Z" />
             @break

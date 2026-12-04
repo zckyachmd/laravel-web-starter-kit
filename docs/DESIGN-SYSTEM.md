@@ -156,3 +156,12 @@ Change the `--palette-light-*` and `--palette-dark-*` role mappings together in 
 In the local-only preview, expand **Preview preferences**, choose **Surface palette**, switch between Light, Dark and System, and open the workspace listbox. Confirm the canvas, panel and overlay remain distinct. Change Accent separately and reload to confirm the preview remembers valid values. Unregistered palette keys fall back to Neutral. This demonstrates token behavior only; production UI and account persistence are tracked by #8 and #12.
 
 Implementation references: [Modern Web Guidance dark mode](https://github.com/GoogleChrome/modern-web-guidance/blob/9eb7c2884b645e85d6da1731fcaa96f5146f01a6/skills/modern-web-guidance/guides/visual-design/dark-mode.md). The repository preserves explicit mode resolution and does not add a runtime package for these palettes.
+
+### Optional searchable Select
+
+Use `<x-ui.select searchable>` for a bounded, already-rendered single-selection list. It exposes an editable combobox and filters option labels locally (case- and accent-insensitive). Query text is never submitted. Arrow keys highlight; Enter or pointer activation commits a matching enabled option; Escape and Tab close and restore the committed label. An optional empty option can clear the committed value. Without JavaScript, the original native Select is shown and submits normally. Use the standard Select for short lists and do not use this for remote fetches, multi-select, or free-text entry. The interaction follows [WAI-ARIA APG editable combobox guidance](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/) and the design direction follows [shadcn/ui Combobox](https://ui.shadcn.com/docs/components/base/combobox); no package is added.
+
+
+### Date and local date/time inputs
+
+Use `x-ui.date-picker` for a single field or a labeled `variant="range"` with two native names. `mode="datetime-local"` preserves local wall time without a timezone. The [shadcn/ui Date Picker](https://ui.shadcn.com/docs/components/base/date-picker) informs the outlined controls and calendar affordance; the popup and mobile picker are browser-native, not a custom calendar. Resolve timezone and validate range order in the consuming form. Native controls submit without JavaScript.

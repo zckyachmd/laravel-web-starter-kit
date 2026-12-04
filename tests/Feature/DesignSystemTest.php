@@ -16,6 +16,18 @@ class DesignSystemTest extends TestCase
         $this->withoutVite();
     }
 
+    public function test_searchable_select_retains_the_native_submitted_field(): void
+    {
+        $this->blade('<x-ui.label for="team">Team</x-ui.label><x-ui.select id="team" name="team" searchable><option value="ops">Operations</option></x-ui.select>')
+            ->assertSee('data-ui-select-searchable', false)
+            ->assertSee('name="team"', false)
+            ->assertSee('aria-autocomplete="list"', false)
+            ->assertSee('role="status"', false);
+
+        $this->blade('<x-ui.select name="team"><option value="ops">Operations</option></x-ui.select>')
+            ->assertDontSee('aria-autocomplete="list"', false);
+    }
+
     public function test_local_showcase_renders_bilingual_primitives_without_database_queries(): void
     {
         $queries = 0;

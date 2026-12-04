@@ -19,6 +19,9 @@ const path = '/__dev/design-system';
             (cells) => cells.map((cell) => Math.round(cell.getBoundingClientRect().width)),
         );
         const initialWidths = await columnWidths(page);
+        assert.equal(await page.locator('#example-date').inputValue(), '2026-11-04');
+        assert.equal(await page.locator('#example-date-time').inputValue(), '2026-11-04T09:30');
+        assert.equal(await page.locator('#listing-from-end').getAttribute('name'), 'to');
         assert.equal(await page.locator('#workspace-heading').isVisible(), true);
         assert.equal(await page.locator('.ds-table-toolbar__footer #listing-bulk-form').count(), 1);
         assert.equal(await page.locator('.ds-pagination #listing-bulk-form').count(), 0);
@@ -95,6 +98,7 @@ const path = '/__dev/design-system';
         assert.equal(await page.getByText('1–10 of 12 rows', { exact: true }).isVisible(), true);
         await page.locator('#listing-q').fill('Design Ops');
         await page.locator('#listing-from').fill('2026-11-01');
+        await page.locator('#listing-from-end').fill('2026-11-12');
         const filterStatus = page.locator('#listing-status-combobox');
         await filterStatus.press('Home');
         await filterStatus.press('ArrowDown');
@@ -102,6 +106,7 @@ const path = '/__dev/design-system';
         await Promise.all([page.waitForURL(/q=Design\+Ops/), page.locator('#listing-q').press('Enter')]);
         assert.equal(new URL(page.url()).searchParams.get('status'), 'active');
         assert.equal(new URL(page.url()).searchParams.get('from'), '2026-11-01');
+        assert.equal(new URL(page.url()).searchParams.get('to'), '2026-11-12');
         const sharedUrl = page.url();
         await page.goto(sharedUrl);
         assert.equal(await page.locator('#listing-q').inputValue(), 'Design Ops');
@@ -170,7 +175,7 @@ const path = '/__dev/design-system';
         if (out) await mobile.screenshot({ path: join(out, 'listing-mobile-id.png'), fullPage: true, animations: 'disabled' });
         if (out) await mobile.locator('[data-listing-surface]').screenshot({ path: join(out, 'listing-table-toolbar-mobile.png'), animations: 'disabled' });
         assert.equal(await mobile.locator('#listing-from').isVisible(), true);
-        assert.equal(await mobile.locator('.ds-table-toolbar__fields input[type=date]').evaluateAll(
+        assert.equal(await mobile.locator('.ui-date-picker--range input[type=date]').evaluateAll(
             (dates) => dates.every((date) => date.getBoundingClientRect().width <= date.parentElement.getBoundingClientRect().width + 1),
         ), true);
         const mobileSort = mobile.locator('#listing-sort-combobox');
