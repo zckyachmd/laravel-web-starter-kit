@@ -29,7 +29,8 @@
           "default": null
         },
         "collapsible": {"type": "boolean", "default": false},
-        "open": {"type": "boolean", "default": false}
+        "open": {"type": "boolean", "default": false},
+        "level": {"type": "integer", "default": 2}
       },
       "slots": {
         "default": "Card body"
@@ -40,7 +41,7 @@
         "default"
       ],
       "keyboard": "Collapsible cards use the native details summary with Space and Enter.",
-      "example": "<x-composite.card title=\"Filters\">…</x-composite.card>",
+      "example": "<x-composite.card title=\"Filters\" :level=\"3\">\n    <p>Choose how to narrow the list.</p>\n</x-composite.card>",
       "rules": [
         "DS-CMP-001",
         "DS-API-001",
@@ -78,7 +79,8 @@
           "type": "enum",
           "values": ["sm", "md", "lg", "2lg", "fullscreen"],
           "default": "md"
-        }
+        },
+        "level": {"type": "integer", "default": 2}
       },
       "slots": {
         "default": "Scrollable body content",
@@ -92,7 +94,7 @@
         "cancelled"
       ],
       "keyboard": "Focus enters the initial action; Escape or Cancel returns to context.",
-      "example": "<x-composite.dialog title=\"Delete?\" label-id=\"confirm\" return-url=\"/items\" variant=\"confirm\">…</x-composite.dialog>",
+      "example": "<x-composite.dialog title=\"Review changes\" label-id=\"review-title\" return-url=\"/items\">\n    <p>No changes have been applied yet.</p>\n    <x-slot:footer><x-ui.button href=\"/items\" variant=\"outline\">Cancel</x-ui.button></x-slot:footer>\n</x-composite.dialog>",
       "rules": [
         "DS-CMP-001",
         "DS-API-001",
@@ -146,7 +148,7 @@
         "forbidden"
       ],
       "keyboard": "Recovery uses native links/buttons.",
-      "example": "<x-composite.state title=\"No results\" variant=\"filtered\">…</x-composite.state>",
+      "example": "<x-composite.state title=\"No results\" variant=\"filtered\" presentation=\"centered\">\n    <p>Try a different search.</p>\n    <x-slot:actions><x-ui.button href=\"/items\" variant=\"outline\">Clear filters</x-ui.button></x-slot:actions>\n</x-composite.state>",
       "rules": [
         "DS-CMP-001",
         "DS-API-001",
@@ -244,7 +246,7 @@
         "selection-all"
       ],
       "keyboard": "Scrollable region. Optional select-all and row checkboxes use native Space, scoped to the current page and the declared bulk form.",
-      "example": "<x-composite.tables.table id=\"workspaces\" label=\"Workspaces\" :paginator=\"$results\"><x-slot:head>…</x-slot:head>…</x-composite.tables.table>",
+      "example": "<x-composite.tables.table id=\"workspaces\" label=\"Workspaces\">\n    <x-slot:head><tr><th scope=\"col\">Name</th></tr></x-slot:head>\n    <tr><th scope=\"row\">Design Ops</th></tr>\n</x-composite.tables.table>",
       "rules": [
         "DS-CMP-001",
         "DS-API-001",

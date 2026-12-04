@@ -168,6 +168,11 @@ function initialize(root) {
         stopTracking = trackPanel(trigger, panel, { align: 'end', onAnchorHidden: () => panel.hidePopover() });
         (event.detail === 0 ? hour : panel).focus({ preventScroll: true });
     });
+    root.addEventListener('focusout', (event) => {
+        if (event.relatedTarget && !root.contains(event.relatedTarget) && panel.matches(':popover-open')) {
+            panel.hidePopover();
+        }
+    });
     panel.addEventListener('toggle', (event) => {
         if (event.newState !== 'closed') return;
         stopTracking?.();

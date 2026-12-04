@@ -1,0 +1,81 @@
+name: Design system browser
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  captures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ':memory:'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, mbstring, xml, curl, zip
+          coverage: none
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+          cache: npm
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: composer check-platform-reqs
+      - run: npm ci
+      - name: Build assets
+        id: m02-build
+        run: npm run build
+      - name: Verify native previews and browser interactions
+        run: |
+          set -euo pipefail
+          export DESIGN_SCREENSHOT_DIR="$RUNNER_TEMP/m02-preview"
+          mkdir -p "$DESIGN_SCREENSHOT_DIR"
+          export SELECT_CHROMIUM_PATH
+          SELECT_CHROMIUM_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
+          "$SELECT_CHROMIUM_PATH" --version
+          npm install --prefix "$RUNNER_TEMP/m02-playwright" --no-audit --no-fund --ignore-scripts playwright@1.65.2
+          export NODE_PATH="$RUNNER_TEMP/m02-playwright/node_modules"
+          node "$NODE_PATH/playwright/cli.js" install chromium --no-shell
+          cat > "$RUNNER_TEMP/m02-server.sh" <<'M02_SERVER'
+          export APP_ENV=local SESSION_DRIVER=file CACHE_STORE=array QUEUE_CONNECTION=sync
+          rm -f public/hot
+          APP_LOCALE=en php artisan serve --no-reload --host=127.0.0.1 --port=8175 >"$RUNNER_TEMP/m02-en.log" 2>&1 &
+          en_pid=$!
+          APP_LOCALE=id php artisan serve --no-reload --host=127.0.0.1 --port=8176 >"$RUNNER_TEMP/m02-id.log" 2>&1 &
+          id_pid=$!
+          trap 'kill "$en_pid" "$id_pid" 2>/dev/null || true' EXIT
+          for port in 8175 8176; do
+            curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 "http://127.0.0.1:$port/__dev/design-system" >/dev/null
+          done
+          M02_SERVER
+          source "$RUNNER_TEMP/m02-server.sh"
+          mkdir -p storage/framework/sessions
+          status=0
+          for suite in basic-inputs button-press accessibility listing searchable-select date-picker date-usability catalog popups preview; do
+            echo "::group::design-system-$suite"
+            DESIGN_BROWSERS=chromium DESIGN_REAL_ZOOM=1 timeout 150s node "tests/browser/design-system-$suite.cjs" || { echo "::error::design-system-$suite failed"; status=1; }
+            echo "::endgroup::"
+          done
+          SELECT_BROWSERS=chromium SELECT_SCREENSHOT_DIR="$DESIGN_SCREENSHOT_DIR" timeout 90s node tests/browser/select-overflow.cjs || status=1
+          exit "$status"
+      - name: Upload local Blade screenshots
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: design-system-preview
+          path: ${{ runner.temp }}/m02-preview/*.png
+          if-no-files-found: warn
+          retention-days: 7

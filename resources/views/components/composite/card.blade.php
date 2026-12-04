@@ -1,4 +1,4 @@
-@props(['title' => null, 'description' => null, 'collapsible' => false, 'open' => false])
+@props(['title' => null, 'description' => null, 'collapsible' => false, 'open' => false, 'level' => 2])
 
 @if ($collapsible)
     <details {{ $attributes->class(['ds-card', 'ds-card--collapsible']) }} @if ($open) open @endif>
@@ -15,7 +15,7 @@
     <section {{ $attributes->class(['ds-card']) }}>
         @if ($title || $description)
             <header class="ds-card__heading">
-                @if ($title)<x-ui.heading level="2" size="subsection">{{ $title }}</x-ui.heading>@endif
+                @if ($title)<x-ui.heading :level="$level" size="subsection">{{ $title }}</x-ui.heading>@endif
                 @if ($description)<x-ui.text tone="muted" size="sm">{{ $description }}</x-ui.text>@endif
             </header>
         @endif

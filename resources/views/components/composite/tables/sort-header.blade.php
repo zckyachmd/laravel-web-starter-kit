@@ -12,6 +12,9 @@
         <details class="ds-column-filter">
             <summary class="ds-sort-control">
                 {{ $slot }}
+                @if ($direction !== 'none')
+                    <x-ui.icon :name="$icon" size="sm" />
+                @endif
                 <x-ui.icon :name="$filtered || ! $href ? 'filter' : 'chevron-down'" size="sm" />
             </summary>
             {{ $filter }}

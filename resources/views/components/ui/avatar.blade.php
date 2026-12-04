@@ -4,7 +4,10 @@
 
 @if ($src)
     <span {{ $attributes->class(['ui-avatar', 'ui-avatar--'.$size]) }}>
-        <img src="{{ $src }}" alt="{{ $alt ?? $name }}" loading="lazy">
+        <img src="{{ $src }}" alt="{{ $alt ?? $name }}" loading="lazy" data-ui-avatar-image>
+        <span role="img" aria-label="{{ $alt ?? $name }}" data-ui-avatar-fallback hidden>
+            <span aria-hidden="true">{{ $slot }}</span>
+        </span>
     </span>
 @else
     <span role="img" aria-label="{{ $name }}" {{ $attributes->class(['ui-avatar', 'ui-avatar--'.$size]) }}>

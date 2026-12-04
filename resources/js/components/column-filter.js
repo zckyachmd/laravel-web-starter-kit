@@ -19,6 +19,11 @@ function enhanceColumnFilter(details) {
         stopTracking = trackPanel(summary, panel, { onAnchorHidden: () => panel.hidePopover() });
         summary.focus({ preventScroll: true });
     });
+    details.addEventListener('focusout', (event) => {
+        if (event.relatedTarget && !details.contains(event.relatedTarget) && panel.matches(':popover-open')) {
+            panel.hidePopover();
+        }
+    });
     panel.addEventListener('toggle', (event) => {
         if (event.newState === 'closed') {
             stopTracking?.();

@@ -734,6 +734,7 @@ body {
     inline-size: min(22rem, calc(100dvw - 1rem));
     max-block-size: calc(100dvh - 1rem);
     min-inline-size: 0;
+    scroll-padding-block-end: 4.5rem;
     margin: auto;
     padding: clamp(.5rem, 3vw, .875rem);
     overflow: auto;
@@ -745,10 +746,26 @@ body {
 }
 .ui-date-picker__dialog[data-anchored]::backdrop { background: transparent; }
 .ui-date-picker__dialog::backdrop { background: color-mix(in srgb, var(--ref-black) 50%, transparent); }
+.ui-date-picker__dialog { container-type: inline-size; }
+@container (max-width: 18rem) {
+    .ui-date-picker__dialog .ui-date-picker__month-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ui-date-picker__dialog .ui-date-picker__period { grid-column: 1 / -1; grid-row: 1; }
+    .ui-date-picker__month-nav [data-ui-date-prev] { grid-area: 2 / 1; justify-self: start; }
+    .ui-date-picker__month-nav [data-ui-date-next] { grid-area: 2 / 2; justify-self: end; }
+}
+@container (max-width: 13.5rem) {
+    .ui-date-picker__dialog .ui-date-picker__period { grid-template-columns: minmax(0, 1fr); }
+}
 .ui-date-picker__month-nav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .25rem; }
-.ui-date-picker__period { display: grid; grid-template-columns: minmax(0, 1fr) minmax(4.25rem, .55fr); gap: var(--space-field); }
+.ui-date-picker__period { display: grid; grid-template-columns: minmax(0, 1fr) minmax(calc(4ch + 1.85rem), .7fr); gap: var(--space-field); }
 .ui-date-picker__period-field { position: relative; min-inline-size: 0; }
 .ui-date-picker__period-field > .ui-select { min-inline-size: 0; padding-inline: .5rem 1.5rem; }
+.ui-date-picker__period-field > [data-ui-date-year] { font-variant-numeric: tabular-nums; }
+.ui-date-picker__period { container-type: inline-size; }
+@container (max-width: 13rem) {
+    .ui-date-picker__period-field > .ui-select { padding-inline: .375rem 1.125rem; }
+    .ui-date-picker__period-field > .ui-icon { inset-inline-end: .1875rem; }
+}
 .ui-date-picker__period-field > .ui-icon {
     position: absolute;
     inset-inline-end: .375rem;
@@ -820,7 +837,19 @@ body {
 .ui-time-input__panel [data-ui-time-error] { color: var(--danger); font-size: var(--type-support-size); }
 .ui-date-picker__error { margin-block: .25rem; color: var(--danger); overflow-wrap: anywhere; font-size: var(--type-support-size); }
 .ui-date-picker__error:empty { margin-block: 0; }
-.ui-date-picker__dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .25rem; margin-block-start: .375rem; }
+.ui-date-picker__dialog-actions {
+    position: sticky;
+    z-index: 1;
+    inset-block-end: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .25rem;
+    margin-block-start: .375rem;
+    padding-block-start: .375rem;
+    border-block-start: 1px solid var(--border);
+    background: var(--elevated);
+}
 .ui-date-picker__dialog-actions .ui-button { max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
 
 .ui-file-input {
@@ -1690,3 +1719,36 @@ body {
     .ds-sort-control, .ds-pagination a,
     .ds-action-menu > summary, .ds-action-menu__items a { min-height: 2.75rem; }
 }
+
+/* Local component reference uses the same semantic surfaces as its specimens. */
+.ds-catalog-index { border-block: 1px solid var(--border); padding-block: .5rem; }
+.ds-catalog-index summary, .ds-catalog-entry summary { cursor: pointer; padding-block: .625rem; }
+.ds-catalog-index summary:focus-visible, .ds-catalog-entry summary:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: var(--radius-control-token);
+}
+.ds-catalog-entry {
+    min-inline-size: 0;
+    padding: .25rem .75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control-token);
+    background: var(--surface);
+    scroll-margin-block: 1rem;
+}
+.ds-catalog-entry[open] { padding-block-end: .75rem; }
+.ds-catalog-entry:target { border-color: var(--ring); }
+.ds-catalog-key { overflow-wrap: anywhere; }
+.ds-catalog-code {
+    min-inline-size: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control-token);
+    background: var(--muted);
+    color: var(--foreground);
+    padding: .75rem;
+    font-size: var(--type-caption-size);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.ds-catalog-index, .ds-catalog-index details, .ds-catalog-index li { min-inline-size: 0; max-inline-size: 100%; }
+[data-design-showcase] main > div:first-child a { overflow-wrap: anywhere; }

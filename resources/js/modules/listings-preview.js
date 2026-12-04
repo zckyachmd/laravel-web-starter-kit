@@ -33,7 +33,7 @@ export function init() {
         if (!button) return;
         button.hidden = false;
         button.addEventListener('click', () => {
-            const target = document.getElementById('listing-results');
+            const target = document.getElementById(toast.dataset.toastReturn || 'listing-results');
             if (target) {
                 target.tabIndex = -1;
                 target.focus({ preventScroll: true });

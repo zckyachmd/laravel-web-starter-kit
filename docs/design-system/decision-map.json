@@ -57,6 +57,17 @@
         "DS-API-001",
         "DS-A11Y-001"
       ]
+    },
+    {
+      "id": "DS-DEC-007",
+      "question": "What may a feature customize in a shared interactive component?",
+      "decision": "Use the shortest documented API first. Defaults own semantic tokens, status feedback, focus, keyboard, and responsive collision handling. Consumers choose registered variants, labels and options, named content/action slots, form names and outer layout. Keep validation, querying and permissions in the feature. Do not override internal popup geometry or interaction: extend the shared API with a demonstrated second use case and tests.",
+      "rules": [
+        "DS-CMP-001",
+        "DS-API-001",
+        "DS-OVR-001",
+        "DS-A11Y-001"
+      ]
     }
   ]
 }

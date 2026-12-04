@@ -1,4 +1,4 @@
-export function positionPanel(trigger, panel, { centeredFallback = false, align = 'start', matchWidth = false, maxHeight = Infinity, gap = 6, contentHeight } = {}) {
+export function positionPanel(trigger, panel, { centeredFallback = false, minimumRoom = 240, align = 'start', matchWidth = false, maxHeight = Infinity, gap = 6, contentHeight } = {}) {
     const viewport = window.visualViewport;
     const margin = 8;
     const viewportLeft = viewport?.offsetLeft ?? 0;
@@ -15,7 +15,7 @@ export function positionPanel(trigger, panel, { centeredFallback = false, align 
     const opensBelow = below >= height || below >= above;
     const available = opensBelow ? below : above;
 
-    if (centeredFallback && available < Math.min(height, 240)) {
+    if (centeredFallback && available < Math.min(height, minimumRoom)) {
         for (const property of ['inset', 'margin', 'max-block-size', 'max-inline-size']) {
             panel.style.removeProperty(property);
         }

@@ -136,6 +136,40 @@ class DevListingTest extends TestCase
         $this->assertNull(session('dev.listings.rows'));
     }
 
+    public function test_catalog_reference_and_preview_values_are_rendered_from_shared_contracts(): void
+    {
+        $response = $this->get(self::URL.'?date_specimen=1&example_date=2026-11-06&example_date_time=2026-11-06T17:45&example_date_time_zone=Asia%2FMakassar&example_time=08%3A45&example_time_zone=UTC&toast_preview=1');
+        $response->assertOk()
+            ->assertSee('id="catalog-ui-button"', false)
+            ->assertSee('id="catalog-composite-tables-table"', false)
+            ->assertSee('&lt;x-ui.button type=&quot;submit&quot;&gt;', false)
+            ->assertSee('id="date-preview-payload"', false)
+            ->assertSee('Asia/Makassar')
+            ->assertSee('2026-11-06T17:45')
+            ->assertSee('data-toast-return="toast-example-trigger"', false);
+
+        $this->get(self::URL.'?date_specimen=1&example_time_zone=Invalid')
+            ->assertRedirect(route('dev.design-system'))
+            ->assertSessionHasErrors('example_time_zone');
+    }
+
+    public function test_invalid_modal_submit_restores_size_and_field_error_without_a_listing_error(): void
+    {
+        $url = route('dev.design-system', ['sort' => 'name', 'overlay' => 'modal', 'overlay_size' => 'fullscreen']).'#overlay-example-title';
+        $response = $this->post(self::URL.'?sort=name', ['intent' => 'save', 'id' => 1, 'name' => '   ', 'preview_overlay_size' => 'fullscreen'])
+            ->assertStatus(303)
+            ->assertRedirect($url)
+            ->assertSessionHasErrors('name', null, 'previewOverlay');
+
+        $cookieName = config('session.cookie');
+        $cookie = $response->getCookie($cookieName, decrypt: false);
+        $this->assertNotNull($cookie);
+        $this->withUnencryptedCookie($cookieName, $cookie->getValue())->get($url)->assertOk()
+            ->assertSee('data-overlay-size="fullscreen"', false)
+            ->assertSee('id="overlay-workspace-name-error"', false)
+            ->assertDontSee('id="listing-error-summary"', false);
+    }
+
     public function test_cached_dev_route_is_rejected_in_production_and_staging(): void
     {
         $this->app->detectEnvironment(fn (): string => 'production');

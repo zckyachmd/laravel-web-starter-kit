@@ -249,7 +249,7 @@ function initialize(control) {
         trigger.setAttribute('aria-expanded', 'true');
         render(true);
         stopTracking?.();
-        stopTracking = trackPanel(trigger, dialog, { centeredFallback: true });
+        stopTracking = trackPanel(trigger, dialog, { centeredFallback: true, minimumRoom: time ? 420 : 240 });
     });
     prev.addEventListener('click', () => changeView(shiftMonth(view, -1)));
     next.addEventListener('click', () => changeView(shiftMonth(view, 1)));

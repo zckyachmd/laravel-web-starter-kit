@@ -67,6 +67,8 @@ export function init() {
                 event.preventDefault();
                 const panel = template.content.firstElementChild.cloneNode(true);
                 panel.dataset.overlaySize = opener.dataset.previewSize || 'md';
+                const sizeField = panel.querySelector('[name="preview_overlay_size"]');
+                if (sizeField) sizeField.value = panel.dataset.overlaySize;
                 template.after(panel);
                 enhanceOverlay(panel, opener);
             });

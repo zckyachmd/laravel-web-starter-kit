@@ -11,6 +11,10 @@ use Illuminate\Validation\Rule;
 
 class DevDesignSystemController
 {
+    private const TIMEZONES = ['UTC', 'Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura'];
+
+    private const OVERLAY_SIZES = ['sm', 'md', 'lg', '2lg', 'fullscreen'];
+
     public function index(Request $request): View|RedirectResponse
     {
         $this->ensurePreview();
@@ -32,10 +36,17 @@ class DevDesignSystemController
             'to' => ['nullable', 'date_format:Y-m-d', Rule::when($request->filled('from'), ['after_or_equal:from'])],
             'per_page' => ['nullable', Rule::in(['5', '10'])],
             'page' => ['nullable', 'integer', 'min:1', 'max:1000'],
-            'overlay_size' => ['nullable', Rule::in(['sm', 'md', 'lg', '2lg', 'fullscreen'])],
+            'overlay_size' => ['nullable', Rule::in(self::OVERLAY_SIZES)],
             'overlay' => ['nullable', Rule::in(['modal', 'drawer', 'confirm'])],
             'mode' => ['nullable', Rule::in(['edit', 'detail', 'confirm'])],
             'row' => ['nullable', 'integer', 'min:1', 'max:1000'],
+            'example_date' => ['nullable', 'date_format:Y-m-d'],
+            'example_date_time' => ['nullable', 'date_format:Y-m-d\TH:i'],
+            'example_time' => ['nullable', 'date_format:H:i'],
+            'example_date_time_zone' => ['nullable', Rule::in(self::TIMEZONES)],
+            'example_time_zone' => ['nullable', Rule::in(self::TIMEZONES)],
+            'date_specimen' => ['nullable', Rule::in(['1'])],
+            'toast_preview' => ['nullable', Rule::in(['1'])],
         ]);
 
         if ($validator->fails()) {
@@ -99,7 +110,17 @@ class DevDesignSystemController
 
         $componentContract = json_decode(file_get_contents(base_path('docs/design-system/components.json')), true, flags: JSON_THROW_ON_ERROR);
 
+        $compositeContract = json_decode(file_get_contents(base_path('docs/design-system/composites.json')), true, flags: JSON_THROW_ON_ERROR);
+        $dateSpecimen = ($validated['date_specimen'] ?? null) === '1';
+        $dateDefaults = ['example_date' => '2026-11-04', 'example_date_time' => '2026-11-04T09:30', 'example_time' => '09:30', 'example_date_time_zone' => 'Asia/Jakarta', 'example_time_zone' => 'Asia/Jakarta'];
+        $dateValues = $dateSpecimen ? array_replace(array_fill_keys(array_keys($dateDefaults), null), array_intersect_key($validated, $dateDefaults)) : $dateDefaults;
+
         return view('showcase.design-system', [
+            'catalog' => ['ui' => $componentContract['components'], 'composite' => $compositeContract['components']],
+            'timezones' => self::TIMEZONES,
+            'dateSpecimen' => $dateSpecimen,
+            'toastPreview' => ($validated['toast_preview'] ?? null) === '1',
+            'dateValues' => $dateValues,
             'overlay' => $mode === null ? ($validated['overlay'] ?? null) : null,
             'overlaySize' => $validated['overlay_size'] ?? 'md',
             'iconNames' => $componentContract['components']['icon']['props']['name']['values'],
@@ -119,7 +140,12 @@ class DevDesignSystemController
     public function store(Request $request): RedirectResponse
     {
         $this->ensurePreview();
-        $intent = $request->validate([
+        // Use explicit, bounded context so failed native modal submits reopen the right specimen.
+        $context = array_intersect_key($request->query(), array_flip(['q', 'status', 'name_filter', 'updated_filter', 'sort', 'dir', 'view', 'from', 'to', 'per_page', 'page']));
+        $context = array_filter($context, static fn ($value): bool => is_string($value) && strlen($value) <= 400);
+        $overlaySize = $request->input('preview_overlay_size');
+        $fromModal = $request->input('intent') === 'save' && in_array($overlaySize, self::OVERLAY_SIZES, true);
+        $validator = Validator::make($request->all(), [
             'intent' => ['required', Rule::in(['save', 'delete', 'archive'])],
             'id' => ['required_unless:intent,archive', 'nullable', 'integer', 'min:1', 'max:1000'],
             'ids' => ['required_if:intent,archive', 'array', 'max:10'],
@@ -127,6 +153,14 @@ class DevDesignSystemController
             'name' => ['required_if:intent,save', 'nullable', 'string', 'max:80'],
             'description' => ['nullable', 'string', 'max:240'],
         ]);
+        if ($fromModal && $validator->fails()) {
+            $name = $request->input('name');
+
+            return redirect()->to(route('dev.design-system', $context + ['overlay' => 'modal', 'overlay_size' => $overlaySize]).'#overlay-example-title', 303)
+                ->withErrors($validator, 'previewOverlay')
+                ->withInput(is_string($name) ? ['name' => $name] : []);
+        }
+        $intent = $validator->validate();
         $rows = $this->rows();
         $ids = $intent['intent'] === 'archive' ? $intent['ids'] : [(int) $intent['id']];
         foreach ($ids as $id) {
@@ -135,9 +169,6 @@ class DevDesignSystemController
         }
 
         // The specimen demonstrates validation and feedback without changing fixture data.
-        // Keep only explicitly bounded context keys; the listing validates their values.
-        $context = array_intersect_key($request->query(), array_flip(['q', 'status', 'name_filter', 'updated_filter', 'sort', 'dir', 'view', 'from', 'to', 'per_page', 'page']));
-        $context = array_filter($context, static fn ($value): bool => is_string($value) && strlen($value) <= 400);
 
         return redirect()->to(route('dev.design-system', $context).'#listing-preview', 303)
             ->with('listing_preview_result', $intent['intent']);
