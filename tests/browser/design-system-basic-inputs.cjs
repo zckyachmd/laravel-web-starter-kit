@@ -32,7 +32,7 @@ const url = process.env.DESIGN_PREVIEW_ID || 'http://127.0.0.1:8176/__dev/design
                     const inputBox = await password.boundingBox();
                     assert.ok(box?.width >= 44 && box.height >= 44);
                     assert.ok(box.x >= inputBox.x + inputBox.width, 'The icon must not overlap the native input.');
-                    const unifiedHover = async () => {
+                    const unifiedSurface = async () => {
                         await page.waitForFunction(() => {
                             const group = document.querySelector('[data-ui-password]');
                             const field = group.querySelector('[data-ui-password-control]');
@@ -50,10 +50,16 @@ const url = process.env.DESIGN_PREVIEW_ID || 'http://127.0.0.1:8176/__dev/design
                         });
                     };
                     await password.hover();
-                    await unifiedHover();
+                    await unifiedSurface();
                     await eye.hover();
-                    await unifiedHover();
-                    await password.focus();
+                    await unifiedSurface();
+
+                    // Tab from the preceding file control without any pointer over the password.
+                    await page.mouse.move(2, 2);
+                    await file.focus();
+                    await page.keyboard.press('Tab');
+                    assert.equal(await password.evaluate((el) => document.activeElement === el && el.matches(':focus-visible')), true);
+                    await unifiedSurface();
                     await password.press('F2');
                     assert.equal(await password.getAttribute('type'), 'text');
                     assert.equal(await eye.getAttribute('aria-pressed'), 'true');

@@ -730,6 +730,7 @@ body {
     .ui-password-input .ui-password-input__control:not(:disabled):hover { background-color: transparent; }
 }
 .ui-password-input:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
+.ui-password-input:has(.ui-password-input__control:focus-visible:not(:disabled)) { background-color: var(--muted); }
 .ui-password-input:has(.ui-password-input__control[aria-invalid='true']) { border-color: var(--danger); }
 .ui-password-input:has(.ui-password-input__control:disabled) { border-color: var(--border); background: var(--muted); }
 .ui-password-input .ui-password-input__control {
