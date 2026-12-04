@@ -51,17 +51,17 @@
 <body>
     <div data-design-showcase class="min-h-screen bg-background text-foreground">
         <header class="border-b border-border bg-surface">
-            <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 sm:px-6 lg:px-8">
+            <div class="mx-auto flex max-w-workspace flex-wrap items-center gap-x-3 gap-y-1 px-page-inline py-3">
                 <x-ui.text size="sm" strong>{{ __('design-system.title') }}</x-ui.text>
                 <x-ui.text size="xs" tone="muted">{{ __('design-system.development_only') }}</x-ui.text>
             </div>
         </header>
 
-        <main class="mx-auto grid max-w-5xl gap-section px-4 py-section sm:px-6 lg:px-8">
+        <main class="mx-auto grid max-w-workspace gap-section px-page-inline py-section">
             <section aria-labelledby="workspace-heading" class="grid gap-group">
                 <div class="grid gap-1">
                     <x-ui.heading id="workspace-heading" level="1" size="title">{{ __('design-system.specimen_title') }}</x-ui.heading>
-                    <x-ui.text tone="muted" class="max-w-prose">{{ __('design-system.specimen_subtitle') }}</x-ui.text>
+                    <x-ui.text tone="muted" class="max-w-reading">{{ __('design-system.specimen_subtitle') }}</x-ui.text>
                 </div>
 
                 <div data-preview-panel class="rounded-panel border border-border bg-surface">
@@ -98,11 +98,11 @@
             </section>
 
             <details id="preview-preferences" class="border-y border-border py-2">
-                <summary class="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                <summary class="ui-disclosure-label min-h-11 cursor-pointer py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                     {{ __('design-system.preferences') }}
                 </summary>
-                <div class="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
-                    <div class="grid min-w-0 gap-1.5">
+                <div class="mt-3 grid grid-cols-2 gap-group md:grid-cols-4">
+                    <div class="grid min-w-0 gap-field">
                         <x-ui.label for="appearance">{{ __('design-system.appearance') }}</x-ui.label>
                         <x-ui.select id="appearance" data-showcase-preference="appearance">
                             @foreach ($appearanceOptions as $value => $label)
@@ -110,7 +110,7 @@
                             @endforeach
                         </x-ui.select>
                     </div>
-                    <div class="grid min-w-0 gap-1.5">
+                    <div class="grid min-w-0 gap-field">
                         <x-ui.label for="density">{{ __('design-system.density') }}</x-ui.label>
                         <x-ui.select id="density" data-showcase-preference="density">
                             @foreach ($densityOptions as $value => $label)
@@ -118,7 +118,7 @@
                             @endforeach
                         </x-ui.select>
                     </div>
-                    <div class="grid min-w-0 gap-1.5">
+                    <div class="grid min-w-0 gap-field">
                         <x-ui.label for="palette">{{ __('design-system.palette') }}</x-ui.label>
                         <x-ui.select id="palette" data-showcase-preference="palette">
                             @foreach ($paletteOptions as $value => $label)
@@ -126,7 +126,7 @@
                             @endforeach
                         </x-ui.select>
                     </div>
-                    <div class="grid min-w-0 gap-1.5">
+                    <div class="grid min-w-0 gap-field">
                         <x-ui.label for="accent">{{ __('design-system.accent') }}</x-ui.label>
                         <x-ui.select id="accent" data-showcase-preference="accent">
                             @foreach ($accentOptions as $value => $label)
@@ -138,7 +138,7 @@
             </details>
 
             <section aria-labelledby="primitives-heading" class="grid gap-4">
-                <div class="grid gap-1.5">
+                <div class="grid gap-field">
                     <x-ui.heading id="primitives-heading" level="2" size="title">{{ __('design-system.primitives_section') }}</x-ui.heading>
                     <x-ui.text tone="muted">{{ __('design-system.primitives_description') }}</x-ui.text>
                 </div>
@@ -149,17 +149,17 @@
                             <x-ui.heading level="3" size="subsection">{{ __('design-system.reference_fields') }}</x-ui.heading>
                         </div>
                         <div class="grid gap-4 py-5 sm:gap-x-6 sm:grid-cols-2">
-                            <div class="grid content-start gap-1.5">
+                            <div class="grid content-start gap-field">
                                 <x-ui.label for="example-name" required>{{ __('design-system.name_label') }}</x-ui.label>
                                 <x-ui.input id="example-name" autocomplete="name" aria-describedby="example-name-help" required placeholder="{{ __('design-system.name_placeholder') }}" />
                                 <x-ui.text id="example-name-help" size="xs" tone="muted" class="mt-0.5">{{ __('design-system.name_help') }}</x-ui.text>
                             </div>
-                            <div class="grid content-start gap-1.5">
+                            <div class="grid content-start gap-field">
                                 <x-ui.label for="example-email" required>{{ __('design-system.email_label') }}</x-ui.label>
                                 <x-ui.input id="example-email" type="email" value="not-an-email" required :error="__('design-system.validation_required')" />
                                 <x-ui.field-error for="example-email">{{ __('design-system.validation_required') }}</x-ui.field-error>
                             </div>
-                            <div class="grid content-start gap-1.5">
+                            <div class="grid content-start gap-field">
                                 <x-ui.label for="example-notes">{{ __('design-system.textarea_label') }}</x-ui.label>
                                 <x-ui.textarea id="example-notes" placeholder="{{ __('design-system.textarea_placeholder') }}" rows="3"></x-ui.textarea>
                             </div>
@@ -171,7 +171,7 @@
                                 </label>
                                 <x-ui.text id="example-switch-help" size="xs" tone="muted">{{ __('design-system.notification_description') }}</x-ui.text>
                             </div>
-                            <div class="grid content-start gap-1.5">
+                            <div class="grid content-start gap-field">
                                 <x-ui.label for="disabled-category">{{ __('design-system.disabled_select_label') }}</x-ui.label>
                                 <x-ui.select id="disabled-category" disabled>
                                     <option value="unavailable">{{ __('design-system.disabled') }}</option>
@@ -278,7 +278,7 @@
             </section>
 
             <section aria-labelledby="locale-heading" class="grid gap-4">
-                <div class="grid gap-1.5">
+                <div class="grid gap-field">
                     <x-ui.heading id="locale-heading" level="2" size="title">{{ __('design-system.locale_examples') }}</x-ui.heading>
                     <x-ui.text tone="muted">{{ __('design-system.locale_description') }}</x-ui.text>
                 </div>

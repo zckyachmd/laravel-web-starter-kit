@@ -46,33 +46,66 @@ async function paletteEvidence(browser, name) {
             const snapshot = async (palette) => {
                 await trigger.press('ArrowDown');
                 await page.locator('#example-category-listbox').waitFor();
-                const styles = await page.evaluate(() => {
+                const styles = await page.evaluate(({ mode, palette }) => {
                     const root = getComputedStyle(document.documentElement);
                     const get = (selector) => getComputedStyle(document.querySelector(selector));
+                    // Convert computed OKLCH to display sRGB before WCAG 2.x contrast math.
+                    const canvas = document.createElement('canvas');
+                    canvas.width = canvas.height = 1;
+                    const context = canvas.getContext('2d', { willReadFrequently: true, colorSpace: 'srgb' });
+                    const rgb = (source) => {
+                        const color = source.trim();
+                        if (!CSS.supports('color', color) || !context) throw new Error('Unresolved color: ' + source);
+                        context.clearRect(0, 0, 1, 1);
+                        context.fillStyle = color;
+                        context.fillRect(0, 0, 1, 1);
+                        const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+                        if (a !== 255) throw new Error('Expected opaque sampled color: ' + source);
+                        return 'rgb(' + r + ', ' + g + ', ' + b + ')';
+                    };
+                    const family = palette === 'sand' ? 'stone' : 'slate';
+                    const swatch = (name) => rgb(root.getPropertyValue('--ref-' + name));
+                    const token = (name) => rgb(root.getPropertyValue('--' + name));
                     return {
                         mode: root.colorScheme,
-                        canvas: get('[data-design-showcase]').backgroundColor,
-                        text: get('[data-design-showcase]').color,
-                        panel: get('[data-preview-panel]').backgroundColor,
-                        overlay: getComputedStyle(document.querySelector('#example-category-listbox').parentElement).backgroundColor,
-                        input: get('#example-name').backgroundColor,
-                        outline: get('#example-name').borderTopColor,
-                        focus: get('#example-category-listbox [data-active]').outlineColor,
-                        help: get('#example-category-help').color,
-                        action: get('button[form="example-category-form"][type="submit"]').backgroundColor,
-                        status: ['--danger', '--success', '--warning', '--info'].map((token) => root.getPropertyValue(token).trim()),
+                        expectedSurfaces: mode === 'light'
+                            ? [swatch(family + '-100'), swatch(family + '-50'), swatch('white')]
+                            : [swatch(family + '-950'), swatch(family + '-900'), swatch(family + '-800')],
+                        expectedOutline: swatch(family + (mode === 'light' ? '-500' : '-400')),
+                        canvas: rgb(get('[data-design-showcase]').backgroundColor),
+                        text: rgb(get('[data-design-showcase]').color),
+                        panel: rgb(get('[data-preview-panel]').backgroundColor),
+                        overlay: rgb(getComputedStyle(document.querySelector('#example-category-listbox').parentElement).backgroundColor),
+                        input: rgb(get('#example-name').backgroundColor),
+                        outline: rgb(get('#example-name').borderTopColor),
+                        focus: rgb(get('#example-category-listbox [data-active]').outlineColor),
+                        help: rgb(get('#example-category-help').color),
+                        action: rgb(get('button[form="example-category-form"][type="submit"]').backgroundColor),
+                        actionText: rgb(get('button[form="example-category-form"][type="submit"]').color),
+                        status: ['danger', 'success', 'warning', 'info'].map((name) => [
+                            token(name), token(name + '-foreground'), token(name + '-subtle'), token(name + '-subtle-foreground'),
+                        ]),
                         scroll: document.documentElement.scrollWidth,
                     };
-                });
+                }, { mode, palette });
                 assert.equal(styles.mode, mode);
                 assert.equal(new Set([styles.canvas, styles.panel, styles.overlay]).size, 3);
+                assert.deepEqual([styles.canvas, styles.panel, styles.overlay], styles.expectedSurfaces);
+                assert.equal(styles.outline, styles.expectedOutline);
                 assert.equal(styles.scroll, width);
                 const minima = [ratio(styles.text, styles.canvas), ratio(styles.help, styles.panel),
                     Math.min(ratio(styles.outline, styles.input), ratio(styles.outline, styles.canvas)), ratio(styles.focus, styles.overlay)];
                 assert.ok(minima[0] >= 4.5 && minima[1] >= 4.5 && minima[2] >= 3 && minima[3] >= 3,
                     mode + '/' + palette + ' contrast ' + JSON.stringify(minima));
+                assert.ok(ratio(styles.actionText, styles.action) >= 4.5, 'Primary action text contrast');
+                for (const [fill, text, subtle, subtleText] of styles.status) {
+                    assert.ok(ratio(fill, text) >= 4.5 && ratio(subtle, subtleText) >= 4.5,
+                        mode + '/' + palette + ' status contrast ' + JSON.stringify([fill, text, subtle, subtleText]));
+                }
                 if (name === 'chromium' && captureDir) {
-                    await page.screenshot({ path: join(captureDir, 'palette-' + palette + '-' + mode + '.png'), animations: 'disabled' });
+                    const accent = await html.getAttribute('data-accent');
+                    const tag = accent === 'zinc' ? '' : '-' + accent;
+                    await page.screenshot({ path: join(captureDir, 'palette-' + palette + '-' + mode + tag + '.png'), animations: 'disabled' });
                 }
                 await trigger.press('Escape');
                 console.log(name + ' palette ' + mode + ' ' + palette + ' ' + JSON.stringify({ ...styles, contrast: minima }));
@@ -86,7 +119,8 @@ async function paletteEvidence(browser, name) {
             await page.waitForFunction(() => document.documentElement.dataset.palette === 'sand');
             await prefs.click();
             const sand = await snapshot('sand');
-            for (const role of ['canvas', 'panel', 'overlay']) assert.notEqual(sand[role], neutral[role]);
+            for (const role of ['canvas', 'panel']) assert.notEqual(sand[role], neutral[role]);
+            if (mode === 'dark') assert.notEqual(sand.overlay, neutral.overlay);
             assert.equal(sand.action, neutral.action, 'Changing surface palette must preserve the accent.');
             assert.deepEqual(sand.status, neutral.status, 'Changing surface palette must preserve status colors.');
 
@@ -96,13 +130,18 @@ async function paletteEvidence(browser, name) {
             await accent.press('Enter');
             await page.waitForFunction(() => document.documentElement.dataset.accent === 'amber');
             assert.equal(await html.getAttribute('data-palette'), 'sand');
-            assert.equal(await page.locator('[data-design-showcase]').evaluate((el) => getComputedStyle(el).backgroundColor), sand.canvas);
-            const amber = mode === 'light' ? 'rgb(146, 64, 14)' : 'rgb(252, 211, 77)';
-            await page.waitForFunction((expected) => {
+            await page.waitForFunction((scheme) => {
                 const action = document.querySelector('button[form="example-category-form"][type="submit"]');
-                return getComputedStyle(action).backgroundColor === expected;
-            }, amber);
-            assert.notEqual(amber, sand.action);
+                const root = getComputedStyle(document.documentElement);
+                const reference = root.getPropertyValue(scheme === 'light' ? '--ref-amber-800' : '--ref-amber-300').trim();
+                const primary = root.getPropertyValue('--primary').trim();
+                return CSS.supports('color', primary) && primary === reference && CSS.supports('color', getComputedStyle(action).backgroundColor);
+            }, mode);
+            await prefs.click();
+            const amber = await snapshot('sand');
+            assert.equal(amber.canvas, sand.canvas, 'Changing accent must not change canvas.');
+            assert.deepEqual(amber.status, sand.status, 'Changing accent must not change status colors.');
+            assert.notEqual(amber.action, sand.action);
 
             await page.reload();
             assert.equal(await html.getAttribute('data-palette'), 'sand');
@@ -245,6 +284,18 @@ async function check(name) {
                         body: '15px', title: narrow ? '24px' : '26px', label: '14px', help: '13px',
                         value: narrow ? '16px' : '14px', fieldGap: '6px', sectionGap: narrow ? '24px' : '32px',
                     });
+                    const frame = await page.locator('main').evaluate((el) => {
+                        const css = getComputedStyle(el);
+                        const root = getComputedStyle(document.documentElement);
+                        const subtext = getComputedStyle(document.querySelector('#workspace-heading + *'));
+                        const label = getComputedStyle(document.querySelector('#preview-preferences summary'));
+                        return [css.maxWidth, css.paddingInlineStart, subtext.maxWidth, label.fontSize, label.lineHeight, root.getPropertyValue('--measure-reading').trim()];
+                    });
+                    assert.deepEqual(frame.slice(0, 2), ['1024px', width < 640 ? '16px' : width < 1024 ? '24px' : '32px']);
+                    assert.notEqual(frame[2], 'none', 'Page copy uses the reading measure.');
+                    assert.equal(frame[5], '65ch');
+                    assert.equal(frame[3], type.label, 'Disclosure text follows the label type role.');
+                    assert.ok(Math.abs(parseFloat(frame[4]) - 19.6) < 0.02);
                     const choices = page.locator('#example-category-listbox');
                     const capture = name === 'chromium' && captureDir && (
                         (width === 1440 && locale === 'en') ||
