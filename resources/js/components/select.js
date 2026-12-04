@@ -274,6 +274,16 @@ export function enhanceSelect(root) {
     function openPopup(index = selectedIndex(), query = '') {
         if (syncDisabled() || open) return;
 
+        // Keyboard focus can land before a smooth document scroll finishes.
+        // Keep the anchor visible before starting the popup's visibility observer.
+        const viewport = window.visualViewport;
+        const top = viewport?.offsetTop ?? 0;
+        const bottom = top + (viewport?.height ?? document.documentElement.clientHeight);
+        const anchor = trigger.getBoundingClientRect();
+        if (anchor.top < top || anchor.bottom > bottom) {
+            trigger.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+        }
+
         open = true;
         popup.hidden = false;
         trigger.setAttribute('aria-expanded', 'true');

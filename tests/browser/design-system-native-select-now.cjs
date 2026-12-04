@@ -22,7 +22,10 @@ const out = process.env.DESIGN_SCREENSHOT_DIR;
                 assert.equal(await trigger.locator('svg').count(), 1);
                 const original = await fallback.inputValue();
                 if (mobile) await trigger.tap();
-                else await trigger.press('ArrowDown');
+                else {
+                    await trigger.scrollIntoViewIfNeeded();
+                    await trigger.press('ArrowDown');
+                }
                 await listbox.waitFor();
                 await page.waitForFunction(box => {
                     const rect = box.getBoundingClientRect();
@@ -31,7 +34,15 @@ const out = process.env.DESIGN_SCREENSHOT_DIR;
                     const right = x + (view?.width ?? innerWidth), bottom = y + (view?.height ?? innerHeight);
                     return rect.width > 0 && rect.height > 0 && rect.left >= x - 1 && rect.top >= y - 1
                         && rect.right <= right + 1 && rect.bottom <= bottom + 1;
-                }, await listbox.locator('..').elementHandle(), { timeout: 2500 });
+                }, await listbox.locator('..').elementHandle(), { timeout: 2500 }).catch(async error => {
+                    const details = await trigger.evaluate(el => ({
+                        trigger: el.getBoundingClientRect().toJSON(), y: window.scrollY,
+                        expanded: el.getAttribute('aria-expanded'),
+                        list: document.getElementById(el.getAttribute('aria-controls'))?.parentElement.getBoundingClientRect().toJSON(),
+                        height: window.visualViewport?.height,
+                    }));
+                    throw new Error(id + ' popup should stay in the viewport: ' + JSON.stringify(details), { cause: error });
+                });
                 await page.keyboard.press('Escape');
                 await listbox.waitFor({ state: 'hidden' });
                 assert.equal(await fallback.inputValue(), original, 'Closing does not apply a draft.');
