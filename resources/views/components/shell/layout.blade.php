@@ -1,6 +1,8 @@
 @props([
     'title',
     'brand',
+    'brandLabel' => null,
+    'brandDescription' => null,
     'homeUrl',
     'helpUrl',
     'navigation',
@@ -30,9 +32,14 @@
     <div class="app-shell" data-app-shell @if ($preview) data-app-shell-preview @endif>
         <a class="app-shell-skip" href="#workspace-content">{{ __('workspace.skip_to_content') }}</a>
         <aside class="app-shell-sidebar" id="workspace-sidebar">
-            <a class="app-shell-brand" href="{{ $homeUrl }}">
-                <span class="app-shell-brand__mark"><x-ui.icon name="sliders" size="lg" /></span>
-                <span class="app-shell-brand__name">{{ $brand }}</span>
+            <a class="app-shell-brand" href="{{ $homeUrl }}" aria-label="{{ $brand }}">
+                <span class="app-shell-brand__mark"><x-ui.icon name="layers" size="lg" /></span>
+                <span class="app-shell-brand__name">
+                    <strong>{{ $brandLabel ?? $brand }}</strong>
+                    @if ($brandDescription)
+                        <small>{{ $brandDescription }}</small>
+                    @endif
+                </span>
             </a>
             <div class="app-shell-sidebar__body">
                 @isset($context)
@@ -55,11 +62,11 @@
         <div class="app-shell-panel">
             <header class="app-shell-topbar">
                 <div class="app-shell-topbar__start">
-                    <x-ui.button icon="menu" variant="ghost" :label="__('workspace.toggle_sidebar')" aria-controls="workspace-sidebar" aria-expanded="true" data-shell-collapse hidden />
+                    <x-ui.button icon="panel-left" variant="ghost" :label="__('workspace.toggle_sidebar')" aria-controls="workspace-sidebar" aria-expanded="true" data-shell-collapse hidden />
                     <x-ui.button icon="menu" variant="ghost" :label="__('workspace.open_navigation')" aria-haspopup="dialog" aria-controls="workspace-navigation" data-shell-open="workspace-navigation" hidden />
                     <a class="app-shell-mobile-brand" href="{{ $homeUrl }}" aria-label="{{ $brand }}">
-                        <span class="app-shell-brand__mark"><x-ui.icon name="sliders" /></span>
-                        <span class="app-shell-mobile-brand__text" aria-hidden="true">{{ $brand }}</span>
+                        <span class="app-shell-brand__mark"><x-ui.icon name="layers" /></span>
+                        <span class="app-shell-mobile-brand__text" aria-hidden="true">{{ $brandLabel ?? $brand }}</span>
                     </a>
                     <p class="app-shell-topbar__crumb" aria-hidden="true">{{ __('workspace.title') }}</p>
                     <x-ui.icon name="chevron-right" size="sm" class="app-shell-topbar__crumb" />
@@ -74,6 +81,12 @@
                     @isset($utilities)
                         {{ $utilities }}
                     @endisset
+                    @if ($account)
+                        <span class="app-shell-topbar__account" title="{{ $account['name'] }}">
+                            <span aria-hidden="true">{{ $account['initials'] }}</span>
+                            <span class="sr-only">{{ $account['name'] }}</span>
+                        </span>
+                    @endif
                 </div>
             </header>
             <main class="app-shell-content" id="workspace-content" tabindex="-1">

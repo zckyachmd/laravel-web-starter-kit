@@ -9,6 +9,16 @@
     {{ $attributes->class(['ui-icon', 'ui-icon--'.$size]) }}
 >
     @switch($name)
+        @case('layers')
+            <path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Zm-9 9 9 4.5 9-4.5m-18 4.5 9 4.5 9-4.5" />
+            @break
+        @case('folder')
+            <path d="M4 5h5l2 2h9v12H4z" />
+            @break
+        @case('panel-left')
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <path d="M9 5v14" />
+            @break
         @case('check')
             <path d="m5 12 4 4L19 6" />
             @break

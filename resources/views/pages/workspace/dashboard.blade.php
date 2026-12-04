@@ -9,17 +9,26 @@
         ['label' => __('workspace.access_changes'), 'value' => array_sum($access), 'description' => __('workspace.week_note'), 'icon' => 'sliders'],
     ];
     $days = [__('workspace.mon'), __('workspace.tue'), __('workspace.wed'), __('workspace.thu'), __('workspace.fri'), __('workspace.sat'), __('workspace.sun')];
-    $chartPoints = fn (array $series): string => implode(' ', array_map(
-        fn (int $value, int $index): string => (8 + $index * 44).','.(96 - $value * 7),
-        $series,
-        array_keys($series),
-    ));
-    $seriesOne = $chartPoints($updates);
-    $seriesTwo = $chartPoints($access);
+    $chartPath = function (array $series): string {
+        $lastX = 8;
+        $lastY = 96 - $series[0] * 7;
+        $path = "M{$lastX} {$lastY}";
+        foreach (array_slice($series, 1) as $index => $value) {
+            $x = 52 + $index * 44;
+            $y = 96 - $value * 7;
+            $path .= ' C'.($lastX + 16)." {$lastY} ".($x - 16)." {$y} {$x} {$y}";
+            $lastX = $x;
+            $lastY = $y;
+        }
+
+        return $path;
+    };
+    $seriesOne = $chartPath($updates);
+    $seriesTwo = $chartPath($access);
 @endphp
 
 <x-shell.workspace :title="__('workspace.dashboard')" :$preview>
-    <div class="app-shell-page-heading">
+    <div class="app-shell-page-heading app-shell-dashboard-heading">
         <div class="grid gap-field">
             <x-ui.heading level="1" size="display">{{ __('workspace.dashboard') }}</x-ui.heading>
             <x-ui.text tone="muted">{{ __('workspace.dashboard_description') }}</x-ui.text>
@@ -46,11 +55,11 @@
         <div class="app-shell-dashboard-grid">
             <x-composite.card :title="__('workspace.activity')" :description="__('workspace.activity_description')">
                 <figure class="app-shell-chart">
-                    <svg viewBox="0 0 280 104" aria-hidden="true" focusable="false">
+                    <svg viewBox="0 0 280 104" preserveAspectRatio="none" aria-hidden="true" focusable="false">
                         <path class="app-shell-chart__grid" d="M8 8H272M8 30H272M8 52H272M8 74H272M8 96H272" />
-                        <polygon class="app-shell-chart__fill" points="8,96 {{ $seriesOne }} 272,96" />
-                        <polyline class="app-shell-chart__line" points="{{ $seriesOne }}" />
-                        <polyline class="app-shell-chart__line app-shell-chart__line--secondary" points="{{ $seriesTwo }}" />
+                        <path class="app-shell-chart__fill" d="{{ $seriesOne }} V96 H8 Z" />
+                        <path class="app-shell-chart__line" d="{{ $seriesOne }}" />
+                        <path class="app-shell-chart__line app-shell-chart__line--secondary" d="{{ $seriesTwo }}" />
                     </svg>
                     <div class="app-shell-chart__days" aria-hidden="true">
                         @foreach ($days as $day)
@@ -88,7 +97,7 @@
                 </ul>
             </x-composite.card>
         </div>
-        <x-composite.card :title="__('workspace.recent')" :description="__('workspace.recent_description')">
+        <x-composite.card class="app-shell-dashboard-recent" :title="__('workspace.recent')" :description="__('workspace.recent_description')">
             <x-composite.tables.table id="workspace-recent" :label="__('workspace.recent')">
                 <x-slot:head>
                     <tr>

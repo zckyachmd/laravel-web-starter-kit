@@ -207,7 +207,7 @@ class DevDesignSystemController
         abort_unless(app()->environment('local') || (app()->environment('testing') && app()->runningUnitTests()), 404);
     }
 
-    /** @return array<int, array{id:int,name:string,description:string,status:string,updated:string,manageable:bool}> */
+    /** @return array<int, array{id:int,name:string,description:string,status:string,updated:string,manageable:bool,owner:string,ownerInitials:string,visibility:string,category:string}> */
     private function rows(): array
     {
         $fixtures = [];
@@ -220,6 +220,10 @@ class DevDesignSystemController
                 'status' => $id % 4 === 0 ? 'archived' : 'active',
                 'updated' => sprintf('2026-11-%02d', $id),
                 'manageable' => $id !== 6,
+                'owner' => ['Alya Maulana', 'Raka Aditya', 'Nina Putri', 'M. Fikri'][$index % 4],
+                'ownerInitials' => ['AM', 'RA', 'NP', 'MF'][$index % 4],
+                'category' => ['collaboration', 'documentation', 'operations'][$index % 3],
+                'visibility' => ['internal', 'restricted', 'public'][$index % 3],
             ];
         }
 

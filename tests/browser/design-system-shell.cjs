@@ -32,6 +32,16 @@ async function focused(locator) {
                     await page.evaluate(() => document.fonts.ready);
                     assert.equal(await page.locator('html').getAttribute('data-palette'), 'sand');
                     await noDocumentOverflow(page);
+                    const metrics = page.locator('.app-shell-metrics > .ds-card');
+                    const firstMetric = await metrics.first().boundingBox();
+                    const secondMetric = await metrics.nth(1).boundingBox();
+                    if (width >= 390) assert.ok(Math.abs(firstMetric.y - secondMetric.y) <= 1, 'Expected linked KPI columns');
+                    if (device === 'desktop') {
+                        assert.ok(firstMetric.height <= 140, 'Desktop KPI is unexpectedly tall');
+                        const recent = await page.locator('.app-shell-dashboard-recent').boundingBox();
+                        const footer = await page.locator('.app-shell-footer').boundingBox();
+                        assert.ok(recent.y < footer.y - 50, 'Recent workspaces should begin above the footer');
+                    }
 
                     if (capture && width !== 320) await page.screenshot({ path: join(capture, `shell-dashboard-${device}-${theme}.png`), animations: 'disabled' });
 
@@ -42,10 +52,10 @@ async function focused(locator) {
                     await search.waitFor();
                     await focused(search);
                     assert.equal(await command.evaluate((el) => getComputedStyle(el).animationName), 'none');
-                    await search.fill('directory');
+                    await search.fill('workspaces');
                     assert.equal(await command.locator('li:visible').count(), 1);
                     await search.press('ArrowDown');
-                    await focused(command.getByRole('link', { name: 'Workspace directory' }));
+                    await focused(command.getByRole('link', { name: 'Workspaces' }));
                     await page.keyboard.press('Escape');
                     await command.waitFor({ state: 'hidden' });
                     await focused(opener);
@@ -62,7 +72,7 @@ async function focused(locator) {
                         assert.ok(size.width >= 44 && size.height >= 44);
                         await trigger.click();
                         await drawer.waitFor();
-                        assert.equal(await drawer.getByRole('link', { name: 'Workspace directory' }).count(), 1);
+                        assert.equal(await drawer.getByRole('link', { name: 'Workspaces' }).count(), 1);
                         if (capture && width === 390) await page.screenshot({ path: join(capture, `shell-drawer-${theme}.png`), animations: 'disabled' });
                         await page.keyboard.press('Escape');
                         await drawer.waitFor({ state: 'hidden' });
@@ -74,11 +84,22 @@ async function focused(locator) {
                         element.value = value;
                         element.dispatchEvent(new Event('change', { bubbles: true }));
                     }, theme);
+                    await page.goto(path + '/listings');
+                    assert.equal(await page.locator('[data-listing-preview] tbody > tr:not([data-table-details-row])').count(), 5);
+                    await noDocumentOverflow(page);
+                    if (capture && width !== 320) await page.screenshot({ path: join(capture, `shell-listing-${device}-${theme}.png`), animations: 'disabled', fullPage: width < 1440 });
+                    if (capture && width === 1440) {
+                        const details = page.locator('[data-table-details-toggle]').first();
+                        await details.click();
+                        await page.locator('[data-table-details-row]:visible').first().waitFor();
+                        await page.screenshot({ path: join(capture, `shell-listing-detail-${theme}.png`), animations: 'disabled' });
+                    }
+
                     await page.goto(path + '/listings?q=Design+Ops');
                     assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
                     assert.match(await page.locator('[data-listing-preview]').innerText(), /Design Ops/);
                     await noDocumentOverflow(page);
-                    if (capture && width !== 320) await page.screenshot({ path: join(capture, `shell-listing-${device}-${theme}.png`), animations: 'disabled' });
+                    if (capture && width !== 320) await page.screenshot({ path: join(capture, `shell-listing-filtered-${device}-${theme}.png`), animations: 'disabled' });
                 } finally {
                     await page.close();
                 }
@@ -87,7 +108,7 @@ async function focused(locator) {
 
         const fallback = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 800 } });
         await fallback.goto(path);
-        await fallback.locator('#workspace-sidebar').getByRole('link', { name: 'Workspace directory' }).click();
+        await fallback.locator('#workspace-sidebar').getByRole('link', { name: 'Workspaces' }).click();
         await fallback.locator('[data-listing-preview]').waitFor();
         await fallback.close();
     } finally {

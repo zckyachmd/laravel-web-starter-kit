@@ -2,6 +2,12 @@
 
 @php
     $brand = config('app.name');
+    $brandLabel = $brand;
+    if ($preview && ($brand === 'Laravel' || $brand === 'Workspace')) {
+        $brand = 'Laravel Web Starter Kit';
+        $brandLabel = 'Starter Kit';
+    }
+
     $homeUrl = route($preview ? 'dev.workspace' : 'dashboard');
     $helpUrl = route($preview ? 'dev.workspace.help' : 'dashboard.help');
     $workspaceLinks = [
@@ -9,7 +15,7 @@
     ];
     $resourceLinks = [];
     if ($preview) {
-        $workspaceLinks[] = ['url' => route('dev.workspace.listings'), 'label' => __('workspace.listings'), 'icon' => 'sliders', 'current' => request()->routeIs('dev.workspace.listings')];
+        $workspaceLinks[] = ['url' => route('dev.workspace.listings'), 'label' => __('workspace.listing_page'), 'icon' => 'folder', 'current' => request()->routeIs('dev.workspace.listings')];
         $resourceLinks[] = ['url' => route('dev.design-system'), 'label' => __('workspace.workbench'), 'icon' => 'plus'];
     }
     $resourceLinks[] = ['url' => $helpUrl, 'label' => __('workspace.help'), 'icon' => 'info', 'current' => request()->routeIs('dashboard.help', 'dev.workspace.help')];
@@ -30,7 +36,8 @@
 
 <x-shell.layout
     :$title :$brand :$navigation :$commands :$account :$preview
-    :home-url="$homeUrl" :help-url="$helpUrl"
+    :home-url="$homeUrl" :help-url="$helpUrl" :$brandLabel
+    :brand-description="$preview ? __('workspace.admin_console') : null"
     appearance
 >
     <x-slot:utilities>
