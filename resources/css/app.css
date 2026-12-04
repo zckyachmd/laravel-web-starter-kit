@@ -3,6 +3,15 @@
 @source '../views/**/*.blade.php';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
+/* One licensed, self-hosted variable face. The system stack remains the fallback. */
+@font-face {
+    font-family: 'Plus Jakarta Sans';
+    src: url('../fonts/plus-jakarta-sans/PlusJakartaSans-Latin.woff2') format('woff2');
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+}
+
 @theme inline {
     --font-sans: var(--font-family);
     --spacing: 0.25rem;
@@ -118,7 +127,7 @@
 :root {
     color-scheme: light;
     font-family: var(--font-family);
-    --font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     --spacing-unit: 0.25rem;
     --space-field: 0.375rem;
     --space-group: 1.5rem;

@@ -131,6 +131,68 @@ async function paletteEvidence(browser, name) {
     }
 }
 
+async function checkLocalFont(browser, name) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 820 }, reducedMotion: 'reduce' });
+    let unblock;
+    let observed = false;
+    const waitForRelease = new Promise((resolve) => { unblock = resolve; });
+    const responses = new Map();
+    page.on('response', (response) => {
+        if (new URL(response.url()).pathname.endsWith('.woff2')) responses.set(response.url(), response);
+    });
+    try {
+        await page.addInitScript(() => {
+            window.previewFontShifts = null;
+            if (!PerformanceObserver.supportedEntryTypes?.includes('layout-shift')) return;
+            window.previewFontShifts = [];
+            const observer = new PerformanceObserver((list) => {
+                for (const entry of list.getEntries()) {
+                    if (!entry.hadRecentInput) window.previewFontShifts.push(entry.value);
+                }
+            });
+            observer.observe({ type: 'layout-shift', buffered: true });
+        });
+        await page.route('**/*.woff2', async (route) => {
+            observed = true;
+            await waitForRelease;
+            await route.continue();
+        });
+        await page.goto(previews.id, { waitUntil: 'domcontentloaded' });
+        await page.locator('#workspace-heading').waitFor();
+        await page.locator('#example-category-combobox').waitFor();
+        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        assert.ok(observed, 'The local variable font must be requested.');
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+        assert.equal(await page.evaluate(() =>
+            Array.from(document.fonts).some((face) => face.family.includes('Plus Jakarta Sans') && face.status === 'loaded')
+        ), false, 'The form must be usable before the font arrives.');
+        const fallback = await page.locator('#workspace-heading').boundingBox();
+        assert.ok(fallback && fallback.width > 0 && fallback.height > 0);
+        await page.evaluate(() => { if (window.previewFontShifts) window.previewFontShifts.length = 0; });
+        unblock();
+        await page.evaluate(() => document.fonts.ready.then(() => true));
+        await page.waitForFunction(() =>
+            Array.from(document.fonts).some((face) => face.family.includes('Plus Jakarta Sans') && face.status === 'loaded')
+        );
+        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+        assert.equal(responses.size, 1, 'The workspace should fetch one WOFF2.');
+        const [url, response] = responses.entries().next().value;
+        assert.equal(new URL(url).origin, new URL(previews.id).origin);
+        const bytes = (await response.body()).length;
+        assert.ok(bytes > 0 && bytes <= 40000, 'Single upright font byte budget: ' + bytes);
+        const cls = await page.evaluate(() => window.previewFontShifts?.reduce((sum, value) => sum + value, 0) ?? null);
+        if (cls !== null) assert.ok(cls <= 0.05, 'Layout shift after the local font swap: ' + cls);
+        console.log(name + ' local font ' + JSON.stringify({ bytes, cls, fallbackLayoutPresent: true }));
+        if (name === 'chromium' && captureDir) {
+            await page.screenshot({ path: join(captureDir, 'palette-font-loaded-id.png'), animations: 'disabled' });
+        }
+    } finally {
+        unblock();
+        await page.close();
+    }
+}
+
 async function check(name) {
     assert.ok(engines[name], 'Unsupported browser: ' + name);
     const browser = await engines[name].launch(
@@ -153,6 +215,7 @@ async function check(name) {
                         localStorage.setItem('starter-kit:accent', accent);
                     }, { density, accent });
                     await page.goto(url);
+                    await page.evaluate(() => document.fonts.ready.then(() => true));
                     const select = page.locator('#example-category');
                     const trigger = page.locator('#example-category-combobox');
                     await trigger.waitFor();
@@ -175,7 +238,7 @@ async function check(name) {
                             sectionGap: style('main').rowGap,
                         };
                     });
-                    assert.match(type.family, /^system-ui,/);
+                    assert.match(type.family, /^[\x22']?Plus Jakarta Sans[\x22']?,\s*system-ui,/);
                     delete type.family;
                     const narrow = width <= 640;
                     assert.deepEqual(type, {
@@ -277,6 +340,26 @@ async function check(name) {
         }
 
         await paletteEvidence(browser, name);
+        await checkLocalFont(browser, name);
+        if (name === 'chromium') {
+            const blocked = await browser.newPage({ viewport: { width: 390, height: 820 }, reducedMotion: 'reduce' });
+            try {
+                await blocked.route('**/*.woff2', (route) => route.abort());
+                await blocked.goto(previews.id);
+                await blocked.evaluate(() => document.fonts.ready.then(() => true));
+                assert.equal(await blocked.evaluate(() =>
+                    Array.from(document.fonts).some((face) => face.family.includes('Plus Jakarta Sans') && face.status === 'loaded')
+                ), false);
+                assert.equal(await blocked.evaluate(() => document.documentElement.scrollWidth), 390);
+                const trigger = blocked.locator('#example-category-combobox');
+                await trigger.press('End');
+                await trigger.press('Enter');
+                assert.equal(await blocked.locator('#example-category').inputValue(), 'two');
+                console.log('Chromium font blocked: fallback and keyboard passed at 390px.');
+            } finally {
+                await blocked.close();
+            }
+        }
 
         const largeText = await browser.newPage({ viewport: { width: 390, height: 820 }, reducedMotion: 'reduce' });
         try {

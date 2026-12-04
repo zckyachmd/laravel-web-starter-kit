@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   quality:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
       mysql:
@@ -59,7 +59,9 @@ jobs:
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: composer check-platform-reqs
       - run: npm ci
-      - run: npm run build
+      - name: Build assets
+        id: m02-build
+        run: npm run build
       - run: php scripts/design-system-check.php
       - name: Prepare empty testing environment
         run: touch .env.testing
@@ -69,6 +71,59 @@ jobs:
       - run: vendor/bin/phpstan analyse --no-progress
       - run: composer audit --locked
       - run: npm audit
+
+      # Temporary PR #35 evidence. Capture Chromium before optional host dependency setup.
+      - name: Render typography candidate with runner Chrome
+        if: ${{ !cancelled() && steps.m02-build.outcome == 'success' && github.event_name == 'pull_request' && github.event.pull_request.number == 35 && github.event.pull_request.head.ref == 'feature/m02-01-design-system' }}
+        id: m02-browser
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          export DESIGN_SCREENSHOT_DIR="$RUNNER_TEMP/m02-preview"
+          mkdir -p "$DESIGN_SCREENSHOT_DIR"
+          export SELECT_CHROMIUM_PATH
+          SELECT_CHROMIUM_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
+          "$SELECT_CHROMIUM_PATH" --version
+          npm install --prefix "$RUNNER_TEMP/m02-playwright" --no-audit --no-fund --ignore-scripts playwright@1.65.2
+          export NODE_PATH="$RUNNER_TEMP/m02-playwright/node_modules"
+          cat > "$RUNNER_TEMP/m02-server.sh" <<'M02_SERVER'
+          export APP_ENV=local SESSION_DRIVER=array CACHE_STORE=array QUEUE_CONNECTION=sync
+          rm -f public/hot
+          APP_LOCALE=en php artisan serve --no-reload --host=127.0.0.1 --port=8175 >"$RUNNER_TEMP/m02-en.log" 2>&1 &
+          en_pid=$!
+          APP_LOCALE=id php artisan serve --no-reload --host=127.0.0.1 --port=8176 >"$RUNNER_TEMP/m02-id.log" 2>&1 &
+          id_pid=$!
+          trap 'kill "$en_pid" "$id_pid" 2>/dev/null || true' EXIT
+          for port in 8175 8176; do
+            curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 "http://127.0.0.1:$port/__dev/design-system" >/dev/null
+          done
+          M02_SERVER
+          source "$RUNNER_TEMP/m02-server.sh"
+          result=0
+          DESIGN_BROWSERS=chromium node tests/browser/design-system-preview.cjs || result=1
+          SELECT_BROWSERS=chromium node tests/browser/select-overflow.cjs || result=1
+          exit "$result"
+      - name: Upload provisional palette captures
+        if: always() && steps.m02-browser.outcome != 'skipped' && steps.m02-browser.outcome != ''
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: m02-01-palette-candidate
+          path: ${{ runner.temp }}/m02-preview/palette-*.png
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Check Firefox, WebKit and browser zoom
+        if: ${{ !cancelled() && steps.m02-browser.outcome == 'success' && github.event_name == 'pull_request' && github.event.pull_request.number == 35 && github.event.pull_request.head.ref == 'feature/m02-01-design-system' }}
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          export NODE_PATH="$RUNNER_TEMP/m02-playwright/node_modules"
+          "$RUNNER_TEMP/m02-playwright/node_modules/.bin/playwright" install --with-deps firefox webkit
+          "$RUNNER_TEMP/m02-playwright/node_modules/.bin/playwright" install chromium
+          source "$RUNNER_TEMP/m02-server.sh"
+          result=0
+          DESIGN_REAL_ZOOM=1 DESIGN_BROWSERS=firefox,webkit node tests/browser/design-system-preview.cjs || result=1
+          SELECT_BROWSERS=webkit node tests/browser/select-overflow.cjs || result=1
+          exit "$result"
 
   secrets:
     runs-on: ubuntu-latest

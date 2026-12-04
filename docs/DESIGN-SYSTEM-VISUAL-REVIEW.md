@@ -164,3 +164,10 @@ The overall CI job remained red because the unrelated benchmark preflight unit t
 ### Font-family exploration
 
 The system-font implementation above is a technical checkpoint, not the final visual recommendation. Compare the same Indonesian interface, discrete text roles, long labels and tabular figures with [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) and [Geist](https://vercel.com/font). Prefer exploring one variable family rather than stacking decorative fonts. The proof of concept recommends Plus Jakarta Sans for its visual character; no font was added to the application. Evaluate a licensed, self-hosted, subset WOFF2 with a platform fallback, measured transfer and layout shift, long EN/ID labels, ambiguous characters and numeric alignment before approval. Keep preview/production loads and approval separate and retain the browser gates.
+
+
+### Owner-selected typeface candidate
+
+The owner selected Plus Jakarta Sans as the primary typeface on the condition that the established layout, spacing and hierarchy are preserved. The implementation uses one self-hosted 37,348-byte upright variable WOFF2 with the system font as a fallback. The [asset provenance and OFL](../resources/fonts/plus-jakarta-sans/README.md) are checked in. The two surface palettes, shape hierarchy, text roles, and spacing insets remain unchanged. Font fetching is same-origin and uses swap with no remote provider request.
+
+This is font-direction approval, not the mature visual baseline. Evidence must include loaded and prevented/delayed font scenarios, measured layout shift where supported, the browser matrix, and actual matched Blade renders. Check the existing audit/test gates and record any limitation instead of claiming the design is accepted.
