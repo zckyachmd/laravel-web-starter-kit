@@ -25,19 +25,38 @@ const url = process.env.DESIGN_PREVIEW_ID || 'http://127.0.0.1:8176/__dev/design
                     await eye.waitFor({ state: 'visible' });
                     assert.equal(await eye.getAttribute('aria-controls'), 'example-password');
                     assert.equal(await eye.getAttribute('type'), 'button');
-                    assert.equal(await eye.getAttribute('aria-pressed'), 'false');
+                    assert.equal(await eye.getAttribute('tabindex'), '-1');
+                    assert.equal(await password.getAttribute('aria-keyshortcuts'), 'F2');
+                    assert.ok((await password.getAttribute('aria-describedby')).includes('example-password-shortcut'));
                     const box = await eye.boundingBox();
+                    const inputBox = await password.boundingBox();
                     assert.ok(box?.width >= 44 && box.height >= 44);
-                    await eye.press('Space');
+                    assert.ok(box.x >= inputBox.x + inputBox.width, 'The icon must not overlap the native input.');
+                    await password.focus();
+                    await password.press('F2');
                     assert.equal(await password.getAttribute('type'), 'text');
                     assert.equal(await eye.getAttribute('aria-pressed'), 'true');
                     assert.equal(await password.inputValue(), 'sample only');
-                    assert.equal(await eye.evaluate((el) => document.activeElement === el), true);
+                    assert.equal(await password.evaluate((el) => document.activeElement === el), true);
                     assert.equal(await eye.locator('[data-ui-password-eye]').getAttribute('hidden'), '');
-                    await eye.press('Enter');
+                    await page.keyboard.press('F2');
                     assert.equal(await password.getAttribute('type'), 'password');
                     assert.equal(await eye.getAttribute('aria-pressed'), 'false');
                     assert.equal(await password.inputValue(), 'sample only');
+                    await page.keyboard.press('Tab');
+                    assert.equal(await eye.evaluate((el) => document.activeElement === el), false);
+                    await eye.scrollIntoViewIfNeeded();
+                    const target = await eye.boundingBox();
+                    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2);
+                    const chrome = () => eye.evaluate((el) => {
+                        const css = getComputedStyle(el);
+                        return [css.borderTopWidth, css.backgroundColor, css.boxShadow];
+                    });
+                    assert.deepEqual(await chrome(), ['0px', 'rgba(0, 0, 0, 0)', 'none']);
+                    await page.mouse.down();
+                    assert.deepEqual(await chrome(), ['0px', 'rgba(0, 0, 0, 0)', 'none']);
+                    await page.mouse.up();
+                    assert.equal(await eye.getAttribute('aria-pressed'), 'true');
                 } else {
                     assert.equal(await eye.isVisible(), false);
                 }

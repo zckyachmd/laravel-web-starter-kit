@@ -187,6 +187,8 @@ class DesignSystemTest extends TestCase
             ->assertSee('aria-controls="password"', false)
             ->assertSee('aria-pressed="false"', false)
             ->assertSee('data-ui-password-toggle')
+            ->assertSee('tabindex="-1"', false)
+            ->assertSee('id="password-shortcut"', false)
             ->assertSee('hidden')
             ->assertDontSee('should-not-render')
             ->assertDontSee('also-not-rendered');

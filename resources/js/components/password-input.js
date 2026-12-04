@@ -4,7 +4,8 @@ export function init() {
         const toggle = root.querySelector('[data-ui-password-toggle]');
         const eye = root.querySelector('[data-ui-password-eye]');
         const eyeOff = root.querySelector('[data-ui-password-eye-off]');
-        if (!input || !toggle || !eye || !eyeOff) return;
+        const shortcut = root.querySelector('[data-ui-password-shortcut]');
+        if (!input || !toggle || !eye || !eyeOff || !shortcut) return;
 
         function setVisible(visible) {
             const start = input.selectionStart;
@@ -22,13 +23,27 @@ export function init() {
             if (input.disabled && input.type === 'text') setVisible(false);
         }
 
-        toggle.addEventListener('click', () => {
+        function toggleVisibility() {
             if (!input.matches(':disabled')) setVisible(input.type === 'password');
+        }
+
+        toggle.addEventListener('pointerdown', (event) => {
+            if (event.pointerType === 'mouse' && document.activeElement === input) event.preventDefault();
+        });
+        toggle.addEventListener('click', toggleVisibility);
+        input.addEventListener('keydown', (event) => {
+            if (event.key !== 'F2' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            event.preventDefault();
+            if (!event.repeat) toggleVisibility();
         });
         input.form?.addEventListener('reset', () => setVisible(false));
         new MutationObserver(syncDisabled).observe(input, { attributes: true, attributeFilter: ['disabled'] });
         syncDisabled();
         root.dataset.enhanced = '';
         toggle.hidden = false;
+        shortcut.hidden = false;
+        input.setAttribute('aria-keyshortcuts', 'F2');
+        const description = [input.getAttribute('aria-describedby'), shortcut.id].filter(Boolean).join(' ');
+        input.setAttribute('aria-describedby', description);
     });
 }

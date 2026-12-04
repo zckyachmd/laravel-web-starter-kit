@@ -21,10 +21,14 @@
         class="ui-password-input__toggle"
         aria-controls="{{ $id }}"
         aria-pressed="false"
+        tabindex="-1"
+        title="{{ __('ui.password_shortcut') }}"
         data-ui-password-toggle
         hidden
     >
         <x-ui.icon name="eye" data-ui-password-eye />
         <x-ui.icon name="eye-off" data-ui-password-eye-off hidden />
     </x-ui.icon-button>
+
+    <span id="{{ $id }}-shortcut" class="sr-only" data-ui-password-shortcut hidden>{{ __('ui.password_shortcut') }}</span>
 </div>

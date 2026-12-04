@@ -83,7 +83,7 @@
         "disabled",
         "invalid"
       ],
-      "keyboard": "Tab reaches the toggle; native Enter/Space toggles visibility without submitting.",
+      "keyboard": "F2 toggles on the focused password input without submitting or moving focus. The eye is outside sequential Tab order and remains a native button for pointer or assistive-technology activation.",
       "example": "<x-ui.password-input id=\"password\" name=\"password\" autocomplete=\"new-password\" />",
       "rules": [
         "DS-CMP-001",

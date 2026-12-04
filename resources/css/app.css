@@ -713,28 +713,48 @@ body {
 .ui-file-input:disabled::file-selector-button { color: var(--muted-foreground); cursor: not-allowed; }
 
 .ui-password-input {
+    --password-toggle-slot: 3rem;
     --password-toggle-size: 2rem;
-    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--password-toggle-slot);
+    align-items: center;
     min-width: 0;
+    border: 1px solid var(--control-boundary);
+    border-radius: var(--radius-control-token);
+    background: var(--surface);
 }
+.ui-password-input:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
+.ui-password-input:has(.ui-password-input__control[aria-invalid='true']) { border-color: var(--danger); }
+.ui-password-input:has(.ui-password-input__control:disabled) { border-color: var(--border); background: var(--muted); }
 .ui-password-input .ui-password-input__control {
-    padding-inline-end: calc(var(--password-toggle-size) + var(--control-gap));
+    min-width: 0;
+    min-height: calc(var(--control-height) - 2px);
+    padding-inline-end: calc(var(--control-padding-x) + 1.25rem);
+    border: 0;
+    background: transparent;
 }
+.ui-password-input .ui-password-input__control:focus-visible { outline: none; }
 .ui-password-input .ui-password-input__toggle {
-    position: absolute;
-    inset-block-start: 50%;
-    inset-inline-end: 1px;
-    translate: 0 -50%;
+    justify-self: center;
     width: var(--password-toggle-size);
     height: var(--password-toggle-size);
     min-width: var(--password-toggle-size);
     min-height: var(--password-toggle-size);
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--muted-foreground);
 }
+.ui-password-input .ui-password-input__toggle:is(:hover, :active, [data-ui-pressed]):not(:disabled) {
+    background: transparent;
+    box-shadow: none;
+    color: var(--foreground);
+}
+.ui-password-input .ui-password-input__toggle:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
 .ui-password-input [hidden] { display: none; }
 @media (width <= 40rem) {
-    .ui-password-input { --password-toggle-size: 2.75rem; }
+    .ui-password-input { --password-toggle-slot: 3.5rem; --password-toggle-size: 2.75rem; }
 }
-
 
 .ui-select-field { position: relative; width: 100%; min-width: 0; }
 .ui-select-field:not([data-enhanced])::after {

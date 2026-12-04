@@ -68,7 +68,7 @@ The custom list supports arrow keys, Home/End, Enter/Space, Escape and typeahead
 ## Basic file and password inputs
 
 - `<x-ui.file-input>` stays native, including keyboard and no-JS use. It forwards `accept` and `multiple`; these are picker hints, not upload validation or storage. Do not populate a file field from prior input.
-- `<x-ui.password-input>` starts masked and does not render a value. A localized eye toggle is enhanced only when JavaScript is available, has native button semantics and preserves the field's value and autocomplete. Use a visible field label and pass the appropriate `current-password` or `new-password` token. Never repopulate a password from old input.
+- `<x-ui.password-input>` starts masked and does not render a value. A localized eye toggle is enhanced only when JavaScript is available; it uses a separate slot that cannot overlay the native field, leaving room for password-manager affordances. It is out of the sequential Tab order, with F2 on the focused field, a screen-reader shortcut hint, and native button activation retained. The toggle uses icon color only on hover/press and preserves the field's value and autocomplete. Use a visible field label and pass the appropriate `current-password` or `new-password` token. Never repopulate a password from old input.
 - The shared button uses its rounded inset press cue for touch and pen as well as pointer/keyboard. It disables the browser's rectangular highlight only after enhancement has initialized; native activation and scrolling stay unchanged. Touch cancel/release clears the cue.
 
 ## JavaScript entry and preview isolation
