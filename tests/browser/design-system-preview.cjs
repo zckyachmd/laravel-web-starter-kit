@@ -154,7 +154,7 @@ async function checkBrowserZoom() {
             await chrome.tabs.setZoom(target.id, 4);
             return chrome.tabs.getZoom(target.id);
         }, page.url());
-        assert.equal(zoom, 4);
+        assert.ok(Math.abs(zoom - 4) < 0.0001, 'Chromium must report 400% browser zoom.');
         await page.waitForFunction((scale) => devicePixelRatio >= scale * 3.9, initial.scale);
         const size = await page.evaluate(() => ({
             inner: innerWidth,
@@ -175,7 +175,7 @@ async function checkBrowserZoom() {
 }
 
 (async () => {
-    const names = (process.env.DESIGN_BROWSERS || 'chromium,firefox,webkit').split(',');
+    const names = process.env.DESIGN_ZOOM_ONLY === '1' ? [] : (process.env.DESIGN_BROWSERS || 'chromium,firefox,webkit').split(',');
     const failures = [];
     for (const name of names) {
         try {
@@ -185,7 +185,7 @@ async function checkBrowserZoom() {
             console.error(name, error);
         }
     }
-    if (process.env.DESIGN_REAL_ZOOM === '1') {
+    if (process.env.DESIGN_REAL_ZOOM === '1' || process.env.DESIGN_ZOOM_ONLY === '1') {
         try {
             await checkBrowserZoom();
         } catch (error) {
