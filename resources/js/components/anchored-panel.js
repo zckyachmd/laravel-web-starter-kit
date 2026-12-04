@@ -28,7 +28,8 @@ export function positionPanel(trigger, panel, { centeredFallback = false, minimu
     const alignRight = align === (isRtl ? 'start' : 'end');
     const leading = alignRight ? anchor.right - panel.offsetWidth : anchor.left;
     const left = Math.max(viewportLeft + margin, Math.min(leading, viewportRight - panel.offsetWidth - margin));
-    const top = opensBelow ? anchor.bottom + gap : anchor.top - panel.offsetHeight - gap;
+    const preferredTop = opensBelow ? anchor.bottom + gap : anchor.top - panel.offsetHeight - gap;
+    const top = Math.max(viewportTop + margin, Math.min(preferredTop, viewportBottom - panel.offsetHeight - margin));
     panel.style.inset = top + 'px auto auto ' + left + 'px';
     panel.style.margin = '0';
     panel.dataset.anchored = '';

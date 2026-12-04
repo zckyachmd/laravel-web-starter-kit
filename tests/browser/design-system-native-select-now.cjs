@@ -24,9 +24,14 @@ const out = process.env.DESIGN_SCREENSHOT_DIR;
                 if (mobile) await trigger.tap();
                 else await trigger.press('ArrowDown');
                 await listbox.waitFor();
-                const box = await listbox.boundingBox();
-                assert.ok(box.width > 0 && box.x >= -1 && box.x + box.width <= width + 1
-                    && box.y >= 0 && box.y + box.height <= 841, JSON.stringify(box));
+                await page.waitForFunction(box => {
+                    const rect = box.getBoundingClientRect();
+                    const view = window.visualViewport;
+                    const x = view?.offsetLeft ?? 0, y = view?.offsetTop ?? 0;
+                    const right = x + (view?.width ?? innerWidth), bottom = y + (view?.height ?? innerHeight);
+                    return rect.width > 0 && rect.height > 0 && rect.left >= x - 1 && rect.top >= y - 1
+                        && rect.right <= right + 1 && rect.bottom <= bottom + 1;
+                }, await listbox.locator('..').elementHandle(), { timeout: 2500 });
                 await page.keyboard.press('Escape');
                 await listbox.waitFor({ state: 'hidden' });
                 assert.equal(await fallback.inputValue(), original, 'Closing does not apply a draft.');
