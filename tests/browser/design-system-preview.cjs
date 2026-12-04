@@ -280,10 +280,24 @@ async function check(name) {
 
         const largeText = await browser.newPage({ viewport: { width: 390, height: 820 }, reducedMotion: 'reduce' });
         try {
+            // Serve the test-only scale through a same-origin stylesheet so the
+            // application CSP and engine style update timing stay representative.
+            await largeText.route('**/__fixture-m02-text-scale.css', (route) => route.fulfill({
+                contentType: 'text/css',
+                body: 'html { font-size: 200% !important; }',
+            }));
+            await largeText.route('**/__dev/design-system', async (route) => {
+                const response = await route.fetch();
+                const body = (await response.text()).replace(
+                    '</head>',
+                    '<link rel="stylesheet" href="/__fixture-m02-text-scale.css"></head>',
+                );
+                await route.fulfill({ response, body });
+            });
             await largeText.goto(previews.id);
             const trigger = largeText.locator('#example-category-combobox');
             await trigger.waitFor();
-            await largeText.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+            await largeText.waitForFunction(() => getComputedStyle(document.documentElement).fontSize === '32px');
             const reflow = await largeText.evaluate(() => ({
                 root: getComputedStyle(document.documentElement).fontSize,
                 width: document.documentElement.clientWidth,
