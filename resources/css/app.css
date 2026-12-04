@@ -91,6 +91,16 @@
     --ref-green-800: oklch(44.8% 0.119 151.328);
     --ref-green-900: oklch(39.3% 0.095 152.535);
     --ref-green-950: oklch(26.6% 0.065 152.934);
+    --ref-neutral-50: oklch(98.5% 0 none);
+    --ref-neutral-100: oklch(97% 0 none);
+    --ref-neutral-300: oklch(87% 0 none);
+    --ref-neutral-400: oklch(70.8% 0 none);
+    --ref-neutral-500: oklch(55.6% 0 none);
+    --ref-neutral-600: oklch(43.9% 0 none);
+    --ref-neutral-700: oklch(37.1% 0 none);
+    --ref-neutral-800: oklch(26.9% 0 none);
+    --ref-neutral-900: oklch(20.5% 0 none);
+    --ref-neutral-950: oklch(14.5% 0 none);
     --ref-red-50: oklch(97.1% 0.013 17.38);
     --ref-red-200: oklch(88.5% 0.062 18.334);
     --ref-red-400: oklch(70.4% 0.191 22.216);
@@ -108,14 +118,8 @@
     --ref-slate-800: oklch(27.9% 0.041 260.031);
     --ref-slate-900: oklch(20.8% 0.042 265.755);
     --ref-slate-950: oklch(12.9% 0.042 264.695);
-    --ref-stone-50: oklch(98.5% 0.001 106.423);
     --ref-stone-100: oklch(97% 0.001 106.424);
     --ref-stone-200: oklch(92.3% 0.003 48.717);
-    --ref-stone-300: oklch(86.9% 0.005 56.366);
-    --ref-stone-400: oklch(70.9% 0.01 56.259);
-    --ref-stone-500: oklch(55.3% 0.013 58.071);
-    --ref-stone-600: oklch(44.4% 0.011 73.639);
-    --ref-stone-700: oklch(37.4% 0.01 67.558);
     --ref-stone-800: oklch(26.8% 0.007 34.298);
     --ref-stone-900: oklch(21.6% 0.006 56.043);
     --ref-stone-950: oklch(14.7% 0.004 49.25);
@@ -131,7 +135,7 @@
     --ref-zinc-950: oklch(14.1% 0.005 285.823);
 }
 
-/* Surface mapping: Neutral uses Slate; Sand uses Stone. Roles, not swatches,
+/* Surface mapping: Neutral uses Slate; Warm White is the alternate preset. Roles, not swatches,
    are consumed by the Blade primitives. Accent and status remain independent. */
 :root {
     --palette-light-background: var(--ref-slate-100);
@@ -163,34 +167,36 @@
     --palette-dark-topbar-foreground: var(--ref-slate-50);
 }
 
+/* Warm White: lift the light canvas with a small Amber-50 tint; keep dark
+   surfaces neutral with only a little Stone. The stable preference key is sand. */
 :root[data-palette='sand'] {
-    --palette-light-background: var(--ref-stone-100);
-    --palette-light-foreground: var(--ref-stone-900);
-    --palette-light-surface: var(--ref-stone-50);
+    --palette-light-background: color-mix(in oklab, var(--ref-neutral-100) 70%, var(--ref-amber-50));
+    --palette-light-foreground: var(--ref-neutral-900);
+    --palette-light-surface: color-mix(in oklab, var(--ref-white) 70%, var(--ref-amber-50));
     --palette-light-elevated: var(--ref-white);
-    --palette-light-muted: var(--ref-stone-200);
-    --palette-light-muted-foreground: var(--ref-stone-600);
+    --palette-light-muted: var(--ref-stone-100);
+    --palette-light-muted-foreground: var(--ref-neutral-600);
     --palette-light-secondary: var(--ref-stone-200);
-    --palette-light-border: var(--ref-stone-300);
-    --palette-light-control-boundary: var(--ref-stone-500);
-    --palette-light-sidebar: var(--ref-stone-100);
-    --palette-light-sidebar-foreground: var(--ref-stone-800);
-    --palette-light-topbar: var(--ref-stone-50);
-    --palette-light-topbar-foreground: var(--ref-stone-900);
+    --palette-light-border: var(--ref-stone-200);
+    --palette-light-control-boundary: var(--ref-neutral-500);
+    --palette-light-sidebar: color-mix(in oklab, var(--ref-neutral-100) 70%, var(--ref-amber-50));
+    --palette-light-sidebar-foreground: var(--ref-neutral-800);
+    --palette-light-topbar: color-mix(in oklab, var(--ref-white) 70%, var(--ref-amber-50));
+    --palette-light-topbar-foreground: var(--ref-neutral-900);
 
-    --palette-dark-background: var(--ref-stone-950);
-    --palette-dark-foreground: var(--ref-stone-50);
-    --palette-dark-surface: var(--ref-stone-900);
-    --palette-dark-elevated: var(--ref-stone-800);
-    --palette-dark-muted: var(--ref-stone-800);
-    --palette-dark-muted-foreground: var(--ref-stone-300);
-    --palette-dark-secondary: var(--ref-stone-700);
-    --palette-dark-border: var(--ref-stone-700);
-    --palette-dark-control-boundary: var(--ref-stone-400);
-    --palette-dark-sidebar: var(--ref-stone-950);
-    --palette-dark-sidebar-foreground: var(--ref-stone-100);
-    --palette-dark-topbar: var(--ref-stone-900);
-    --palette-dark-topbar-foreground: var(--ref-stone-50);
+    --palette-dark-background: color-mix(in oklab, var(--ref-neutral-950) 80%, var(--ref-stone-950));
+    --palette-dark-foreground: var(--ref-neutral-50);
+    --palette-dark-surface: color-mix(in oklab, var(--ref-neutral-900) 80%, var(--ref-stone-900));
+    --palette-dark-elevated: color-mix(in oklab, var(--ref-neutral-800) 75%, var(--ref-stone-800));
+    --palette-dark-muted: var(--ref-neutral-800);
+    --palette-dark-muted-foreground: var(--ref-neutral-300);
+    --palette-dark-secondary: var(--ref-neutral-700);
+    --palette-dark-border: var(--ref-neutral-700);
+    --palette-dark-control-boundary: var(--ref-neutral-400);
+    --palette-dark-sidebar: color-mix(in oklab, var(--ref-neutral-950) 80%, var(--ref-stone-950));
+    --palette-dark-sidebar-foreground: var(--ref-neutral-100);
+    --palette-dark-topbar: color-mix(in oklab, var(--ref-neutral-900) 80%, var(--ref-stone-900));
+    --palette-dark-topbar-foreground: var(--ref-neutral-50);
 }
 
 :root {

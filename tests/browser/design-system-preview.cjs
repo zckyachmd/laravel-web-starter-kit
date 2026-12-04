@@ -46,6 +46,10 @@ async function paletteEvidence(browser, name) {
             const snapshot = async (palette) => {
                 await trigger.press('ArrowDown');
                 await page.locator('#example-category-listbox').waitFor();
+                await page.waitForFunction(() => {
+                    const active = document.querySelector('#example-category-listbox .ui-select__option[data-active]');
+                    return active && getComputedStyle(active).outlineStyle === 'solid' && parseFloat(getComputedStyle(active).outlineWidth) >= 2;
+                });
                 const styles = await page.evaluate(({ mode, palette }) => {
                     const root = getComputedStyle(document.documentElement);
                     const get = (selector) => getComputedStyle(document.querySelector(selector));
@@ -63,22 +67,35 @@ async function paletteEvidence(browser, name) {
                         if (a !== 255) throw new Error('Expected opaque sampled color: ' + source);
                         return 'rgb(' + r + ', ' + g + ', ' + b + ')';
                     };
-                    const family = palette === 'sand' ? 'stone' : 'slate';
+                    const warm = palette === 'sand';
                     const swatch = (name) => rgb(root.getPropertyValue('--ref-' + name));
+                    const value = (name) => root.getPropertyValue('--ref-' + name).trim();
+                    const mix = (a, share, b) => {
+                        const probe = document.createElement('i');
+                        probe.hidden = true;
+                        probe.style.color = 'color-mix(in oklab, ' + value(a) + ' ' + share + '%, ' + value(b) + ')';
+                        if (!probe.style.color) throw new Error('Unresolved swatch mix: ' + a + '/' + b);
+                        document.body.append(probe);
+                        try { return rgb(getComputedStyle(probe).color); }
+                        finally { probe.remove(); }
+                    };
                     const token = (name) => rgb(root.getPropertyValue('--' + name));
                     return {
                         mode: root.colorScheme,
                         expectedSurfaces: mode === 'light'
-                            ? [swatch(family + '-100'), swatch(family + '-50'), swatch('white')]
-                            : [swatch(family + '-950'), swatch(family + '-900'), swatch(family + '-800')],
-                        expectedOutline: swatch(family + (mode === 'light' ? '-500' : '-400')),
+                            ? (warm ? [mix('neutral-100', 70, 'amber-50'), mix('white', 70, 'amber-50'), swatch('white')]
+                                : [swatch('slate-100'), swatch('slate-50'), swatch('white')])
+                            : (warm ? [mix('neutral-950', 80, 'stone-950'), mix('neutral-900', 80, 'stone-900'), mix('neutral-800', 75, 'stone-800')]
+                                : [swatch('slate-950'), swatch('slate-900'), swatch('slate-800')]),
+                        expectedOutline: swatch((warm ? 'neutral' : 'slate') + (mode === 'light' ? '-500' : '-400')),
+                        ring: token('ring'),
                         canvas: rgb(get('[data-design-showcase]').backgroundColor),
                         text: rgb(get('[data-design-showcase]').color),
                         panel: rgb(get('[data-preview-panel]').backgroundColor),
                         overlay: rgb(getComputedStyle(document.querySelector('#example-category-listbox').parentElement).backgroundColor),
                         input: rgb(get('#example-name').backgroundColor),
                         outline: rgb(get('#example-name').borderTopColor),
-                        focus: rgb(get('#example-category-listbox [data-active]').outlineColor),
+                        focus: rgb(get('#example-category-listbox .ui-select__option[data-active]').outlineColor),
                         help: rgb(get('#example-category-help').color),
                         action: rgb(get('button[form="example-category-form"][type="submit"]').backgroundColor),
                         actionText: rgb(get('button[form="example-category-form"][type="submit"]').color),
@@ -92,9 +109,19 @@ async function paletteEvidence(browser, name) {
                 assert.equal(new Set([styles.canvas, styles.panel, styles.overlay]).size, 3);
                 assert.deepEqual([styles.canvas, styles.panel, styles.overlay], styles.expectedSurfaces);
                 assert.equal(styles.outline, styles.expectedOutline);
+                if (palette === 'sand') {
+                    for (const surface of [styles.canvas, styles.panel]) {
+                        const [r, g, b] = surface.match(/\d+/g).map(Number);
+                        if (mode === 'light') {
+                            assert.ok(r >= g && g > b && r >= 245 && r - b <= 13, 'Warm White needs a near-white tint: ' + surface);
+                        } else {
+                            assert.ok(Math.max(r, g, b) - Math.min(r, g, b) <= 4, 'Warm White dark must stay near-neutral: ' + surface);
+                        }
+                    }
+                }
                 assert.equal(styles.scroll, width);
                 const minima = [ratio(styles.text, styles.canvas), ratio(styles.help, styles.panel),
-                    Math.min(ratio(styles.outline, styles.input), ratio(styles.outline, styles.canvas)), ratio(styles.focus, styles.overlay)];
+                    Math.min(ratio(styles.outline, styles.input), ratio(styles.outline, styles.canvas)), Math.min(ratio(styles.ring, styles.overlay), ratio(styles.ring, styles.panel))];
                 assert.ok(minima[0] >= 4.5 && minima[1] >= 4.5 && minima[2] >= 3 && minima[3] >= 3,
                     mode + '/' + palette + ' contrast ' + JSON.stringify(minima));
                 assert.ok(ratio(styles.actionText, styles.action) >= 4.5, 'Primary action text contrast');
@@ -105,7 +132,7 @@ async function paletteEvidence(browser, name) {
                 if (name === 'chromium' && captureDir) {
                     const accent = await html.getAttribute('data-accent');
                     const tag = accent === 'zinc' ? '' : '-' + accent;
-                    await page.screenshot({ path: join(captureDir, 'palette-' + palette + '-' + mode + tag + '.png'), animations: 'disabled' });
+                    await page.screenshot({ path: join(captureDir, 'palette-' + (palette === 'sand' ? 'warm-white' : palette) + '-' + mode + tag + '.png'), animations: 'disabled' });
                 }
                 await trigger.press('Escape');
                 console.log(name + ' palette ' + mode + ' ' + palette + ' ' + JSON.stringify({ ...styles, contrast: minima }));
@@ -142,6 +169,7 @@ async function paletteEvidence(browser, name) {
             assert.equal(amber.canvas, sand.canvas, 'Changing accent must not change canvas.');
             assert.deepEqual(amber.status, sand.status, 'Changing accent must not change status colors.');
             assert.notEqual(amber.action, sand.action);
+            assert.notEqual(amber.ring, sand.ring);
 
             await page.reload();
             assert.equal(await html.getAttribute('data-palette'), 'sand');

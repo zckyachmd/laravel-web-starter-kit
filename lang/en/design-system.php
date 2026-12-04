@@ -112,5 +112,5 @@ return [
     'preview_result' => 'Preview selection: :workspace. Nothing was saved.',
     'palette' => 'Surface palette',
     'palette_neutral' => 'Neutral',
-    'palette_sand' => 'Sand',
+    'palette_sand' => 'Warm White',
 ];

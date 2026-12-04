@@ -112,5 +112,5 @@ return [
     'preview_result' => 'Pilihan pratinjau: :workspace. Tidak ada yang disimpan.',
     'palette' => 'Palet permukaan',
     'palette_neutral' => 'Netral',
-    'palette_sand' => 'Pasir',
+    'palette_sand' => 'Putih hangat',
 ];
