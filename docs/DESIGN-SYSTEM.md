@@ -26,12 +26,13 @@ Anonymous components live in `resources/views/components/ui`. They use native se
 | `x-ui.text` | Paragraph; `size` `xs`, `sm`, `base`, `lg`; `tone` `default`, `muted`, `strong`; long text wraps. |
 | `x-ui.icon` | Small allowlisted inline SVG set; decorative by default or named with `label`; `size` `sm`, `md`, `lg`. |
 | `x-ui.label` | Native clickable `label`; accepts `for` and `required`. |
-| `x-ui.button` | Native button; `variant` `primary`, `secondary`, `outline`, `ghost`, `destructive`, `link`; `size` `sm`, `md`, `lg`, `icon`; accepts `type`, `disabled`, and `loading`. Loading and `aria-disabled="true"` both produce native `disabled`; loading also sets `aria-busy="true"`. |
-| `x-ui.icon-button` | Square button in `sm`, `md`, or `lg`; default `md`; requires a visible or screen-reader accessible `label`. |
+| `x-ui.button` | Native button; `variant` `primary`, `secondary`, `outline`, `ghost`, `destructive`, `link`; `size` `sm`, `md`, `lg`, `icon`; accepts `type`, `disabled`, and `loading`. Use `icon` with an accessible `label` for a square icon-only action. Loading and `aria-disabled="true"` both produce native `disabled`; loading also sets `aria-busy="true"`. |
 | `x-ui.button-group` | Slot wrapper with `role="group"`; optional accessible `label`. |
-| `x-ui.input` | Native input; forwards `type`, `name`, autocomplete, value, disabled and validation attributes; `size` `sm`, `md`, `lg`; optional `error` connects the field error by ID. |
+| `x-ui.input` | Native input; forwards `type`, `name`, autocomplete, disabled and validation attributes; renders values except for file and password; `size` `sm`, `md`, `lg`; optional `error` connects the field error by ID. |
 | `x-ui.textarea` | Native textarea with the same size and validation behavior as input. |
 | `x-ui.select` | Native single-select fallback enhanced to a select-only combobox/listbox when JavaScript loads; `size` `sm`, `md`, `lg`; supports option and optgroup slots and `error`. `multiple` is rejected. |
+| `x-ui.date-picker` | Single or range date/local datetime; retains native form fields and no-JS fallback. |
+| `x-ui.time-picker` | Standalone local time; supports optional seconds and retains a native time field for forms and no-JS fallback. |
 | `x-ui.checkbox`, `x-ui.radio` | Native checkable inputs; use a stable `id`/`name` and pair with a visible `<label>` so its full target is clickable. |
 | `x-ui.switch` | Native checkbox with `role="switch"`; pair with a visible label. Browser keyboard and form behavior are retained. |
 | `x-ui.badge` | Inline status/metadata; variants `default`, `outline`, `success`, `warning`, `danger`, `info`. |
@@ -67,8 +68,8 @@ The custom list supports arrow keys, Home/End, Enter/Space, Escape and typeahead
 
 ## Basic file and password inputs
 
-- `<x-ui.file-input>` stays native, including keyboard and no-JS use. It forwards `accept` and `multiple`; these are picker hints, not upload validation or storage. Do not populate a file field from prior input.
-- `<x-ui.password-input>` starts masked and does not render a value. A localized eye toggle is enhanced only when JavaScript is available; it uses a separate slot that cannot overlay the native field, leaving room for password-manager affordances. It is out of the sequential Tab order, with F2 on the focused field, a screen-reader shortcut hint, and native button activation retained. The toggle uses icon color only on hover/press and preserves the field's value and autocomplete. Use a visible field label and pass the appropriate `current-password` or `new-password` token. Never repopulate a password from old input.
+- `<x-ui.input type="file">` stays native, including keyboard and no-JS use. It forwards `accept` and `multiple`; these are picker hints, not upload validation or storage. Do not populate a file field from prior input.
+- `<x-ui.input type="password" reveal>` starts masked and does not render a value. A localized eye toggle is enhanced only when JavaScript is available; it uses a separate slot that cannot overlay the native field, leaving room for password-manager affordances. It is out of the sequential Tab order, with F2 on the focused field, a screen-reader shortcut hint, and native button activation retained. The toggle uses icon color only on hover/press and preserves the field's value and autocomplete. Use a visible field label and pass the appropriate `current-password` or `new-password` token. Never repopulate a password from old input.
 - The shared button uses its rounded inset press cue for touch and pen as well as pointer/keyboard. It disables the browser's rectangular highlight only after enhancement has initialized; native activation and scrolling stay unchanged. Touch cancel/release clears the cue.
 
 ## JavaScript entry and preview isolation
@@ -169,4 +170,4 @@ Use `x-ui.date-picker` for a single field or a labeled `variant="range"` with tw
 
 ### Buttons with icons
 
-Use `x-ui.button` with `leading-icon` or `trailing-icon` when an icon supports an action with visible text; no wrapper or CSS override is needed. Both icons are decorative and scale with the button text. When loading, the spinner replaces the leading icon. Use `x-ui.icon-button` with an explicit accessible label for compact icon-only actions. Pass `href` for navigation so the same appearance retains native link semantics.
+Use `x-ui.button` with `leading-icon` or `trailing-icon` when an icon supports an action with visible text; no wrapper or CSS override is needed. Both icons are decorative and scale with the button text. When loading, the spinner replaces the leading icon. Use `x-ui.button icon="plus" label="Add item"` for compact icon-only actions, and choose `size="sm"` or `size="lg"` when the default `md` does not fit. Pass `href` for navigation so the same appearance retains native link semantics.

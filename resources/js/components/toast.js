@@ -232,11 +232,11 @@ function layout() {
             toast.style.setProperty('--toast-depth', interactive || layer === 'peek' ? String(maxVisible - Math.min(index, maxVisible)) : '0');
             if (index === 0) deckHeight = toast.offsetHeight;
             if (layer === 'peek') toast.style.setProperty('--toast-peek-height', deckHeight + 'px');
-            toast.inert = !interactive;
+            toast.inert = state.closing || !interactive;
             if (index === 0 && entries.length > 1 && state.originalTabindex === null) toast.tabIndex = 0;
             else if (state.originalTabindex === null) toast.removeAttribute('tabindex');
 
-            state.canRun = interactive && !blocked;
+            state.canRun = !state.closing && interactive && !blocked;
             if (state.canRun) resume(toast, state);
             else pause(state);
             if (interactive && state.pendingAnnouncement) {
@@ -340,6 +340,41 @@ function resume(toast, state) {
     positionProgress(state, true);
 }
 
+function dismissFromDeck(toast, deck, state) {
+    const entries = [...deck.children]
+        .filter(card => card !== toast && notices.has(card) && !states.get(card).closing)
+        .map(card => ({ toast: card, state: states.get(card) }));
+    if (!entries.length || reducedMotion.matches) return null;
+    const visible = deck.getBoundingClientRect();
+    const before = snapshotDeck(entries);
+    // When browsing older entries, keep the first fully visible surviving card in view.
+    // At the resting edge (scrollTop = 0 on both orientations), preserve the dock instead.
+    const anchor = Math.abs(deck.scrollTop) > 1
+        ? entries.map(entry => entry.toast)
+            .filter(card => {
+                const box = before.get(card);
+                return box && box.top >= visible.top && box.bottom <= visible.bottom;
+            })
+            .sort((a, b) => before.get(a).top - before.get(b).top)[0]
+        : null;
+    return () => {
+        if (decks.get(state.lane) !== deck || !deck.isConnected) return;
+        if (anchor?.parentNode === deck) {
+            deck.scrollTop += anchor.getBoundingClientRect().top - before.get(anchor).top;
+        }
+        animateDeck(entries.filter(entry => entry.toast.parentNode === deck), before, true,
+            deck.dataset.toastLane.startsWith('top-') ? 1 : -1);
+    };
+}
+
+function focusDeckNeighbor(toast, deck) {
+    const candidate = [toast.nextElementSibling, toast.previousElementSibling]
+        .find(card => card && !states.get(card)?.closing && !card.inert);
+    const close = candidate?.querySelector('[data-ui-toast-close]:not([hidden])');
+    // A notice without a close button leaves focus in the scrollable region.
+    (close || deck).focus({ preventScroll: true });
+}
+
 export function dismissToast(toast, reason = 'manual') {
     const state = states.get(toast);
     if (!state || toast.hidden || state.closing) return;
@@ -348,20 +383,34 @@ export function dismissToast(toast, reason = 'manual') {
     state.deckMotion?.cancel();
     clearTimeout(state.unhover);
     state.closing = true;
-    if (toast.contains(document.activeElement)) focusTarget(toast, state);
+    const deck = decks.get(state.lane);
+    const inDeck = deck?.contains(toast);
+    if (toast.contains(document.activeElement)) {
+        if (inDeck && deck.children.length > 2) focusDeckNeighbor(toast, deck);
+        else focusTarget(toast, state);
+    }
     toast.inert = true;
-    notices.delete(toast);
-    observer?.unobserve(toast);
-    scheduleLayout();
+    if (!inDeck) {
+        notices.delete(toast);
+        observer?.unobserve(toast);
+        scheduleLayout();
+    }
 
     const finish = () => {
         if (!state.closing) return;
         clearTimeout(state.closeTimer);
         state.closeTimer = null;
+        const reflow = inDeck && deck.contains(toast) ? dismissFromDeck(toast, deck, state) : null;
         state.closing = false;
         toast.hidden = true;
         restoreToast(toast);
         delete toast.dataset.toastLeaving;
+        if (inDeck) {
+            notices.delete(toast);
+            observer?.unobserve(toast);
+            layout();
+            reflow?.();
+        }
         toast.dispatchEvent(new CustomEvent('ui:toast-dismiss', { bubbles: true, detail: { reason } }));
     };
     if (reducedMotion.matches || toast.dataset.toastLayer === 'queued') {

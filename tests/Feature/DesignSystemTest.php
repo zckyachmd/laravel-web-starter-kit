@@ -148,7 +148,7 @@ class DesignSystemTest extends TestCase
         $loading->assertSee('disabled', false)
             ->assertSee('aria-busy="true"', false);
 
-        $icons = $this->blade('<x-ui.icon-button label="Add small" size="sm"><x-ui.icon name="plus" /></x-ui.icon-button><x-ui.icon-button label="Add default"><x-ui.icon name="plus" /></x-ui.icon-button><x-ui.icon-button label="Add large" size="lg"><x-ui.icon name="plus" /></x-ui.icon-button>');
+        $icons = $this->blade('<x-ui.button icon="plus" variant="ghost" label="Add small" size="sm" /><x-ui.button icon="plus" variant="ghost" label="Add default" /><x-ui.button icon="plus" variant="ghost" label="Add large" size="lg" />');
         $icons->assertSee('ui-icon-button', false)
             ->assertSee('ui-button--sm', false)
             ->assertSee('ui-button--md', false)
@@ -212,7 +212,7 @@ class DesignSystemTest extends TestCase
 
     public function test_basic_file_and_password_controls_preserve_native_behavior(): void
     {
-        $view = $this->blade('<x-ui.file-input id="attachment" name="attachment[]" accept=".pdf" multiple aria-describedby="attachment-help" value="should-not-render" :error="$message" /><x-ui.password-input id="password" type="text" name="password" autocomplete="new-password" value="also-not-rendered" :error="$message" />', [
+        $view = $this->blade('<x-ui.input type="file" id="attachment" name="attachment[]" accept=".pdf" multiple aria-describedby="attachment-help" value="should-not-render" :error="$message" /><x-ui.input type="password" reveal id="password" name="password" autocomplete="new-password" value="also-not-rendered" :error="$message" />', [
             'message' => 'Invalid',
         ]);
 

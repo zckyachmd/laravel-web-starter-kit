@@ -33,9 +33,7 @@
             @endisset
         </div>
         @if ($dismissible)
-            <x-ui.icon-button :label="$label ?? __('design-system.listings.dismiss')" size="sm" variant="ghost" class="ui-toast__close" data-ui-toast-close data-listing-dismiss hidden>
-                <x-ui.icon name="x" />
-            </x-ui.icon-button>
+            <x-ui.button icon="x" :label="$label ?? __('design-system.listings.dismiss')" size="sm" variant="ghost" class="ui-toast__close" data-ui-toast-close data-listing-dismiss hidden />
         @endif
     </div>
     @if ($duration > 0 && $progress)

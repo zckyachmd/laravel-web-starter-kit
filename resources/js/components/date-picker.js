@@ -56,8 +56,15 @@ function initialize(control) {
     const applyButton = dialog.querySelector('[data-ui-date-apply]');
     const todayButton = dialog.querySelector('[data-ui-date-today]');
     const time = dialog.querySelector('[data-ui-date-time]');
+    const scrollBody = dialog.querySelector('[data-ui-date-scroll]');
+    const actions = dialog.querySelector('[data-ui-date-actions]');
     const isOpen = () => dialog.matches(':popover-open');
-    const panelOptions = { onAnchorHidden: () => { if (isOpen()) dialog.hidePopover(); } };
+    const panelOptions = {
+        // The outer panel no longer scrolls, so measure its uncut content explicitly.
+        contentHeight: () => scrollBody.scrollHeight + actions.scrollHeight
+            + actions.offsetHeight - actions.clientHeight + dialog.offsetHeight - dialog.clientHeight,
+        onAnchorHidden: () => { if (isOpen()) dialog.hidePopover(); },
+    };
     const currentClock = (current) => {
         const step = Number(time.step || 60);
         return localClock(current, {

@@ -37,7 +37,8 @@ export function positionPanel(trigger, panel, { centeredFallback = false, minimu
     panel.style.inset = top + 'px auto auto ' + left + 'px';
     panel.style.margin = '0';
     panel.dataset.anchored = '';
-    return opensBelow ? 'bottom' : 'top';
+    panel.dataset.placement = opensBelow ? 'bottom' : 'top';
+    return panel.dataset.placement;
 }
 
 export function observePanel(trigger, panel, place, onAnchorHidden) {

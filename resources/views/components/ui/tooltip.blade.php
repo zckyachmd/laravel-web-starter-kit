@@ -6,9 +6,9 @@
     @if ($textTrigger)
         <x-ui.button size="sm" variant="outline" :aria-describedby="$id" data-tooltip-trigger>{{ $label }}</x-ui.button>
     @else
-        <x-ui.icon-button :label="$label" size="sm" :aria-describedby="$id" data-tooltip-trigger>
+        <x-ui.button :label="$label" variant="ghost" size="sm" class="ui-icon-button" :aria-describedby="$id" data-tooltip-trigger>
             {{ $slot }}
-        </x-ui.icon-button>
+        </x-ui.button>
     @endif
     <span id="{{ $id }}" role="tooltip" class="ds-tooltip-bubble" data-tooltip-bubble hidden>{{ $text }}</span>
 </span>

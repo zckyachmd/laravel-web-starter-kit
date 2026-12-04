@@ -61,15 +61,15 @@ class DatePickerTest extends TestCase
             ->assertDontSee('name="starts_zone"', false);
     }
 
-    public function test_time_picker_and_its_compatibility_alias_share_the_native_control(): void
+    public function test_time_picker_renders_the_native_control_with_optional_seconds(): void
     {
         $this->blade('<x-ui.time-picker id="starts-time" name="starts_time" seconds value="09:30:15" />')
             ->assertSee('type="time"', false)
             ->assertSee('name="starts_time"', false)
             ->assertSee('value="09:30:15"', false);
 
-        $this->blade('<x-ui.time-input id="legacy-time" name="legacy_time" value="09:30" />')
-            ->assertSee('id="legacy-time-time-trigger"', false)
-            ->assertSee('name="legacy_time"', false);
+        $this->blade('<x-ui.time-picker id="ends-time" name="ends_time" value="09:30" />')
+            ->assertSee('id="ends-time-time-trigger"', false)
+            ->assertSee('name="ends_time"', false);
     }
 }

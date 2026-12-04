@@ -95,6 +95,13 @@ function enhanceDetails(button) {
         }, () => {});
     }
 
+    reduceMotion.addEventListener('change', () => {
+        if (!reduceMotion.matches || !motion) return;
+        motion.cancel();
+        motion = null;
+        row.hidden = !expanded;
+    });
+
     button.hidden = false;
     fallback.hidden = true;
     button.addEventListener('click', () => toggle(!expanded));

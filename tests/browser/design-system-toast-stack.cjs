@@ -86,6 +86,38 @@ const deckSelector = '[data-ui-toast-deck]';
         await capture(desktop, 'toast-timer-paused');
         await desktop.mouse.move(700, 400);
         await timed.waitFor({ state: 'hidden', timeout: 6500 });
+        const closingStack = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+        await closingStack.goto(en);
+        await closingStack.locator('#toast-example-stack').click();
+        await closingStack.locator('#toast-preview-stack-3').hover();
+        const closingDeck = closingStack.locator(deckSelector);
+        await closingDeck.waitFor();
+        const middle = closingDeck.locator('#toast-preview-stack-2');
+        const survivor = closingDeck.locator('#toast-preview-stack-1');
+        await closingDeck.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(animation => animation.finished.catch(() => {}))));
+        const originalY = (await survivor.boundingBox()).y;
+        await capture(closingStack, 'toast-stack-before-middle-dismiss');
+        await middle.evaluate(el => {
+            el.addEventListener('ui:toast-dismiss', () => {
+                const survivor = document.getElementById('toast-preview-stack-1');
+                window.auditToastReflow = {
+                    y: survivor.getBoundingClientRect().y,
+                    moves: survivor.getAnimations().some(animation => animation.effect?.getKeyframes().some(frame => frame.translate && frame.translate !== '0px 0px')),
+                    focus: survivor.contains(document.activeElement),
+                };
+            }, { once: true });
+        });
+        await middle.locator('[data-ui-toast-close]').focus();
+        await closingStack.keyboard.press('Enter');
+        await middle.waitFor({ state: 'hidden' });
+        const motion = await closingStack.evaluate(() => window.auditToastReflow);
+        assert.equal(motion.moves, true, 'Surviving card should animate into the removed card’s space.');
+        assert.equal(motion.focus, true, 'Focus moves to an adjacent toast, not back to the page opener.');
+        assert.ok(Math.abs(motion.y - originalY) < 3, 'Compaction begins at the previous rendered position instead of snapping.');
+        await survivor.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {}))));
+        assert.ok((await survivor.boundingBox()).y > originalY + 20, 'Older notice settles into the vacated spot.');
+        await capture(closingStack, 'toast-stack-after-middle-dismiss');
+        await closingStack.close();
         await desktop.close();
 
         for (const width of [320, 390]) {

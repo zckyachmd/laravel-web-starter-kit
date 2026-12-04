@@ -153,6 +153,27 @@ async function open(page, id) {
             return rect.left >= 0 && rect.right <= innerWidth + 1 && rect.height <= innerHeight + 1
                 && el.scrollWidth <= el.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1;
         }), true);
+        const scrollBody = dateTime.locator('[data-ui-date-scroll]');
+        const footer = dateTime.locator('[data-ui-date-actions]');
+        const footerBefore = await footer.boundingBox();
+        assert.equal(await scrollBody.evaluate(el => el.scrollHeight > el.clientHeight), true);
+        await scrollBody.evaluate(el => { el.scrollTop = el.scrollHeight; });
+        await mobile.waitForFunction(() => document.querySelector('#example-date-time-picker-dialog [data-ui-date-scroll]').scrollTop > 0);
+        const footerAfter = await footer.boundingBox();
+        assert.ok(Math.abs(footerBefore.y - footerAfter.y) <= 1, 'Footer must stay in place when content scrolls');
+        assert.equal(await dateTime.evaluate(dialog => {
+            const actions = dialog.querySelector('[data-ui-date-actions]');
+            const interior = dialog.getBoundingClientRect();
+            const footerRect = actions.getBoundingClientRect();
+            const midline = footerRect.top + footerRect.height / 2;
+            const sides = [footerRect.left + 2, footerRect.right - 2];
+            return dialog.scrollTop === 0
+                && Math.abs(footerRect.width - dialog.clientWidth) <= 1
+                && Math.abs(footerRect.bottom - interior.bottom + dialog.clientTop) <= 1
+                && getComputedStyle(actions).backgroundColor === getComputedStyle(dialog).backgroundColor
+                && sides.every(x => actions.contains(document.elementFromPoint(x, midline)));
+        }), true, 'The opaque action row must span the entire panel with no scroll overlap');
+        if (out) await dateTime.screenshot({ path: join(out, 'datetime-footer-scrolled-mobile-id.png'), animations: 'disabled' });
         await dateTime.locator('[data-ui-date-clear]').tap();
         await apply(dateTime).tap();
         assert.equal(await mobile.locator('#example-date-time').inputValue(), '');

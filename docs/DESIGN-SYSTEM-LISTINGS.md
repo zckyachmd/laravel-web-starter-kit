@@ -65,7 +65,7 @@ The four short toolbar controls and the Status column picker use the shared enha
 
 ## Temporal and feedback previews
 
-The 12-hour clock shows zero-padded hours, minutes and seconds followed by AM/PM when seconds are enabled. The DateTime example keeps a separate zone field; the standalone Local Time example sends only the clock. The shared pickers do not own time zone fields; the showcase composes a normal searchable Select for DateTime. `x-ui.time-input` remains a compatibility alias; use `x-ui.time-picker` in new templates. Standard visual widths keep the DateTime field value on one line. Month, year and clock options use the shared bounded listbox, not a full-screen native options sheet. Native Date/Time inputs remain the fallback if enhancement is not available. Picker actions group the optional shortcuts apart from Cancel and Apply.
+The 12-hour clock shows zero-padded hours, minutes and seconds followed by AM/PM when seconds are enabled. The DateTime example keeps a separate zone field; the standalone Local Time example sends only the clock. The shared pickers do not own time zone fields; the showcase composes a normal searchable Select for DateTime. Use `x-ui.time-picker` for standalone wall-clock inputs. Standard visual widths keep the DateTime field value on one line. Month, year and clock options use the shared bounded listbox, not a full-screen native options sheet. Native Date/Time inputs remain the fallback if enhancement is not available. Picker actions group the optional shortcuts apart from Cancel and Apply.
 
 Toast examples cover four positions, semantic colors, icon, persistent or timed display, close button and a native action slot. Dismissible feedback never steals focus; auto-close can pause during reading or interaction. The example action reports only a local preview outcome. Forms still redirect and do not change fixture data.
 
@@ -77,4 +77,19 @@ A collapsed Toast stack shows limited card edges behind the front notice without
 
 The local preview uses one sticky brand lockup, a scrollable row of quick navigation and distinct Appearance/Language popovers. Appearance opens the preview settings without changing the scroll position. Language offers normal named links for each locale, and jump links leave room under the header. This does not introduce an application shell dependency. The display-name specimen carries the field-help tooltip; the compact Tooltip section demonstrates only placement. The collapsible card specimen opens initially without changing the shared default.
 
-Prefer `<x-ui.input type="file" … />` and `<x-ui.input type="password" reveal … />` instead of separate file and password aliases. Use `<x-ui.button icon="globe" label="Change language" … />` for a standard icon-only action. SVG Icon can stand alone and Button Group groups controls without changing their semantics. Legacy wrappers still delegate to these APIs. The same password interaction module enhances the reveal variant; file uses native browser behavior and icon-only buttons use the same shared press logic.
+Prefer `<x-ui.input type="file" … />` and `<x-ui.input type="password" reveal … />` instead of separate file and password aliases. Use `<x-ui.button icon="globe" label="Change language" … />` for a standard icon-only action. SVG Icon can stand alone and Button Group groups controls without changing their semantics. There are no legacy wrappers: use the canonical Input, Button and Time Picker APIs. The same password interaction module enhances the reveal variant; file uses native browser behavior and icon-only buttons use the same shared press logic.
+
+### Motion review
+
+| Family | Motion decision |
+| --- | --- |
+| Input, checkbox, radio, switch, button and icon action | Keep direct focus, input changes and press feedback. Button geometry remains stable; only the switch thumb and short color transitions represent state changes. |
+| Select and Tooltip | A short opacity/position entrance follows the actual side of the anchor. Keyboard and pointer dismissal stays immediate. |
+| Date/Time, column filters, row menu, and header panels | Short entrance without translating the containing panel, so nested popups and scroll coordinates stay stable. |
+| Modal and drawer | Preserve the existing short position/opacity transition and return focus on dismissal. |
+| Card and table detail | Fade revealed content without animating whole card heights or table geometry. Cancel in-flight row motion if Reduce Motion is enabled. |
+| Toast | Animate surviving cards into the gap when a card in the expanded stack closes and retain keyboard focus and scroll position. |
+| Spinner and skeleton | Loading status remains visible without motion; the skeleton uses opacity instead of animating background geometry. |
+| Text, labels, icons, alerts, badges, avatar, separator, status and pagination | No decorative entrance, movement, or fake loading. |
+
+The browser motion regression checks normal and reduced motion; the physical device and assistive technology follow-up remains #27.
