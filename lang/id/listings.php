@@ -35,7 +35,7 @@ return [
     'all_view' => 'Semua ruang kerja',
     'managed_view' => 'Bisa dikelola',
     'per_page' => 'Per halaman',
-    'date_range' => 'Rentang tanggal pembaruan',
+    'date_range' => 'Tanggal dan urutan',
     'from' => 'Dari tanggal',
     'to' => 'Sampai tanggal',
     'clear' => 'Hapus filter',
@@ -61,4 +61,9 @@ return [
     'close' => 'Tutup',
     'confirm_title' => 'Hapus ruang kerja?',
     'confirm_copy' => 'Hapus :name dari sesi pratinjau ini. Tindakan ini tidak dapat dibatalkan di sesi ini.',
+    'table_region' => 'Tabel hasil ruang kerja',
+    'sort_by' => 'Urutkan menurut',
+    'sort_direction' => 'Arah urutan',
+    'ascending' => 'Menaik',
+    'descending' => 'Menurun',
 ];

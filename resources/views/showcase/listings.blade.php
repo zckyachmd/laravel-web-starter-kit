@@ -125,10 +125,23 @@
                                 <x-ui.label for="listing-to">{{ __('listings.to') }}</x-ui.label>
                                 <x-ui.input id="listing-to" type="date" name="to" :value="$filters['to']" />
                             </div>
+                            <div class="grid gap-field">
+                                <x-ui.label for="listing-sort">{{ __('listings.sort_by') }}</x-ui.label>
+                                <x-ui.select id="listing-sort" name="sort">
+                                    <option value="name" @selected($filters['sort'] === 'name')>{{ __('listings.name') }}</option>
+                                    <option value="status" @selected($filters['sort'] === 'status')>{{ __('listings.status') }}</option>
+                                    <option value="updated" @selected($filters['sort'] === 'updated')>{{ __('listings.updated') }}</option>
+                                </x-ui.select>
+                            </div>
+                            <div class="grid gap-field">
+                                <x-ui.label for="listing-direction">{{ __('listings.sort_direction') }}</x-ui.label>
+                                <x-ui.select id="listing-direction" name="dir">
+                                    <option value="asc" @selected($filters['dir'] === 'asc')>{{ __('listings.ascending') }}</option>
+                                    <option value="desc" @selected($filters['dir'] === 'desc')>{{ __('listings.descending') }}</option>
+                                </x-ui.select>
+                            </div>
                         </div>
                     </details>
-                    <input type="hidden" name="sort" value="{{ $filters['sort'] }}">
-                    <input type="hidden" name="dir" value="{{ $filters['dir'] }}">
                     <div class="ds-actions ds-filter-actions">
                         <a class="ds-text-link" href="{{ route('dev.listings') }}">{{ __('listings.clear') }}</a>
                         <x-ui.button type="submit">{{ __('listings.apply') }}</x-ui.button>
@@ -155,7 +168,7 @@
                         <x-ui.button type="submit" variant="secondary">{{ __('listings.archive_selected') }}</x-ui.button>
                         <p data-listing-pending hidden role="status">{{ __('listings.pending') }}</p>
                     </form>
-                    <x-composite.data-table :label="__('listings.results')">
+                    <x-composite.data-table :label="__('listings.table_region')">
                         <x-slot:head>
                             <tr>
                                 <th scope="col"><span class="sr-only">{{ __('listings.selection') }}</span></th>

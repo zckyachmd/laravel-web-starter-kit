@@ -35,7 +35,7 @@ return [
     'all_view' => 'All workspaces',
     'managed_view' => 'Manageable',
     'per_page' => 'Per page',
-    'date_range' => 'Updated date range',
+    'date_range' => 'Dates and sorting',
     'from' => 'From date',
     'to' => 'Through date',
     'clear' => 'Clear filters',
@@ -61,4 +61,9 @@ return [
     'close' => 'Close',
     'confirm_title' => 'Delete workspace?',
     'confirm_copy' => 'Remove :name from this preview session. This cannot be undone in the session.',
+    'table_region' => 'Workspace results table',
+    'sort_by' => 'Sort by',
+    'sort_direction' => 'Sort direction',
+    'ascending' => 'Ascending',
+    'descending' => 'Descending',
 ];
