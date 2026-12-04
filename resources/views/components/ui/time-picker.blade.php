@@ -4,9 +4,6 @@
     'inline' => false,
     'nativeOnly' => false,
     'seconds' => false,
-    'timezoneName' => null,
-    'timezoneOptions' => [],
-    'timezoneValue' => null,
 ])
 
 @php($id ??= 'time-'.\Illuminate\Support\Str::uuid())
@@ -54,6 +51,3 @@
     </div>
     <p id="{{ $id }}-time-invalid" class="ui-date-picker__error" data-ui-time-invalid role="alert" hidden></p>
 </div>
-@if ($timezoneName)
-    <x-ui.timezone-select :id="$id.'-timezone'" :name="$timezoneName" :options="$timezoneOptions" :value="$timezoneValue" {{ $attributes->only(['form', 'disabled']) }} />
-@endif

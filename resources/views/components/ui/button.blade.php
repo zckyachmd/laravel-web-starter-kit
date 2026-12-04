@@ -7,6 +7,8 @@
     'href' => null,
     'leadingIcon' => null,
     'trailingIcon' => null,
+    'icon' => null,
+    'label' => null,
 ])
 
 @php
@@ -17,12 +19,21 @@
     $disabled = $disabled || $loading || $ariaDisabled;
     $attributes = $attributes->except('aria-disabled');
 
+    $iconOnly = is_string($icon) && trim($icon) !== '';
+    if ($label !== null) {
+        $attributes = $attributes->merge(['aria-label' => $label]);
+    }
+    if ($iconOnly && trim((string) $attributes->get('aria-label')) === ''
+        && trim((string) $attributes->get('aria-labelledby')) === '') {
+        throw new \InvalidArgumentException('Icon-only buttons require a label or an accessible name.');
+    }
+
     if ($loading) {
         $attributes = $attributes->except('aria-busy')->merge(['aria-busy' => 'true']);
     }
 @endphp
 
-@php($classes = $attributes->class(['ui-button', 'ui-button--'.$variant, 'ui-button--'.$size]))
+@php($classes = $attributes->class(['ui-button', 'ui-button--'.$variant, 'ui-button--'.$size, 'ui-icon-button' => $iconOnly]))
 
 @if ($href)
     <a @if ($disabled) aria-disabled="true" tabindex="-1" @else href="{{ $href }}" @endif {{ $classes->except($disabled ? ['tabindex'] : []) }}>
@@ -31,13 +42,17 @@
 @endif
     @if ($loading)
         <x-ui.spinner decorative class="ui-button__spinner" />
+    @elseif ($iconOnly)
+        <x-ui.icon :name="$icon" class="ui-button__icon" />
     @elseif ($leadingIcon)
         <x-ui.icon :name="$leadingIcon" class="ui-button__icon" />
     @endif
-    {{ $slot }}
-    @if ($trailingIcon)
-        <x-ui.icon :name="$trailingIcon" class="ui-button__icon" />
-    @endif
+    @unless ($iconOnly)
+        {{ $slot }}
+        @if ($trailingIcon)
+            <x-ui.icon :name="$trailingIcon" class="ui-button__icon" />
+        @endif
+    @endunless
 @if ($href)
     </a>
 @else

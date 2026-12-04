@@ -82,8 +82,43 @@ async function insideViewport(panel) {
                 }
                 assert.ok(widths.slice(0, 5).every((v, i) => !i || v >= widths[i - 1]));
                 assert.equal(Math.round(widths[4]), width);
+                if (width === 1440) {
+                    const panel = page.locator('#example-date-time-picker-dialog');
+                    const launch = page.locator('#example-date-time-picker-trigger');
+                    const list = page.locator('#example-category-listbox');
+                    const selectPopup = list.locator('..');
+                    const spinner = page.locator('.ui-spinner:not(.ui-button__spinner)').first();
+                    const skeleton = page.locator('.ui-skeleton').first();
+                    const animationName = locator => locator.evaluate(el => getComputedStyle(el).animationName);
+                    await launch.click();
+                    assert.equal(await animationName(panel), 'none');
+                    await page.keyboard.press('Escape');
+                    await panel.waitFor({ state: 'hidden' });
+                    await select.click();
+                    await list.waitFor();
+                    assert.equal(await animationName(selectPopup), 'none');
+                    assert.equal(await animationName(spinner), 'none');
+                    assert.equal(await animationName(skeleton), 'none');
+                    await page.keyboard.press('Escape');
+                    await list.waitFor({ state: 'hidden' });
+
+                    await page.emulateMedia({ reducedMotion: 'no-preference' });
+                    await launch.click();
+                    assert.equal(await animationName(panel), 'ds-overlay-appear');
+                    assert.equal(await panel.evaluate(el => getComputedStyle(el).translate), 'none', 'The DateTime scroll container must not move.');
+                    await page.keyboard.press('Escape');
+                    await panel.waitFor({ state: 'hidden' });
+                    await select.click();
+                    await list.waitFor();
+                    assert.equal(await animationName(selectPopup), 'ds-anchored-appear');
+                    assert.equal(await selectPopup.evaluate(el => ['top','bottom'].includes(el.dataset.placement)), true);
+                    assert.equal(await animationName(spinner), 'ui-spin');
+                    assert.equal(await animationName(skeleton), 'ui-skeleton-pulse');
+                    await page.keyboard.press('Escape');
+                    await list.waitFor({ state: 'hidden' });
+                }
                 await page.close();
-                console.log(name + ' ' + width + ': select, nested filter, time, tooltip, all dialogs and drawer passed');
+                console.log(name + ' ' + width + ': select, nested filter, date/time, tooltip, dialogs, motion and drawer passed');
             }
         } finally {
             await browser.close();

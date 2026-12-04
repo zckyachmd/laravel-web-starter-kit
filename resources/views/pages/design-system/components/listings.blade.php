@@ -108,7 +108,7 @@
                 <x-slot:filters>
                     <div class="grid gap-field">
                         <x-ui.label for="listing-status">{{ __('design-system.listings.status') }}</x-ui.label>
-                        <x-ui.select id="listing-status" name="status" native>
+                        <x-ui.select id="listing-status" name="status">
                             <option value="">{{ __('design-system.listings.all_status') }}</option>
                             <option value="active" @selected($filters['status'] === 'active')>{{ __('design-system.listings.active') }}</option>
                             <option value="archived" @selected($filters['status'] === 'archived')>{{ __('design-system.listings.archived') }}</option>
@@ -116,7 +116,7 @@
                     </div>
                     <div class="grid gap-field">
                         <x-ui.label for="listing-view">{{ __('design-system.listings.view') }}</x-ui.label>
-                        <x-ui.select id="listing-view" name="view" native>
+                        <x-ui.select id="listing-view" name="view">
                             <option value="all">{{ __('design-system.listings.all_view') }}</option>
                             <option value="managed" @selected($filters['view'] === 'managed')>{{ __('design-system.listings.managed_view') }}</option>
                         </x-ui.select>
@@ -126,7 +126,7 @@
                     <x-ui.date-picker variant="range" id="listing-from" name="from" end-name="to" :label="__('date-picker.range_label')" :value="$filters['from']" :end-value="$filters['to']" />
                     <div class="grid gap-field">
                         <x-ui.label for="listing-sort">{{ __('design-system.listings.sort_by') }}</x-ui.label>
-                        <x-ui.select id="listing-sort" name="sort" native>
+                        <x-ui.select id="listing-sort" name="sort">
                             <option value="name" @selected($filters['sort'] === 'name')>{{ __('design-system.listings.name') }}</option>
                             <option value="status" @selected($filters['sort'] === 'status')>{{ __('design-system.listings.status') }}</option>
                             <option value="updated" @selected($filters['sort'] === 'updated')>{{ __('design-system.listings.updated') }}</option>
@@ -134,7 +134,7 @@
                     </div>
                     <div class="grid gap-field">
                         <x-ui.label for="listing-direction">{{ __('design-system.listings.sort_direction') }}</x-ui.label>
-                        <x-ui.select id="listing-direction" name="dir" native>
+                        <x-ui.select id="listing-direction" name="dir">
                             <option value="asc" @selected($filters['dir'] === 'asc')>{{ __('design-system.listings.ascending') }}</option>
                             <option value="desc" @selected($filters['dir'] === 'desc')>{{ __('design-system.listings.descending') }}</option>
                         </x-ui.select>
@@ -176,7 +176,7 @@
                                                     <input type="hidden" name="{{ $name }}" value="{{ $value }}">
                                                 @endforeach
                                                 <x-ui.label :for="'listing-column-'.$column">{{ $filterLabel }}</x-ui.label>
-                                                <x-ui.select :id="'listing-column-'.$column" :name="$parameter" size="sm" :searchable="$column === 'name'" :native="$column !== 'name'">
+                                                <x-ui.select :id="'listing-column-'.$column" :name="$parameter" size="sm" :searchable="$column === 'name'">
                                                     <option value="">{{ __('design-system.listings.all_column_values') }}</option>
                                                     @foreach ($columnOptions[$column] as $value)
                                                         <option value="{{ $value }}" @selected($filters[$parameter] === $value)>{{ $column === 'status' ? __('design-system.listings.'.$value) : $value }}</option>
@@ -188,9 +188,9 @@
                                                             $sortDescending = $sortState($column) === 'ascending';
                                                             $sortLabel = __('design-system.listings.'.($sortDescending ? 'descending' : 'ascending'));
                                                         @endphp
-                                                        <x-ui.icon-button :href="$sortUrl($column)" :label="$sortLabel" :title="$sortLabel" variant="outline" size="sm">
-                                                            <x-ui.icon :name="$sortDescending ? 'sort-down' : 'sort-up'" size="sm" />
-                                                        </x-ui.icon-button>
+                                                        <x-ui.button :href="$sortUrl($column)" :leading-icon="$sortDescending ? 'sort-down' : 'sort-up'" variant="outline" size="sm">
+                                                            {{ __('ui.table_sort_action', ['direction' => $sortLabel]) }}
+                                                        </x-ui.button>
                                                     @endif
                                                     <x-ui.button type="submit" size="sm" variant="secondary">{{ __('ui.table_apply_filters') }}</x-ui.button>
                                                 </div>

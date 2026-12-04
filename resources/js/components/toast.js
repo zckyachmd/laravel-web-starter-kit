@@ -1,6 +1,7 @@
 const states = new WeakMap();
 const notices = new Set();
 const preferences = new Map();
+const decks = new Map();
 const announcementRegions = new Map();
 const announcementQueues = new Map();
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -24,20 +25,150 @@ function scheduleLayout() {
 
 const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(scheduleLayout) : null;
 
+function moveNode(parent, node, before = null) {
+    if (!parent || node.parentNode === parent && node.nextSibling === before) return;
+    if (typeof parent.moveBefore === 'function' && parent.isConnected && node.isConnected) parent.moveBefore(node, before);
+    else parent.insertBefore(node, before);
+}
+
+function restoreToast(toast) {
+    const anchor = states.get(toast)?.anchor;
+    if (anchor?.parentNode && toast.previousSibling !== anchor) moveNode(anchor.parentNode, toast, anchor.nextSibling);
+}
+
+function removeDeck(key, { keepFocus = true } = {}) {
+    const deck = decks.get(key);
+    if (!deck) return;
+    const active = document.activeElement;
+    const containerFocused = active === deck;
+    const restoreFocus = keepFocus && deck.contains(active);
+    for (const toast of [...deck.children]) restoreToast(toast);
+    deck.remove();
+    decks.delete(key);
+    if (!restoreFocus) return;
+    const target = containerFocused ? preferences.get(key)?.front : active;
+    if (target instanceof HTMLElement && target.isConnected && document.activeElement !== target) {
+        target.focus({ preventScroll: true });
+    }
+}
+
+function setViewportStyles(element, position, viewport, budget) {
+    element.dataset.toastLane = position.logical;
+    element.style.setProperty('--toast-viewport-width', viewport.width + 'px');
+    element.style.setProperty('--toast-viewport-top', viewport.top + 'px');
+    element.style.setProperty('--toast-viewport-bottom', viewport.bottom + 'px');
+    element.style.setProperty('--toast-viewport-start', (position.rtl ? viewport.right : viewport.left) + 'px');
+    element.style.setProperty('--toast-viewport-end', (position.rtl ? viewport.left : viewport.right) + 'px');
+    element.style.setProperty('--toast-max-height', Math.max(1, budget) + 'px');
+}
+
+function commonHost(entries) {
+    const anchors = entries.map(({ state }) => state.anchor);
+    let root = anchors[0]?.parentElement;
+    while (root && anchors.some(anchor => !root.contains(anchor))) root = root.parentElement;
+    return root || document.body;
+}
+
+function expandDeck(key, position, entries, viewport, budget) {
+    let deck = decks.get(key);
+    if (!deck) {
+        deck = document.createElement('div');
+        deck.className = 'ui-toast-deck';
+        deck.dataset.uiToastDeck = '';
+        deck.tabIndex = 0;
+        deck.setAttribute('role', 'region');
+        deck.addEventListener('pointerleave', scheduleLayout);
+        deck.addEventListener('focusout', scheduleLayout);
+        deck.addEventListener('keydown', event => {
+            if (event.defaultPrevented || event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            collapseLane(key);
+        });
+        decks.set(key, deck);
+    }
+    const host = commonHost(entries);
+    if (deck.parentNode !== host) host.append(deck);
+    setViewportStyles(deck, position, viewport, budget);
+    deck.setAttribute('aria-label', entries[0].toast.dataset.toastStackLabel);
+    const active = document.activeElement;
+    let before = deck.firstChild;
+    for (const { toast } of entries) {
+        if (before === toast) {
+            before = before.nextSibling;
+            continue;
+        }
+        moveNode(deck, toast, before);
+    }
+    if (active instanceof HTMLElement && deck.contains(active) && document.activeElement !== active) {
+        active.focus({ preventScroll: true });
+    }
+    return deck;
+}
+
+function collapseLane(key) {
+    const lane = preferences.get(key);
+    if (!lane?.expanded) return;
+    lane.override = false;
+    lane.touchOpen = false;
+    const deck = decks.get(key);
+    if (deck?.contains(document.activeElement) && lane.front instanceof HTMLElement) {
+        lane.front.tabIndex = 0;
+        lane.front.focus({ preventScroll: true });
+    }
+    layout();
+}
+
+// Capture only when the layout mode changes; ordinary resizes never replay the animation.
+function snapshotDeck(entries) {
+    return new Map(entries.map(({ toast, state }) => {
+        const layer = toast.dataset.toastLayer;
+        const box = layer && layer !== 'queued' ? toast.getBoundingClientRect() : null;
+        state.deckMotion?.cancel();
+        delete toast.dataset.toastEntering;
+        return [toast, box];
+    }));
+}
+
+function animateDeck(entries, before, expanded, direction) {
+    if (reducedMotion.matches) return;
+    for (const [index, { toast, state }] of entries.entries()) {
+        if (toast.dataset.toastLayer === 'queued' || typeof toast.animate !== 'function') continue;
+        const oldBox = before.get(toast);
+        const box = toast.getBoundingClientRect();
+        if (!box.width || !box.height) continue;
+        const dx = oldBox ? oldBox.left - box.left : 0;
+        const dy = oldBox ? oldBox.top - box.top : -direction * 12;
+        const ratio = oldBox ? oldBox.width / box.width : 0.985;
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(ratio - 1) < 0.005) continue;
+        const origin = direction === 1 ? 'left top' : 'left bottom';
+        // Pin the animated overlay edge; scaling a bottom stack uses its previous bottom edge.
+        const pinnedY = oldBox && direction === -1 ? oldBox.bottom - box.bottom : dy;
+        state.deckMotion = toast.animate([
+            { translate: dx + 'px ' + pinnedY + 'px', scale: ratio, opacity: oldBox ? 1 : 0, transformOrigin: origin },
+            { translate: '0px 0px', scale: 1, opacity: 1, transformOrigin: origin },
+        ], {
+            duration: expanded ? 260 : 210,
+            delay: expanded && !oldBox ? Math.min(index, 5) * 12 : 0,
+            easing: expanded ? 'cubic-bezier(0.2, 0.8, 0.2, 1)' : 'cubic-bezier(0.3, 0.7, 0.3, 1)',
+            fill: 'backwards',
+        });
+    }
+}
+
 function layout() {
     const groups = new Map();
-    const viewport = window.visualViewport;
-    const viewportHeight = viewport?.height ?? window.innerHeight;
-    const viewportWidth = viewport?.width ?? window.innerWidth;
-    const viewportTop = viewport?.offsetTop ?? 0;
-    const viewportLeft = viewport?.offsetLeft ?? 0;
-    const viewportBottom = Math.max(0, window.innerHeight - viewportTop - viewportHeight);
-    const viewportRight = Math.max(0, window.innerWidth - viewportLeft - viewportWidth);
+    const view = window.visualViewport;
+    const height = view?.height ?? window.innerHeight;
+    const width = view?.width ?? window.innerWidth;
+    const top = view?.offsetTop ?? 0;
+    const left = view?.offsetLeft ?? 0;
+    const viewport = { height, width, top, left, bottom: Math.max(0, window.innerHeight - top - height), right: Math.max(0, window.innerWidth - left - width) };
     const rootFont = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    const narrow = viewportWidth < rootFont * 51;
+    const narrow = width < rootFont * 51;
     for (const toast of notices) {
         const state = states.get(toast);
-        if (!toast.isConnected || toast.hidden) {
+        if (!toast.isConnected || !state.anchor.isConnected || toast.hidden) {
             pause(state);
             notices.delete(toast);
             observer?.unobserve(toast);
@@ -54,95 +185,68 @@ function layout() {
         state.lane = key;
         group.entries.push({ toast, state, position });
     }
-    for (const key of preferences.keys()) if (!groups.has(key)) preferences.delete(key);
+    for (const key of preferences.keys()) {
+        if (groups.has(key)) continue;
+        removeDeck(key, { keepFocus: false });
+        preferences.delete(key);
+    }
 
     for (const [key, group] of groups) {
         const entries = group.entries.sort((a, b) => b.state.order - a.state.order);
+        const [front] = entries;
         const active = document.activeElement;
         const focused = entries.find(entry => entry.toast.contains(active));
-        const current = preferences.get(key) || { override: null, touchOpen: false, expanded: false, deferred: null };
+        const previousDeck = decks.get(key);
+        const focusedDeck = previousDeck?.contains(active);
+        const current = preferences.get(key) || { override: null, touchOpen: false, expanded: false, front: null };
         preferences.set(key, current);
-        const hovered = entries.some(({ toast, state }) => state.hover || (!state.gestureTouch && toast.matches(':hover')));
-        if (!focused && !hovered && !current.touchOpen) current.override = null;
-        const focusedIndex = entries.indexOf(focused);
-        // Keep an operated notice visible even while the rest of the stack collapses.
-        const autoOpen = Boolean((focused && !focused.state.gestureTouch) || hovered);
-        const expanded = entries.length > 1 && (focusedIndex > 0 || (current.override ?? autoOpen));
-        const blocked = document.hidden || Boolean(focused || hovered || current.touchOpen);
+        const hovered = previousDeck?.matches(':hover') || entries.some(({ toast, state }) => !state.gestureTouch && toast.matches(':hover'));
+        if (!focused && !focusedDeck && !hovered && !current.touchOpen) current.override = null;
+        const autoOpen = Boolean(focusedDeck || hovered || focused && !focused.state.gestureTouch);
+        const expanded = entries.length > 1 && (current.override ?? autoOpen);
+        const blocked = document.hidden || expanded || Boolean(focused || hovered);
         const opposite = (group.edge === 'top' ? 'bottom' : 'top') + ':' + group.column;
         const hasOpposite = groups.has(opposite);
-        const margin = rootFont;
-        const gap = rootFont * 0.5;
-        const available = Math.max(1, viewportHeight - margin * 2);
+        const gap = rootFont * 0.65;
+        const available = Math.max(1, height - rootFont * 2);
         const budget = Math.max(1, (available - (hasOpposite ? gap : 0)) / (hasOpposite ? 2 : 1));
-        // Promote an operated notice only when it would otherwise be covered by the queue limit.
-        const focusedFits = focusedIndex >= 0 && focusedIndex < maxVisible
-            && entries.slice(0, focusedIndex + 1).reduce((height, { toast }) => height + toast.offsetHeight + gap, -gap) <= budget;
-        const ordered = focused && !focusedFits ? [focused, ...entries.filter(entry => entry !== focused)] : entries;
-        const frontPosition = ordered[0].position;
-        let extent = 0;
-        let shown = 0;
-        let deckHeight = 0;
+        const visibleEdges = gap * Math.min(maxVisible - 1, entries.length - 1);
+        const previous = current.expanded !== expanded ? snapshotDeck(entries) : null;
         current.expanded = expanded;
-        current.deferred = null;
+        current.front = front.toast;
+        if (!expanded) removeDeck(key);
 
-        for (const { toast, state, position } of ordered) {
-            const pinnedTo = narrow && position.physical !== frontPosition.physical
-                ? group.edge + (position.rtl
-                    ? (frontPosition.physical === 'left' ? '-end' : '-start')
-                    : (frontPosition.physical === 'left' ? '-start' : '-end'))
-                : position.logical;
-            toast.dataset.toastLane = pinnedTo;
-            toast.style.setProperty('--toast-viewport-width', viewportWidth + 'px');
-            toast.style.setProperty('--toast-viewport-top', viewportTop + 'px');
-            toast.style.setProperty('--toast-viewport-bottom', viewportBottom + 'px');
-            toast.style.setProperty('--toast-viewport-start', (position.rtl ? viewportRight : viewportLeft) + 'px');
-            toast.style.setProperty('--toast-viewport-end', (position.rtl ? viewportLeft : viewportRight) + 'px');
-            // Leave a little room for two visible edges when collapsed.
-            const visibleEdges = entries.length > 1 && !expanded ? gap * Math.min(2, entries.length - 1) : 0;
-            const maxHeight = !expanded && shown > 0 ? Math.min(deckHeight, budget - visibleEdges) : budget - visibleEdges;
-            toast.style.setProperty('--toast-max-height', Math.max(1, maxHeight) + 'px');
-            const height = toast.offsetHeight;
-            if (shown === 0) deckHeight = height;
-            const offset = expanded ? extent : shown * gap;
-            const fits = shown === 0 || (expanded ? offset + height <= budget + 1 : offset + Math.min(height, gap) <= budget);
-            const visible = shown < maxVisible && fits;
-            const front = shown === 0;
-            const layer = !visible ? 'queued' : front ? 'front' : expanded ? 'expanded' : 'peek';
-            const interactive = layer === 'front' || layer === 'expanded';
-            if (!visible && !current.deferred) current.deferred = toast;
+        let deckHeight = 0;
+        for (const [index, { toast, state, position }] of entries.entries()) {
+            const stackPosition = narrow && position.physical !== front.position.physical
+                ? { ...position, logical: group.edge + (front.position.physical === (position.rtl ? 'left' : 'right') ? '-end' : '-start') }
+                : position;
+            const budgetForFront = Math.max(1, budget - visibleEdges);
+            const layer = index === 0 ? 'front' : expanded ? 'expanded' : index < maxVisible ? 'peek' : 'queued';
+            const interactive = index === 0 || expanded;
             toast.dataset.toastLayer = layer;
             toast.toggleAttribute('data-toast-expanded', expanded);
-            toast.style.setProperty('--toast-offset', offset + 'px');
-            toast.style.setProperty('--toast-scale', visible && !expanded ? String(1 - shown * 0.035) : '1');
-            toast.style.setProperty('--toast-depth', visible ? String(maxVisible - shown) : '0');
-            toast.inert = !interactive;
+            setViewportStyles(toast, stackPosition, viewport, index && !expanded ? Math.min(deckHeight, budgetForFront) : budgetForFront);
+            toast.style.setProperty('--toast-offset', index * gap + 'px');
+            toast.style.setProperty('--toast-scale', index < maxVisible ? String(1 - index * 0.018) : '1');
+            toast.style.setProperty('--toast-depth', interactive || layer === 'peek' ? String(maxVisible - Math.min(index, maxVisible)) : '0');
+            if (index === 0) deckHeight = toast.offsetHeight;
+            if (layer === 'peek') toast.style.setProperty('--toast-peek-height', deckHeight + 'px');
+            toast.inert = state.closing || !interactive;
+            if (index === 0 && entries.length > 1 && state.originalTabindex === null) toast.tabIndex = 0;
+            else if (state.originalTabindex === null) toast.removeAttribute('tabindex');
 
-            const controls = toast.querySelector('[data-toast-stack-controls]');
-            if (controls) {
-                controls.hidden = !(visible && front && entries.length > 1) && !controls.contains(active);
-                const toggle = controls.querySelector('[data-toast-stack-toggle]');
-                if (toggle) toggle.setAttribute('aria-expanded', String(expanded));
-                const count = controls.querySelector('[data-toast-stack-count]');
-                if (count) count.textContent = String(entries.length);
-            }
-
-            state.canRun = interactive && !blocked;
+            state.canRun = !state.closing && interactive && !blocked;
             if (state.canRun) resume(toast, state);
             else pause(state);
             if (interactive && state.pendingAnnouncement) {
                 state.pendingAnnouncement = false;
                 announce(toast);
             }
-            if (visible) {
-                extent += height + gap;
-                shown++;
-            }
         }
-        for (const { toast } of ordered) {
-            const next = toast.querySelector('[data-toast-stack-next]');
-            if (next) next.hidden = !(toast === ordered[0].toast && expanded && current.deferred) && next !== active;
-        }
+        if (expanded) expandDeck(key, front.position, entries, viewport, budget);
+        else for (const { toast } of entries) restoreToast(toast);
+        if (previous) animateDeck(entries, previous, expanded, group.edge === 'top' ? 1 : -1);
     }
 }
 
@@ -236,26 +340,77 @@ function resume(toast, state) {
     positionProgress(state, true);
 }
 
+function dismissFromDeck(toast, deck, state) {
+    const entries = [...deck.children]
+        .filter(card => card !== toast && notices.has(card) && !states.get(card).closing)
+        .map(card => ({ toast: card, state: states.get(card) }));
+    if (!entries.length || reducedMotion.matches) return null;
+    const visible = deck.getBoundingClientRect();
+    const before = snapshotDeck(entries);
+    // When browsing older entries, keep the first fully visible surviving card in view.
+    // At the resting edge (scrollTop = 0 on both orientations), preserve the dock instead.
+    const anchor = Math.abs(deck.scrollTop) > 1
+        ? entries.map(entry => entry.toast)
+            .filter(card => {
+                const box = before.get(card);
+                return box && box.top >= visible.top && box.bottom <= visible.bottom;
+            })
+            .sort((a, b) => before.get(a).top - before.get(b).top)[0]
+        : null;
+    return () => {
+        if (decks.get(state.lane) !== deck || !deck.isConnected) return;
+        if (anchor?.parentNode === deck) {
+            deck.scrollTop += anchor.getBoundingClientRect().top - before.get(anchor).top;
+        }
+        animateDeck(entries.filter(entry => entry.toast.parentNode === deck), before, true,
+            deck.dataset.toastLane.startsWith('top-') ? 1 : -1);
+    };
+}
+
+function focusDeckNeighbor(toast, deck) {
+    const candidate = [toast.nextElementSibling, toast.previousElementSibling]
+        .find(card => card && !states.get(card)?.closing && !card.inert);
+    const close = candidate?.querySelector('[data-ui-toast-close]:not([hidden])');
+    // A notice without a close button leaves focus in the scrollable region.
+    (close || deck).focus({ preventScroll: true });
+}
+
 export function dismissToast(toast, reason = 'manual') {
     const state = states.get(toast);
     if (!state || toast.hidden || state.closing) return;
     if (!toast.dispatchEvent(new CustomEvent('ui:toast-before-dismiss', { bubbles: true, cancelable: true, detail: { reason } }))) return;
     pause(state);
+    state.deckMotion?.cancel();
     clearTimeout(state.unhover);
     state.closing = true;
-    if (toast.contains(document.activeElement)) focusTarget(toast, state);
+    const deck = decks.get(state.lane);
+    const inDeck = deck?.contains(toast);
+    if (toast.contains(document.activeElement)) {
+        if (inDeck && deck.children.length > 2) focusDeckNeighbor(toast, deck);
+        else focusTarget(toast, state);
+    }
     toast.inert = true;
-    notices.delete(toast);
-    observer?.unobserve(toast);
-    scheduleLayout();
+    if (!inDeck) {
+        notices.delete(toast);
+        observer?.unobserve(toast);
+        scheduleLayout();
+    }
 
     const finish = () => {
         if (!state.closing) return;
         clearTimeout(state.closeTimer);
         state.closeTimer = null;
+        const reflow = inDeck && deck.contains(toast) ? dismissFromDeck(toast, deck, state) : null;
         state.closing = false;
         toast.hidden = true;
+        restoreToast(toast);
         delete toast.dataset.toastLeaving;
+        if (inDeck) {
+            notices.delete(toast);
+            observer?.unobserve(toast);
+            layout();
+            reflow?.();
+        }
         toast.dispatchEvent(new CustomEvent('ui:toast-dismiss', { bubbles: true, detail: { reason } }));
     };
     if (reducedMotion.matches || toast.dataset.toastLayer === 'queued') {
@@ -279,7 +434,6 @@ export function showToast(toast, opener, { announceMessage = true } = {}) {
     state.exitEvents = new AbortController();
     state.closing = false;
     state.done = false;
-    state.hover = false;
     state.gestureTouch = false;
     state.pendingAnnouncement = announceMessage;
     state.order = ++bump;
@@ -288,6 +442,9 @@ export function showToast(toast, opener, { announceMessage = true } = {}) {
     delete toast.dataset.toastLeaving;
     toast.hidden = false;
     toast.dataset.uiToastEnhanced = '';
+    toast.dataset.toastEntering = '';
+    clearTimeout(state.enterTimer);
+    state.enterTimer = setTimeout(() => { delete toast.dataset.toastEntering; }, 350);
     const progress = toast.querySelector('[data-toast-progress]');
     if (progress) progress.hidden = false;
     positionProgress(state);
@@ -299,80 +456,67 @@ export function showToast(toast, opener, { announceMessage = true } = {}) {
 function enhance(toast) {
     let state = states.get(toast);
     if (state) return state;
-    const duration = Number(toast.dataset.toastDuration);
+    const duration = Number(toast.dataset.toastDuration ?? 12000);
     const isListingNotice = Boolean(toast.closest('[data-listing-preview]'));
+    const anchor = document.createComment('toast');
+    toast.before(anchor);
     state = {
         duration: Number.isFinite(duration) && duration > 0 ? Math.min(60000, Math.max(5000, duration)) : 0,
         remaining: 0, timer: null, started: 0, closeTimer: null, exitEvents: new AbortController(),
-        closing: false, hover: false, gestureTouch: false, unhover: null, canRun: false,
+        closing: false, gestureTouch: false, unhover: null, canRun: false, anchor,
+        originalTabindex: toast.getAttribute('tabindex'),
         returnFocus: isListingNotice ? document.getElementById('listing-results') : null,
         fill: toast.querySelector('[data-toast-progress-fill]'),
     };
     states.set(toast, state);
 
     const close = toast.querySelector('[data-ui-toast-close]');
-    const toggle = toast.querySelector('[data-toast-stack-toggle]');
-    const next = toast.querySelector('[data-toast-stack-next]');
     if (close) {
         close.hidden = false;
         close.addEventListener('click', () => dismissToast(toast, 'button'));
     }
-    toggle?.addEventListener('click', (event) => {
-        const lane = preferences.get(state.lane);
-        if (!lane) return;
-        if (event.detail === 0) state.gestureTouch = false;
-        lane.override = !lane.expanded;
-        lane.touchOpen = lane.override && state.gestureTouch;
-        layout();
-    });
-    next?.addEventListener('click', () => {
-        const target = preferences.get(state.lane)?.deferred;
-        if (!target) return;
-        const nextControl = target.querySelector('[data-toast-stack-toggle]');
-        const targetState = states.get(target);
-        let oldest = state.order;
-        for (const node of notices) oldest = Math.min(oldest, states.get(node).order);
-        state.order = oldest - 1;
-        targetState.order = ++bump;
-        // This is a user-requested move between notices, not an automatic focus grab.
-        next.blur();
-        layout();
-        nextControl?.focus({ preventScroll: true });
-    });
     toast.addEventListener('pointerdown', event => {
-        if (event.pointerType === 'touch') {
-            state.gestureTouch = true;
-            state.hover = false;
-        }
+        state.gestureTouch = event.pointerType === 'touch';
     });
     toast.addEventListener('pointerenter', event => {
         if (event.pointerType === 'touch') return;
         state.gestureTouch = false;
         clearTimeout(state.unhover);
-        state.hover = true;
         layout();
     });
     toast.addEventListener('pointerleave', () => {
         clearTimeout(state.unhover);
-        state.unhover = setTimeout(() => {
-            state.hover = false;
-            layout();
-        }, 120);
+        state.unhover = setTimeout(layout, 120);
     });
     toast.addEventListener('focusin', event => {
         const previous = event.relatedTarget;
         if (previous instanceof HTMLElement && !toast.contains(previous) && !toast.dataset.toastReturn && !isListingNotice) state.returnFocus = previous;
-        layout();
+        scheduleLayout();
     });
     toast.addEventListener('focusout', scheduleLayout);
     toast.addEventListener('keydown', event => {
-        if (event.defaultPrevented || event.key !== 'Escape' || !close) return;
-        event.preventDefault();
-        event.stopPropagation();
-        dismissToast(toast, 'escape');
+        if (event.defaultPrevented || event.key !== 'Escape') return;
+        if (preferences.get(state.lane)?.expanded) {
+            event.preventDefault();
+            event.stopPropagation();
+            collapseLane(state.lane);
+        } else if (close) {
+            event.preventDefault();
+            event.stopPropagation();
+            dismissToast(toast, 'escape');
+        }
     });
     toast.addEventListener('click', event => {
-        const action = event.target instanceof Element ? event.target.closest('[data-toast-action]') : null;
+        const target = event.target instanceof Element ? event.target : null;
+        const lane = preferences.get(state.lane);
+        if (state.gestureTouch && lane && toast.dataset.toastLayer === 'front'
+            && !target?.closest('button, a, input, select, textarea, [data-toast-action]')
+            && [...notices].some(other => other !== toast && states.get(other).lane === state.lane)) {
+            lane.touchOpen = !lane.expanded;
+            lane.override = lane.touchOpen;
+            layout();
+        }
+        const action = target?.closest('[data-toast-action]');
         if (!action || !toast.contains(action) || event.defaultPrevented) return;
         const accepted = toast.dispatchEvent(new CustomEvent('ui:toast-action', { bubbles: true, cancelable: true, detail: { action } }));
         if (!accepted) {
@@ -390,7 +534,8 @@ function enhance(toast) {
 function releaseTouchStack(event) {
     let changed = false;
     for (const [key, lane] of preferences) {
-        if (!lane.touchOpen || [...notices].some(toast => states.get(toast).lane === key && toast.contains(event.target))) continue;
+        if (!lane.touchOpen || decks.get(key)?.contains(event.target)
+            || [...notices].some(toast => states.get(toast).lane === key && toast.contains(event.target))) continue;
         lane.touchOpen = false;
         lane.override = false;
         changed = true;
@@ -410,7 +555,11 @@ export function init() {
         document.addEventListener('pointerdown', releaseTouchStack, { capture: true, passive: true });
         document.addEventListener('focusin', releaseTouchStack);
         reducedMotion.addEventListener('change', () => {
-            for (const toast of notices) pause(states.get(toast));
+            for (const toast of notices) {
+                const state = states.get(toast);
+                state.deckMotion?.cancel();
+                pause(state);
+            }
             layout();
         });
     }

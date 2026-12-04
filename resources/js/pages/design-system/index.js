@@ -1,4 +1,5 @@
-import { clockFormatEvent } from '../components/clock-format.js';
+import { clockFormatEvent } from '../../components/clock-format.js';
+import { init as initListingPreview } from './listings-preview.js';
 
 const preferences = {
     appearance: 'theme',
@@ -10,6 +11,7 @@ const preferences = {
 export function init() {
     const root = document.querySelector('[data-design-showcase]');
     if (!root) return;
+    if (root.querySelector('[data-listing-preview]')) initListingPreview();
 
     const toastDemo = root.querySelector('#toast-examples');
     for (const opener of toastDemo?.querySelectorAll('[data-toast-demo]') || []) {
@@ -36,11 +38,18 @@ export function init() {
         result.textContent = result.dataset.actionResult;
     });
 
-    const appearanceLink = root.querySelector('[data-preview-appearance]');
-    const details = root.querySelector('#preview-preferences');
-    appearanceLink?.addEventListener('click', () => {
-        if (details) details.open = true;
+    const sections = root.querySelector('[data-preview-sections]');
+    sections?.addEventListener('click', event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (event.target instanceof Element && event.target.closest('a[href^="#"]')) sections.hidePopover();
     });
+
+    const header = root.querySelector('[data-preview-header]');
+    if (header && typeof ResizeObserver !== 'undefined') {
+        const alignAnchors = () => document.documentElement.style.setProperty('--preview-header-height', header.offsetHeight + 'px');
+        alignAnchors();
+        new ResizeObserver(alignAnchors).observe(header);
+    }
 
     const clockButtons = [...root.querySelectorAll('[data-clock-format]')];
     function syncClockButtons() {

@@ -44,7 +44,7 @@ class DevDesignSystemController
             'example_date_time' => ['nullable', 'date_format:Y-m-d\TH:i,Y-m-d\TH:i:s'],
             'example_time' => ['nullable', 'date_format:H:i,H:i:s'],
             'example_date_time_zone' => ['nullable', Rule::in(self::TIMEZONES)],
-            'example_time_zone' => ['nullable', Rule::in(self::TIMEZONES)],
+
             'date_specimen' => ['nullable', Rule::in(['1'])],
             'toast_preview' => ['nullable', Rule::in(['top-start', 'top-end', 'bottom-start', 'bottom-end', 'stack', '1'])],
         ]);
@@ -111,10 +111,10 @@ class DevDesignSystemController
         $componentContract = json_decode(file_get_contents(base_path('docs/design-system/components.json')), true, flags: JSON_THROW_ON_ERROR);
 
         $dateSpecimen = ($validated['date_specimen'] ?? null) === '1';
-        $dateDefaults = ['example_date' => '2026-11-04', 'example_date_time' => '2026-11-04T09:30', 'example_time' => '09:30', 'example_date_time_zone' => 'Asia/Jakarta', 'example_time_zone' => 'Asia/Jakarta'];
+        $dateDefaults = ['example_date' => '2026-11-04', 'example_date_time' => '2026-11-04T09:30', 'example_time' => '09:30', 'example_date_time_zone' => 'Asia/Jakarta'];
         $dateValues = $dateSpecimen ? array_replace(array_fill_keys(array_keys($dateDefaults), null), array_intersect_key($validated, $dateDefaults)) : $dateDefaults;
 
-        return view('showcase.design-system', [
+        return view('pages.design-system.index', [
             'timezones' => self::TIMEZONES,
             'dateSpecimen' => $dateSpecimen,
             'toastPreview' => ($validated['toast_preview'] ?? null) === '1' ? 'bottom-end' : ($validated['toast_preview'] ?? null),

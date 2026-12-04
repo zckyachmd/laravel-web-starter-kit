@@ -98,8 +98,8 @@ async function check(type, options) {
                 await trigger.press('Enter');
                 assert.equal(await page.locator('#example-category').inputValue(), 'region-0');
             }
-            await page.locator('#preview-preferences summary').click();
             await trigger.click();
+            await page.locator('[data-preview-appearance]').click();
             await page.locator('#density-combobox').click();
             assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
             assert.equal(await page.locator('#density-combobox').getAttribute('aria-expanded'), 'true');

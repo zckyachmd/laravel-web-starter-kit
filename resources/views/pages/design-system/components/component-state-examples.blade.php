@@ -15,14 +15,19 @@
         <x-ui.text size="sm" tone="muted">{{ __('design-system.catalog.toast_intro') }}</x-ui.text>
         @php
             $stackExamples = [
-                ['variant' => 'success', 'icon' => 'check', 'duration' => 8000],
-                ['variant' => 'warning', 'icon' => 'info', 'duration' => 0],
-                ['variant' => 'info', 'icon' => 'info', 'duration' => 0],
+                6 => ['variant' => 'success', 'icon' => 'check'],
+                7 => ['variant' => 'info', 'icon' => 'info'],
+                8 => ['variant' => 'warning', 'icon' => 'info'],
+                4 => ['variant' => 'default', 'icon' => 'clock'],
+                5 => ['variant' => 'info', 'icon' => 'info'],
+                1 => ['variant' => 'success', 'icon' => 'check', 'duration' => 8000],
+                2 => ['variant' => 'warning', 'icon' => 'info'],
+                3 => ['variant' => 'info', 'icon' => 'info'],
             ];
             $toastExamples = [
                 'top-start' => ['variant' => 'success', 'icon' => 'check', 'duration' => 5000, 'dismissible' => false],
                 'top-end' => ['variant' => 'info', 'icon' => 'info', 'duration' => 0, 'dismissible' => true],
-                'bottom-start' => ['variant' => 'warning', 'icon' => 'info', 'duration' => 0, 'dismissible' => true],
+                'bottom-start' => ['variant' => 'warning', 'icon' => 'info', 'dismissible' => true],
                 'bottom-end' => ['variant' => 'danger', 'icon' => 'x', 'duration' => 0, 'dismissible' => true],
             ];
         @endphp
@@ -39,17 +44,18 @@
         </div>
         @foreach ($stackExamples as $index => $example)
             <x-composite.toast
-                :id="'toast-preview-stack-'.($index + 1)"
+                :id="'toast-preview-stack-'.$index"
                 position="bottom-end"
                 :variant="$example['variant']"
-                :duration="$example['duration']"
+                :duration="$example['duration'] ?? null"
+                :progress="in_array($index, [1, 3], true)"
                 :icon="$example['icon']"
-                :title="__('design-system.catalog.toast_stack_title_'.($index + 1))"
+                :title="__('design-system.catalog.toast_stack_title_'.$index)"
                 data-toast-stack-sample
                 data-toast-return="toast-example-stack"
                 :hidden="$toastPreview !== 'stack'"
             >
-                {{ __('design-system.catalog.toast_stack_message_'.($index + 1)) }}
+                {{ __('design-system.catalog.toast_stack_message_'.$index) }}
             </x-composite.toast>
         @endforeach
         <div class="grid gap-field sm:grid-cols-2">
@@ -67,7 +73,8 @@
                     :id="'toast-preview-'.$position"
                     :position="$position"
                     :variant="$example['variant']"
-                    :duration="$example['duration']"
+                    :duration="$example['duration'] ?? null"
+                    :progress="$position === 'top-start'"
                     :dismissible="$example['dismissible']"
                     :icon="$example['icon']"
                     :title="__('design-system.catalog.toast_title_'.$position)"

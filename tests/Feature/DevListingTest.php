@@ -147,11 +147,12 @@ class DevListingTest extends TestCase
             ->assertSee('Asia/Makassar')
             ->assertSee('2026-11-06T17:45:08')
             ->assertSee('08:45:07')
+            ->assertDontSee('example_time_zone')
             ->assertSee('data-toast-return="toast-example-trigger"', false);
 
-        $this->get(self::URL.'?date_specimen=1&example_time_zone=Invalid')
+        $this->get(self::URL.'?date_specimen=1&example_date_time_zone=Invalid')
             ->assertRedirect(route('dev.design-system'))
-            ->assertSessionHasErrors('example_time_zone');
+            ->assertSessionHasErrors('example_date_time_zone');
     }
 
     public function test_invalid_modal_submit_restores_size_and_field_error_without_a_listing_error(): void

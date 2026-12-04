@@ -1,10 +1,14 @@
-export function positionPanel(trigger, panel, { centeredFallback = false, minimumRoom = 240, align = 'start', matchWidth = false, maxHeight = Infinity, gap = 6, contentHeight } = {}) {
+export function positionPanel(trigger, panel, { centeredFallback = false, overlapWhenCramped = false, allowBoundaryOverlapWhenCramped = false, minimumRoom = 240, align = 'start', matchWidth = false, maxHeight = Infinity, gap = 6, contentHeight } = {}) {
     const viewport = window.visualViewport;
     const margin = 8;
     const viewportLeft = viewport?.offsetLeft ?? 0;
-    const viewportTop = viewport?.offsetTop ?? 0;
+    const viewportOriginTop = viewport?.offsetTop ?? 0;
     const viewportRight = viewportLeft + (viewport?.width ?? document.documentElement.clientWidth);
-    const viewportBottom = viewportTop + (viewport?.height ?? document.documentElement.clientHeight);
+    const viewportBottom = viewportOriginTop + (viewport?.height ?? document.documentElement.clientHeight);
+    // Page popups can overlap nearby content, but must leave an opted-in sticky toolbar usable.
+    const boundary = trigger.ownerDocument.querySelector('[data-overlay-top-boundary]');
+    const boundaryBottom = boundary && !boundary.contains(trigger) ? boundary.getBoundingClientRect().bottom : viewportOriginTop;
+    const viewportTop = Math.max(viewportOriginTop, Math.min(boundaryBottom, viewportBottom - margin * 2));
     const anchor = trigger.getBoundingClientRect();
     const below = viewportBottom - margin - anchor.bottom - gap;
     const above = anchor.top - gap - viewportTop - margin;
@@ -15,7 +19,10 @@ export function positionPanel(trigger, panel, { centeredFallback = false, minimu
     const opensBelow = below >= height || below >= above;
     const available = opensBelow ? below : above;
 
-    if (centeredFallback && available < Math.min(height, minimumRoom)) {
+    const requiredRoom = typeof minimumRoom === 'function' ? minimumRoom() : minimumRoom;
+    const minimum = Math.min(height, requiredRoom);
+    const cramped = available < minimum;
+    if (centeredFallback && cramped) {
         for (const property of ['inset', 'margin', 'max-block-size', 'max-inline-size']) {
             panel.style.removeProperty(property);
         }
@@ -23,16 +30,24 @@ export function positionPanel(trigger, panel, { centeredFallback = false, minimu
         return;
     }
 
-    panel.style.maxBlockSize = Math.max(1, Math.min(maxHeight, available)) + 'px';
+    // A non-modal, horizontally anchored panel can use the visible area when one
+    // side cannot fit its footer and a useful scroll region (for example at text zoom).
+    const protectedRoom = viewportBottom - viewportTop - margin * 2;
+    const useViewport = cramped && overlapWhenCramped && allowBoundaryOverlapWhenCramped && protectedRoom < minimum;
+    const placementTop = useViewport ? viewportOriginTop : viewportTop;
+    const room = cramped && overlapWhenCramped ? viewportBottom - placementTop - margin * 2 : available;
+    panel.style.maxBlockSize = Math.max(1, Math.min(maxHeight, room)) + 'px';
     const isRtl = getComputedStyle(trigger).direction === 'rtl';
     const alignRight = align === (isRtl ? 'start' : 'end');
     const leading = alignRight ? anchor.right - panel.offsetWidth : anchor.left;
     const left = Math.max(viewportLeft + margin, Math.min(leading, viewportRight - panel.offsetWidth - margin));
-    const top = opensBelow ? anchor.bottom + gap : anchor.top - panel.offsetHeight - gap;
+    const preferredTop = opensBelow ? anchor.bottom + gap : anchor.top - panel.offsetHeight - gap;
+    const top = Math.max(placementTop + margin, Math.min(preferredTop, viewportBottom - panel.offsetHeight - margin));
     panel.style.inset = top + 'px auto auto ' + left + 'px';
     panel.style.margin = '0';
     panel.dataset.anchored = '';
-    return opensBelow ? 'bottom' : 'top';
+    panel.dataset.placement = opensBelow ? 'bottom' : 'top';
+    return panel.dataset.placement;
 }
 
 export function observePanel(trigger, panel, place, onAnchorHidden) {

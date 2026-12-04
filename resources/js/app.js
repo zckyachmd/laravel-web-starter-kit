@@ -13,7 +13,7 @@ async function initializePage() {
         controls.push(import('./components/button-press.js').then(({ init }) => init()));
     }
     if (document.querySelector('[data-ui-password]')) {
-        controls.push(import('./components/password-input.js').then(({ init }) => init()));
+        controls.push(import('./components/input-password.js').then(({ init }) => init()));
     }
     if (document.querySelector('[data-ui-tooltip]')) {
         controls.push(import('./components/tooltip.js').then(({ init }) => init()));
@@ -25,7 +25,7 @@ async function initializePage() {
         controls.push(import('./components/data-table.js').then(({ init }) => init()));
     }
     if (document.querySelector('[data-ui-time-input]')) {
-        controls.push(import('./components/time-input.js').then(({ init }) => init()));
+        controls.push(import('./components/time-picker.js').then(({ init }) => init()));
     }
     if (document.querySelector('[data-ui-date-launch]')) {
         controls.push(import('./components/date-picker.js').then(({ init }) => init()));
@@ -39,11 +39,7 @@ async function initializePage() {
     await Promise.all(controls);
 
     if (document.querySelector('[data-design-showcase]')) {
-        const { init } = await import('./modules/design-showcase.js');
-        init();
-    }
-    if (document.querySelector('[data-listing-preview]')) {
-        const { init } = await import('./modules/listings-preview.js');
+        const { init } = await import('./pages/design-system/index.js');
         init();
     }
 }

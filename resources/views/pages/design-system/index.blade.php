@@ -1,7 +1,8 @@
 <!doctype html>
 @php
     $previewLocale = app()->getLocale();
-    $nextLocale = $previewLocale === 'id' ? 'en' : 'id';
+    $previewBrand = config('app.name');
+    $previewBrand = ! $previewBrand || $previewBrand === 'Laravel' ? 'Laravel Web Starter Kit' : $previewBrand;
     $appearanceOptions = [
         'system' => __('design-system.system'),
         'light' => __('design-system.light'),
@@ -23,7 +24,7 @@
         'amber' => __('design-system.accent_amber'),
     ];
 @endphp
-<html lang="{{ app()->getLocale() }}" data-theme="system" data-density="comfortable" data-accent="zinc" data-palette="neutral" data-clock="24"
+<html lang="{{ app()->getLocale() }}" data-design-preview data-theme="system" data-density="comfortable" data-accent="zinc" data-palette="neutral" data-clock="24"
     data-appearance-options="{{ implode(' ', array_keys($appearanceOptions)) }}"
     data-density-options="{{ implode(' ', array_keys($densityOptions)) }}"
     data-accent-options="{{ implode(' ', array_keys($accentOptions)) }}"
@@ -34,7 +35,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <meta name="color-scheme" content="light dark">
-    <title>{{ __('design-system.title') }} · {{ config('app.name', 'Workspace') }}</title>
+    <title>{{ __('design-system.catalog.title') }} · {{ $previewBrand }}</title>
     <script>
         (() => {
             try {
@@ -53,34 +54,9 @@
 </head>
 <body>
     <div data-design-showcase class="min-h-screen bg-background text-foreground">
-        <header class="border-b border-border bg-surface">
-            <div class="mx-auto flex max-w-workspace flex-wrap items-center gap-x-3 gap-y-1 px-page-inline py-3">
-                <x-ui.text size="sm" strong>{{ __('design-system.title') }}</x-ui.text>
-                <x-ui.text size="xs" tone="muted">{{ __('design-system.development_only') }}</x-ui.text>
-                <div class="ms-auto flex flex-wrap items-center gap-field">
-                    <a class="ds-text-link" href="#listing-preview">{{ __('design-system.listings.heading') }}</a>
-                    <x-ui.button href="#preview-preferences" size="sm" variant="outline" data-preview-appearance>{{ __('design-system.appearance') }}</x-ui.button>
-                    <x-ui.button :href="route('dev.design-system', array_replace($query, array_filter(['lang' => $nextLocale, 'category' => $selectedCategory])))" :lang="$nextLocale" :hreflang="$nextLocale" size="sm" variant="outline">
-                        {{ $nextLocale === 'en' ? 'English' : 'Bahasa Indonesia' }}
-                    </x-ui.button>
-                </div>
-            </div>
-        </header>
+        @include('pages.design-system.components.topbar')
 
         <main class="mx-auto grid min-w-0 max-w-workspace grid-cols-[minmax(0,1fr)] gap-section px-page-inline py-section">
-            <div class="grid gap-field">
-                <x-ui.heading id="catalog-heading" level="1" size="title">{{ __('design-system.catalog.title') }}</x-ui.heading>
-                <x-ui.text tone="muted" class="max-w-reading">{{ __('design-system.catalog.intro') }}</x-ui.text>
-                <nav aria-label="{{ __('design-system.catalog.quick_links') }}" class="ds-preview-links">
-                    <a class="ds-text-link" href="#listing-preview">{{ __('design-system.listings.heading') }}</a>
-                    <a class="ds-text-link" href="#primitives-heading">{{ __('design-system.catalog.controls') }}</a>
-                    <a class="ds-text-link" href="#date-input-heading">{{ __('date-picker.demo_heading') }}</a>
-                    <a class="ds-text-link" href="#overlay-examples">{{ __('design-system.overlay_examples') }}</a>
-                    <a class="ds-text-link" href="#toast-examples">Toast</a>
-                    <a class="ds-text-link" href="#icon-catalog-heading">{{ __('design-system.icon_catalog') }}</a>
-                </nav>
-            </div>
-
             <section aria-labelledby="workspace-heading" class="grid gap-group">
                 <div class="grid gap-1">
                     <x-ui.heading id="workspace-heading" level="2" size="title">{{ __('design-system.specimen_title') }}</x-ui.heading>
@@ -120,54 +96,7 @@
                 </div>
             </section>
 
-            <details id="preview-preferences" class="border-y border-border py-2">
-                <summary class="ui-disclosure-label min-h-11 cursor-pointer py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-                    {{ __('design-system.preferences') }}
-                </summary>
-                <div class="mt-3 grid grid-cols-2 gap-group md:grid-cols-4">
-                    <div class="grid min-w-0 gap-field">
-                        <x-ui.label for="appearance">{{ __('design-system.appearance') }}</x-ui.label>
-                        <x-ui.select id="appearance" data-showcase-preference="appearance">
-                            @foreach ($appearanceOptions as $value => $label)
-                                <option value="{{ $value }}">{{ $label }}</option>
-                            @endforeach
-                        </x-ui.select>
-                    </div>
-                    <div class="grid min-w-0 gap-field">
-                        <x-ui.label for="density">{{ __('design-system.density') }}</x-ui.label>
-                        <x-ui.select id="density" data-showcase-preference="density">
-                            @foreach ($densityOptions as $value => $label)
-                                <option value="{{ $value }}">{{ $label }}</option>
-                            @endforeach
-                        </x-ui.select>
-                    </div>
-                    <div class="grid min-w-0 gap-field">
-                        <x-ui.label for="palette">{{ __('design-system.palette') }}</x-ui.label>
-                        <x-ui.select id="palette" data-showcase-preference="palette">
-                            @foreach ($paletteOptions as $value => $label)
-                                <option value="{{ $value }}">{{ $label }}</option>
-                            @endforeach
-                        </x-ui.select>
-                    </div>
-                    <div class="grid min-w-0 gap-field">
-                        <x-ui.label for="accent">{{ __('design-system.accent') }}</x-ui.label>
-                        <x-ui.select id="accent" data-showcase-preference="accent">
-                            @foreach ($accentOptions as $value => $label)
-                                <option value="{{ $value }}">{{ $label }}</option>
-                            @endforeach
-                        </x-ui.select>
-                    </div>
-                </div>
-                <div class="flex flex-wrap items-center gap-field pt-3">
-                    <x-ui.text size="sm" tone="strong" id="clock-format-label">{{ __('design-system.clock_format') }}</x-ui.text>
-                    <x-ui.button-group aria-labelledby="clock-format-label">
-                        <x-ui.button variant="outline" size="sm" data-clock-format="12" aria-pressed="false">{{ __('design-system.clock_12') }}</x-ui.button>
-                        <x-ui.button variant="outline" size="sm" data-clock-format="24" aria-pressed="true">{{ __('design-system.clock_24') }}</x-ui.button>
-                    </x-ui.button-group>
-                </div>
-            </details>
-
-            @include('showcase.partials.listings')
+            @include('pages.design-system.components.listings')
 
             <section aria-labelledby="primitives-heading" class="grid gap-4">
                 <div class="grid gap-field">
@@ -182,7 +111,12 @@
                         </div>
                         <div class="grid gap-4 py-5 sm:gap-x-6 sm:grid-cols-2">
                             <div class="grid content-start gap-field">
-                                <x-ui.label for="example-name" required>{{ __('design-system.name_label') }}</x-ui.label>
+                                <div class="ds-search-label">
+                                    <x-ui.tooltip :label="__('design-system.tooltip_help')" :text="__('design-system.tooltip_copy')" popup-id="tooltip-example">
+                                        <x-ui.icon name="info" size="sm" />
+                                    </x-ui.tooltip>
+                                    <x-ui.label for="example-name" required>{{ __('design-system.name_label') }}</x-ui.label>
+                                </div>
                                 <x-ui.input id="example-name" autocomplete="name" aria-describedby="example-name-help" required placeholder="{{ __('design-system.name_placeholder') }}" />
                                 <x-ui.text id="example-name-help" size="xs" tone="muted" class="mt-0.5">{{ __('design-system.name_help') }}</x-ui.text>
                             </div>
@@ -194,12 +128,12 @@
                             </div>
                             <div class="grid content-start gap-field">
                                 <x-ui.label for="example-file">{{ __('design-system.file_label') }}</x-ui.label>
-                                <x-ui.file-input id="example-file" accept=".pdf,.png" aria-describedby="example-file-help" />
+                                <x-ui.input type="file" id="example-file" accept=".pdf,.png" aria-describedby="example-file-help" />
                                 <x-ui.text id="example-file-help" size="xs" tone="muted">{{ __('design-system.file_help') }}</x-ui.text>
                             </div>
                             <div class="grid content-start gap-field">
                                 <x-ui.label for="example-password">{{ __('design-system.password_label') }}</x-ui.label>
-                                <x-ui.password-input id="example-password" autocomplete="new-password" aria-describedby="example-password-help" />
+                                <x-ui.input type="password" reveal id="example-password" autocomplete="new-password" aria-describedby="example-password-help" />
                                 <x-ui.text id="example-password-help" size="xs" tone="muted">{{ __('design-system.password_help') }}</x-ui.text>
                             </div>
                             <div class="grid content-start gap-field">
@@ -224,18 +158,18 @@
                     </div>
                     <div class="grid gap-3 py-5 md:grid-cols-[minmax(10rem,0.55fr)_minmax(0,1fr)] md:items-start">
                         <div class="grid gap-1">
-                            <x-ui.heading level="3" size="subsection">{{ __('design-system.button_variants') }}</x-ui.heading>
+                            <x-ui.heading id="button-variants-heading" level="3" size="subsection">{{ __('design-system.button_variants') }}</x-ui.heading>
                             <x-ui.text size="sm" tone="muted">{{ __('design-system.button_anatomy_note') }}</x-ui.text>
                         </div>
                         <div class="grid gap-3">
-                            <x-ui.button-group :label="__('design-system.button_variants')">
+                            <div class="flex flex-wrap items-center gap-field" role="group" aria-labelledby="button-variants-heading" data-button-variants>
                                 <x-ui.button>{{ __('design-system.primary') }}</x-ui.button>
                                 <x-ui.button variant="secondary">{{ __('design-system.secondary') }}</x-ui.button>
                                 <x-ui.button variant="outline">{{ __('design-system.outline') }}</x-ui.button>
                                 <x-ui.button variant="ghost">{{ __('design-system.ghost') }}</x-ui.button>
                                 <x-ui.button variant="destructive">{{ __('design-system.destructive') }}</x-ui.button>
                                 <x-ui.button variant="link">{{ __('design-system.link') }}</x-ui.button>
-                            </x-ui.button-group>
+                            </div>
                             <div class="grid gap-field" id="button-icon-examples">
                                 <x-ui.text size="sm" strong>{{ __('ui.button_icon_examples') }}</x-ui.text>
                                 <div class="flex flex-wrap items-center gap-action">
@@ -247,9 +181,7 @@
                                 <x-ui.button size="sm" variant="outline">{{ __('design-system.small') }}</x-ui.button>
                                 <x-ui.button variant="outline">{{ __('design-system.default_size') }}</x-ui.button>
                                 <x-ui.button size="lg" variant="outline">{{ __('design-system.large') }}</x-ui.button>
-                                <x-ui.icon-button :label="__('design-system.add_item_size', ['size' => strtolower(__('design-system.default_size'))])" variant="outline">
-                                    <x-ui.icon name="plus" />
-                                </x-ui.icon-button>
+                                <x-ui.button icon="plus" :label="__('design-system.add_item_size', ['size' => strtolower(__('design-system.default_size'))])" variant="outline" />
                                 <x-ui.button disabled>{{ __('design-system.disabled') }}</x-ui.button>
                                 <x-ui.button loading>{{ __('design-system.pending_example') }}</x-ui.button>
                             </div>
@@ -383,11 +315,20 @@
                         <div class="grid min-w-0 items-start gap-group sm:grid-cols-2">
                             <x-ui.date-picker id="example-date" name="example_date" :label="__('date-picker.demo_date')" :value="$dateValues['example_date']" min="2026-01-01" max="2027-12-31" />
                             <div class="grid min-w-0 gap-field sm:col-span-2 sm:row-start-2">
-                                <x-ui.date-picker mode="datetime-local" seconds id="example-date-time" name="example_date_time" :label="__('date-picker.demo_date_time')" :value="$dateValues['example_date_time']" timezone-name="example_date_time_zone" :timezone-options="$timezones" :timezone-value="$dateValues['example_date_time_zone']" />
+                                <x-ui.date-picker mode="datetime-local" seconds id="example-date-time" name="example_date_time" :label="__('date-picker.demo_date_time')" :value="$dateValues['example_date_time']" />
+                                <div class="grid gap-field">
+                                    <x-ui.label for="example-date-time-timezone">{{ __('date-picker.timezone') }}</x-ui.label>
+                                    <x-ui.select id="example-date-time-timezone" name="example_date_time_zone" searchable>
+                                        <option value="">{{ __('date-picker.choose_timezone') }}</option>
+                                        @foreach ($timezones as $timezone)
+                                            <option value="{{ $timezone }}" @selected($dateValues['example_date_time_zone'] === $timezone)>{{ str_replace('_', ' ', $timezone) }}</option>
+                                        @endforeach
+                                    </x-ui.select>
+                                </div>
                             </div>
                             <div class="grid min-w-0 content-start gap-field">
                                 <x-ui.label for="example-time">{{ __('date-picker.time') }}</x-ui.label>
-                                <x-ui.time-input id="example-time" name="example_time" seconds :value="$dateValues['example_time']" timezone-name="example_time_zone" :timezone-options="$timezones" :timezone-value="$dateValues['example_time_zone']" />
+                                <x-ui.time-picker id="example-time" name="example_time" seconds :value="$dateValues['example_time']" />
                             </div>
                         </div>
                         <div><x-ui.button type="submit" variant="secondary">{{ __('design-system.catalog.show_payload') }}</x-ui.button></div>
@@ -405,7 +346,7 @@
                             <x-ui.date-picker id="example-invalid-date" name="invalid_date" :label="__('design-system.catalog.invalid_date')" :error="__('design-system.catalog.date_error')" required />
                             <div class="grid min-w-0 gap-field sm:col-span-2">
                                 <x-ui.label for="example-minute-time">{{ __('design-system.catalog.minute_time') }}</x-ui.label>
-                                <x-ui.time-input id="example-minute-time" value="09:30" />
+                                <x-ui.time-picker id="example-minute-time" value="09:30" />
                             </div>
                         </div>
                     </details>
@@ -419,7 +360,7 @@
                         <x-ui.text tone="muted">{{ __('design-system.listings.fixture_description') }}</x-ui.text>
                         <x-ui.badge variant="success" class="w-fit">{{ __('design-system.listings.active') }}</x-ui.badge>
                     </x-composite.card>
-                    <x-composite.card :title="__('design-system.collapsible_card_workspace')" collapsible>
+                    <x-composite.card :title="__('design-system.collapsible_card_workspace')" collapsible open>
                         <dl class="grid gap-field">
                             <div><dt class="ui-label">{{ __('design-system.listings.name') }}</dt><dd>Design Ops</dd></div>
                             <div><dt class="ui-label">{{ __('design-system.listings.status') }}</dt><dd><x-ui.badge variant="success">{{ __('design-system.listings.active') }}</x-ui.badge></dd></div>
@@ -428,7 +369,7 @@
                 </div>
             </section>
 
-            @include('showcase.partials.component-state-examples')
+            @include('pages.design-system.components.component-state-examples')
 
             <x-composite.card :title="__('design-system.overlay_examples')" id="overlay-examples">
                 <div class="flex flex-wrap gap-field">
@@ -521,15 +462,6 @@
 
             <section aria-labelledby="tooltip-example-heading" class="grid gap-field">
                 <x-ui.heading id="tooltip-example-heading" level="2" size="section">Tooltip</x-ui.heading>
-                <div class="grid max-w-sm gap-field">
-                    <div class="ds-search-label">
-                        <x-ui.tooltip :label="__('design-system.tooltip_help')" :text="__('design-system.tooltip_copy')" popup-id="tooltip-example">
-                            <x-ui.icon name="info" size="sm" />
-                        </x-ui.tooltip>
-                        <x-ui.label for="tooltip-example-input" required>{{ __('design-system.tooltip_field') }}</x-ui.label>
-                    </div>
-                    <x-ui.input id="tooltip-example-input" name="workspace_alias" required />
-                </div>
                 <div class="flex flex-wrap items-center gap-action">
                     @foreach (['top', 'bottom', 'left', 'right'] as $side)
                         <x-ui.tooltip :label="__('design-system.tooltip_'.$side)" :text="__('design-system.tooltip_'.$side)" :side="$side" text-trigger />

@@ -10,12 +10,10 @@
 <th scope="col" @if ($direction !== 'none') aria-sort="{{ $direction }}" @endif {{ $attributes->class(['ds-sort-header']) }}>
     @isset($filter)
         <details class="ds-column-filter">
-            <summary class="ds-sort-control">
+            <summary class="ds-sort-control" @if ($filtered) data-column-filter-active @endif>
                 {{ $slot }}
-                @if ($direction !== 'none')
-                    <x-ui.icon :name="$icon" size="sm" />
-                @endif
-                <x-ui.icon :name="$filtered || ! $href ? 'filter' : 'chevron-down'" size="sm" />
+                <x-ui.icon :name="$direction !== 'none' ? $icon : ($filtered || ! $href ? 'filter' : 'chevron-down')" size="sm" />
+                @if ($filtered)<span class="sr-only">{{ __('ui.table_filter_active') }}</span>@endif
             </summary>
             {{ $filter }}
         </details>

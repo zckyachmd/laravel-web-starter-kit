@@ -34,6 +34,9 @@ class DatePickerTest extends TestCase
             ->assertSee('data-ui-date-launch', false)
             ->assertSee('aria-haspopup="dialog"', false)
             ->assertSee('id="starts-picker-dialog"', false)
+            ->assertSee('popovertarget="starts-picker-dialog"', false)
+            ->assertSee('popover="auto"', false)
+            ->assertDontSee('aria-modal="true"', false)
             ->assertSee('type="time"', false)
             ->assertSee('data-ui-date-time', false)
             ->assertSee('data-ui-time-inline', false)
@@ -47,16 +50,26 @@ class DatePickerTest extends TestCase
             ->assertDontSee('data-ui-date-launch', false);
     }
 
-    public function test_timezone_is_a_separate_named_field_and_seconds_enable_one_second_precision(): void
+    public function test_date_time_seconds_enable_one_second_precision_without_owning_a_time_zone(): void
     {
         $this->blade(<<<'BLADE'
             <x-ui.date-picker mode="datetime-local" id="starts" name="starts" label="Starts at"
-                value="2026-11-04T09:30:15" form="schedule" seconds timezone-name="starts_zone"
-                :timezone-options="['UTC', 'Asia/Jakarta']" timezone-value="Asia/Jakarta" />
+                value="2026-11-04T09:30:15" form="schedule" seconds />
             BLADE)
             ->assertSee('name="starts" value="2026-11-04T09:30:15"', false)
             ->assertSee('step="1"', false)
-            ->assertSee('name="starts_zone"', false)
-            ->assertSee('value="Asia/Jakarta" selected', false);
+            ->assertDontSee('name="starts_zone"', false);
+    }
+
+    public function test_time_picker_renders_the_native_control_with_optional_seconds(): void
+    {
+        $this->blade('<x-ui.time-picker id="starts-time" name="starts_time" seconds value="09:30:15" />')
+            ->assertSee('type="time"', false)
+            ->assertSee('name="starts_time"', false)
+            ->assertSee('value="09:30:15"', false);
+
+        $this->blade('<x-ui.time-picker id="ends-time" name="ends_time" value="09:30" />')
+            ->assertSee('id="ends-time-time-trigger"', false)
+            ->assertSee('name="ends_time"', false);
     }
 }
