@@ -13,19 +13,29 @@ const out = process.env.DESIGN_SCREENSHOT_DIR;
             await page.clock.setFixedTime(new Date('2026-11-13T03:26:00.000Z'));
             await page.goto(base);
             for (const id of ['listing-status', 'listing-view', 'listing-sort', 'listing-direction']) {
-                const select = page.locator('#' + id);
-                const wrapper = page.locator('[data-ui-select-native-only]', { has: select });
-                const glyph = wrapper.locator('.ui-select__native-chevron');
-                assert.equal(await wrapper.locator('[data-ui-select-trigger], [data-ui-select-popup]').count(), 0);
-                assert.ok(await glyph.isVisible());
-                assert.equal(await glyph.evaluate(icon => {
-                    const r = icon.getBoundingClientRect(), s = icon.parentElement.querySelector('select');
-                    const field = s.getBoundingClientRect();
-                    return getComputedStyle(icon).pointerEvents === 'none' && Math.abs((r.y + r.height / 2) - (field.y + field.height / 2)) <= 1;
-                }), true);
-                await select.click();
+                const fallback = page.locator('#' + id);
+                const trigger = page.locator('#' + id + '-combobox');
+                const listbox = page.locator('#' + id + '-listbox');
+                await trigger.waitFor();
+                assert.equal(await fallback.isVisible(), false);
+                assert.equal(await trigger.locator('svg').count(), 1);
+                const original = await fallback.inputValue();
+                if (mobile) await trigger.tap();
+                else await trigger.press('ArrowDown');
+                await listbox.waitFor();
+                const box = await listbox.boundingBox();
+                assert.ok(box.width > 0 && box.x >= -1 && box.x + box.width <= width + 1
+                    && box.y >= 0 && box.y + box.height <= 841, JSON.stringify(box));
                 await page.keyboard.press('Escape');
-                assert.equal(await select.evaluate(el => el === document.activeElement), true);
+                await listbox.waitFor({ state: 'hidden' });
+                assert.equal(await fallback.inputValue(), original, 'Closing does not apply a draft.');
+                assert.equal(await trigger.evaluate(el => el === document.activeElement), true);
+                if (out && width === 390 && id === 'listing-status') {
+                    await trigger.tap();
+                    await listbox.waitFor();
+                    await page.screenshot({ path: join(out, 'listing-redesigned-select-390.png'), animations: 'disabled' });
+                    await page.keyboard.press('Escape');
+                }
             }
             const team = page.locator('#example-searchable-team-combobox');
             await team.click();
@@ -93,7 +103,7 @@ const out = process.env.DESIGN_SCREENSHOT_DIR;
             await page.keyboard.press('Escape');
             await panel.waitFor({ state: 'hidden' });
             await page.close();
-            console.log(width + ': native select icons/focus, searchable popup, Now drafts and Clear state passed');
+            console.log(width + ': redesigned toolbar Select and native fallback, searchable popup, Now drafts and Clear state passed');
         }
     } finally {
         await browser.close();

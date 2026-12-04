@@ -5,6 +5,8 @@ return [
     'password_shortcut' => 'Press F2 in the password field to show or hide the password.',
     'table_empty_count' => '0 rows',
     'table_range' => ':from–:to of :total rows',
+    'table_filter_active' => '(Filter active)',
+    'table_sort_action' => 'Sort: :direction',
     'table_pages' => 'Table pages',
     'table_prev' => 'Previous',
     'table_next' => 'Next',

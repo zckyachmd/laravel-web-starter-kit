@@ -5,6 +5,8 @@ return [
     'password_shortcut' => 'Tekan F2 saat fokus di kolom kata sandi untuk menampilkan atau menyembunyikannya.',
     'table_empty_count' => '0 baris',
     'table_range' => ':from–:to dari :total baris',
+    'table_filter_active' => '(Filter aktif)',
+    'table_sort_action' => 'Urutkan: :direction',
     'table_pages' => 'Halaman tabel',
     'table_prev' => 'Sebelumnya',
     'table_next' => 'Berikutnya',

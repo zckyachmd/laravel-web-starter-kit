@@ -1523,6 +1523,10 @@ body {
 .ds-column-filter > summary { cursor: pointer; list-style: none; }
 .ds-column-filter > summary::-webkit-details-marker { display: none; }
 .ds-column-filter[open] > summary { background: var(--accent); }
+.ds-column-filter > [data-column-filter-active] {
+    background: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--control-boundary);
+}
 [data-column-filter-panel] form { display: grid; gap: var(--space-field); }
 [data-column-filter-panel][popover] {
     position: fixed;
@@ -1761,16 +1765,33 @@ body {
 }
 
 /* The local visual preview uses layout tokens, not a separate theme. */
-.ds-preview-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-action); }
+html[data-design-preview] { scroll-padding-block-start: calc(var(--preview-header-height, 7.5rem) + .5rem); }
+.ds-preview-header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 30;
+    padding-block-start: env(safe-area-inset-top);
+}
+.ds-preview-links {
+    display: flex;
+    align-items: center;
+    gap: var(--space-field);
+    min-inline-size: 0;
+    overflow-x: auto;
+    padding-block: 2px .25rem;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+}
 .ds-preview-links a {
     display: inline-flex;
+    flex: none;
     align-items: center;
-    min-inline-size: 0;
     min-block-size: 2rem;
     padding-inline: .625rem;
     border-radius: var(--radius-control-token);
-    overflow-wrap: anywhere;
+    white-space: nowrap;
 }
+.ds-preview-links a:focus-visible { outline-offset: -2px; }
 @media (width < 40rem), (pointer: coarse) {
     .ds-preview-links a { min-block-size: 2.75rem; }
 }

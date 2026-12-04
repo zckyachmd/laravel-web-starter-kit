@@ -36,6 +36,13 @@ export function init() {
         result.textContent = result.dataset.actionResult;
     });
 
+    const header = root.querySelector('[data-preview-header]');
+    if (header && typeof ResizeObserver !== 'undefined') {
+        const alignAnchors = () => document.documentElement.style.setProperty('--preview-header-height', header.offsetHeight + 'px');
+        alignAnchors();
+        new ResizeObserver(alignAnchors).observe(header);
+    }
+
     const appearanceLink = root.querySelector('[data-preview-appearance]');
     const details = root.querySelector('#preview-preferences');
     appearanceLink?.addEventListener('click', () => {
