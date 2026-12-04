@@ -110,4 +110,7 @@ return [
     'showcase_footer' => 'Local development reference only. The app entry loads a small control module only when the page contains that control.',
     'reference_fields' => 'Field states',
     'preview_result' => 'Preview selection: :workspace. Nothing was saved.',
+    'palette' => 'Surface palette',
+    'palette_neutral' => 'Neutral',
+    'palette_sand' => 'Sand',
 ];

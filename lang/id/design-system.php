@@ -110,4 +110,7 @@ return [
     'showcase_footer' => 'Hanya referensi pengembangan lokal. Entri aplikasi memuat modul kontrol kecil hanya saat halaman memiliki kontrol tersebut.',
     'reference_fields' => 'Contoh status isian',
     'preview_result' => 'Pilihan pratinjau: :workspace. Tidak ada yang disimpan.',
+    'palette' => 'Palet permukaan',
+    'palette_neutral' => 'Netral',
+    'palette_sand' => 'Pasir',
 ];

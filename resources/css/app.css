@@ -46,6 +46,69 @@
     --color-chart-5: var(--chart-5);
 }
 
+/* Palette inputs: edit these values for a project recolor.
+   Semantic roles below resolve the active mode; Blade and components consume roles.
+   Keep primary accents, focus, and status colors independent of surface palettes. */
+:root {
+    --palette-light-background: #edf1f5;
+    --palette-light-foreground: #18212d;
+    --palette-light-surface: #f9fafc;
+    --palette-light-elevated: #ffffff;
+    --palette-light-muted: #e9edf3;
+    --palette-light-muted-foreground: #4e5c6d;
+    --palette-light-secondary: #e7edf4;
+    --palette-light-border: #d5dce5;
+    --palette-light-control-boundary: #738093;
+    --palette-light-sidebar: #e9eef4;
+    --palette-light-sidebar-foreground: #263343;
+    --palette-light-topbar: #f9fafc;
+    --palette-light-topbar-foreground: #18212d;
+
+    --palette-dark-background: #0b1018;
+    --palette-dark-foreground: #f0f5fb;
+    --palette-dark-surface: #151d29;
+    --palette-dark-elevated: #222e3f;
+    --palette-dark-muted: #202a38;
+    --palette-dark-muted-foreground: #abbad0;
+    --palette-dark-secondary: #263246;
+    --palette-dark-border: #334157;
+    --palette-dark-control-boundary: #8797ad;
+    --palette-dark-sidebar: #121925;
+    --palette-dark-sidebar-foreground: #dce7f4;
+    --palette-dark-topbar: #151d29;
+    --palette-dark-topbar-foreground: #f0f5fb;
+}
+
+:root[data-palette='sand'] {
+    --palette-light-background: #f2ede6;
+    --palette-light-foreground: #28221d;
+    --palette-light-surface: #faf6ef;
+    --palette-light-elevated: #fffdf8;
+    --palette-light-muted: #efe5d9;
+    --palette-light-muted-foreground: #625347;
+    --palette-light-secondary: #eee3d5;
+    --palette-light-border: #dfd2c1;
+    --palette-light-control-boundary: #867360;
+    --palette-light-sidebar: #efe7dc;
+    --palette-light-sidebar-foreground: #493b30;
+    --palette-light-topbar: #faf6ef;
+    --palette-light-topbar-foreground: #28221d;
+
+    --palette-dark-background: #130f0d;
+    --palette-dark-foreground: #f8eee6;
+    --palette-dark-surface: #211a17;
+    --palette-dark-elevated: #332822;
+    --palette-dark-muted: #2d2420;
+    --palette-dark-muted-foreground: #d0bbae;
+    --palette-dark-secondary: #382d27;
+    --palette-dark-border: #4b3d33;
+    --palette-dark-control-boundary: #a28c7a;
+    --palette-dark-sidebar: #1b1411;
+    --palette-dark-sidebar-foreground: #eadbcf;
+    --palette-dark-topbar: #211a17;
+    --palette-dark-topbar-foreground: #f8eee6;
+}
+
 :root {
     color-scheme: light;
     font-family: var(--font-family);
@@ -88,13 +151,13 @@
     --ease-standard-token: cubic-bezier(0.2, 0, 0, 1);
     --ease-enter-token: cubic-bezier(0, 0, 0.2, 1);
     --ease-exit-token: cubic-bezier(0.4, 0, 1, 1);
-    --background: #f6f7f9;
-    --foreground: #181b20;
-    --surface: #ffffff;
-    --surface-foreground: #181b20;
-    --elevated: #ffffff;
-    --muted: #f1f3f5;
-    --muted-foreground: #505965;
+    --background: var(--palette-light-background);
+    --foreground: var(--palette-light-foreground);
+    --surface: var(--palette-light-surface);
+    --surface-foreground: var(--palette-light-foreground);
+    --elevated: var(--palette-light-elevated);
+    --muted: var(--palette-light-muted);
+    --muted-foreground: var(--palette-light-muted-foreground);
     --primary-light: #18181b;
     --primary-light-foreground: #f8fafc;
     --primary-dark: #fafafa;
@@ -103,12 +166,12 @@
     --primary-foreground: var(--primary-light-foreground);
     --primary-shade: #000000;
     --primary-hover: color-mix(in srgb, var(--primary) 90%, var(--primary-shade));
-    --secondary: #eef0f3;
-    --secondary-foreground: #181b20;
-    --accent: #eef0f3;
-    --accent-foreground: #181b20;
-    --border: #dfe3e8;
-    --control-boundary: #818a96;
+    --secondary: var(--palette-light-secondary);
+    --secondary-foreground: var(--palette-light-foreground);
+    --accent: var(--palette-light-secondary);
+    --accent-foreground: var(--palette-light-foreground);
+    --border: var(--palette-light-border);
+    --control-boundary: var(--palette-light-control-boundary);
     --input: var(--control-boundary);
     --ring: var(--primary);
     --danger: #b91c1c;
@@ -129,10 +192,10 @@
     --info-foreground: #ffffff;
     --info-subtle: #eff6ff;
     --info-subtle-foreground: #1e3a8a;
-    --sidebar: #f4f4f5;
-    --sidebar-foreground: #27272a;
-    --topbar: #ffffff;
-    --topbar-foreground: #18181b;
+    --sidebar: var(--palette-light-sidebar);
+    --sidebar-foreground: var(--palette-light-sidebar-foreground);
+    --topbar: var(--palette-light-topbar);
+    --topbar-foreground: var(--palette-light-topbar-foreground);
     --chart-1: #52525b;
     --chart-2: #2563eb;
     --chart-3: #15803d;
@@ -145,22 +208,22 @@
 
 :root[data-theme='dark'] {
     color-scheme: dark;
-    --background: #0b0e13;
-    --foreground: #f5f7fa;
-    --surface: #141922;
-    --surface-foreground: #f5f7fa;
-    --elevated: #1b212b;
-    --muted: #202631;
-    --muted-foreground: #b1b9c5;
+    --background: var(--palette-dark-background);
+    --foreground: var(--palette-dark-foreground);
+    --surface: var(--palette-dark-surface);
+    --surface-foreground: var(--palette-dark-foreground);
+    --elevated: var(--palette-dark-elevated);
+    --muted: var(--palette-dark-muted);
+    --muted-foreground: var(--palette-dark-muted-foreground);
     --primary: var(--primary-dark);
     --primary-foreground: var(--primary-dark-foreground);
     --primary-shade: #ffffff;
-    --secondary: #202631;
-    --secondary-foreground: #f5f7fa;
-    --accent: #202631;
-    --accent-foreground: #f5f7fa;
-    --border: #303845;
-    --control-boundary: #788391;
+    --secondary: var(--palette-dark-secondary);
+    --secondary-foreground: var(--palette-dark-foreground);
+    --accent: var(--palette-dark-secondary);
+    --accent-foreground: var(--palette-dark-foreground);
+    --border: var(--palette-dark-border);
+    --control-boundary: var(--palette-dark-control-boundary);
     --input: var(--control-boundary);
     --ring: var(--primary);
     --danger: #f87171;
@@ -181,10 +244,10 @@
     --info-foreground: #172554;
     --info-subtle: #172554;
     --info-subtle-foreground: #bfdbfe;
-    --sidebar: #18181b;
-    --sidebar-foreground: #e4e4e7;
-    --topbar: #18181b;
-    --topbar-foreground: #fafafa;
+    --sidebar: var(--palette-dark-sidebar);
+    --sidebar-foreground: var(--palette-dark-sidebar-foreground);
+    --topbar: var(--palette-dark-topbar);
+    --topbar-foreground: var(--palette-dark-topbar-foreground);
     --chart-1: #d4d4d8;
     --chart-2: #93c5fd;
     --chart-3: #86efac;
@@ -195,22 +258,22 @@
 @media (prefers-color-scheme: dark) {
     :root[data-theme='system'] {
         color-scheme: dark;
-        --background: #0b0e13;
-        --foreground: #f5f7fa;
-        --surface: #141922;
-        --surface-foreground: #f5f7fa;
-        --elevated: #1b212b;
-        --muted: #202631;
-        --muted-foreground: #b1b9c5;
+        --background: var(--palette-dark-background);
+        --foreground: var(--palette-dark-foreground);
+        --surface: var(--palette-dark-surface);
+        --surface-foreground: var(--palette-dark-foreground);
+        --elevated: var(--palette-dark-elevated);
+        --muted: var(--palette-dark-muted);
+        --muted-foreground: var(--palette-dark-muted-foreground);
         --primary: var(--primary-dark);
         --primary-foreground: var(--primary-dark-foreground);
         --primary-shade: #ffffff;
-        --secondary: #202631;
-        --secondary-foreground: #f5f7fa;
-        --accent: #202631;
-        --accent-foreground: #f5f7fa;
-        --border: #303845;
-        --control-boundary: #788391;
+        --secondary: var(--palette-dark-secondary);
+        --secondary-foreground: var(--palette-dark-foreground);
+        --accent: var(--palette-dark-secondary);
+        --accent-foreground: var(--palette-dark-foreground);
+        --border: var(--palette-dark-border);
+        --control-boundary: var(--palette-dark-control-boundary);
         --input: var(--control-boundary);
         --ring: var(--primary);
         --danger: #f87171;
@@ -231,10 +294,10 @@
         --info-foreground: #172554;
         --info-subtle: #172554;
         --info-subtle-foreground: #bfdbfe;
-        --sidebar: #18181b;
-        --sidebar-foreground: #e4e4e7;
-        --topbar: #18181b;
-        --topbar-foreground: #fafafa;
+        --sidebar: var(--palette-dark-sidebar);
+        --sidebar-foreground: var(--palette-dark-sidebar-foreground);
+        --topbar: var(--palette-dark-topbar);
+        --topbar-foreground: var(--palette-dark-topbar-foreground);
         --chart-1: #d4d4d8;
         --chart-2: #93c5fd;
         --chart-3: #86efac;

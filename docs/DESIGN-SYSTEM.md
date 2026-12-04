@@ -117,3 +117,12 @@ The fixture uses the real Blade markup and supplies 40 option labels before enha
 ### Disabled-state contract refinement
 
 The select enhancement observes the native select and its existing ancestor fieldsets for disabled-attribute changes. Disabling closes the popup and prevents committing a choice, including before the observer delivers its notification. Re-enabling restores the trigger. The option list and ancestor structure remain static for the SSR page lifetime; dynamic options and DOM reparenting are not supported by this primitive. The long-list browser regression also exercises both disabled transitions and verifies unchanged native value, no input/change events and omitted FormData. Browser execution on the revised commit must be recorded separately; earlier screenshots and measurements do not verify this change.
+
+
+## Recoloring surfaces
+
+Change the `--palette-light-*` and `--palette-dark-*` inputs together in [resources/css/app.css](../resources/css/app.css). For example, edit `--palette-light-background`, `--palette-light-surface` and `--palette-light-elevated` to set the canvas/panel/overlay hierarchy, then edit their `--palette-dark-*` counterparts and check text, border and interactive-boundary pairs against those surfaces. The `data-palette="sand"` block shows a complete alternate input pair. The root's Light/Dark/System selection resolves the mode, while `data-palette` resolves the surface preset; the existing accent selector and status tokens still own primary/focus and severity respectively. Do not override consumer Blade classes or duplicate the semantic token source.
+
+In the local-only preview, expand **Preview preferences**, choose **Surface palette**, switch between Light, Dark and System, and open the workspace listbox. Confirm the canvas, panel and overlay remain distinct. Change Accent separately and reload to confirm the preview remembers valid values. Unregistered palette keys fall back to Neutral. This demonstrates token behavior only; production UI and account persistence are tracked by #8 and #12.
+
+Implementation references: [Modern Web Guidance dark mode](https://github.com/GoogleChrome/modern-web-guidance/blob/9eb7c2884b645e85d6da1731fcaa96f5146f01a6/skills/modern-web-guidance/guides/visual-design/dark-mode.md). The repository preserves explicit mode resolution and does not depend on a new color function or runtime package for these palettes.

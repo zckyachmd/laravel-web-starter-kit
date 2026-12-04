@@ -15,6 +15,115 @@ const widths = [320, 375, 390, 430, 1440];
 const settings = [['light', 'comfortable', 'zinc'], ['dark', 'compact', 'violet']];
 const engines = { chromium, firefox, webkit };
 
+function luminance(color) {
+    const value = color.trim();
+    const channels = /^#[0-9a-f]{6}$/i.test(value)
+        ? value.slice(1).match(/../g).map((pair) => Number.parseInt(pair, 16))
+        : value.match(/^rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\s*\)$/)?.slice(1).map(Number);
+    assert.ok(channels?.length === 3, 'Expected a computed sRGB color: ' + value);
+    return channels.reduce((sum, channel, i) => {
+        const x = channel / 255;
+        return sum + [0.2126, 0.7152, 0.0722][i] * (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+    }, 0);
+}
+
+function ratio(a, b) {
+    const lightness = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (lightness[0] + 0.05) / (lightness[1] + 0.05);
+}
+
+async function paletteEvidence(browser, name) {
+    for (const [mode, locale, width] of [['light', 'en', 1440], ['dark', 'id', 390]]) {
+        const page = await browser.newPage({ viewport: { width, height: 820 }, colorScheme: mode, reducedMotion: 'reduce' });
+        try {
+            await page.goto(previews[locale]);
+            const html = page.locator('html');
+            const prefs = page.locator('#preview-preferences summary');
+            const trigger = page.locator('#example-category-combobox');
+            await trigger.waitFor();
+            assert.equal(await html.getAttribute('data-palette'), 'neutral');
+
+            const snapshot = async (palette) => {
+                await trigger.press('ArrowDown');
+                await page.locator('#example-category-listbox').waitFor();
+                const styles = await page.evaluate(() => {
+                    const root = getComputedStyle(document.documentElement);
+                    const get = (selector) => getComputedStyle(document.querySelector(selector));
+                    return {
+                        mode: root.colorScheme,
+                        canvas: get('[data-design-showcase]').backgroundColor,
+                        text: get('[data-design-showcase]').color,
+                        panel: get('[data-preview-panel]').backgroundColor,
+                        overlay: getComputedStyle(document.querySelector('#example-category-listbox').parentElement).backgroundColor,
+                        input: get('#example-category-combobox').backgroundColor,
+                        outline: get('#example-category-combobox').borderTopColor,
+                        focus: get('#example-category-listbox [data-active]').outlineColor,
+                        help: get('#example-category-help').color,
+                        action: get('button[form="example-category-form"][type="submit"]').backgroundColor,
+                        status: ['--danger', '--success', '--warning', '--info'].map((token) => root.getPropertyValue(token).trim()),
+                        scroll: document.documentElement.scrollWidth,
+                    };
+                });
+                assert.equal(styles.mode, mode);
+                assert.equal(new Set([styles.canvas, styles.panel, styles.overlay]).size, 3);
+                assert.equal(styles.scroll, width);
+                const minima = [ratio(styles.text, styles.canvas), ratio(styles.help, styles.panel),
+                    ratio(styles.outline, styles.input), ratio(styles.focus, styles.overlay)];
+                assert.ok(minima[0] >= 4.5 && minima[1] >= 4.5 && minima[2] >= 3 && minima[3] >= 3,
+                    mode + '/' + palette + ' contrast ' + JSON.stringify(minima));
+                if (name === 'chromium' && captureDir) {
+                    await page.screenshot({ path: join(captureDir, 'palette-' + palette + '-' + mode + '.png'), animations: 'disabled' });
+                }
+                await trigger.press('Escape');
+                console.log(name + ' palette ' + mode + ' ' + palette + ' ' + JSON.stringify({ ...styles, contrast: minima }));
+                return styles;
+            };
+            const neutral = await snapshot('neutral');
+            await prefs.click();
+            const palette = page.locator('#palette-combobox');
+            await palette.press('End');
+            await palette.press('Enter');
+            await page.waitForFunction(() => document.documentElement.dataset.palette === 'sand');
+            await prefs.click();
+            const sand = await snapshot('sand');
+            for (const role of ['canvas', 'panel', 'overlay']) assert.notEqual(sand[role], neutral[role]);
+            assert.equal(sand.action, neutral.action, 'Changing surface palette must preserve the accent.');
+            assert.deepEqual(sand.status, neutral.status, 'Changing surface palette must preserve status colors.');
+
+            await prefs.click();
+            const accent = page.locator('#accent-combobox');
+            await accent.press('End');
+            await accent.press('Enter');
+            await page.waitForFunction(() => document.documentElement.dataset.accent === 'amber');
+            assert.equal(await html.getAttribute('data-palette'), 'sand');
+            assert.equal(await page.locator('[data-design-showcase]').evaluate((el) => getComputedStyle(el).backgroundColor), sand.canvas);
+            assert.notEqual(await page.locator('button[form="example-category-form"][type="submit"]')
+                .evaluate((el) => getComputedStyle(el).backgroundColor), sand.action);
+
+            await page.reload();
+            assert.equal(await html.getAttribute('data-palette'), 'sand');
+            await prefs.click();
+            await page.waitForFunction(() => document.querySelector('#palette').value === 'sand');
+            const appearance = page.locator('#appearance-combobox');
+            const opposite = mode === 'light' ? 'dark' : 'light';
+            await appearance.click();
+            await page.locator(mode === 'light' ? '#appearance-option-3' : '#appearance-option-2').click();
+            assert.equal(await html.getAttribute('data-theme'), opposite);
+            assert.equal(await html.evaluate((root) => getComputedStyle(root).colorScheme), opposite);
+            await appearance.click();
+            await page.locator('#appearance-option-1').click();
+            assert.equal(await html.getAttribute('data-theme'), 'system');
+            assert.equal(await html.evaluate((root) => getComputedStyle(root).colorScheme), mode);
+
+            await page.evaluate(() => localStorage.setItem('starter-kit:palette', 'unregistered'));
+            await page.reload();
+            assert.equal(await html.getAttribute('data-palette'), 'neutral');
+        } finally {
+            await page.close();
+        }
+    }
+}
+
 async function check(name) {
     assert.ok(engines[name], 'Unsupported browser: ' + name);
     const browser = await engines[name].launch(
@@ -59,7 +168,7 @@ async function check(name) {
                     if (width >= 1440) {
                         const summary = prefs.locator('summary');
                         await summary.click();
-                        const preferenceHeights = await page.locator('#appearance-combobox, #density-combobox, #accent-combobox').evaluateAll(
+                        const preferenceHeights = await page.locator('#appearance-combobox, #density-combobox, #palette-combobox, #accent-combobox').evaluateAll(
                             (controls) => controls.map((control) => control.getBoundingClientRect().height),
                         );
                         assert.ok(preferenceHeights.every((height) => height >= 36));
@@ -127,6 +236,8 @@ async function check(name) {
                 }
             }
         }
+
+        await paletteEvidence(browser, name);
 
         const optional = await browser.newPage();
         await optional.route('**/__dev/design-system', async (route) => {

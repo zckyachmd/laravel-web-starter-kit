@@ -9,6 +9,10 @@
         'comfortable' => __('design-system.comfortable'),
         'compact' => __('design-system.compact'),
     ];
+    $paletteOptions = [
+        'neutral' => __('design-system.palette_neutral'),
+        'sand' => __('design-system.palette_sand'),
+    ];
     $accentOptions = [
         'zinc' => __('design-system.accent_zinc'),
         'blue' => __('design-system.accent_blue'),
@@ -17,10 +21,11 @@
         'amber' => __('design-system.accent_amber'),
     ];
 @endphp
-<html lang="{{ app()->getLocale() }}" data-theme="system" data-density="comfortable" data-accent="zinc"
+<html lang="{{ app()->getLocale() }}" data-theme="system" data-density="comfortable" data-accent="zinc" data-palette="neutral"
     data-appearance-options="{{ implode(' ', array_keys($appearanceOptions)) }}"
     data-density-options="{{ implode(' ', array_keys($densityOptions)) }}"
-    data-accent-options="{{ implode(' ', array_keys($accentOptions)) }}">
+    data-accent-options="{{ implode(' ', array_keys($accentOptions)) }}"
+    data-palette-options="{{ implode(' ', array_keys($paletteOptions)) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -30,7 +35,7 @@
     <script>
         (() => {
             try {
-                for (const name of ['appearance', 'density', 'accent']) {
+                for (const name of ['appearance', 'density', 'accent', 'palette']) {
                     const value = localStorage.getItem(`starter-kit:${name}`);
                     const allowed = document.documentElement.dataset[`${name}Options`].split(' ');
 
@@ -59,7 +64,7 @@
                     <x-ui.text tone="muted" class="max-w-prose">{{ __('design-system.specimen_subtitle') }}</x-ui.text>
                 </div>
 
-                <div class="rounded-panel border border-border bg-surface">
+                <div data-preview-panel class="rounded-panel border border-border bg-surface">
                     <div class="grid gap-4 p-4 sm:grid-cols-[minmax(0,0.75fr)_minmax(0,1fr)] sm:gap-6 sm:p-6">
                         <div class="grid content-start gap-1">
                             <x-ui.heading level="2" size="subsection">{{ __('design-system.workspace_section') }}</x-ui.heading>
@@ -96,8 +101,8 @@
                 <summary class="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                     {{ __('design-system.preferences') }}
                 </summary>
-                <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    <div class="col-span-2 grid min-w-0 gap-1.5 sm:col-span-1">
+                <div class="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+                    <div class="grid min-w-0 gap-1.5">
                         <x-ui.label for="appearance">{{ __('design-system.appearance') }}</x-ui.label>
                         <x-ui.select id="appearance" data-showcase-preference="appearance">
                             @foreach ($appearanceOptions as $value => $label)
@@ -109,6 +114,14 @@
                         <x-ui.label for="density">{{ __('design-system.density') }}</x-ui.label>
                         <x-ui.select id="density" data-showcase-preference="density">
                             @foreach ($densityOptions as $value => $label)
+                                <option value="{{ $value }}">{{ $label }}</option>
+                            @endforeach
+                        </x-ui.select>
+                    </div>
+                    <div class="grid min-w-0 gap-1.5">
+                        <x-ui.label for="palette">{{ __('design-system.palette') }}</x-ui.label>
+                        <x-ui.select id="palette" data-showcase-preference="palette">
+                            @foreach ($paletteOptions as $value => $label)
                                 <option value="{{ $value }}">{{ $label }}</option>
                             @endforeach
                         </x-ui.select>

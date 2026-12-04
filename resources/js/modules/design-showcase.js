@@ -2,6 +2,7 @@ const preferences = {
     appearance: 'theme',
     density: 'density',
     accent: 'accent',
+    palette: 'palette',
 };
 
 export function init() {

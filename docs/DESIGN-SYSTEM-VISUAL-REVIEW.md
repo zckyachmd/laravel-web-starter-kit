@@ -119,3 +119,8 @@ The implementation audit addresses the previous optical hierarchy and mobile ord
 - Actual Chromium browser zoom at 400% reported 320/320/320 CSS px (inner/client/scroll) and retained keyboard selection. CI MySQL: 25 tests / 228 assertions. Governance: 20/20 contracts. Vite reported about 9.70 kB CSS and 4.07 kB total JS gzip, including dynamic chunks.
 - CI evidence ran in the existing quality job and the temporary steps were removed afterwards. Browser checks are not claimed as physical-device touch or screen reader testing. Independent visual review, physical touch and assistive-technology checks or their explicit disposition, and owner approval are still open. Do not rebaseline or merge until those gates are resolved.
 
+
+
+## Surface palette candidate
+
+Neutral and Sand are provisional palette inputs, not accepted branding. Both separate canvas, panel and overlay in light and dark. Sand changes the surface tone without changing primary action or status colors. The dev-only **Surface palette** picker demonstrates customization and fallback; production Appearance and saved account preferences remain in #8/#12. Verification requires matched renders at the same mode, viewport and accent, and documented browser contrast, keyboard and fallback behavior.
