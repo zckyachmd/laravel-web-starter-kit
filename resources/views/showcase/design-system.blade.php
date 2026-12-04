@@ -54,7 +54,7 @@
 </head>
 <body>
     <div data-design-showcase class="min-h-screen bg-background text-foreground">
-        <header class="ds-preview-header border-b border-border bg-surface" data-preview-header>
+        <header class="ds-preview-header border-b border-border bg-surface" data-preview-header data-overlay-top-boundary>
             <div class="mx-auto grid min-w-0 max-w-workspace px-page-inline">
                 <div class="flex min-w-0 items-center justify-between gap-action py-2">
                     <div class="ds-preview-brand" data-preview-brand>

@@ -2,9 +2,13 @@ export function positionPanel(trigger, panel, { centeredFallback = false, minimu
     const viewport = window.visualViewport;
     const margin = 8;
     const viewportLeft = viewport?.offsetLeft ?? 0;
-    const viewportTop = viewport?.offsetTop ?? 0;
+    const viewportOriginTop = viewport?.offsetTop ?? 0;
     const viewportRight = viewportLeft + (viewport?.width ?? document.documentElement.clientWidth);
-    const viewportBottom = viewportTop + (viewport?.height ?? document.documentElement.clientHeight);
+    const viewportBottom = viewportOriginTop + (viewport?.height ?? document.documentElement.clientHeight);
+    // Page popups can overlap nearby content, but must leave an opted-in sticky toolbar usable.
+    const boundary = trigger.ownerDocument.querySelector('[data-overlay-top-boundary]');
+    const boundaryBottom = boundary && !boundary.contains(trigger) ? boundary.getBoundingClientRect().bottom : viewportOriginTop;
+    const viewportTop = Math.max(viewportOriginTop, Math.min(boundaryBottom, viewportBottom - margin * 2));
     const anchor = trigger.getBoundingClientRect();
     const below = viewportBottom - margin - anchor.bottom - gap;
     const above = anchor.top - gap - viewportTop - margin;
