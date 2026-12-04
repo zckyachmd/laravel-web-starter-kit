@@ -175,12 +175,16 @@
                         </td>
                         <td class="hidden sm:table-cell"><time datetime="{{ $row['updated'] }}">{{ $row['updated'] }}</time></td>
                         <td class="ds-table__control">
-                            <x-composite.tables.action-menu :label="__('listings.actions')" :accessible-label="__('listings.actions_for', ['name' => $row['name']])">
-                                <x-slot:details>
-                                    <a class="ds-row-details" id="listing-actions-{{ $row['id'] }}" href="{{ $modeUrl('detail', $row['id']) }}" aria-label="{{ __('listings.details_for', ['name' => $row['name']]) }}">
-                                        <x-ui.icon name="info" />
-                                    </a>
-                                </x-slot:details>
+                            <x-composite.tables.action-menu
+                                :label="__('listings.actions')"
+                                :accessible-label="__('listings.actions_for', ['name' => $row['name']])"
+                                :trigger-id="'listing-menu-'.$row['id']"
+                                :detail-id="$detailId"
+                                :detail-url="$detailOpen ? $listingUrl().'#'.$rowId : $modeUrl('detail', $row['id'])"
+                                :detail-label="__('listings.details_for', ['name' => $row['name']])"
+                                :close-detail-label="__('listings.hide_details_for', ['name' => $row['name']])"
+                                :detail-open="$detailOpen"
+                            >
                                 @if ($row['manageable'])
                                     <a href="{{ $modeUrl('edit', $row['id']) }}">{{ __('listings.edit') }}</a>
                                     <a class="ds-action-menu__danger" href="{{ $modeUrl('confirm', $row['id']) }}">{{ __('listings.delete') }}</a>
