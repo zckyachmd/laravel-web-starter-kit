@@ -54,11 +54,17 @@ async function check(name) {
                     );
                     if (capture) await page.screenshot({ path: join(captureDir, locale + '-' + width + '-' + theme + '.png'), fullPage: true, animations: 'disabled' });
 
+                    const prefs = page.locator('#preview-preferences');
+                    assert.equal(await prefs.getAttribute('open'), null, 'Preview controls are secondary by default.');
                     if (width >= 1440) {
+                        const summary = prefs.locator('summary');
+                        await summary.click();
                         const preferenceHeights = await page.locator('#appearance-combobox, #density-combobox, #accent-combobox').evaluateAll(
                             (controls) => controls.map((control) => control.getBoundingClientRect().height),
                         );
+                        assert.ok(preferenceHeights.every((height) => height >= 36));
                         assert.equal(new Set(preferenceHeights).size, 1, 'Desktop preference controls should fit on one line.');
+                        await summary.click();
                     }
                     const positions = await page.evaluate(() => {
                         const control = document.querySelector('#example-category');
@@ -81,12 +87,27 @@ async function check(name) {
                     await trigger.focus();
                     await trigger.press('ArrowDown');
                     await choices.waitFor();
+                    const placeholder = choices.getByRole('option').first();
+                    assert.equal(await trigger.getAttribute('data-placeholder'), 'true');
+                    assert.equal(await placeholder.getAttribute('aria-selected'), 'false');
+                    assert.equal(await placeholder.getAttribute('id'), await trigger.getAttribute('aria-activedescendant'));
+                    assert.equal(await choices.locator('[aria-selected="true"]').count(), 0);
+                    assert.equal(await placeholder.locator('.ui-select__selected-indicator').evaluate(
+                        (indicator) => getComputedStyle(indicator).visibility,
+                    ), 'hidden');
                     const popup = await choices.boundingBox();
                     assert.ok(popup.x >= -1 && popup.x + popup.width <= width + 1);
                     if (capture && width === 390) await page.screenshot({ path: join(captureDir, locale + '-' + width + '-' + theme + '-open.png'), animations: 'disabled' });
                     await trigger.press('End');
                     await trigger.press('Enter');
                     assert.equal(await select.inputValue(), 'two');
+                    assert.equal(await trigger.getAttribute('data-placeholder'), 'false');
+                    await trigger.press('ArrowDown');
+                    assert.equal(await choices.locator('[aria-selected="true"]').count(), 1);
+                    assert.equal(await choices.locator('[aria-selected="true"] .ui-select__selected-indicator').evaluate(
+                        (indicator) => getComputedStyle(indicator).visibility,
+                    ), 'visible');
+                    await trigger.press('Escape');
                     const reset = page.locator('button[form="example-category-form"][type="reset"]');
                     const submit = page.locator('button[form="example-category-form"][type="submit"]');
                     await reset.click();
@@ -97,11 +118,30 @@ async function check(name) {
                     await trigger.press('Enter');
                     await Promise.all([page.waitForURL('**?category=two'), submit.click()]);
                     assert.equal(await select.inputValue(), 'two');
+                    await page.locator('#example-category-result').waitFor();
+                    if (capture && width === 1440 && theme === 'light') {
+                        await page.screenshot({ path: join(captureDir, 'en-1440-light-applied.png'), animations: 'disabled' });
+                    }
                     assert.deepEqual(errors, []);
                     await page.close();
                 }
             }
         }
+
+        const optional = await browser.newPage();
+        await optional.route('**/__dev/design-system', async (route) => {
+            const response = await route.fetch();
+            const body = (await response.text()).replace(
+                /<select\b(?=[^>]*\bid="example-category")[^>]*>/,
+                (tag) => tag.replace(/\srequired(?:="[^"]*")?(?=[\s>])/, ''),
+            );
+            await route.fulfill({ response, body });
+        });
+        await optional.goto(previews.en);
+        const optionalTrigger = optional.locator('#example-category-combobox');
+        await optionalTrigger.press('ArrowDown');
+        assert.equal(await optional.locator('#example-category-option-1').getAttribute('aria-selected'), 'true');
+        await optional.close();
 
         const native = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 820 } });
         await native.goto(previews.en);

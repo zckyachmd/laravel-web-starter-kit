@@ -136,14 +136,19 @@ function enhance(root) {
         return -1;
     }
 
+    function isRequiredPlaceholder(option, index) {
+        return Boolean(option && index === 0 && select.required && option.parentElement === select && option.value === '');
+    }
+
     function syncValue() {
         const index = selectedIndex();
         const selected = items[index]?.native;
         valueNode.textContent = selected?.label ?? '';
-        trigger.dataset.placeholder = String(Boolean(selected && selected.value === '' && index === 0));
+        const placeholder = isRequiredPlaceholder(selected, index);
+        trigger.dataset.placeholder = String(placeholder);
 
         for (const [optionIndex, item] of items.entries()) {
-            item.node.setAttribute('aria-selected', String(optionIndex === index));
+            item.node.setAttribute('aria-selected', String(optionIndex === index && !placeholder));
         }
 
         if (suppliedLabel) {

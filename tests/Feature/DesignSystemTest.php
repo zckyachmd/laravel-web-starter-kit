@@ -54,12 +54,14 @@ class DesignSystemTest extends TestCase
     {
         $this->get('/__dev/design-system?category=two')
             ->assertOk()
-            ->assertSee('<option value="two" selected>', false);
+            ->assertSee('<option value="two" selected>', false)
+            ->assertSee(__('design-system.preview_result', ['workspace' => __('design-system.option_two')]));
 
         $this->get('/__dev/design-system?category=%3Cscript%3E')
             ->assertOk()
             ->assertSee('<option value="">', false)
-            ->assertDontSee('value="<script>"', false);
+            ->assertDontSee('value="<script>"', false)
+            ->assertDontSee('id="example-category-result"', false);
     }
 
     public function test_specimen_actions_share_the_native_category_form(): void

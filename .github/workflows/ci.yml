@@ -70,6 +70,46 @@ jobs:
       - run: composer audit --locked
       - run: npm audit
 
+      # Temporary PR #35 candidate evidence: reuse the built app in the existing runner.
+      # Remove after the candidate artifacts are captured; normal CI is unchanged.
+      - name: Render M02-01 candidate in browsers
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 35 && github.event.pull_request.head.ref == 'feature/m02-01-design-system'
+        id: m02-browser
+        timeout-minutes: 10
+        env:
+          APP_ENV: local
+          SESSION_DRIVER: array
+          CACHE_STORE: array
+          QUEUE_CONNECTION: sync
+        run: |
+          set -euo pipefail
+          export DESIGN_SCREENSHOT_DIR="$RUNNER_TEMP/m02-preview"
+          mkdir -p "$DESIGN_SCREENSHOT_DIR"
+          rm -f public/hot
+          APP_LOCALE=en php artisan serve --no-reload --host=127.0.0.1 --port=8175 >"$RUNNER_TEMP/m02-en.log" 2>&1 &
+          en_pid=$!
+          APP_LOCALE=id php artisan serve --no-reload --host=127.0.0.1 --port=8176 >"$RUNNER_TEMP/m02-id.log" 2>&1 &
+          id_pid=$!
+          trap 'kill "$en_pid" "$id_pid" 2>/dev/null || true' EXIT
+          for port in 8175 8176; do
+            curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 "http://127.0.0.1:$port/__dev/design-system" >/dev/null
+          done
+          npm install --prefix "$RUNNER_TEMP/m02-playwright" --no-audit --no-fund --ignore-scripts playwright@1.65.2
+          export NODE_PATH="$RUNNER_TEMP/m02-playwright/node_modules"
+          "$RUNNER_TEMP/m02-playwright/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+          result=0
+          DESIGN_REAL_ZOOM=1 DESIGN_BROWSERS=chromium,firefox,webkit node tests/browser/design-system-preview.cjs || result=1
+          SELECT_SCREENSHOT_DIR="$DESIGN_SCREENSHOT_DIR" node tests/browser/select-overflow.cjs || result=1
+          exit "$result"
+      - name: Upload provisional M02-01 screenshots
+        if: always() && steps.m02-browser.outcome != 'skipped' && steps.m02-browser.outcome != ''
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: m02-01-provisional-preview
+          path: ${{ runner.temp }}/m02-preview/*.png
+          if-no-files-found: warn
+          retention-days: 7
+
   secrets:
     runs-on: ubuntu-latest
     timeout-minutes: 10
