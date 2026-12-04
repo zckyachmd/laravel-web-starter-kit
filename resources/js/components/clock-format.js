@@ -4,12 +4,19 @@ function usesTwelveHourClock() {
     return document.documentElement.dataset.clock === '12';
 }
 
-export function formatClock(value) {
+export function formatHour(value) {
     if (!value || !usesTwelveHourClock()) return value;
-    const [hour, ...rest] = value.split(':');
-    const hourOfDay = Number(hour);
-    const displayHour = hourOfDay % 12 || 12;
-    return [displayHour, ...rest].join(':') + (hourOfDay < 12 ? ' AM' : ' PM');
+    const hour = Number(value);
+    return String(hour % 12 || 12).padStart(2, '0') + (hour < 12 ? ' AM' : ' PM');
+}
+
+export function formatClock(value, { seconds = false } = {}) {
+    if (!value) return value;
+    const [hour, minute, part = '00'] = value.split(':');
+    if (!minute) return formatHour(hour);
+    const clock = usesTwelveHourClock() ? formatHour(hour) : hour;
+    const [number, period] = clock.split(' ');
+    return number + ':' + minute + (seconds || part !== '00' ? ':' + part : '') + (period ? ' ' + period : '');
 }
 
 export function localClock(date = new Date(), { seconds = false, fractional = false } = {}) {

@@ -157,32 +157,28 @@
       ]
     },
     "toast": {
-      "purpose": "Dismissible status for a completed low-stakes action.",
-      "use_when": "A short success notification should not interrupt the task.",
-      "avoid_when": "Do not make errors or decisions available only in a toast.",
+      "purpose": "Floating non-modal feedback, with an inline no-JavaScript fallback.",
+      "use_when": "A short result or an optional follow-up action should not interrupt the task.",
+      "avoid_when": "Do not make critical errors, irreversible decisions, or required recovery available only in a toast.",
       "props": {
-        "label": {
-          "type": "string",
-          "default": null
-        }
+        "label": {"type": "string", "default": null},
+        "title": {"type": "string", "default": null},
+        "variant": {"type": "enum", "values": ["default", "info", "success", "warning", "danger"], "default": "default"},
+        "position": {"type": "enum", "values": ["top-start", "top-end", "bottom-start", "bottom-end", "top-left", "top-right", "bottom-left", "bottom-right"], "default": "bottom-end"},
+        "duration": {"type": "integer", "default": 0},
+        "dismissible": {"type": "boolean", "default": true},
+        "icon": {"type": "string", "default": null}
       },
       "slots": {
-        "default": "Status message"
+        "default": "Short feedback message.",
+        "action": "Optional native action button, link, or submit control."
       },
-      "attributes": "Native attributes forwarded to the reusable root; classes merge.",
-      "semantics": "Status role; without JS remains visible inline.",
-      "states": [
-        "visible",
-        "dismissed"
-      ],
-      "keyboard": "Dismiss is a native button; focus returns to results.",
-      "example": "<x-composite.toast label=\"Dismiss\">Item saved</x-composite.toast>",
-      "rules": [
-        "DS-CMP-001",
-        "DS-API-001",
-        "DS-TOK-001",
-        "DS-A11Y-001"
-      ]
+      "attributes": "Root attributes merge. Specify data-toast-return for explicit focus restoration. Optional data-toast-action emits ui:toast-action; opt in to data-toast-dismiss-on-action.",
+      "semantics": "Status, or alert for danger. Duration 0 stays until dismissed; timed notifications pause on hover, focus, or when the page is hidden. Without JS feedback is inline.",
+      "states": ["visible", "timed", "paused", "persistent", "dismissed"],
+      "keyboard": "Toast does not take focus when shown. When configured, close and Escape dismiss; focusing an action pauses auto-close.",
+      "example": "<x-composite.toast variant=\"success\" position=\"top-end\" :duration=\"5000\" icon=\"check\">Item saved</x-composite.toast>",
+      "rules": ["DS-CMP-001", "DS-API-001", "DS-TOK-001", "DS-A11Y-001"]
     },
     "tables.table": {
       "purpose": "One shared Blade table with optional GET toolbar and pagination; callers provide columns and data.",

@@ -71,14 +71,15 @@
             <div class="grid gap-field">
                 <x-ui.heading id="catalog-heading" level="1" size="title">{{ __('design-system.catalog.title') }}</x-ui.heading>
                 <x-ui.text tone="muted" class="max-w-reading">{{ __('design-system.catalog.intro') }}</x-ui.text>
-                <nav aria-label="{{ __('design-system.catalog.quick_links') }}" class="flex flex-wrap items-center gap-action">
-                    <a class="ds-text-link" href="#catalog-index">{{ __('design-system.catalog.reference') }}</a>
-                    <a class="ds-text-link" href="#workspace-heading">{{ __('design-system.catalog.live_patterns') }}</a>
+                <nav aria-label="{{ __('design-system.catalog.quick_links') }}" class="ds-preview-links">
+                    <a class="ds-text-link" href="#listing-preview">{{ __('design-system.listings.heading') }}</a>
+                    <a class="ds-text-link" href="#primitives-heading">{{ __('design-system.catalog.controls') }}</a>
                     <a class="ds-text-link" href="#date-input-heading">{{ __('date-picker.demo_heading') }}</a>
                     <a class="ds-text-link" href="#overlay-examples">{{ __('design-system.overlay_examples') }}</a>
+                    <a class="ds-text-link" href="#toast-examples">Toast</a>
+                    <a class="ds-text-link" href="#icon-catalog-heading">{{ __('design-system.icon_catalog') }}</a>
                 </nav>
             </div>
-            @include('showcase.partials.component-catalog', ['catalogIndexOnly' => true])
 
             <section aria-labelledby="workspace-heading" class="grid gap-group">
                 <div class="grid gap-1">
@@ -379,14 +380,14 @@
                         @foreach ($query as $key => $value)
                             <input type="hidden" name="{{ $key }}" value="{{ $value }}">
                         @endforeach
-                        <div class="grid min-w-0 items-start gap-group sm:grid-cols-3">
+                        <div class="grid min-w-0 items-start gap-group sm:grid-cols-2">
                             <x-ui.date-picker id="example-date" name="example_date" :label="__('date-picker.demo_date')" :value="$dateValues['example_date']" min="2026-01-01" max="2027-12-31" />
-                            <div class="grid min-w-0 gap-field">
-                                <x-ui.date-picker mode="datetime-local" id="example-date-time" name="example_date_time" :label="__('date-picker.demo_date_time')" :value="$dateValues['example_date_time']" timezone-name="example_date_time_zone" :timezone-options="$timezones" :timezone-value="$dateValues['example_date_time_zone']" />
+                            <div class="grid min-w-0 gap-field sm:col-span-2 sm:row-start-2">
+                                <x-ui.date-picker mode="datetime-local" seconds id="example-date-time" name="example_date_time" :label="__('date-picker.demo_date_time')" :value="$dateValues['example_date_time']" timezone-name="example_date_time_zone" :timezone-options="$timezones" :timezone-value="$dateValues['example_date_time_zone']" />
                             </div>
                             <div class="grid min-w-0 content-start gap-field">
                                 <x-ui.label for="example-time">{{ __('date-picker.time') }}</x-ui.label>
-                                <x-ui.time-input id="example-time" name="example_time" :value="$dateValues['example_time']" timezone-name="example_time_zone" :timezone-options="$timezones" :timezone-value="$dateValues['example_time_zone']" />
+                                <x-ui.time-input id="example-time" name="example_time" seconds :value="$dateValues['example_time']" timezone-name="example_time_zone" :timezone-options="$timezones" :timezone-value="$dateValues['example_time_zone']" />
                             </div>
                         </div>
                         <div><x-ui.button type="submit" variant="secondary">{{ __('design-system.catalog.show_payload') }}</x-ui.button></div>
@@ -497,18 +498,20 @@
 
             <section aria-labelledby="icon-catalog-heading" class="grid gap-field">
                 <x-ui.heading id="icon-catalog-heading" level="2" size="section">{{ __('design-system.icon_catalog') }}</x-ui.heading>
-                <p class="flex items-center gap-field">
-                    <x-ui.icon name="calendar" />
-                    <code>&lt;x-ui.icon name="calendar" /&gt;</code>
-                </p>
-                <ul class="grid grid-cols-2 gap-field sm:grid-cols-3 lg:grid-cols-5">
-                    @foreach ($iconNames as $name)
-                        <li class="flex min-w-0 items-center gap-field rounded-control border border-border bg-surface p-2">
-                            <x-ui.icon :name="$name" />
-                            <code class="min-w-0 break-words">{{ $name }}</code>
-                        </li>
+                @php($featuredIcons = ['check', 'plus', 'search', 'calendar', 'clock', 'chevron-down', 'more-vertical', 'x'])
+                <ul class="ds-icon-preview">
+                    @foreach ($featuredIcons as $name)
+                        <li><x-ui.icon :name="$name" /><x-ui.text size="sm">{{ ucfirst(str_replace('-', ' ', $name)) }}</x-ui.text></li>
                     @endforeach
                 </ul>
+                <details class="grid gap-field">
+                    <summary class="ui-disclosure-label">{{ __('design-system.catalog.more_icons') }} ({{ count($iconNames) }})</summary>
+                    <ul class="ds-icon-preview pt-2">
+                        @foreach (array_diff($iconNames, $featuredIcons) as $name)
+                            <li><x-ui.icon :name="$name" /><x-ui.text size="sm">{{ ucfirst(str_replace('-', ' ', $name)) }}</x-ui.text></li>
+                        @endforeach
+                    </ul>
+                </details>
             </section>
 
             <section aria-labelledby="tooltip-example-heading" class="grid gap-field">
@@ -528,8 +531,6 @@
                     @endforeach
                 </div>
             </section>
-
-            @include('showcase.partials.component-catalog', ['catalogIndexOnly' => false])
 
             <footer class="border-t border-border pt-4">
                 <x-ui.text size="sm" tone="muted">{{ __('design-system.showcase_footer') }}</x-ui.text>

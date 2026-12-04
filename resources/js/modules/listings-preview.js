@@ -28,18 +28,5 @@ function enhanceForm(form) {
 
 export function init() {
     document.querySelectorAll('[data-listing-form]').forEach(enhanceForm);
-    document.querySelectorAll('[data-listing-toast]').forEach((toast) => {
-        const button = toast.querySelector('[data-listing-dismiss]');
-        if (!button) return;
-        button.hidden = false;
-        button.addEventListener('click', () => {
-            const target = document.getElementById(toast.dataset.toastReturn || 'listing-results');
-            if (target) {
-                target.tabIndex = -1;
-                target.focus({ preventScroll: true });
-            }
-            toast.hidden = true;
-        });
-    });
     restoreContext();
 }

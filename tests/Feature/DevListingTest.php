@@ -69,7 +69,7 @@ class DevListingTest extends TestCase
             ->assertOk()
             ->assertSee('data-overlay-variant="drawer"', false)
             ->assertSee('id="overlay-example-title"', false)
-            ->assertSee('>filter-x</code>', false)
+            ->assertSee('Filter x')
             ->assertSee('id="tooltip-example"', false)
             ->assertSee('data-tooltip-side="right"', false)
             ->assertSee('id="card-examples-heading"', false)
@@ -136,16 +136,17 @@ class DevListingTest extends TestCase
         $this->assertNull(session('dev.listings.rows'));
     }
 
-    public function test_catalog_reference_and_preview_values_are_rendered_from_shared_contracts(): void
+    public function test_visual_preview_shows_controls_and_preserves_seconds_in_native_payload(): void
     {
-        $response = $this->get(self::URL.'?date_specimen=1&example_date=2026-11-06&example_date_time=2026-11-06T17:45&example_date_time_zone=Asia%2FMakassar&example_time=08%3A45&example_time_zone=UTC&toast_preview=1');
+        $response = $this->get(self::URL.'?date_specimen=1&example_date=2026-11-06&example_date_time=2026-11-06T17:45:08&example_date_time_zone=Asia%2FMakassar&example_time=08%3A45%3A07&example_time_zone=UTC&toast_preview=1');
         $response->assertOk()
-            ->assertSee('id="catalog-ui-button"', false)
-            ->assertSee('id="catalog-composite-tables-table"', false)
-            ->assertSee('&lt;x-ui.button type=&quot;submit&quot;&gt;', false)
+            ->assertSee('id="icon-catalog-heading"', false)
+            ->assertDontSee('id="catalog-index"', false)
+            ->assertDontSee('data-catalog-entry', false)
             ->assertSee('id="date-preview-payload"', false)
             ->assertSee('Asia/Makassar')
-            ->assertSee('2026-11-06T17:45')
+            ->assertSee('2026-11-06T17:45:08')
+            ->assertSee('08:45:07')
             ->assertSee('data-toast-return="toast-example-trigger"', false);
 
         $this->get(self::URL.'?date_specimen=1&example_time_zone=Invalid')

@@ -12,13 +12,50 @@
             </x-composite.card>
         @endforeach
     </div>
-    <div id="toast-examples" class="grid gap-field">
-        <x-ui.heading level="3" size="subsection">Toast</x-ui.heading>
-        <div><x-ui.button id="toast-example-trigger" variant="outline" :href="route('dev.design-system', $query + ['toast_preview' => '1']).'#toast-examples'">{{ __('design-system.catalog.show_toast') }}</x-ui.button></div>
-        @if ($toastPreview)
-            <x-composite.toast :label="__('design-system.listings.dismiss')" data-toast-return="toast-example-trigger">{{ __('design-system.listings.preview_result') }}</x-composite.toast>
-        @endif
-    </div>
+    <section id="toast-examples" aria-labelledby="toast-heading" class="grid gap-field">
+        <x-ui.heading id="toast-heading" level="3" size="subsection">Toast</x-ui.heading>
+        <x-ui.text size="sm" tone="muted">{{ __('design-system.catalog.toast_intro') }}</x-ui.text>
+        @php
+            $toastExamples = [
+                'top-start' => ['variant' => 'success', 'icon' => 'check', 'duration' => 5000, 'dismissible' => false],
+                'top-end' => ['variant' => 'info', 'icon' => 'info', 'duration' => 0, 'dismissible' => true],
+                'bottom-start' => ['variant' => 'warning', 'icon' => 'info', 'duration' => 0, 'dismissible' => true],
+                'bottom-end' => ['variant' => 'danger', 'icon' => 'x', 'duration' => 0, 'dismissible' => true],
+            ];
+        @endphp
+        <div class="grid gap-field sm:grid-cols-2">
+            @foreach ($toastExamples as $position => $example)
+                @php($opener = $position === 'bottom-end' ? 'toast-example-trigger' : 'toast-example-'.$position)
+                <div class="grid content-start gap-field">
+                    <div>
+                        <x-ui.button :id="$opener" variant="outline" :href="route('dev.design-system', $query + ['toast_preview' => $position]).'#toast-examples'" :data-toast-demo="'toast-preview-'.$position">
+                            {{ __('design-system.catalog.toast_'.$position) }}
+                        </x-ui.button>
+                    </div>
+                    <x-ui.text size="xs" tone="muted">{{ __('design-system.catalog.toast_hint_'.$position) }}</x-ui.text>
+                </div>
+                <x-composite.toast
+                    :id="'toast-preview-'.$position"
+                    :position="$position"
+                    :variant="$example['variant']"
+                    :duration="$example['duration']"
+                    :dismissible="$example['dismissible']"
+                    :icon="$example['icon']"
+                    :title="__('design-system.catalog.toast_title_'.$position)"
+                    :data-toast-return="$opener"
+                    :hidden="$toastPreview !== $position"
+                >
+                    {{ __('design-system.catalog.toast_message_'.$position) }}
+                    @if ($position === 'top-end')
+                        <x-slot:action>
+                            <x-ui.button type="button" size="sm" variant="outline" data-toast-action data-toast-dismiss-on-action hidden>{{ __('design-system.catalog.toast_use_action') }}</x-ui.button>
+                        </x-slot:action>
+                    @endif
+                </x-composite.toast>
+            @endforeach
+        </div>
+        <p class="ui-text ui-text--sm" role="status" data-toast-demo-result data-action-result="{{ __('design-system.catalog.toast_action_result') }}" hidden></p>
+    </section>
     <div id="separator-examples" class="grid gap-field">
         <x-ui.heading level="3" size="subsection">{{ __('design-system.catalog.separators') }}</x-ui.heading>
         <x-ui.separator />

@@ -1,3 +1,4 @@
+import { enhanceSelect, refreshSelect } from './select.js';
 import { positionPanel, trackPanel } from './anchored-panel.js';
 import { clockFormatEvent, formatClock, localClock } from './clock-format.js';
 
@@ -40,7 +41,8 @@ function initialize(control) {
     if (!input || !trigger || !dialog || typeof dialog.showModal !== 'function') return;
 
     const label = document.getElementById(input.id + '-picker-label');
-    const summary = trigger.querySelector('[data-ui-date-value]');
+    const summaryDate = trigger.querySelector('[data-ui-date-date-text]');
+    const summaryTime = trigger.querySelector('[data-ui-date-time-text]');
     const feedback = dialog.querySelector('[data-ui-date-feedback]');
     const invalid = control.querySelector('[data-ui-date-invalid]');
     const month = dialog.querySelector('[data-ui-date-month]');
@@ -91,7 +93,8 @@ function initialize(control) {
 
     function renderYears(currentYear) {
         const block = Math.floor(currentYear / 20) * 20;
-        if (block !== yearBlock) {
+        const changed = block !== yearBlock;
+        if (changed) {
             yearBlock = block;
             const first = Math.max(firstYear, block);
             const last = Math.min(lastYear, block + 19);
@@ -109,10 +112,13 @@ function initialize(control) {
             year.replaceChildren(...options);
         }
         year.value = currentYear;
+        refreshSelect(year, changed);
     }
     for (let index = 0; index < 12; index += 1) {
         monthSelect.add(new Option(monthName.format(civilDate(2026, index, 1)), index));
     }
+    enhanceSelect(monthSelect.closest('[data-ui-select]'));
+    enhanceSelect(year.closest('[data-ui-select]'));
 
     function describeError(message = '') {
         invalid.hidden = !message;
@@ -127,7 +133,9 @@ function initialize(control) {
     function showValue() {
         const day = parse(input.value.slice(0, dateLength));
         const clock = input.value.split('T')[1];
-        summary.textContent = day ? [shortFormat.format(day), formatClock(clock)].filter(Boolean).join(' · ') : trigger.dataset.emptyLabel;
+        summaryDate.textContent = day ? shortFormat.format(day) : trigger.dataset.emptyLabel;
+        summaryTime.hidden = !day || !clock;
+        summaryTime.textContent = day && clock ? ' · ' + formatClock(clock, { seconds: time.step === 'any' || Number(time.step || 60) % 60 !== 0 || clock.length > 5 }) : '';
     }
 
     function within(key) {
@@ -150,6 +158,7 @@ function initialize(control) {
             const key = monthKey(civilDate(view.getUTCFullYear(), Number(option.value), 1));
             option.disabled = key < earliest.slice(0, 7) || key > latest.slice(0, 7);
         }
+        refreshSelect(monthSelect);
         prev.disabled = monthKey(view) <= earliest.slice(0, 7);
         next.disabled = monthKey(view) >= latest.slice(0, 7);
         const instant = new Date();
@@ -318,8 +327,9 @@ function initialize(control) {
         }
         if (selected && time && !time.value) {
             feedback.textContent = feedback.dataset.chooseTime;
-            const timeTrigger = time.closest('[data-time-enhanced]')?.querySelector('[data-ui-time-hour]');
-            (timeTrigger || time).focus();
+            const clock = time.closest('[data-time-enhanced]');
+            const timeTrigger = clock?.querySelector('[data-ui-select-trigger]:not([hidden])');
+            (timeTrigger || clock?.querySelector('[data-ui-time-hour]') || time).focus();
             return;
         }
         probe.value = selected ? dateKey(selected) + (time ? 'T' + time.value : '') : '';

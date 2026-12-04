@@ -198,7 +198,7 @@ const path = '/__dev/design-system';
         await page.getByRole('button', { name: 'Save changes' }).click();
         await page.getByRole('status').getByText('Preview action submitted. No data was changed.').waitFor();
         await page.getByRole('button', { name: 'Dismiss notification' }).click();
-        assert.equal(await page.locator('[data-listing-toast]').isVisible(), false);
+        assert.equal(await page.locator('#listing-preview [data-listing-toast]').isVisible(), false);
         assert.equal(await page.locator('#listing-results').evaluate((el) => document.activeElement === el), true);
         await page.locator('[data-listing-menu] > summary[aria-label="Actions for Design Ops"]').click();
 

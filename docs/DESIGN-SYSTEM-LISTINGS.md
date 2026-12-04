@@ -42,7 +42,7 @@ The single Date/DateTime fields and the listing range share a whole-field calend
 
 ## Local component reference
 
-The showcase is a reference, not a product screen. The top index deep-links to each registry-backed contract; each entry has a Blade starter, configurable props/slots, states, guidance and a link to the actual specimen. Copy is progressively enhanced; no-JS users can select the snippet. Dates include valid, constrained, disabled and invalid states. The local GET demo displays the received date/time and IANA zone separately; the zone is not a conversion. Toast, separators, avatar and empty/error/forbidden states have independent specimens.
+The showcase is a reference, not a product screen. The page groups real visual specimens and does not render the technical registry. Props, slots, and usage rules remain in the repository registries. Dates include valid, constrained, disabled and invalid states. The local GET demo displays the received date/time and IANA zone separately; the zone is not a conversion. Toast, separators, avatar and empty/error/forbidden states have independent specimens.
 
 The example modal preserves the bounded size when server validation fails, re-renders its field error, and focuses the field when JS is present; the same field and error are rendered inline without JS. No fixture data is written. Heading level is configurable separately from visual size. Column pinning is not provided by this baseline; add it only when a consumer has a concrete pinned-column requirement.
 
@@ -62,3 +62,9 @@ Date/time usability is exercised with actual controls at 1440 EN and 320/390 ID,
 At narrow widths with enlarged text, the calendar actions sit in the ordinary scroll flow instead of covering the date grid. Browser tests select a day and commit it even at 320 px with the root text size doubled.
 
 Use `native` on the four short listing toolbar selectors and the Status header selector to invoke the actual browser/device picker. Longer lists keep the searchable combobox. Both use the shared chevron; Searchable Select adds a leading search icon. Date uses Today; Time and DateTime use Now to set a local-time draft. Apply commits that draft. Clear is optional and only rendered as an active action when the field already has a committed value. When constraints exclude the current value, the quick action remains visible but disabled.
+
+## Temporal and feedback previews
+
+The 12-hour clock shows zero-padded hours, minutes and seconds followed by AM/PM when seconds are enabled. Zone remains a separate field, after the local clock. Standard visual widths keep the DateTime field value on one line. Month, year and clock options use the shared bounded listbox, not a full-screen native options sheet. Native Date/Time inputs remain the fallback if enhancement is not available. Picker actions group the optional shortcuts apart from Cancel and Apply.
+
+Toast examples cover four positions, semantic colors, icon, persistent or timed display, close button and a native action slot. Dismissible feedback never steals focus; auto-close can pause during reading or interaction. The example action reports only a local preview outcome. Forms still redirect and do not change fixture data.

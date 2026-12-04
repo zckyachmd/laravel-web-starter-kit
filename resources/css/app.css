@@ -1,4 +1,5 @@
 @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200..800&display=swap");
+@import './components/toast.css';
 @import 'tailwindcss';
 
 @source '../views/**/*.blade.php';
@@ -727,7 +728,11 @@ body {
     cursor: pointer;
 }
 .ui-date-picker__launch > .ui-icon { flex: none; color: var(--muted-foreground); pointer-events: none; }
-.ui-date-picker__launch > span { flex: 1; overflow-wrap: anywhere; }
+.ui-date-picker__launch > span { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+.ui-date-picker__value--datetime { display: flex; align-items: center; gap: .25rem; white-space: nowrap; overflow: hidden; }
+.ui-date-picker__value--datetime [data-ui-date-date-text] { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+.ui-date-picker__value--datetime [data-ui-date-time-text] { flex: none; font-variant-numeric: tabular-nums; }
+.ui-time-input__trigger [data-ui-time-value] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ui-date-picker__dialog {
     position: fixed;
     inset: 0;
@@ -758,21 +763,17 @@ body {
 }
 .ui-date-picker__month-nav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .25rem; }
 .ui-date-picker__period { display: grid; grid-template-columns: minmax(0, 1fr) minmax(calc(4ch + 1.85rem), .7fr); gap: var(--space-field); }
-.ui-date-picker__period-field { position: relative; min-inline-size: 0; }
-.ui-date-picker__period-field > .ui-select { min-inline-size: 0; padding-inline: .5rem 1.5rem; }
-.ui-date-picker__period-field > [data-ui-date-year] { font-variant-numeric: tabular-nums; }
-.ui-date-picker__period { container-type: inline-size; }
-@container (max-width: 13rem) {
-    .ui-date-picker__period-field > .ui-select { padding-inline: .375rem 1.125rem; }
-    .ui-date-picker__period-field > .ui-icon { inset-inline-end: .1875rem; }
+.ui-date-picker__period-field { min-inline-size: 0; }
+.ui-date-picker__period-field .ui-select__trigger,
+.ui-time-input__parts .ui-select__trigger { min-inline-size: 0; padding-inline: .5rem; gap: .25rem; }
+@container (max-width: 9rem) {
+    .ui-date-picker__period-field .ui-select__trigger { padding-inline: .25rem; gap: .125rem; }
 }
-.ui-date-picker__period-field > .ui-icon {
-    position: absolute;
-    inset-inline-end: .375rem;
-    inset-block: 0;
-    margin-block: auto;
-    pointer-events: none;
-    color: var(--muted-foreground);
+.ui-date-picker__period-field .ui-select__trigger [data-ui-select-value],
+.ui-time-input__parts .ui-select__trigger [data-ui-select-value] {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .ui-date-picker__calendar { inline-size: 100%; margin-block: .25rem; table-layout: fixed; text-align: center; }
 .ui-date-picker__calendar [data-outside-month] { color: var(--muted-foreground); }
@@ -817,7 +818,7 @@ body {
     inset: auto;
     display: grid;
     gap: var(--space-action);
-    inline-size: min(15rem, calc(100vw - 1rem));
+    inline-size: min(21rem, calc(100vw - 1rem));
     overflow: auto;
     padding: .75rem;
     border: 1px solid var(--border);
@@ -830,10 +831,11 @@ body {
 .ui-time-input__parts:has([data-ui-time-second-field]:not([hidden])) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ui-time-input__parts > div[hidden] { display: none; }
 .ui-time-input__parts > div { display: grid; gap: var(--space-field); }
-.ui-time-input__parts .ui-select { min-inline-size: 0; padding-inline: .5rem 1.5rem; font-variant-numeric: tabular-nums; }
-.ui-time-input__parts .ui-select__native-chevron { inset-inline-end: .375rem; }
-.ui-time-input__actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-field); }
-.ui-time-input__actions [data-ui-time-now] { margin-inline-end: auto; }
+.ui-time-input__parts .ui-select, .ui-time-input__parts .ui-select__trigger { font-variant-numeric: tabular-nums; }
+.ui-picker-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .375rem; }
+.ui-picker-actions__secondary, .ui-picker-actions__commit { display: flex; flex-wrap: wrap; gap: .25rem; }
+.ui-picker-actions__commit { margin-inline-start: auto; }
+.ui-picker-actions .ui-button { max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
 [data-ui-time-clear][hidden], [data-ui-date-clear][hidden] { display: none; }
 .ui-time-input__panel [data-ui-time-error] { color: var(--danger); font-size: var(--type-support-size); }
 .ui-date-picker__error { margin-block: .25rem; color: var(--danger); overflow-wrap: anywhere; font-size: var(--type-support-size); }
@@ -842,16 +844,11 @@ body {
     position: sticky;
     z-index: 1;
     inset-block-end: 0;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: .25rem;
     margin-block-start: .375rem;
     padding-block-start: .375rem;
     border-block-start: 1px solid var(--border);
     background: var(--elevated);
 }
-.ui-date-picker__dialog-actions .ui-button { max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
 @container (max-width: 9rem) {
     .ui-date-picker__dialog-actions { position: static; }
 }
@@ -990,6 +987,7 @@ body {
     box-shadow: var(--shadow-overlay);
     animation: ui-select-open var(--motion-fast) var(--ease-enter-token) both;
 }
+.ui-select__popup[data-ui-select-compact] { min-inline-size: min(9rem, calc(100dvi - 1rem)); }
 .ui-select__listbox { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--select-list-inset); }
 .ui-select__option {
     display: flex;
@@ -1719,25 +1717,9 @@ body {
     .ds-action-menu > summary, .ds-action-menu__items a { min-height: 2.75rem; }
 }
 
-/* Local component reference uses the same semantic surfaces as its specimens. */
-.ds-catalog-index { border-block: 1px solid var(--border); padding-block: .5rem; }
-.ds-catalog-index summary, .ds-catalog-entry summary { cursor: pointer; padding-block: .625rem; }
-.ds-catalog-index summary:focus-visible, .ds-catalog-entry summary:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
-    border-radius: var(--radius-control-token);
-}
-.ds-catalog-entry {
-    min-inline-size: 0;
-    padding: .25rem .75rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-control-token);
-    background: var(--surface);
-    scroll-margin-block: 1rem;
-}
-.ds-catalog-entry[open] { padding-block-end: .75rem; }
-.ds-catalog-entry:target { border-color: var(--ring); }
-.ds-catalog-key { overflow-wrap: anywhere; }
+/* The local visual preview uses layout tokens, not a separate theme. */
+.ds-preview-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-action); }
+.ds-preview-links a { min-inline-size: 0; overflow-wrap: anywhere; }
 .ds-catalog-code {
     min-inline-size: 0;
     border: 1px solid var(--border);
@@ -1749,5 +1731,13 @@ body {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
-.ds-catalog-index, .ds-catalog-index details, .ds-catalog-index li { min-inline-size: 0; max-inline-size: 100%; }
-[data-design-showcase] main > div:first-child a { overflow-wrap: anywhere; }
+.ds-icon-preview { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--space-field); }
+.ds-icon-preview > li {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .5rem .75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control-token);
+}
+.ds-icon-preview > li > .ui-icon { flex: none; }

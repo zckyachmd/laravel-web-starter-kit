@@ -1,5 +1,6 @@
 import { trackPanel } from './anchored-panel.js';
-import { clockFormatEvent, formatClock, localClock } from './clock-format.js';
+import { enhanceSelect, refreshSelect } from './select.js';
+import { clockFormatEvent, formatClock, formatHour, localClock } from './clock-format.js';
 
 const parts = (length) => Array.from({ length }, (_, value) => String(value).padStart(2, '0'));
 const hours = parts(24);
@@ -34,11 +35,16 @@ function initialize(root) {
 
     function formatHours() {
         for (const option of hour.options) {
-            if (option.value) option.textContent = formatClock(option.value);
+            if (option.value) option.textContent = formatHour(option.value);
         }
     }
     formatHours();
-    document.addEventListener(clockFormatEvent, formatHours);
+    if (!inline) panel.popover = 'auto';
+    for (const field of [hour, minute, second]) enhanceSelect(field.closest('[data-ui-select]'));
+    document.addEventListener(clockFormatEvent, () => {
+        formatHours();
+        refreshSelect(hour, true);
+    });
 
     function permits(value) {
         probe.value = value;
@@ -51,6 +57,7 @@ function initialize(root) {
                 option.disabled = Boolean(option.value && hour.value) && !permits(hour.value + ':' + option.value);
             }
             if (minute.selectedOptions[0]?.disabled) minute.value = '';
+            refreshSelect(minute);
             return;
         }
         const base = hour.value && minute.value ? hour.value + ':' + minute.value + ':' : '';
@@ -60,6 +67,7 @@ function initialize(root) {
         if (second.selectedOptions[0]?.disabled || (base && !second.value)) {
             second.value = [...second.options].find((option) => option.value && !option.disabled)?.value ?? '';
         }
+        refreshSelect(second);
     }
 
     function loadParts(value) {
@@ -68,6 +76,7 @@ function initialize(root) {
         minute.value = savedMinute;
         second.value = value ? savedSecond : '';
         updateOptions();
+        for (const field of [hour, minute, second]) refreshSelect(field);
         error.hidden = true;
     }
 
@@ -116,7 +125,7 @@ function initialize(root) {
     }
 
     function syncValue() {
-        summary.textContent = formatClock(input.value) || trigger.dataset.emptyLabel;
+        summary.textContent = formatClock(input.value, { seconds: withSeconds }) || trigger.dataset.emptyLabel;
         invalid.hidden = true;
         clear.hidden = input.required || !input.value;
         if (originalDescription) trigger.setAttribute('aria-describedby', originalDescription);
@@ -150,7 +159,6 @@ function initialize(root) {
         trigger.focus();
     });
     syncValue();
-    panel.popover = 'auto';
     trigger.hidden = false;
     trigger.setAttribute('aria-expanded', 'false');
     trigger.addEventListener('click', (event) => {
@@ -169,7 +177,7 @@ function initialize(root) {
         trigger.setAttribute('aria-expanded', 'true');
         stopTracking?.();
         stopTracking = trackPanel(trigger, panel, { align: 'end', onAnchorHidden: () => panel.hidePopover() });
-        (event.detail === 0 ? hour : panel).focus({ preventScroll: true });
+        (event.detail === 0 ? hour.closest('[data-ui-select]').querySelector('[data-ui-select-trigger]') : panel).focus({ preventScroll: true });
     });
     root.addEventListener('focusout', (event) => {
         if (event.relatedTarget && !root.contains(event.relatedTarget) && panel.matches(':popover-open')) {
@@ -182,7 +190,7 @@ function initialize(root) {
         trigger.setAttribute('aria-expanded', 'false');
     });
     panel.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape') return;
+        if (event.defaultPrevented || event.key !== 'Escape') return;
         event.preventDefault();
         event.stopPropagation();
         close();

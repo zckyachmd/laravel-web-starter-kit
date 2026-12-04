@@ -41,12 +41,12 @@ class DevDesignSystemController
             'mode' => ['nullable', Rule::in(['edit', 'detail', 'confirm'])],
             'row' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'example_date' => ['nullable', 'date_format:Y-m-d'],
-            'example_date_time' => ['nullable', 'date_format:Y-m-d\TH:i'],
-            'example_time' => ['nullable', 'date_format:H:i'],
+            'example_date_time' => ['nullable', 'date_format:Y-m-d\TH:i,Y-m-d\TH:i:s'],
+            'example_time' => ['nullable', 'date_format:H:i,H:i:s'],
             'example_date_time_zone' => ['nullable', Rule::in(self::TIMEZONES)],
             'example_time_zone' => ['nullable', Rule::in(self::TIMEZONES)],
             'date_specimen' => ['nullable', Rule::in(['1'])],
-            'toast_preview' => ['nullable', Rule::in(['1'])],
+            'toast_preview' => ['nullable', Rule::in(['top-start', 'top-end', 'bottom-start', 'bottom-end', '1'])],
         ]);
 
         if ($validator->fails()) {
@@ -110,16 +110,14 @@ class DevDesignSystemController
 
         $componentContract = json_decode(file_get_contents(base_path('docs/design-system/components.json')), true, flags: JSON_THROW_ON_ERROR);
 
-        $compositeContract = json_decode(file_get_contents(base_path('docs/design-system/composites.json')), true, flags: JSON_THROW_ON_ERROR);
         $dateSpecimen = ($validated['date_specimen'] ?? null) === '1';
         $dateDefaults = ['example_date' => '2026-11-04', 'example_date_time' => '2026-11-04T09:30', 'example_time' => '09:30', 'example_date_time_zone' => 'Asia/Jakarta', 'example_time_zone' => 'Asia/Jakarta'];
         $dateValues = $dateSpecimen ? array_replace(array_fill_keys(array_keys($dateDefaults), null), array_intersect_key($validated, $dateDefaults)) : $dateDefaults;
 
         return view('showcase.design-system', [
-            'catalog' => ['ui' => $componentContract['components'], 'composite' => $compositeContract['components']],
             'timezones' => self::TIMEZONES,
             'dateSpecimen' => $dateSpecimen,
-            'toastPreview' => ($validated['toast_preview'] ?? null) === '1',
+            'toastPreview' => ($validated['toast_preview'] ?? null) === '1' ? 'bottom-end' : ($validated['toast_preview'] ?? null),
             'dateValues' => $dateValues,
             'overlay' => $mode === null ? ($validated['overlay'] ?? null) : null,
             'overlaySize' => $validated['overlay_size'] ?? 'md',

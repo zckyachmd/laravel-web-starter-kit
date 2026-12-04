@@ -14,7 +14,8 @@ function normalizeSearch(value) {
     return value.normalize('NFD').replace(/\p{M}+/gu, '').toLocaleLowerCase().trim();
 }
 
-function enhance(root) {
+export function enhanceSelect(root) {
+    if (!root || root.hasAttribute('data-enhanced')) return;
     const select = root.querySelector('[data-ui-select-native]');
     const trigger = root.querySelector('[data-ui-select-trigger]');
     const valueNode = root.querySelector('[data-ui-select-value]');
@@ -22,9 +23,15 @@ function enhance(root) {
     const listbox = root.querySelector('[data-ui-select-listbox]');
     const emptyStatus = root.querySelector('[data-ui-select-empty]');
     const searchable = root.hasAttribute('data-ui-select-searchable');
+    const compact = select?.hasAttribute('data-ui-select-managed');
 
     if (!select || !trigger || !popup || !listbox || select.multiple
+        || (compact && typeof popup.showPopover !== 'function')
         || (searchable ? !(trigger instanceof HTMLInputElement) || !emptyStatus : !valueNode)) return;
+    if (compact) {
+        popup.popover = 'manual';
+        popup.dataset.uiSelectCompact = '';
+    }
 
     if (!select.id) {
         do {
@@ -191,7 +198,11 @@ function enhance(root) {
         trigger.dataset.placeholder = String(placeholder);
 
         for (const [optionIndex, item] of items.entries()) {
+            const disabled = optionIsDisabled(item.native);
             item.node.setAttribute('aria-selected', String(optionIndex === index && !placeholder));
+            if (disabled) item.node.setAttribute('aria-disabled', 'true');
+            else item.node.removeAttribute('aria-disabled');
+            item.node.classList.toggle('ui-select__option--disabled', disabled);
         }
 
         if (suppliedLabel && !searchable) {
@@ -237,7 +248,7 @@ function enhance(root) {
 
         root.dataset.placement = positionPanel(trigger, popup, {
             matchWidth: true,
-            maxHeight: 320,
+            maxHeight: compact ? 216 : 320,
             gap: 4,
             contentHeight: () => listbox.scrollHeight + (emptyStatus?.offsetHeight ?? 0) + popup.clientTop * 2,
         });
@@ -247,6 +258,7 @@ function enhance(root) {
         if (!open) return;
 
         open = false;
+        if (compact && popup.matches(':popover-open')) popup.hidePopover();
         popup.hidden = true;
         trigger.setAttribute('aria-expanded', 'false');
         clearActive();
@@ -269,8 +281,9 @@ function enhance(root) {
         if (searchable) setOptionFilter(query);
         activeIndex = isNavigable(index) ? index : -1;
         if (activeIndex < 0) activeIndex = findEnabledIndex(0, 1);
-        const host = root.closest('dialog[open], [data-column-filter-panel]');
+        const host = root.closest('[data-ui-time-panel][popover], dialog[open], [data-column-filter-panel]');
         (host || document.body).append(popup);
+        if (compact) popup.showPopover();
         stopTracking = observePanel(trigger, popup, updatePosition, close);
         if (activeIndex >= 0) setActive(activeIndex);
     }
@@ -412,6 +425,14 @@ function enhance(root) {
     select.addEventListener('input', clearConstraintError);
     select.addEventListener('change', clearConstraintError);
     select.addEventListener('change', syncValue);
+    select.addEventListener('ui:select-refresh', event => {
+        if (event.detail?.options) {
+            close();
+            buildOptions();
+        } else {
+            syncValue();
+        }
+    });
     select.form?.addEventListener('reset', () => {
         window.requestAnimationFrame(() => {
             validationMessage?.remove();
@@ -434,7 +455,7 @@ function enhance(root) {
     }
 
     buildOptions();
-    const host = root.closest('[data-column-filter-panel]');
+    const host = root.closest('[data-ui-time-panel][popover], [data-column-filter-panel]');
     host?.addEventListener('toggle', (event) => {
         if (event.target === host && event.newState === 'closed') close();
     });
@@ -446,5 +467,11 @@ function enhance(root) {
 }
 
 export function init() {
-    document.querySelectorAll('[data-ui-select]').forEach(enhance);
+    document.querySelectorAll('[data-ui-select]').forEach(root => {
+        if (!root.querySelector('[data-ui-select-managed]')) enhanceSelect(root);
+    });
+}
+
+export function refreshSelect(select, options = false) {
+    select.dispatchEvent(new CustomEvent('ui:select-refresh', { detail: { options } }));
 }

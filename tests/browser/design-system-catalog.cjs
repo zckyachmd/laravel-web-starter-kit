@@ -11,22 +11,15 @@ const out = process.env.DESIGN_SCREENSHOT_DIR;
         const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
         await page.goto(en);
         assert.equal(await page.locator('h1').innerText(), 'Design system');
-        assert.equal(await page.locator('[data-catalog-entry]').count(), 33);
-        assert.equal(await page.locator('#catalog-index a').count(), 33);
+        assert.equal(await page.locator('[data-catalog-entry], #catalog-index').count(), 0);
+        assert.equal(await page.locator('.ds-preview-links a').count(), 6);
         assert.equal(await page.locator('#example-email').evaluate(el => el.readOnly), true);
         await page.locator('#feedback-examples').scrollIntoViewIfNeeded();
         await page.locator('[data-ui-avatar-fallback]:visible').waitFor();
         assert.equal(await page.locator('img[data-ui-avatar-image]:visible').count(), 1);
-        await page.locator('#catalog-index summary').first().click();
-        await page.locator('#catalog-index a[href="#catalog-ui-button"]').click();
-        const entry = page.locator('#catalog-ui-button');
-        const snippet = entry.locator('[data-catalog-snippet]');
-        await snippet.waitFor();
-        assert.match(await snippet.innerText(), /<x-ui\.button/);
-        await entry.getByRole('button', { name: 'Copy Blade' }).click();
-        await page.waitForFunction(() => document.querySelector('#catalog-ui-button [role=status]').textContent === 'Blade copied.');
-        assert.equal(await page.evaluate(() => navigator.clipboard.readText()), await snippet.innerText());
-        if (out) await entry.screenshot({ path: join(out, 'catalog-button-contract.png'), animations: 'disabled' });
+        assert.equal(await page.locator('#icon-catalog-heading + ul > li').count(), 8);
+        await page.locator('#icon-catalog-heading').locator('..').locator('summary').click();
+        assert.ok(await page.getByText('Filter x', { exact: true }).isVisible());
 
         await page.locator('#overlay-modal-fullscreen').click();
         const overlay = page.locator('dialog:modal');
@@ -44,51 +37,35 @@ const out = process.env.DESIGN_SCREENSHOT_DIR;
         await Promise.all([page.waitForURL(/#listing-preview$/), overlay.getByRole('button', { name: 'Save changes' }).click()]);
         await page.locator('#listing-preview [data-listing-toast]').waitFor();
         await page.locator('#toast-example-trigger').click();
-        await page.locator('#toast-examples [data-listing-toast]').waitFor();
-        await page.locator('#toast-examples [data-listing-dismiss]').click();
+        await page.locator('#toast-preview-bottom-end').waitFor();
+        await page.locator('#toast-preview-bottom-end [data-listing-dismiss]').click();
         assert.equal(await page.locator('#toast-example-trigger').evaluate(el => el === document.activeElement), true);
 
         const mobile = await browser.newPage({ viewport: { width: 320, height: 800 }, colorScheme: 'dark', isMobile: true, hasTouch: true });
         await mobile.goto(id);
         await mobile.locator('#example-date-time-picker-trigger').tap();
-        const year = mobile.locator('dialog[open] [data-ui-date-year]');
-        await year.waitFor();
-        const fitting = (field = year) => field.evaluate(el => {
-            const style = getComputedStyle(el);
-            const canvas = document.createElement('canvas');
-            const ctx = canvas.getContext('2d');
-            ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-            const option = el.selectedOptions[0].textContent.trim();
-            const available = el.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
-            return { option, needed: ctx.measureText(option).width, available };
-        });
-        const month = mobile.locator('dialog[open] [data-ui-date-month-select]');
-        const assertMonthFits = async () => {
-            const fit = await fitting(month);
-            assert.ok(fit.available >= fit.needed, JSON.stringify(fit));
+        const actualYear = mobile.locator('dialog[open] [data-ui-date-year]');
+        const year = actualYear.locator('..').locator('[data-ui-select-value]');
+        const month = mobile.locator('dialog[open] [data-ui-date-month-select]').locator('..').locator('[data-ui-select-value]');
+        const checkFit = async () => {
+            await year.waitFor();
+            assert.match(await year.innerText(), /^[0-9]{4}$/);
+            for (const control of [year, month]) {
+                const dimensions = await control.evaluate(el => ({ clientWidth: el.clientWidth, scrollWidth: el.scrollWidth }));
+                assert.ok(dimensions.clientWidth > 0 && dimensions.scrollWidth <= dimensions.clientWidth + 1, JSON.stringify(dimensions));
+            }
         };
-        let fit = await fitting();
-        await assertMonthFits();
-        assert.ok(/^[0-9]{4}$/.test(fit.option) && fit.available >= fit.needed, JSON.stringify(fit));
+        await checkFit();
         if (out) await mobile.locator('dialog[open]').screenshot({ path: join(out, 'catalog-mobile-year.png'), animations: 'disabled' });
         await mobile.keyboard.press('Escape');
         await mobile.evaluate(() => document.documentElement.style.fontSize = '200%');
         await mobile.locator('#example-date-time-picker-trigger').tap();
-        await year.waitFor();
-        fit = await fitting();
-        await assertMonthFits();
-        assert.ok(fit.available >= fit.needed, JSON.stringify(fit));
+        await checkFit();
         if (out) await mobile.locator('dialog[open]').screenshot({ path: join(out, 'catalog-mobile-year-200.png'), animations: 'disabled' });
         const largeCalendar = mobile.locator('dialog[open]');
-        const nextDay = largeCalendar.locator('[data-ui-date-day="2026-11-07"]');
-        await nextDay.click();
+        await largeCalendar.locator('[data-ui-date-day="2026-11-07"]').click();
         await largeCalendar.locator('[data-ui-date-apply]').click();
-        assert.equal(await mobile.locator('#example-date-time').inputValue(), '2026-11-07T09:30');
-        await mobile.locator('#example-date-time-picker-trigger').tap();
-        await mobile.keyboard.press('Escape');
-        await mobile.locator('#catalog-index summary').first().tap();
-        await mobile.locator('#catalog-index a[href="#catalog-ui-date-picker"]').tap();
-        await mobile.locator('#catalog-ui-date-picker [data-catalog-snippet]').waitFor();
+        assert.match(await mobile.locator('#example-date-time').inputValue(), /^2026-11-07T09:30(?::00)?$/);
         assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
 
         const native = await browser.newPage({ javaScriptEnabled: false });
@@ -107,7 +84,7 @@ const out = process.env.DESIGN_SCREENSHOT_DIR;
         await Promise.all([native.waitForURL(/#overlay-example-title$/), native.locator('[data-listing-overlay]').getByRole('button', { name: 'Save changes' }).click()]);
         await native.locator('#overlay-workspace-name-error').waitFor();
         assert.equal(await native.locator('#overlay-workspace-name').isVisible(), true);
-        console.log('Catalog: 33 indexed specs, Blade clipboard, error recovery, avatars, mobile year fits, GET payload and no-JS passed');
+        console.log('Visual preview: section links, curated icons, error recovery, avatars, mobile year fits, GET payload and no-JS passed');
     } finally {
         await browser.close();
     }

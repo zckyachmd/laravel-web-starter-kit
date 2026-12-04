@@ -11,34 +11,23 @@ export function init() {
     const root = document.querySelector('[data-design-showcase]');
     if (!root) return;
 
-    const entries = [...root.querySelectorAll('[data-catalog-entry]')];
-    const openLinkedEntry = () => {
-        const id = location.hash.slice(1);
-        const entry = entries.find((candidate) => candidate.id === id);
-        if (entry) entry.open = true;
-    };
-    openLinkedEntry();
-    window.addEventListener('hashchange', openLinkedEntry);
-    for (const entry of entries) {
-        const copy = entry.querySelector('[data-catalog-copy]');
-        const snippet = entry.querySelector('[data-catalog-snippet]');
-        const status = entry.querySelector('[data-catalog-copy-status]');
-        copy.hidden = false;
-        copy.addEventListener('click', async () => {
-            status.hidden = false;
-            try {
-                await navigator.clipboard.writeText(snippet.textContent);
-                status.textContent = status.dataset.copied;
-            } catch {
-                const range = document.createRange();
-                range.selectNodeContents(snippet);
-                const selection = window.getSelection();
-                selection?.removeAllRanges();
-                selection?.addRange(range);
-                status.textContent = status.dataset.selectManually;
-            }
+    const toastDemo = root.querySelector('#toast-examples');
+    for (const opener of toastDemo?.querySelectorAll('[data-toast-demo]') || []) {
+        const toast = document.getElementById(opener.dataset.toastDemo);
+        if (!toast) continue;
+        const action = toast.querySelector('[data-toast-action]');
+        if (action) action.hidden = false;
+        opener.addEventListener('click', event => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            toast.dispatchEvent(new CustomEvent('ui:toast-show', { detail: { opener } }));
         });
     }
+    toastDemo?.addEventListener('ui:toast-action', () => {
+        const result = toastDemo.querySelector('[data-toast-demo-result]');
+        result.hidden = false;
+        result.textContent = result.dataset.actionResult;
+    });
 
     const appearanceLink = root.querySelector('[data-preview-appearance]');
     const details = root.querySelector('#preview-preferences');

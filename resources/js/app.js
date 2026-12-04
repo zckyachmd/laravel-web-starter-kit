@@ -1,5 +1,8 @@
 async function initializePage() {
     const controls = [];
+    if (document.querySelector('[data-ui-toast]')) {
+        controls.push(import('./components/toast.js').then(({ init }) => init()));
+    }
     if (document.querySelector('[data-ui-avatar-image]')) {
         controls.push(import('./components/avatar.js').then(({ init }) => init()));
     }

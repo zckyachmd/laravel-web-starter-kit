@@ -90,7 +90,9 @@
                         data-ui-date-launch
                         hidden
                     >
-                        <span id="{{ $field['id'] }}-picker-value" data-ui-date-value></span>
+                        <span id="{{ $field['id'] }}-picker-value" @class(['ui-date-picker__value', 'ui-date-picker__value--datetime' => $mode === 'datetime-local']) data-ui-date-value>
+                            <span data-ui-date-date-text></span><span data-ui-date-time-text hidden></span>
+                        </span>
                         <x-ui.icon name="calendar" size="sm" />
                     </button>
                     <dialog
@@ -104,12 +106,10 @@
                             <x-ui.icon-button size="sm" :label="__('date-picker.previous_month')" class="ui-date-picker__month-button" data-ui-date-prev><x-ui.icon name="chevron-right" size="sm" /></x-ui.icon-button>
                             <div class="ui-date-picker__period">
                                 <div class="ui-date-picker__period-field">
-                                    <select aria-label="{{ __('date-picker.month') }}" class="ui-select ui-select--sm" data-ui-date-month-select></select>
-                                    <x-ui.icon name="chevron-down" size="sm" />
+                                    <x-ui.select size="sm" :aria-label="__('date-picker.month')" data-ui-select-managed data-ui-date-month-select form="" />
                                 </div>
                                 <div class="ui-date-picker__period-field">
-                                    <select aria-label="{{ __('date-picker.year') }}" class="ui-select ui-select--sm" data-ui-date-year></select>
-                                    <x-ui.icon name="chevron-down" size="sm" />
+                                    <x-ui.select size="sm" :aria-label="__('date-picker.year')" data-ui-select-managed data-ui-date-year form="" />
                                 </div>
                             </div>
                             <p id="{{ $field['id'] }}-picker-month" class="sr-only" aria-live="polite" data-ui-date-month></p>
@@ -132,13 +132,17 @@
                             </div>
                         @endif
                         <p class="ui-date-picker__error" role="status" data-choose-day="{{ __('date-picker.choose_day') }}" data-choose-time="{{ __('date-picker.choose_time') }}" data-ui-date-feedback></p>
-                        <div class="ui-date-picker__dialog-actions">
-                            <x-ui.button type="button" variant="ghost" size="sm" data-ui-date-today>{{ __($mode === 'date' ? 'date-picker.today' : 'date-picker.now') }}</x-ui.button>
-                            @unless ($required)
-                                <x-ui.button type="button" variant="ghost" size="sm" data-ui-date-clear hidden>{{ __('date-picker.clear') }}</x-ui.button>
-                            @endunless
-                            <x-ui.button type="button" variant="ghost" size="sm" data-ui-date-cancel>{{ __('date-picker.cancel') }}</x-ui.button>
-                            <x-ui.button type="button" size="sm" data-ui-date-apply>{{ __('date-picker.apply') }}</x-ui.button>
+                        <div class="ui-date-picker__dialog-actions ui-picker-actions">
+                            <div class="ui-picker-actions__secondary">
+                                <x-ui.button type="button" variant="ghost" size="sm" data-ui-date-today>{{ __($mode === 'date' ? 'date-picker.today' : 'date-picker.now') }}</x-ui.button>
+                                @unless ($required)
+                                    <x-ui.button type="button" variant="ghost" size="sm" data-ui-date-clear hidden>{{ __('date-picker.clear') }}</x-ui.button>
+                                @endunless
+                            </div>
+                            <div class="ui-picker-actions__commit">
+                                <x-ui.button type="button" variant="outline" size="sm" data-ui-date-cancel>{{ __('date-picker.cancel') }}</x-ui.button>
+                                <x-ui.button type="button" size="sm" data-ui-date-apply>{{ __('date-picker.apply') }}</x-ui.button>
+                            </div>
                         </div>
                     </dialog>
                     <p id="{{ $field['id'] }}-picker-invalid" class="ui-date-picker__error" role="alert" data-ui-date-invalid hidden></p>
