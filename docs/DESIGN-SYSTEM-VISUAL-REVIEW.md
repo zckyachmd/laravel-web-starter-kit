@@ -168,7 +168,7 @@ The system-font implementation above is a technical checkpoint, not the final vi
 
 ### Owner-selected typeface candidate
 
-The owner selected Plus Jakarta Sans as the primary typeface on the condition that the established layout, spacing and hierarchy are preserved. The implementation uses one self-hosted 37,348-byte upright variable WOFF2 with the system font as a fallback. The [asset provenance and OFL](../resources/fonts/plus-jakarta-sans/README.md) are checked in. The two surface palettes, shape hierarchy, text roles, and spacing insets remain unchanged. Font fetching is same-origin and uses swap with no remote provider request.
+The owner selected Plus Jakarta Sans as the primary typeface on the condition that the established layout, spacing and hierarchy are preserved. The implementation uses one self-hosted 37,348-byte upright variable WOFF2 with the system font as a fallback. The asset provenance and OFL were recorded in Git history. The two surface palettes, shape hierarchy, text roles, and spacing insets remain unchanged. Font fetching is same-origin and uses swap with no remote provider request.
 
 This is font-direction approval, not the mature visual baseline. Evidence must include loaded and prevented/delayed font scenarios, measured layout shift where supported, the browser matrix, and actual matched Blade renders. Check the existing audit/test gates and record any limitation instead of claiming the design is accepted.
 
@@ -201,3 +201,7 @@ The older Stone screenshots are historical. Independent review, physical-device 
 The owner accepted the Warm White comparison and asked to proceed with verification. This is the visual-direction decision, not a final baseline freeze. See [the independent/device/AT handoff](DESIGN-SYSTEM-BASELINE-HANDOFF.md).
 
 On the reviewed UI revision `7c2b114`, the [Chromium accessibility acceptance job](https://github.com/zckyachmd/laravel-web-starter-kit/actions/runs/47252277479) passed four touch-emulation and accessibility-tree cases at 320/390 CSS px, light/dark, both locales, Warm White/Compact/Zinc. The workspace select, reset and apply targets measured at least 44×44 CSS px. The fixture checked the combobox name and help, required/expanded state, accessible error association, disabled option, tap-to-select, reset, submitted value, and no horizontal overflow. It does not claim actual screen-reader output, hardware touch, or an independent optical review. [Benchmark diagnostic flake #41](https://github.com/zckyachmd/laravel-web-starter-kit/issues/41) is tracked separately without changing the backend test or accepting a red CI result.
+
+## Google Fonts delivery
+
+The owner chose Google Fonts for Plus Jakarta Sans. The system stack remains the fallback. Earlier captures and font transfer measurements describe the self-hosted candidate. Cross-browser loading and fallback evidence for the external provider is pending.

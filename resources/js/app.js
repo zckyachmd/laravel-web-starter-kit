@@ -1,6 +1,6 @@
-async function initializePageModules() {
+async function initializePage() {
     if (document.querySelector('[data-ui-select]')) {
-        const { init } = await import('./modules/select.js');
+        const { init } = await import('./components/select.js');
         init();
     }
 
@@ -10,4 +10,4 @@ async function initializePageModules() {
     }
 }
 
-initializePageModules().catch((error) => console.error('Page module failed to initialize.', error));
+initializePage().catch((error) => console.error('Page behavior failed to initialize.', error));

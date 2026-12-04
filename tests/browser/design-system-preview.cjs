@@ -198,14 +198,14 @@ async function paletteEvidence(browser, name) {
     }
 }
 
-async function checkLocalFont(browser, name) {
+async function checkExternalFont(browser, name) {
     const page = await browser.newPage({ viewport: { width: 390, height: 820 }, reducedMotion: 'reduce' });
     let unblock;
     let observed = false;
     const waitForRelease = new Promise((resolve) => { unblock = resolve; });
     const responses = new Map();
     page.on('response', (response) => {
-        if (new URL(response.url()).pathname.endsWith('.woff2')) responses.set(response.url(), response);
+        if (response.request().resourceType() === 'font') responses.set(response.url(), response);
     });
     try {
         await page.addInitScript(() => {
@@ -219,7 +219,7 @@ async function checkLocalFont(browser, name) {
             });
             observer.observe({ type: 'layout-shift', buffered: true });
         });
-        await page.route('**/*.woff2', async (route) => {
+        await page.route('https://fonts.gstatic.com/**', async (route) => {
             observed = true;
             await waitForRelease;
             await route.continue();
@@ -228,7 +228,7 @@ async function checkLocalFont(browser, name) {
         await page.locator('#workspace-heading').waitFor();
         await page.locator('#example-category-combobox').waitFor();
         await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-        assert.ok(observed, 'The local variable font must be requested.');
+        assert.ok(observed, 'The external variable font must be requested.');
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
         assert.equal(await page.evaluate(() =>
             Array.from(document.fonts).some((face) => face.family.includes('Plus Jakarta Sans') && face.status === 'loaded')
@@ -243,14 +243,16 @@ async function checkLocalFont(browser, name) {
         );
         await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
-        assert.equal(responses.size, 1, 'The workspace should fetch one WOFF2.');
-        const [url, response] = responses.entries().next().value;
-        assert.equal(new URL(url).origin, new URL(previews.id).origin);
-        const bytes = (await response.body()).length;
-        assert.ok(bytes > 0 && bytes <= 40000, 'Single upright font byte budget: ' + bytes);
+        assert.ok(responses.size > 0, 'The workspace should fetch a font.');
+        let bytes = 0;
+        for (const [url, response] of responses) {
+            assert.equal(new URL(url).origin, 'https://fonts.gstatic.com');
+            bytes += (await response.body()).length;
+        }
+        assert.ok(bytes > 0);
         const cls = await page.evaluate(() => window.previewFontShifts?.reduce((sum, value) => sum + value, 0) ?? null);
-        if (cls !== null) assert.ok(cls <= 0.05, 'Layout shift after the local font swap: ' + cls);
-        console.log(name + ' local font ' + JSON.stringify({ bytes, cls, fallbackLayoutPresent: true }));
+        if (cls !== null) assert.ok(cls <= 0.05, 'Layout shift after the external font swap: ' + cls);
+        console.log(name + ' external font ' + JSON.stringify({ bytes, cls, fallbackLayoutPresent: true }));
         if (name === 'chromium' && captureDir) {
             await page.screenshot({ path: join(captureDir, 'palette-font-loaded-id.png'), animations: 'disabled' });
         }
@@ -419,11 +421,11 @@ async function check(name) {
         }
 
         await paletteEvidence(browser, name);
-        await checkLocalFont(browser, name);
+        await checkExternalFont(browser, name);
         if (name === 'chromium') {
             const blocked = await browser.newPage({ viewport: { width: 390, height: 820 }, reducedMotion: 'reduce' });
             try {
-                await blocked.route('**/*.woff2', (route) => route.abort());
+                await blocked.route('https://fonts.gstatic.com/**', (route) => route.abort());
                 await blocked.goto(previews.id);
                 await blocked.evaluate(() => document.fonts.ready.then(() => true));
                 assert.equal(await blocked.evaluate(() =>

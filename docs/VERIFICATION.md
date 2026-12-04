@@ -20,7 +20,7 @@ Unit tests for domain rules; feature tests for routes, auth, config states, vali
 ## Performance requirements
 - SQL performs filtering/sorting/pagination; allowlisted bounded params, deterministic tie-breaker, indexes based on actual plans, relevant columns, eager loading, no query per row/component. Measure wildcard search and deep pagination; use cursor only when justified. Short transactions, concurrency constraints, batch log pruning.
 - Resolve settings/preferences/catalog once per request, cache appropriate shared data and invalidate after commit; no stale authorization, no DB queries from primitive views. Avoid per-request diagnostics database writes. Audit critical writes reliably. Retention and resource budgets configurable.
-- Assets page-specific; charts/passkeys only where needed, optimized CSS and versioned cacheable assets; system/self-hosted WOFF2, optimized thumbnails, no mandatory CDN; avoid layout shift and costly animation. SSR forms remain responsive; no unnecessary fetches.
+- Assets page-specific; charts/passkeys only where needed, optimized CSS and versioned cacheable assets; Google Fonts for Plus Jakarta Sans with a system fallback, optimized thumbnails, no required CDN for application behavior; avoid layout shift and costly animation. SSR forms remain responsive; no unnecessary fetches.
 - OpenSpout streaming with lazy queries, bounded rows/columns/ZIP expansion/file size, chunked persistence, time/memory/temp disk caps; avoid collecting full data. Queue heavy tasks, bound concurrency, stream files, image pixel limits. Verify backup peak disk/CPU/I/O and normal traffic impact. No unlimited memory/time as a fix.
 
 ## D20 performance budgets — approved 2026-12-03

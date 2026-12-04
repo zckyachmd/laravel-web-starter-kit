@@ -1,16 +1,8 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200..800&display=swap");
 @import 'tailwindcss';
 
 @source '../views/**/*.blade.php';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-
-/* One licensed, self-hosted variable face. The system stack remains the fallback. */
-@font-face {
-    font-family: 'Plus Jakarta Sans';
-    src: url('../fonts/plus-jakarta-sans/PlusJakartaSans-Latin.woff2') format('woff2');
-    font-style: normal;
-    font-weight: 200 800;
-    font-display: swap;
-}
 
 @theme inline {
     --font-sans: var(--font-family);
@@ -769,20 +761,17 @@ body {
 
 .ui-choice--checkbox { border-radius: 0.35rem; }
 .ui-choice--radio { border-radius: 50%; }
-.ui-choice--checkbox::after {
+.ui-choice--checkbox:checked::after {
     position: absolute;
-    top: 0.16rem;
-    left: 0.38rem;
-    width: 0.36rem;
-    height: 0.66rem;
-    border: solid var(--primary-foreground);
-    border-width: 0 2px 2px 0;
+    inset: 0;
+    margin: auto;
+    width: 0.875rem;
+    height: 0.625rem;
+    background: var(--primary-foreground);
+    clip-path: polygon(0 47%, 13% 30%, 37% 65%, 87% 0, 100% 17%, 37% 100%);
     content: '';
-    opacity: 0;
-    transform: rotate(45deg);
 }
 .ui-choice--checkbox:checked { border-color: var(--primary); background: var(--primary); }
-.ui-choice--checkbox:checked::after { opacity: 1; }
 .ui-choice--radio:checked { border-color: var(--primary); background: radial-gradient(circle, var(--primary) 0 0.35rem, var(--surface) 0.39rem); }
 .ui-choice:disabled { cursor: not-allowed; opacity: 0.55; }
 
@@ -826,6 +815,7 @@ body {
 
 @media (forced-colors: active) {
     .ui-choice { appearance: auto; accent-color: Highlight; }
+    .ui-choice--checkbox:checked::after { content: none; }
     .ui-switch { forced-color-adjust: none; border-color: ButtonText; }
     .ui-switch:checked { border-color: Highlight; background: Highlight; }
     .ui-switch::after { background: Canvas; }

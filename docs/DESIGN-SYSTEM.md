@@ -67,7 +67,7 @@ The custom list supports arrow keys, Home/End, Enter/Space, Escape and typeahead
 
 ## JavaScript entry and preview isolation
 
-`resources/js/app.js` is the only application JavaScript entry in `vite.config.js`. It checks for DOM markers and dynamically imports focused modules: the select module only on pages with `[data-ui-select]`, and `design-showcase.js` only on the local preview with `[data-design-showcase]`. The showcase module is a separate generated dynamic chunk, not a Vite entry or an eager dependency. No Alpine, React, Vue, UI framework or global application state is introduced.
+`resources/js/app.js` is the only application JavaScript entry in `vite.config.js`. It checks for DOM markers and dynamically imports the select UI component from `resources/js/components/select.js` only on pages with `[data-ui-select]`; page-specific behavior such as `resources/js/modules/design-showcase.js` loads only on the local preview with `[data-design-showcase]`. Components hold reusable UI behavior, while modules hold page or feature behavior. Each stays a separate generated dynamic chunk, not a Vite entry or an eager dependency. No Alpine, React, Vue, UI framework or global application state is introduced.
 
 The local preview's small inline head resolver runs before the stylesheet to apply allowlisted, device-local appearance, density and accent values for first paint. It catches unavailable storage. The dynamically loaded preview module synchronizes its native settings selects and persists changes; it does not duplicate initial preference resolution. CSP and other security headers are unchanged.
 
@@ -139,7 +139,7 @@ The goal is a recognizable visual and component language without a shadcn/React 
 | Disclosure text bypassed typography roles, and the source did not say what to inherit. | Use the label font size, weight, leading and tracking for disclosure; retain the existing display/body/label/help hierarchy and Plus Jakarta Sans instead of copying example headings or swapping fonts. | [Typeset](https://ui.shadcn.com/docs/typeset) |
 | Visual similarity alone could be mistaken for API or behavior parity. | Use button variants/sizes and field/label/description/error anatomy as references. Blade keeps native form ownership, reset, validation, no-JS select, visible focus and mobile control sizes. Match functions intentionally, not prop spellings. Searchable comboboxes/tables are #7; sidebar/shell and production Appearance are #8; auth/public are #9; preference persistence is #12. | [Button](https://ui.shadcn.com/docs/components/base/button), [Select](https://ui.shadcn.com/docs/components/base/select) |
 
-For a new component, record its upstream pattern, Blade part or behavior used, intentional deviations, applicable states and a browser/accessibility test. Do not add React, shadcn-generated JS, third-party fonts, or one-off raw swatches to Blade. For current typography measurements and page layout contracts see [DESIGN.md](../DESIGN.md#foundations).
+For a new component, record its upstream pattern, Blade part or behavior used, intentional deviations, applicable states and a browser/accessibility test. Do not add React, shadcn-generated JS, component-specific font requests, or one-off raw swatches to Blade. For current typography measurements and page layout contracts see [DESIGN.md](../DESIGN.md#foundations).
 
 ## Recoloring surfaces
 
