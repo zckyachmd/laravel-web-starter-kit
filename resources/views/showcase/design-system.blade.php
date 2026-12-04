@@ -54,87 +54,7 @@
 </head>
 <body>
     <div data-design-showcase class="min-h-screen bg-background text-foreground">
-        <header class="ds-preview-header border-b border-border bg-surface" data-preview-header data-overlay-top-boundary>
-            <div class="mx-auto grid min-w-0 max-w-workspace px-page-inline">
-                <div class="flex min-w-0 items-center justify-between gap-action py-2">
-                    <div class="ds-preview-brand" data-preview-brand>
-                        <span class="ds-preview-brand__mark" aria-hidden="true"><x-ui.icon name="sliders" /></span>
-                        <div class="min-w-0">
-                            <p class="ds-preview-brand__name">{{ $previewBrand }}</p>
-                            <x-ui.heading id="catalog-heading" level="1" size="label">{{ __('design-system.catalog.title') }}</x-ui.heading>
-                        </div>
-                    </div>
-                    <div class="flex shrink-0 items-center gap-field">
-                        <x-ui.button icon="sun" :label="__('design-system.appearance')" :title="__('design-system.appearance')" popovertarget="preview-preferences" aria-controls="preview-preferences" variant="outline" data-preview-appearance />
-                        <x-ui.button icon="globe" :label="__('design-system.catalog.language')" :title="__('design-system.catalog.language')" popovertarget="preview-language" aria-controls="preview-language" variant="outline" data-preview-language />
-                    </div>
-                </div>
-                <section id="preview-preferences" popover="auto" class="ds-preview-popover ds-preview-popover--preferences" aria-labelledby="preview-preferences-title" data-preview-popover>
-                    <div class="flex items-center justify-between gap-action">
-                        <x-ui.heading id="preview-preferences-title" level="2" size="label">{{ __('design-system.preferences') }}</x-ui.heading>
-                        <x-ui.button icon="x" :label="__('design-system.close_overlay')" popovertarget="preview-preferences" popovertargetaction="hide" size="sm" variant="ghost" data-preview-preferences-close />
-                    </div>
-                    <div class="ds-preview-preferences-grid">
-                        <div class="grid min-w-0 gap-field">
-                            <x-ui.label for="appearance">{{ __('design-system.appearance') }}</x-ui.label>
-                            <x-ui.select id="appearance" data-showcase-preference="appearance">
-                                @foreach ($appearanceOptions as $value => $label)
-                                    <option value="{{ $value }}">{{ $label }}</option>
-                                @endforeach
-                            </x-ui.select>
-                        </div>
-                        <div class="grid min-w-0 gap-field">
-                            <x-ui.label for="density">{{ __('design-system.density') }}</x-ui.label>
-                            <x-ui.select id="density" data-showcase-preference="density">
-                                @foreach ($densityOptions as $value => $label)
-                                    <option value="{{ $value }}">{{ $label }}</option>
-                                @endforeach
-                            </x-ui.select>
-                        </div>
-                        <div class="grid min-w-0 gap-field">
-                            <x-ui.label for="palette">{{ __('design-system.palette') }}</x-ui.label>
-                            <x-ui.select id="palette" data-showcase-preference="palette">
-                                @foreach ($paletteOptions as $value => $label)
-                                    <option value="{{ $value }}">{{ $label }}</option>
-                                @endforeach
-                            </x-ui.select>
-                        </div>
-                        <div class="grid min-w-0 gap-field">
-                            <x-ui.label for="accent">{{ __('design-system.accent') }}</x-ui.label>
-                            <x-ui.select id="accent" data-showcase-preference="accent">
-                                @foreach ($accentOptions as $value => $label)
-                                    <option value="{{ $value }}">{{ $label }}</option>
-                                @endforeach
-                            </x-ui.select>
-                        </div>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-field pt-3">
-                        <x-ui.text size="sm" tone="strong" id="clock-format-label">{{ __('design-system.clock_format') }}</x-ui.text>
-                        <x-ui.button-group aria-labelledby="clock-format-label">
-                            <x-ui.button variant="outline" size="sm" data-clock-format="12" aria-pressed="false">{{ __('design-system.clock_12') }}</x-ui.button>
-                            <x-ui.button variant="outline" size="sm" data-clock-format="24" aria-pressed="true">{{ __('design-system.clock_24') }}</x-ui.button>
-                        </x-ui.button-group>
-                    </div>
-                </section>
-                <nav id="preview-language" popover="auto" class="ds-preview-popover ds-preview-popover--language" aria-label="{{ __('design-system.catalog.language') }}" data-preview-popover>
-                    @foreach (['en' => 'English', 'id' => 'Bahasa Indonesia'] as $locale => $label)
-                        <x-ui.button :href="route('dev.design-system', array_replace($query, array_filter(['lang' => $locale, 'category' => $selectedCategory])))"
-                            :lang="$locale" :hreflang="$locale" :aria-current="$previewLocale === $locale ? 'true' : null"
-                            :trailing-icon="$previewLocale === $locale ? 'check' : null" class="ds-preview-popover__locale" variant="ghost">{{ $label }}</x-ui.button>
-                    @endforeach
-                </nav>
-                <nav aria-label="{{ __('design-system.catalog.quick_links') }}" class="ds-preview-links">
-                    <a class="ds-text-link" href="#listing-preview">{{ __('design-system.listings.heading') }}</a>
-                    <a class="ds-text-link" href="#primitives-heading">{{ __('design-system.catalog.controls') }}</a>
-                    <a class="ds-text-link" href="#date-input-heading">{{ __('date-picker.demo_heading') }}</a>
-                    <a class="ds-text-link" href="#card-examples-heading">{{ __('design-system.card_examples') }}</a>
-                    <a class="ds-text-link" href="#overlay-examples">{{ __('design-system.overlay_examples') }}</a>
-                    <a class="ds-text-link" href="#toast-examples">Toast</a>
-                    <a class="ds-text-link" href="#icon-catalog-heading">{{ __('design-system.icon_catalog') }}</a>
-                    <a class="ds-text-link" href="#tooltip-example-heading">Tooltip</a>
-                </nav>
-            </div>
-        </header>
+        @include('pages.design-system.components.topbar')
 
         <main class="mx-auto grid min-w-0 max-w-workspace grid-cols-[minmax(0,1fr)] gap-section px-page-inline py-section">
             <section aria-labelledby="workspace-heading" class="grid gap-group">
@@ -238,18 +158,18 @@
                     </div>
                     <div class="grid gap-3 py-5 md:grid-cols-[minmax(10rem,0.55fr)_minmax(0,1fr)] md:items-start">
                         <div class="grid gap-1">
-                            <x-ui.heading level="3" size="subsection">{{ __('design-system.button_variants') }}</x-ui.heading>
+                            <x-ui.heading id="button-variants-heading" level="3" size="subsection">{{ __('design-system.button_variants') }}</x-ui.heading>
                             <x-ui.text size="sm" tone="muted">{{ __('design-system.button_anatomy_note') }}</x-ui.text>
                         </div>
                         <div class="grid gap-3">
-                            <x-ui.button-group :label="__('design-system.button_variants')">
+                            <div class="flex flex-wrap items-center gap-field" role="group" aria-labelledby="button-variants-heading" data-button-variants>
                                 <x-ui.button>{{ __('design-system.primary') }}</x-ui.button>
                                 <x-ui.button variant="secondary">{{ __('design-system.secondary') }}</x-ui.button>
                                 <x-ui.button variant="outline">{{ __('design-system.outline') }}</x-ui.button>
                                 <x-ui.button variant="ghost">{{ __('design-system.ghost') }}</x-ui.button>
                                 <x-ui.button variant="destructive">{{ __('design-system.destructive') }}</x-ui.button>
                                 <x-ui.button variant="link">{{ __('design-system.link') }}</x-ui.button>
-                            </x-ui.button-group>
+                            </div>
                             <div class="grid gap-field" id="button-icon-examples">
                                 <x-ui.text size="sm" strong>{{ __('ui.button_icon_examples') }}</x-ui.text>
                                 <div class="flex flex-wrap items-center gap-action">

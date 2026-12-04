@@ -23,6 +23,19 @@ const out = process.env.DESIGN_SCREENSHOT_DIR;
         assert.equal(await page.locator('[data-catalog-entry], #catalog-index').count(), 0);
         assert.equal(await page.locator('.ds-preview-links a').count(), 8);
         const header = page.locator('[data-preview-header]');
+        const desktopRow = await header.locator('[data-preview-topbar]').evaluate(el => {
+            const rect = selector => el.querySelector(selector).getBoundingClientRect();
+            const brand = rect('[data-preview-brand]');
+            const nav = rect('[data-preview-inline-sections]');
+            const actions = rect('[data-preview-header-actions]');
+            const middle = box => box.top + box.height / 2;
+            return { brand: middle(brand), links: middle(nav), actions: middle(actions),
+                ordered: brand.right <= nav.left && nav.right <= actions.left };
+        });
+        assert.equal(desktopRow.ordered, true);
+        assert.ok(Math.abs(desktopRow.brand - desktopRow.links) <= 2 && Math.abs(desktopRow.links - desktopRow.actions) <= 2,
+            'Desktop brand, section links and actions share one row.');
+        assert.equal(await header.locator('[data-preview-sections-trigger]').isVisible(), false);
         const appearance = header.getByRole('button', { name: 'Appearance', exact: true });
         const language = header.getByRole('button', { name: 'Language', exact: true });
         assert.equal(await appearance.locator('svg').count(), 1);
@@ -104,7 +117,15 @@ const out = process.env.DESIGN_SCREENSHOT_DIR;
         const mobile = await browser.newPage({ viewport: { width: 320, height: 800 }, colorScheme: 'dark', isMobile: true, hasTouch: true });
         await mobile.goto(id);
         const mobileHeader = mobile.locator('[data-preview-header]');
-        const mobileNav = mobileHeader.locator('.ds-preview-links');
+        const mobileNav = mobileHeader.locator('#preview-sections');
+        const mobileMenu = mobileHeader.locator('[data-preview-sections-trigger]');
+        assert.equal(await mobileHeader.locator('[data-preview-inline-sections]').isVisible(), false);
+        assert.equal(await mobileMenu.isVisible(), true);
+        const brandBox = await mobileHeader.locator('[data-preview-brand]').boundingBox();
+        const actionBox = await mobileHeader.locator('[data-preview-header-actions]').boundingBox();
+        assert.ok(brandBox.x + brandBox.width <= actionBox.x);
+        assert.ok(Math.abs(brandBox.y + brandBox.height / 2 - actionBox.y - actionBox.height / 2) <= 2,
+            'Mobile keeps brand and menu actions on the same row.');
         const scrollAtEntry = await mobile.evaluate(() => scrollY);
         await mobileHeader.getByRole('button', { name: 'Tampilan' }).tap();
         const prefs = mobileHeader.locator('#preview-preferences:popover-open');
@@ -115,9 +136,17 @@ const out = process.env.DESIGN_SCREENSHOT_DIR;
         if (out) await mobile.screenshot({ path: join(out, 'catalog-header-preferences-mobile.png'), animations: 'disabled' });
         await mobile.locator('[data-preview-preferences-close]').tap();
         await prefs.waitFor({ state: 'hidden' });
-        assert.ok(await mobileNav.evaluate(el => el.scrollWidth > el.clientWidth), 'Quick navigation scrolls inside the header.');
-        await mobileNav.getByRole('link', { name: 'Tooltip', exact: true }).press('Enter');
+        await mobileMenu.tap();
+        await mobileNav.waitFor();
+        assert.equal(await mobileNav.getByRole('link').count(), 8);
+        if (out) await mobile.screenshot({ path: join(out, 'catalog-topbar-menu-mobile.png'), animations: 'disabled' });
+        await mobile.keyboard.press('Escape');
+        await mobileNav.waitFor({ state: 'hidden' });
+        assert.equal(await mobileMenu.evaluate(el => el === document.activeElement), true);
+        await mobileMenu.tap();
+        await mobileNav.getByRole('link', { name: 'Tooltip', exact: true }).tap();
         await mobile.waitForURL(/#tooltip-example-heading$/);
+        await mobileNav.waitFor({ state: 'hidden' });
         // A hash update precedes the smooth document scroll. Wait for the real destination.
         await mobile.waitForFunction(() => {
             const header = document.querySelector('[data-preview-header]').getBoundingClientRect();

@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
 const base = process.env.DESIGN_PREVIEW_ID || 'http://127.0.0.1:8176/__dev/design-system';
-const sample = '.ui-button-group .ui-button--primary';
+const sample = '[data-button-variants] .ui-button--primary';
 const state = (button) => button.evaluate((el) => {
     const { x, y, width, height } = el.getBoundingClientRect();
     const css = getComputedStyle(el);

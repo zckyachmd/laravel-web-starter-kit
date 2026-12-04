@@ -27,7 +27,6 @@ Anonymous components live in `resources/views/components/ui`. They use native se
 | `x-ui.icon` | Small allowlisted inline SVG set; decorative by default or named with `label`; `size` `sm`, `md`, `lg`. |
 | `x-ui.label` | Native clickable `label`; accepts `for` and `required`. |
 | `x-ui.button` | Native button; `variant` `primary`, `secondary`, `outline`, `ghost`, `destructive`, `link`; `size` `sm`, `md`, `lg`, `icon`; accepts `type`, `disabled`, and `loading`. Use `icon` with an accessible `label` for a square icon-only action. Loading and `aria-disabled="true"` both produce native `disabled`; loading also sets `aria-busy="true"`. |
-| `x-ui.button-group` | Slot wrapper with `role="group"`; optional accessible `label`. |
 | `x-ui.input` | Native input; forwards `type`, `name`, autocomplete, disabled and validation attributes; renders values except for file and password; `size` `sm`, `md`, `lg`; optional `error` connects the field error by ID. |
 | `x-ui.textarea` | Native textarea with the same size and validation behavior as input. |
 | `x-ui.select` | Native single-select fallback enhanced to a select-only combobox/listbox when JavaScript loads; `size` `sm`, `md`, `lg`; supports option and optgroup slots and `error`. `multiple` is rejected. |
