@@ -120,7 +120,7 @@ const path = '/__dev/design-system/listings';
         await Promise.all([mobile.waitForURL(/sort=updated/), mobile.getByRole('button', { name: 'Terapkan filter' }).tap()]);
         assert.equal(await mobile.locator('#listing-sort').inputValue(), 'updated');
         await mobile.locator('[data-listing-menu] > summary[aria-label="Aksi untuk Mobile Navigation and Accessibility Review"]').tap();
-        assert.equal(await mobile.getByText('Hanya baca', { exact: true }).isVisible(), true);
+        await mobile.getByText('Hanya baca', { exact: true }).waitFor({ timeout: 5000 });
         await mobile.close();
 
         const noJS = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 820 } });
