@@ -186,3 +186,12 @@ The owner chose Plus Jakarta Sans as the primary typeface direction, conditional
 The owner requested [shadcn/ui Colors](https://ui.shadcn.com/colors) plus the typography, layout and component references without shadcn runtime. The intermediate `739df51` Slate/Stone candidate passed [normal CI](https://github.com/zckyachmd/laravel-web-starter-kit/actions/runs/47250489347) (25 tests / 228 assertions, 20 primitive contracts) and the [browser matrix](https://github.com/zckyachmd/laravel-web-starter-kit/actions/runs/47250514278). Its direct Stone alternative appeared too brown to the owner and is superseded. It is not a baseline or recommendation.
 
 The alternate preview is now **Warm White / Putih hangat**. Two light surfaces blend a small amount of Amber-50 into neutral/off-white swatches; the dark surfaces are predominantly neutral with restrained Stone and neutral text/boundaries. The internal key remains `sand`, so an existing local preview preference still resolves. Neutral/Slate, independent accents/statuses, Plus Jakarta Sans, radii, and native form behavior are unchanged. See the canonical [gap analysis and role mapping](DESIGN-SYSTEM.md#shadcn-reference-mapping). Re-render matched palettes and verify contrast before review, keeping all captures provisional.
+
+### Warm White review captures
+
+Candidate revision [`70d05e3`](https://github.com/zckyachmd/laravel-web-starter-kit/commit/70d05e3629e9d136692fc6e9b5f8bb5ca7a65232), [normal CI](https://github.com/zckyachmd/laravel-web-starter-kit/actions/runs/47251489766), and [isolated browser evidence / full capture bundle](https://github.com/zckyachmd/laravel-web-starter-kit/actions/runs/47251519301). The two representative Chromium screenshots use real Blade on the same workflow and are for review, not regression goldens:
+
+- [Light, desktop EN, 1440px](screenshots/candidate-warm-white/Warm-White-Light-Desktop.png): Warm White, Comfortable, Zinc. Canvas and panel have a restrained ivory tint; popovers remain white.
+- [Dark, mobile ID, 390px](screenshots/candidate-warm-white/Warm-White-Dark-Mobile.png): Warm White, Comfortable, Zinc. Canvas, panel and popover stay close to neutral gray without a brown foreground or control boundary.
+
+The older Stone screenshots are historical. Independent review, physical-device and assistive-technology checks or disposition, and baseline acceptance remain open. No theme editor or account persistence was added.
