@@ -36,6 +36,12 @@ async function initializePage() {
     if (document.querySelector('[data-listing-overlay], [data-preview-overlay]')) {
         controls.push(import('./components/dialog.js').then(({ init }) => init()));
     }
+    if (document.querySelector('[data-app-shell]')) {
+        controls.push(import('./components/app-shell.js').then(({ init }) => init()));
+    }
+    if (document.querySelector('[data-app-shell] [data-listing-preview]')) {
+        controls.push(import('./pages/design-system/listings-preview.js').then(({ init }) => init()));
+    }
     await Promise.all(controls);
 
     if (document.querySelector('[data-design-showcase]')) {

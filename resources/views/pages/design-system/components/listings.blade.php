@@ -1,10 +1,12 @@
 @php
-    $listingUrl = fn (array $overrides = []) => route('dev.design-system', array_replace($query, $overrides));
+    $listingRoute ??= 'dev.design-system';
+    $listingActionRoute ??= 'dev.design-system.listing-action';
+    $listingUrl = fn (array $overrides = []) => route($listingRoute, array_replace($query, $overrides));
     $clearUrl = $listingUrl(['q' => null, 'status' => null, 'name_filter' => null, 'updated_filter' => null, 'view' => null, 'from' => null, 'to' => null, 'page' => null]).'#listing-preview';
-    $listingFormUrl = route('dev.design-system').'#listing-preview';
-    $actionUrl = route('dev.design-system.listing-action', $query);
+    $listingFormUrl = route($listingRoute).'#listing-preview';
+    $actionUrl = route($listingActionRoute, $query);
     $modeUrl = fn (string $name, int $row) => $listingUrl(['mode' => $name, 'row' => $row]).($name === 'confirm' ? '#listing-confirm' : ($name === 'detail' ? '#listing-row-'.$row : '#listing-preview'));
-    $sortUrl = fn (string $column, ?string $direction = null) => route('dev.design-system', array_replace(array_diff_key($query, ['page' => true]), [
+    $sortUrl = fn (string $column, ?string $direction = null) => route($listingRoute, array_replace(array_diff_key($query, ['page' => true]), [
         'sort' => $column, 'dir' => $direction ?? ($filters['sort'] === $column && $filters['dir'] === 'asc' ? 'desc' : 'asc'),
     ])).'#listing-preview';
     $returnUrl = $listingUrl().($selected ? '#listing-menu-'.$selected['id'] : '#listing-preview');

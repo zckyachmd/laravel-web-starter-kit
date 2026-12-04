@@ -36,20 +36,7 @@
     <meta name="robots" content="noindex, nofollow">
     <meta name="color-scheme" content="light dark">
     <title>{{ __('design-system.catalog.title') }} · {{ $previewBrand }}</title>
-    <script>
-        (() => {
-            try {
-                for (const name of ['appearance', 'density', 'accent', 'palette', 'clock']) {
-                    const value = localStorage.getItem(`starter-kit:${name}`);
-                    const allowed = document.documentElement.dataset[`${name}Options`].split(' ');
-
-                    if (allowed.includes(value)) {
-                        document.documentElement.dataset[name === 'appearance' ? 'theme' : name] = value;
-                    }
-                }
-            } catch {}
-        })();
-    </script>
+    <x-shell.preview-preferences />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>

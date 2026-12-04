@@ -15,9 +15,27 @@ class DevDesignSystemController
 
     private const OVERLAY_SIZES = ['sm', 'md', 'lg', '2lg', 'fullscreen'];
 
+    public function dashboard(): View
+    {
+        $this->ensurePreview();
+
+        return view('pages.workspace.dashboard', [
+            'records' => collect($this->rows())->sortByDesc('updated')->take(3),
+        ]);
+    }
+
+    public function help(): View
+    {
+        $this->ensurePreview();
+
+        return view('pages.workspace.help');
+    }
+
     public function index(Request $request): View|RedirectResponse
     {
         $this->ensurePreview();
+        $listingPage = $request->routeIs('dev.workspace.listings');
+        $listingRoute = $listingPage ? 'dev.workspace.listings' : 'dev.design-system';
         $rows = $this->rows();
         $columnOptions = [];
         foreach (['name', 'status', 'updated'] as $column) {
@@ -50,7 +68,7 @@ class DevDesignSystemController
         ]);
 
         if ($validator->fails()) {
-            return redirect()->route('dev.design-system')->withErrors($validator);
+            return redirect()->route($listingRoute)->withErrors($validator);
         }
 
         $validated = $validator->validated();
@@ -103,9 +121,28 @@ class DevDesignSystemController
             count($matching),
             $perPage,
             $page,
-            ['path' => route('dev.design-system')],
+            ['path' => route($listingRoute)],
         );
         $listing->appends(array_diff_key($query, ['page' => true]))->fragment('listing-preview');
+        $listingData = [
+            'listing' => $listing,
+            'filters' => $filters,
+            'columnOptions' => $columnOptions,
+            'query' => $query,
+            'mode' => $mode,
+            'selected' => $selected,
+            'hasFilters' => $filters['q'] !== '' || $filters['status'] !== null || $filters['view'] === 'managed'
+                || $filters['name_filter'] !== null || $filters['updated_filter'] !== null
+                || $filters['from'] !== null || $filters['to'] !== null,
+        ];
+
+        if ($listingPage) {
+            return view('pages.workspace.listings', $listingData + [
+                'listingRoute' => $listingRoute,
+                'listingActionRoute' => 'dev.workspace.listing-action',
+            ]);
+        }
+
         $category = $request->query('category');
 
         $componentContract = json_decode(file_get_contents(base_path('docs/design-system/components.json')), true, flags: JSON_THROW_ON_ERROR);
@@ -123,26 +160,18 @@ class DevDesignSystemController
             'overlaySize' => $validated['overlay_size'] ?? 'md',
             'iconNames' => $componentContract['components']['icon']['props']['name']['values'],
             'selectedCategory' => in_array($category, ['one', 'two'], true) ? $category : null,
-            'listing' => $listing,
-            'filters' => $filters,
-            'columnOptions' => $columnOptions,
-            'query' => $query,
-            'mode' => $mode,
-            'selected' => $selected,
-            'hasFilters' => $filters['q'] !== '' || $filters['status'] !== null || $filters['view'] === 'managed'
-                || $filters['name_filter'] !== null || $filters['updated_filter'] !== null
-                || $filters['from'] !== null || $filters['to'] !== null,
-        ]);
+        ] + $listingData);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $this->ensurePreview();
+        $listingRoute = $request->routeIs('dev.workspace.listing-action') ? 'dev.workspace.listings' : 'dev.design-system';
         // Use explicit, bounded context so failed native modal submits reopen the right specimen.
         $context = array_intersect_key($request->query(), array_flip(['q', 'status', 'name_filter', 'updated_filter', 'sort', 'dir', 'view', 'from', 'to', 'per_page', 'page']));
         $context = array_filter($context, static fn ($value): bool => is_string($value) && strlen($value) <= 400);
         $overlaySize = $request->input('preview_overlay_size');
-        $fromModal = $request->input('intent') === 'save' && in_array($overlaySize, self::OVERLAY_SIZES, true);
+        $fromModal = $listingRoute === 'dev.design-system' && $request->input('intent') === 'save' && in_array($overlaySize, self::OVERLAY_SIZES, true);
         $validator = Validator::make($request->all(), [
             'intent' => ['required', Rule::in(['save', 'delete', 'archive'])],
             'id' => ['required_unless:intent,archive', 'nullable', 'integer', 'min:1', 'max:1000'],
@@ -168,7 +197,7 @@ class DevDesignSystemController
 
         // The specimen demonstrates validation and feedback without changing fixture data.
 
-        return redirect()->to(route('dev.design-system', $context).'#listing-preview', 303)
+        return redirect()->to(route($listingRoute, $context).'#listing-preview', 303)
             ->with('listing_preview_result', $intent['intent']);
     }
 
