@@ -39,11 +39,7 @@ async function initializePage() {
     await Promise.all(controls);
 
     if (document.querySelector('[data-design-showcase]')) {
-        const { init } = await import('./modules/design-showcase.js');
-        init();
-    }
-    if (document.querySelector('[data-listing-preview]')) {
-        const { init } = await import('./modules/listings-preview.js');
+        const { init } = await import('./pages/design-system/index.js');
         init();
     }
 }

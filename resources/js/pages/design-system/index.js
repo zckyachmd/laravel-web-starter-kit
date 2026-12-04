@@ -1,4 +1,5 @@
-import { clockFormatEvent } from '../components/clock-format.js';
+import { clockFormatEvent } from '../../components/clock-format.js';
+import { init as initListingPreview } from './listings-preview.js';
 
 const preferences = {
     appearance: 'theme',
@@ -10,6 +11,7 @@ const preferences = {
 export function init() {
     const root = document.querySelector('[data-design-showcase]');
     if (!root) return;
+    if (root.querySelector('[data-listing-preview]')) initListingPreview();
 
     const toastDemo = root.querySelector('#toast-examples');
     for (const opener of toastDemo?.querySelectorAll('[data-toast-demo]') || []) {

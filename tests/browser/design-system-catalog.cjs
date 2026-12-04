@@ -36,6 +36,7 @@ const out = process.env.DESIGN_SCREENSHOT_DIR;
         assert.ok(Math.abs(desktopRow.brand - desktopRow.links) <= 2 && Math.abs(desktopRow.links - desktopRow.actions) <= 2,
             'Desktop brand, section links and actions share one row.');
         assert.equal(await header.locator('[data-preview-sections-trigger]').isVisible(), false);
+        if (out) await header.screenshot({ path: join(out, 'catalog-topbar-desktop.png'), animations: 'disabled' });
         const appearance = header.getByRole('button', { name: 'Appearance', exact: true });
         const language = header.getByRole('button', { name: 'Language', exact: true });
         assert.equal(await appearance.locator('svg').count(), 1);

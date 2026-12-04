@@ -38,6 +38,7 @@ class DesignSystemTest extends TestCase
 
         $this->get('/__dev/design-system')
             ->assertOk()
+            ->assertViewIs('pages.design-system.index')
             ->assertSee('data-theme="system"', false)
             ->assertSee(__('design-system.catalog.title'))
             ->assertSee('data-preview-brand', false)

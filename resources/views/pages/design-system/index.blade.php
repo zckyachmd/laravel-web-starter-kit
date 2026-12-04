@@ -96,7 +96,7 @@
                 </div>
             </section>
 
-            @include('showcase.partials.listings')
+            @include('pages.design-system.components.listings')
 
             <section aria-labelledby="primitives-heading" class="grid gap-4">
                 <div class="grid gap-field">
@@ -369,7 +369,7 @@
                 </div>
             </section>
 
-            @include('showcase.partials.component-state-examples')
+            @include('pages.design-system.components.component-state-examples')
 
             <x-composite.card :title="__('design-system.overlay_examples')" id="overlay-examples">
                 <div class="flex flex-wrap gap-field">
