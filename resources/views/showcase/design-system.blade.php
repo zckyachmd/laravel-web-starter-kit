@@ -206,6 +206,14 @@
                                 <x-ui.button variant="destructive">{{ __('design-system.destructive') }}</x-ui.button>
                                 <x-ui.button variant="link">{{ __('design-system.link') }}</x-ui.button>
                             </x-ui.button-group>
+                            <div class="grid gap-field" id="button-icon-examples">
+                                <x-ui.text size="sm" strong>{{ __('ui.button_icon_examples') }}</x-ui.text>
+                                <div class="flex flex-wrap items-center gap-action">
+                                    <x-ui.button leading-icon="plus">{{ __('ui.button_icon_add_example') }}</x-ui.button>
+                                    <x-ui.button variant="outline" trailing-icon="chevron-right">{{ __('ui.button_icon_detail_example') }}</x-ui.button>
+                                    <x-ui.icon-button :label="__('ui.button_icon_info_example')"><x-ui.icon name="info" /></x-ui.icon-button>
+                                </div>
+                            </div>
                             <div class="flex flex-wrap items-center gap-2">
                                 <x-ui.button size="sm" variant="outline">{{ __('design-system.small') }}</x-ui.button>
                                 <x-ui.button variant="outline">{{ __('design-system.default_size') }}</x-ui.button>

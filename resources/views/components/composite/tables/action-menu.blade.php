@@ -2,7 +2,7 @@
 
 <div {{ $attributes->class(['ds-row-actions']) }}>
     @if ($detailId && $detailUrl && $detailLabel)
-        <x-ui.button :href="$detailUrl" variant="ghost" size="sm" class="ds-row-details" :aria-label="$detailOpen ? ($closeDetailLabel ?? $detailLabel) : $detailLabel" leading-icon="chevron-right" :data-expanded="$detailOpen ? 'true' : 'false'" data-table-details-fallback />
+        <x-ui.button :href="$detailUrl" variant="ghost" size="sm" class="ds-row-details" :aria-label="$detailOpen ? ($closeDetailLabel ?? $detailLabel) : $detailLabel" leading-icon="chevron-down" :data-expanded="$detailOpen ? 'true' : 'false'" data-table-details-fallback />
         <x-ui.icon-button
             :label="$detailLabel"
             size="sm"
@@ -12,7 +12,7 @@
             data-table-details-toggle
             hidden
         >
-            <x-ui.icon name="chevron-right" />
+            <x-ui.icon name="chevron-down" />
         </x-ui.icon-button>
     @else
         {{ $details ?? '' }}

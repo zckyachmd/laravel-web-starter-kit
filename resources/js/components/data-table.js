@@ -51,17 +51,55 @@ function enhanceDetails(button) {
     const fallback = button.parentElement.querySelector('[data-table-details-fallback]');
     if (!region || !row?.matches('tr[data-table-details-row]') || !region.contains(row) || !fallback) return;
 
-    function toggle(expanded) {
-        if (!expanded && row.contains(document.activeElement)) button.focus();
-        row.hidden = !expanded;
+    const content = row.querySelector('.ds-table__detail-content');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let expanded = !row.hidden;
+    let motion;
+
+    function toggle(nextExpanded) {
+        if (nextExpanded === expanded) return;
+        const style = content ? getComputedStyle(content) : null;
+        const startOpacity = motion ? Number.parseFloat(style.opacity) : (expanded ? 1 : 0);
+        const time = style?.getPropertyValue('--motion-fast').trim() ?? '';
+        const duration = Number.parseFloat(time) * (time.endsWith('ms') ? 1 : 1000);
+        const easing = style?.getPropertyValue('--ease-standard-token').trim() || 'ease-out';
+
+        motion?.cancel();
+        motion = null;
+        if (!nextExpanded && row.contains(document.activeElement)) button.focus();
+        expanded = nextExpanded;
         button.setAttribute('aria-expanded', String(expanded));
+        row.toggleAttribute('inert', !expanded);
+        if (expanded) {
+            row.hidden = false;
+            row.removeAttribute('aria-hidden');
+        } else {
+            row.setAttribute('aria-hidden', 'true');
+        }
+
+        // Fade only the detail content; do not animate table geometry or surrounding rows.
+        if (reduceMotion.matches || !content?.animate || !Number.isFinite(duration) || duration <= 0) {
+            row.hidden = !expanded;
+            return;
+        }
+
+        const transition = content.animate([{ opacity: startOpacity }, { opacity: expanded ? 1 : 0 }], {
+            duration, easing, fill: 'both',
+        });
+        motion = transition;
+        transition.finished.then(() => {
+            if (motion !== transition) return;
+            row.hidden = !expanded;
+            motion = null;
+            transition.cancel();
+        }, () => {});
     }
 
     button.hidden = false;
     fallback.hidden = true;
-    button.addEventListener('click', () => toggle(row.hidden));
+    button.addEventListener('click', () => toggle(!expanded));
     const dismiss = (event) => {
-        if (event.key !== 'Escape' || row.hidden || event.defaultPrevented) return;
+        if (event.key !== 'Escape' || !expanded || event.defaultPrevented) return;
         event.preventDefault();
         toggle(false);
     };

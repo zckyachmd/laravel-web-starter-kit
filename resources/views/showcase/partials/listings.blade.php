@@ -88,13 +88,15 @@
             >
                 <x-slot:search>
                     <div class="grid gap-field">
-                        <x-ui.label for="listing-q">{{ __('listings.search') }}</x-ui.label>
+                        <div class="ds-search-label">
+                            <x-ui.label for="listing-q">{{ __('listings.search') }}</x-ui.label>
+                            <x-ui.tooltip :label="__('listings.search_help_label')" :text="__('listings.filters_description')" popup-id="listing-search-help">
+                                <x-ui.icon name="info" size="sm" />
+                            </x-ui.tooltip>
+                        </div>
                         <div class="ds-search-control">
                             <x-ui.icon name="search" size="sm" />
                             <x-ui.input id="listing-q" name="q" type="search" maxlength="100" :value="$filters['q']" />
-                            <x-ui.tooltip :label="__('listings.search_help_label')" :text="__('listings.filters_description')" popup-id="listing-search-help">
-                                <x-ui.icon name="info" />
-                            </x-ui.tooltip>
                         </div>
                     </div>
                 </x-slot:search>

@@ -26,12 +26,14 @@ const path = '/__dev/design-system';
         assert.equal(await page.locator('.ds-table-toolbar__footer #listing-bulk-form').count(), 1);
         assert.equal(await page.locator('.ds-pagination #listing-bulk-form').count(), 0);
         assert.equal(await page.locator('.ds-pagination__meta > :first-child [data-table-page-size]').count(), 1);
-        assert.equal(await page.locator('.ds-search-control').evaluate(row => {
-            const field = row.querySelector('input').getBoundingClientRect();
-            const help = row.querySelector('[data-tooltip-trigger]').getBoundingClientRect();
-            return help.right <= field.right && help.left >= field.left
-                && Math.abs(help.top + help.height / 2 - (field.top + field.height / 2)) <= 2;
+        assert.equal(await page.locator('.ds-search-label').evaluate(row => {
+            const label = row.querySelector('label').getBoundingClientRect();
+            const icon = row.querySelector('svg').getBoundingClientRect();
+            return Math.abs(icon.top + icon.height / 2 - (label.top + label.height / 2)) <= 2;
         }), true);
+        const iconExamples = page.locator('#button-icon-examples');
+        assert.equal(await iconExamples.getByRole('button', { name: 'Add workspace' }).locator('.ui-button__icon').count(), 1);
+        assert.equal(await iconExamples.getByRole('button', { name: 'View example' }).locator('.ui-button__icon').count(), 1);
         assert.equal(await page.locator('.ds-toolbar-reset').count(), 0);
         const all = page.getByRole('checkbox', { name: 'Select all available rows on this page' });
         await all.waitFor();
@@ -147,6 +149,14 @@ const path = '/__dev/design-system';
         assert.equal(await details.getAttribute('aria-expanded'), 'false');
         assert.equal(await detailRow.isVisible(), false);
         assert.equal(await details.evaluate(el => el === document.activeElement), true);
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await details.evaluate(el => { el.click(); el.click(); el.click(); });
+        assert.equal(await details.getAttribute('aria-expanded'), 'true');
+        await detailRow.waitFor();
+        await details.press('Escape');
+        await detailRow.waitFor({ state: 'hidden' });
+        assert.equal(await details.getAttribute('aria-expanded'), 'false');
+        await page.emulateMedia({ reducedMotion: 'reduce' });
         await page.locator('[data-listing-menu] > summary[aria-label="Actions for Design Ops"]').click();
         await page.getByRole('link', { name: 'Edit', exact: true }).click();
         await page.locator('#edit-name').fill('Design Ops revised');

@@ -165,3 +165,8 @@ Use `<x-ui.select searchable>` for a bounded, already-rendered single-selection 
 ### Date and local date/time inputs
 
 Use `x-ui.date-picker` for a single field or a labeled `variant="range"` with two native names. `mode="datetime-local"` preserves local wall time without a timezone. The [shadcn/ui Date Picker](https://ui.shadcn.com/docs/components/base/date-picker) informs the outlined controls and calendar affordance; the popup and mobile picker are browser-native, not a custom calendar. Resolve timezone and validate range order in the consuming form. Native controls submit without JavaScript.
+
+
+### Buttons with icons
+
+Use `x-ui.button` with `leading-icon` or `trailing-icon` when an icon supports an action with visible text; no wrapper or CSS override is needed. Both icons are decorative and scale with the button text. When loading, the spinner replaces the leading icon. Use `x-ui.icon-button` with an explicit accessible label for compact icon-only actions. Pass `href` for navigation so the same appearance retains native link semantics.
