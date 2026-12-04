@@ -86,74 +86,77 @@
                 </x-composite.toast>
             @endif
 
-            <x-composite.card :title="__('listings.filters')" :description="__('listings.filters_description')">
-                <x-composite.filter-bar :action="route('dev.listings')" :label="__('listings.filters')">
-                    <div class="ds-filter-search grid gap-field">
-                        <x-ui.label for="listing-q">{{ __('listings.search') }}</x-ui.label>
-                        <x-ui.input id="listing-q" name="q" type="search" maxlength="100" :value="$filters['q']" />
-                    </div>
-                    <div class="grid gap-field">
-                        <x-ui.label for="listing-status">{{ __('listings.status') }}</x-ui.label>
-                        <x-ui.select id="listing-status" name="status">
-                            <option value="">{{ __('listings.all_status') }}</option>
-                            <option value="active" @selected($filters['status'] === 'active')>{{ __('listings.active') }}</option>
-                            <option value="archived" @selected($filters['status'] === 'archived')>{{ __('listings.archived') }}</option>
-                        </x-ui.select>
-                    </div>
-                    <div class="grid gap-field">
-                        <x-ui.label for="listing-view">{{ __('listings.view') }}</x-ui.label>
-                        <x-ui.select id="listing-view" name="view">
-                            <option value="all">{{ __('listings.all_view') }}</option>
-                            <option value="managed" @selected($filters['view'] === 'managed')>{{ __('listings.managed_view') }}</option>
-                        </x-ui.select>
-                    </div>
-                    <details class="ds-filter-details" @if($filters['from'] || $filters['to']) open @endif>
-                        <summary>{{ __('listings.date_range') }}</summary>
-                        <div class="ds-date-range">
-                            <div class="grid gap-field">
-                                <x-ui.label for="listing-from">{{ __('listings.from') }}</x-ui.label>
-                                <x-ui.input id="listing-from" type="date" name="from" :value="$filters['from']" />
-                            </div>
-                            <div class="grid gap-field">
-                                <x-ui.label for="listing-to">{{ __('listings.to') }}</x-ui.label>
-                                <x-ui.input id="listing-to" type="date" name="to" :value="$filters['to']" />
-                            </div>
-                            <div class="grid gap-field">
-                                <x-ui.label for="listing-per-page">{{ __('listings.per_page') }}</x-ui.label>
-                                <x-ui.select id="listing-per-page" name="per_page">
-                                    <option value="5" @selected((int) $filters['per_page'] === 5)>5</option>
-                                    <option value="10" @selected((int) $filters['per_page'] === 10)>10</option>
-                                </x-ui.select>
-                            </div>
-                            <div class="grid gap-field">
-                                <x-ui.label for="listing-sort">{{ __('listings.sort_by') }}</x-ui.label>
-                                <x-ui.select id="listing-sort" name="sort">
-                                    <option value="name" @selected($filters['sort'] === 'name')>{{ __('listings.name') }}</option>
-                                    <option value="status" @selected($filters['sort'] === 'status')>{{ __('listings.status') }}</option>
-                                    <option value="updated" @selected($filters['sort'] === 'updated')>{{ __('listings.updated') }}</option>
-                                </x-ui.select>
-                            </div>
-                            <div class="grid gap-field">
-                                <x-ui.label for="listing-direction">{{ __('listings.sort_direction') }}</x-ui.label>
-                                <x-ui.select id="listing-direction" name="dir">
-                                    <option value="asc" @selected($filters['dir'] === 'asc')>{{ __('listings.ascending') }}</option>
-                                    <option value="desc" @selected($filters['dir'] === 'desc')>{{ __('listings.descending') }}</option>
-                                </x-ui.select>
-                            </div>
-                        </div>
-                    </details>
-                    <div class="ds-actions ds-filter-actions">
-                        <a class="ds-text-link" href="{{ route('dev.listings') }}">{{ __('listings.clear') }}</a>
-                        <x-ui.button type="submit">{{ __('listings.apply') }}</x-ui.button>
-                    </div>
-                </x-composite.filter-bar>
-            </x-composite.card>
-
-            <section aria-labelledby="listing-results" class="grid gap-panel">
+            <section aria-labelledby="listing-results" class="grid gap-panel" data-listing-surface>
                 <div class="grid gap-field">
                     <x-ui.heading id="listing-results" level="2" size="section">{{ __('listings.results') }}</x-ui.heading>
                     <x-ui.text tone="muted" size="sm">{{ trans_choice('listings.count', $listing->total()) }}</x-ui.text>
                 </div>
+
+                <x-composite.table-toolbar :action="route('dev.listings')" :label="__('listings.filters')">
+                    <x-slot:search>
+                        <div class="grid gap-field">
+                            <div class="ds-search-label">
+                                <x-ui.label for="listing-q">{{ __('listings.search') }}</x-ui.label>
+                                <x-composite.tooltip :label="__('listings.search_help_label')" :text="__('listings.filters_description')" popup-id="listing-search-help">
+                                    <x-ui.icon name="info" />
+                                </x-composite.tooltip>
+                            </div>
+                            <x-ui.input id="listing-q" name="q" type="search" maxlength="100" :value="$filters['q']" />
+                        </div>
+                    </x-slot:search>
+                    <x-slot:filters>
+                        <div class="grid gap-field">
+                            <x-ui.label for="listing-status">{{ __('listings.status') }}</x-ui.label>
+                            <x-ui.select id="listing-status" name="status">
+                                <option value="">{{ __('listings.all_status') }}</option>
+                                <option value="active" @selected($filters['status'] === 'active')>{{ __('listings.active') }}</option>
+                                <option value="archived" @selected($filters['status'] === 'archived')>{{ __('listings.archived') }}</option>
+                            </x-ui.select>
+                        </div>
+                        <div class="grid gap-field">
+                            <x-ui.label for="listing-view">{{ __('listings.view') }}</x-ui.label>
+                            <x-ui.select id="listing-view" name="view">
+                                <option value="all">{{ __('listings.all_view') }}</option>
+                                <option value="managed" @selected($filters['view'] === 'managed')>{{ __('listings.managed_view') }}</option>
+                            </x-ui.select>
+                        </div>
+                    </x-slot:filters>
+                    <x-slot:advanced>
+                        <details class="ds-filter-details" @if($filters['from'] || $filters['to']) open @endif>
+                            <summary>{{ __('listings.date_range') }}</summary>
+                            <div class="ds-date-range">
+                                <div class="grid gap-field">
+                                    <x-ui.label for="listing-from">{{ __('listings.from') }}</x-ui.label>
+                                    <x-ui.input id="listing-from" type="date" name="from" :value="$filters['from']" />
+                                </div>
+                                <div class="grid gap-field">
+                                    <x-ui.label for="listing-to">{{ __('listings.to') }}</x-ui.label>
+                                    <x-ui.input id="listing-to" type="date" name="to" :value="$filters['to']" />
+                                </div>
+                                <div class="grid gap-field">
+                                    <x-ui.label for="listing-sort">{{ __('listings.sort_by') }}</x-ui.label>
+                                    <x-ui.select id="listing-sort" name="sort">
+                                        <option value="name" @selected($filters['sort'] === 'name')>{{ __('listings.name') }}</option>
+                                        <option value="status" @selected($filters['sort'] === 'status')>{{ __('listings.status') }}</option>
+                                        <option value="updated" @selected($filters['sort'] === 'updated')>{{ __('listings.updated') }}</option>
+                                    </x-ui.select>
+                                </div>
+                                <div class="grid gap-field">
+                                    <x-ui.label for="listing-direction">{{ __('listings.sort_direction') }}</x-ui.label>
+                                    <x-ui.select id="listing-direction" name="dir">
+                                        <option value="asc" @selected($filters['dir'] === 'asc')>{{ __('listings.ascending') }}</option>
+                                        <option value="desc" @selected($filters['dir'] === 'desc')>{{ __('listings.descending') }}</option>
+                                    </x-ui.select>
+                                </div>
+                            </div>
+                        </details>
+                    </x-slot:advanced>
+                    <x-slot:actions>
+                        <a class="ds-text-link" href="{{ route('dev.listings') }}">{{ __('listings.clear') }}</a>
+                        <x-ui.button type="submit">{{ __('listings.apply') }}</x-ui.button>
+                    </x-slot:actions>
+                    <input type="hidden" name="per_page" value="{{ $filters['per_page'] }}">
+                </x-composite.table-toolbar>
 
                 @if ($listing->isEmpty())
                     <x-composite.state :variant="$hasAnyRows ? 'filtered' : 'empty'" :title="__($hasAnyRows ? 'listings.no_matches' : 'listings.no_rows')">
@@ -205,8 +208,23 @@
                             </tr>
                         @endforeach
                     </x-composite.data-table>
-                    <x-composite.pagination :paginator="$listing" />
                 @endif
+
+                <x-composite.pagination :paginator="$listing">
+                    <x-slot:pageSize>
+                        <form class="ds-page-size" method="get" action="{{ route('dev.listings') }}" aria-label="{{ __('ui.table_page_size_form') }}">
+                            @foreach (array_diff_key($query, ['page' => true, 'per_page' => true]) as $key => $value)
+                                <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                            @endforeach
+                            <x-ui.label for="listing-per-page">{{ __('ui.table_page_size') }}</x-ui.label>
+                            <x-ui.select id="listing-per-page" name="per_page" size="sm">
+                                <option value="5" @selected((int) $filters['per_page'] === 5)>5</option>
+                                <option value="10" @selected((int) $filters['per_page'] === 10)>10</option>
+                            </x-ui.select>
+                            <x-ui.button type="submit" variant="secondary" size="sm">{{ __('ui.table_apply_page_size') }}</x-ui.button>
+                        </form>
+                    </x-slot:pageSize>
+                </x-composite.pagination>
             </section>
 
             @if ($mode === 'detail' && $selected)

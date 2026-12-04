@@ -154,38 +154,6 @@
         "DS-A11Y-001"
       ]
     },
-    "filter-bar": {
-      "purpose": "Native GET filter form.",
-      "use_when": "Filtering must be shareable and navigable with browser history.",
-      "avoid_when": "Do not use for mutation or secret input.",
-      "props": {
-        "action": {
-          "type": "string",
-          "default": null
-        },
-        "label": {
-          "type": "string",
-          "default": null
-        }
-      },
-      "slots": {
-        "default": "Fields and submit"
-      },
-      "attributes": "Native attributes forwarded to the reusable root; classes merge.",
-      "semantics": "Named search landmark; real URL GET submission.",
-      "states": [
-        "default",
-        "filtered"
-      ],
-      "keyboard": "Native label, keyboard, and submit behavior.",
-      "example": "<x-composite.filter-bar action=\"/items\" label=\"Filters\">…</x-composite.filter-bar>",
-      "rules": [
-        "DS-CMP-001",
-        "DS-API-001",
-        "DS-TOK-001",
-        "DS-A11Y-001"
-      ]
-    },
     "pagination": {
       "purpose": "Previous, current, and next page navigation.",
       "use_when": "A bounded paginator has more than one page.",
@@ -195,14 +163,17 @@
           "type": "paginator"
         }
       },
-      "slots": {},
+      "slots": {
+        "pageSize": "Optional native GET form and shared Select, preserving validated filters while resetting page."
+      },
       "attributes": "Native attributes forwarded to the reusable root; classes merge.",
-      "semantics": "Named nav and current page; context stays in href.",
+      "semantics": "Persistent result range/total; optional page-size control; named navigation and current page when applicable.",
       "states": [
+        "empty",
+        "single",
         "first",
         "middle",
-        "last",
-        "omitted"
+        "last"
       ],
       "keyboard": "Real links with native browsing and history.",
       "example": "<x-composite.pagination :paginator=\"$listing\" />",
@@ -253,6 +224,42 @@
         "DS-A11Y-001"
       ]
     },
+    "table-toolbar": {
+      "purpose": "Reusable toolbar for a GET-driven table.",
+      "use_when": "A table needs search or filters.",
+      "avoid_when": "Global navigation or commands; use the shell Command Palette.",
+      "props": {
+        "action": {
+          "type": "string",
+          "default": null
+        },
+        "label": {
+          "type": "string",
+          "default": null
+        }
+      },
+      "slots": {
+        "search": "Search field",
+        "filters": "Visible Select or other filter fields",
+        "advanced": "Optional disclosure of secondary controls",
+        "actions": "Submit/reset actions",
+        "default": "Hidden state only"
+      },
+      "attributes": "Native attributes forwarded to the reusable root; classes merge.",
+      "semantics": "Named search landmark; real URL GET submission.",
+      "states": [
+        "default",
+        "filtered"
+      ],
+      "keyboard": "Native label, keyboard, and submit behavior.",
+      "example": "<x-composite.table-toolbar action=\"/items\" label=\"Filter items\">…</x-composite.table-toolbar>",
+      "rules": [
+        "DS-CMP-001",
+        "DS-API-001",
+        "DS-TOK-001",
+        "DS-A11Y-001"
+      ]
+    },
     "toast": {
       "purpose": "Dismissible status for a completed low-stakes action.",
       "use_when": "A short success notification should not interrupt the task.",
@@ -274,6 +281,43 @@
       ],
       "keyboard": "Dismiss is a native button; focus returns to results.",
       "example": "<x-composite.toast label=\"Dismiss\">Item saved</x-composite.toast>",
+      "rules": [
+        "DS-CMP-001",
+        "DS-API-001",
+        "DS-TOK-001",
+        "DS-A11Y-001"
+      ]
+    },
+    "tooltip": {
+      "purpose": "Accessible supplemental text for a visible icon button.",
+      "use_when": "Explanatory text is useful but not required to finish the task.",
+      "avoid_when": "Do not hide required instructions, controls, or error recovery in a tooltip.",
+      "props": {
+        "label": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "popupId": {
+          "type": "string|null",
+          "default": null
+        }
+      },
+      "slots": {
+        "default": "Decorative icon"
+      },
+      "attributes": "Root attributes and classes merge.",
+      "semantics": "Native button with aria-describedby and a non-interactive tooltip. No essential content depends on JS.",
+      "states": [
+        "hidden",
+        "hover",
+        "focus",
+        "dismissed",
+        "touch"
+      ],
+      "keyboard": "Focus reveals, Escape dismisses, and focus stays on the native trigger.",
+      "example": "<x-composite.tooltip label=\"Search help\" text=\"Filters stay in the URL.\"><x-ui.icon name=\"info\" /></x-composite.tooltip>",
       "rules": [
         "DS-CMP-001",
         "DS-API-001",

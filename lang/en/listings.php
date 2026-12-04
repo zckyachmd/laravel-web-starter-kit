@@ -66,4 +66,5 @@ return [
     'sort_direction' => 'Sort direction',
     'ascending' => 'Ascending',
     'descending' => 'Descending',
+    'search_help_label' => 'Search help',
 ];

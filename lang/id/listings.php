@@ -66,4 +66,5 @@ return [
     'sort_direction' => 'Arah urutan',
     'ascending' => 'Menaik',
     'descending' => 'Menurun',
+    'search_help_label' => 'Bantuan pencarian',
 ];

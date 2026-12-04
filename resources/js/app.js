@@ -9,6 +9,9 @@ async function initializePage() {
     if (document.querySelector('[data-ui-password]')) {
         controls.push(import('./components/password-input.js').then(({ init }) => init()));
     }
+    if (document.querySelector('[data-ui-tooltip]')) {
+        controls.push(import('./components/tooltip.js').then(({ init }) => init()));
+    }
     await Promise.all(controls);
 
     if (document.querySelector('[data-design-showcase]')) {

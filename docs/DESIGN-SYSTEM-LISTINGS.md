@@ -4,11 +4,17 @@ The [M02-01 foundation](DESIGN-SYSTEM.md) owns typography, palettes, inputs and 
 
 | Pattern | Implementation | Contract |
 |---|---|---|
-| Card and filters | `x-composite.card`, `x-composite.filter-bar` | One task surface and a native GET form with visible search label; dates remain secondary in a native disclosure. Filter submission resets pagination. |
-| Listing / pagination | `x-composite.data-table`, `x-composite.pagination` | Semantic caption, headers and rows, labeled keyboard-scrollable region, explicit sort state. The page does not scroll horizontally. Previous/next preserve allowlisted context. |
+| Card and filters | `x-composite.card`, `x-composite.table-toolbar` | The listing toolbar groups separate Search, Select filters, advanced and action slots in a native GET form. Secondary controls stay in a native disclosure. Applying filters keeps the selected page size and resets the page. |
+| Listing / pagination | `x-composite.data-table`, `x-composite.pagination` | Semantic caption, headers and rows, labeled keyboard-scrollable region, explicit sort state. The page does not scroll horizontally. The shared footer always shows row range/total, can take a native GET page-size slot, and adds Previous/Next when there are multiple pages. Page-size changes keep validated filters and sort but reset the page. |
 | Edit / row and bulk actions | Full SSR edit page, `x-composite.action-menu` | Native forms, GET for reads, CSRF POST and 303 PRG for mutations. Row actions are ordinary links in a disclosure, not ARIA menu items. Read-only actions are omitted and rejected by the server. Selectable bulk action submits bounded IDs and checks all before changing any. |
 | Detail drawer and delete confirmation | `x-composite.dialog` | Render inline with a native link and form first. Supported JS promotes that panel to a native modal; safe initial action receives focus; Escape or Cancel returns to the invoking row. NoJS still reaches the panel and can submit. Real destructive workflows must replace the demo policy with their own resource authorization. |
 | Feedback | `x-composite.state`, `x-composite.toast`, existing alerts | Persistent field/form errors, first-use empty vs no matching results, read-only explanation, true post-redirect success and dismiss; no fake pending. Pending status follows actual form submit. Mutation errors are not toast-only. |
+
+## Tooltip and search boundaries
+
+`x-composite.tooltip` is supplemental: a native, named icon button has a described-by relationship with its text. Hover/focus reveals the text, Escape and outside interaction dismiss it, and focus stays on the anchor. Touch activation is optional enhancement. Required labels, validation and actions remain visible without it. The tooltip contains no links or controls.
+
+The table search is URL-driven and only filters that table. The separate app-wide Search/Command Palette belongs to #8; it must not share state with this GET toolbar. Optional accordion/card variants and carousel or media/file previews are not part of this slice.
 
 ## URL state and scope
 

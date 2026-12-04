@@ -15,15 +15,17 @@ class DevListingTest extends TestCase
             ->assertSee('aria-label="Actions for Design Ops"', false)
             ->assertSee('Design Ops')
             ->assertSee('Page 1 of 3')
+            ->assertSee('1–5 of 12 rows')
             ->assertSee('rel="next"', false);
 
         $this->get(self::URL.'?sort=name&per_page=5&page=2')
             ->assertOk()
             ->assertSee('Mobile Navigation and Accessibility Review')
             ->assertSee('Page 2 of 3')
+            ->assertSee('6–10 of 12 rows')
             ->assertDontSee('Design Ops');
 
-        $this->get(self::URL.'?q=unknown-fixture&status=active')->assertOk()->assertSee('No matching workspaces');
+        $this->get(self::URL.'?q=unknown-fixture&status=active')->assertOk()->assertSee('No matching workspaces')->assertSee('0 rows');
         $this->withSession(['dev.listings.rows' => []])->get(self::URL)->assertOk()->assertSee('No workspaces yet');
     }
 
