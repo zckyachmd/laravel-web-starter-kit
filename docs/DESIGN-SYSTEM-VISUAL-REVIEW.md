@@ -195,3 +195,9 @@ Candidate revision [`70d05e3`](https://github.com/zckyachmd/laravel-web-starter-
 - [Dark, mobile ID, 390px](screenshots/candidate-warm-white/Warm-White-Dark-Mobile.png): Warm White, Comfortable, Zinc. Canvas, panel and popover stay close to neutral gray without a brown foreground or control boundary.
 
 The older Stone screenshots are historical. Independent review, physical-device and assistive-technology checks or disposition, and baseline acceptance remain open. No theme editor or account persistence was added.
+
+## Acceptance checkpoint
+
+The owner accepted the Warm White comparison and asked to proceed with verification. This is the visual-direction decision, not a final baseline freeze. See [the independent/device/AT handoff](DESIGN-SYSTEM-BASELINE-HANDOFF.md).
+
+On the reviewed UI revision `7c2b114`, the [Chromium accessibility acceptance job](https://github.com/zckyachmd/laravel-web-starter-kit/actions/runs/47252277479) passed four touch-emulation and accessibility-tree cases at 320/390 CSS px, light/dark, both locales, Warm White/Compact/Zinc. The workspace select, reset and apply targets measured at least 44×44 CSS px. The fixture checked the combobox name and help, required/expanded state, accessible error association, disabled option, tap-to-select, reset, submitted value, and no horizontal overflow. It does not claim actual screen-reader output, hardware touch, or an independent optical review. [Benchmark diagnostic flake #41](https://github.com/zckyachmd/laravel-web-starter-kit/issues/41) is tracked separately without changing the backend test or accepting a red CI result.
