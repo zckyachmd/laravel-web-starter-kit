@@ -2,13 +2,22 @@
 
 **Status:** M01-03 accepted and merged. M01-04 benchmark baseline and verification plan are prepared for independent review.
 
-An opinionated, security-first, performance-conscious starter kit for Laravel web applications: public-facing websites with a protected administration workspace, internal business applications, or hybrid applications serving both audiences. Server-rendered Blade, a reusable design system across public and authenticated surfaces, configurable identity and access, integrated audit/observability, lightweight spreadsheets, and local backup/recovery are the V1 targets. The planned V1 default installation will provide a protected workspace and redirect the root to login or dashboard; public domain pages can then be added without restructuring the application. The current foundation serves a temporary plain response at the root. No CMS or public business features are bundled by default.
+An opinionated, security-first, performance-conscious starter kit for Laravel web applications: public-facing websites with a protected administration workspace, internal business applications, or hybrid applications serving both audiences. Server-rendered Blade, a reusable design system across public and authenticated surfaces, configurable identity and access, integrated audit/observability, lightweight spreadsheets, and local backup/recovery are the V1 targets. The root is a small replaceable public landing page. Its sign-in action uses the named `login` route when the authentication feature provides one. Until then, it shows an honest unavailable state without accepting credentials. No CMS or public business features are bundled by default.
+
+## Customize the public surfaces
+
+- Review the nine localized auth screens at `/__dev/auth/index` in local/testing environments. The catalog separates public access and password recovery from focused security checks (email verification, password confirmation, 2FA and recovery code). Navigation follows each flow and keeps the preview locale and theme. These local pages do not accept POST or send credentials. Google and Apple return local unavailable feedback only; there are no provider integrations. Auth layout lives in `resources/views/layouts/auth.blade.php`; the screen view and reusable field and provider partials are in `resources/views/pages/auth`. A future auth route supplies its action and links explicitly (and reset email/token where needed); Fortify, OAuth, TOTP enrollment, and managing recovery codes are not implemented here.
+
+- Edit the root page in `resources/views/pages/public/home/index.blade.php` or replace its route. The public and auth layouts live in `resources/views/layouts`. Use `APP_NAME`, `APP_BRAND_LOGO`, and `APP_BRAND_ICON` for the public header; the offline error views use the static app name only.
+- Extend `resources/views/errors/<status>.blade.php` and `lang/{en,id}/errors.php` for error copy. Keep error views independent from Vite, browser JS, network fonts, sessions and service-backed settings. Use `php artisan down --render="errors::503"` to pre-render the configured deployment locale before application boot, and `php artisan up` to exit maintenance. The generated HTML does not switch language per request.
+- Use `App\Mail\AccountNotice` for reusable transactional notices. It renders `mail.account-notice` through Laravel Markdown as HTML and plain text. Pass translated subject, heading, body and an optional action label with a trusted application-generated URL. Set the recipient locale using `->locale($recipientLocale)`. The class does not generate login/reset links or register a sending workflow. Email prefers Plus Jakarta Sans only when installed in the rendering client and otherwise uses system fonts; it does not load Google Fonts.
 
 ## Start here
 
 - [Product scope and requirements](docs/PRD.md) — approved V1 scope and exclusions.
 - [Technical specification](docs/TECHNICAL.md) — architecture, data, configuration, storage, access and security contracts.
 - [Design specification](DESIGN.md) — mandatory visual, interaction and component contracts.
+- [Design system implementation](docs/DESIGN-SYSTEM.md) — semantic tokens, Blade primitive APIs and the local-only preview.
 - [Workflow specification](docs/WORKFLOWS.md) — end-user behavior and recovery paths.
 - [Security and observability](docs/SECURITY-OBSERVABILITY.md) — controls and evidence.
 - [Operations and recovery](docs/OPERATIONS.md) — local deployment and future infrastructure boundaries.
@@ -19,7 +28,7 @@ An opinionated, security-first, performance-conscious starter kit for Laravel we
 - [Documentation plan](docs/DOCUMENTATION.md) — implementation-time documentation and bilingual guides.
 - [AGENTS.md](AGENTS.md) — coding-agent entry point.
 
-The Laravel foundation does not yet implement authentication, the design system, backup/restore or business workflows. Assessment evidence is recorded in [M01-01](docs/M01-01.md); application and release gates remain open. No Docker, Redis, object storage or multi-node implementation in V1. The repository is intended to become a GitHub template after release approval, not before.
+M02-01 implements the shared design tokens and primitive Blade components; composite components and the dashboard shell remain later roadmap work. Final M02-01 acceptance and merge are gated on the M01-04 performance baseline. The Laravel foundation does not yet implement authentication, backup/restore or business workflows. Assessment evidence is recorded in [M01-01](docs/M01-01.md); application and release gates remain open. No Docker, Redis, object storage or multi-node implementation in V1. The repository is intended to become a GitHub template after release approval, not before.
 
 ## Local installation
 

@@ -104,6 +104,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "interaction-design": {
+      "commit": "9dc12e23bc0584cb5edf1e01aa2aeb4c0e1f7b40",
+      "computedHash": "7246ea7630891de3845d7fa16cc735b21843241b2ef550936be106e96f3610ab",
+      "skillPath": "skills/interaction-design/SKILL.md",
+      "source": "ans-4175/interaction-design-skills",
+      "sourceType": "github"
+    },
     "mobile-native": {
       "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
       "computedHash": "2f55a258f185314d585cb6a3514a66c15e9cfc8cd45c936284c4fb7374603d7e",

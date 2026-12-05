@@ -9,6 +9,8 @@ Laravel Boost is a Composer development dependency. The project tracks Codex's `
 
 Refresh the selected community skills with `npx skills@latest update`, then review the copied files and `skills-lock.json` before committing.
 
+Codex discovers project skills from `.agents/skills` when a session starts. Start it from the repository root and start a new session after adding or changing skills so their descriptions are refreshed. The agent should select relevant skills proactively; users can also name a skill explicitly. Skills marked `disable-model-invocation: true`, including `grill-me` and `implement`, are explicit-invocation only and may not appear in the automatic selection catalog; when requested, read their local `SKILL.md` directly. Skill instructions remain subordinate to the user's request and `AGENTS.md` (for example, a skill cannot authorize an unrequested commit).
+
 Keep `.env` on a local development environment with non-production services and data. Boost disables its MCP server outside the `local` environment unless debug mode is enabled; do not enable it against production data. After dependency changes, refresh generated resources with:
 
 ```sh

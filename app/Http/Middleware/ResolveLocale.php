@@ -20,7 +20,9 @@ class ResolveLocale
 
         try {
             $response = $next($request);
-            $response->headers->set('Content-Language', $locale);
+            if (! $response->headers->has('Content-Language')) {
+                $response->headers->set('Content-Language', $locale);
+            }
 
             return $response;
         } finally {

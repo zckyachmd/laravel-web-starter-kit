@@ -72,6 +72,14 @@ fail_server_start() {
     exit 1
 }
 
+fail_if_server_exited() {
+    wait "$server_pid" 2>/dev/null || true
+    if grep -Fq 'Failed to listen on' "$tmpdir/server.log"; then
+        fail_server_start "Artisan could not bind the benchmark port $port."
+    fi
+    fail_server_start "$1"
+}
+
 port_listener_pids() {
     if [[ "$OSTYPE" == darwin* ]]; then
         lsof -nP -t -iTCP:"$port" -sTCP:LISTEN 2>/dev/null | sort -u || true
@@ -154,7 +162,7 @@ for _ in {1..40}; do
     fi
     if grep -Fq "Server running on [http://127.0.0.1:$port]" "$tmpdir/server.log"; then
         if ! kill -0 "$server_pid" 2>/dev/null; then
-            fail_server_start "The benchmark server exited immediately after startup."
+            fail_if_server_exited "The benchmark server exited immediately after startup."
         fi
         if ! server_owns_port; then
             fail_server_start "The benchmark server does not exclusively own port $port."
@@ -163,11 +171,7 @@ for _ in {1..40}; do
         break
     fi
     if ! kill -0 "$server_pid" 2>/dev/null; then
-        # The process may have logged the bind failure after the first check.
-        if grep -Fq 'Failed to listen on' "$tmpdir/server.log"; then
-            fail_server_start "Artisan could not bind the benchmark port $port."
-        fi
-        fail_server_start "The benchmark server exited before startup."
+        fail_if_server_exited "The benchmark server exited before startup."
     fi
     sleep 0.1
 done

@@ -4,6 +4,9 @@
 /vendor/
 /node_modules/
 /public/build/
+/public/hot
+/database/*.sqlite*
+/storage/pail/
 /storage/logs/*.log
 .DS_Store
 /bootstrap/cache/*.php

@@ -1,0 +1,171 @@
+/* The local visual preview uses layout tokens, not a separate theme. */
+html[data-design-preview] {
+    --preview-header-height: 4.5rem;
+    scroll-padding-block-start: calc(var(--preview-header-height) + .5rem);
+}
+.ds-preview-header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 30;
+    padding-block-start: env(safe-area-inset-top);
+}
+.ds-preview-topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-action);
+    padding-block: .5rem;
+}
+.ds-preview-brand {
+    display: flex;
+    align-items: center;
+    min-inline-size: 0;
+    gap: var(--space-action);
+}
+.ds-preview-brand__mark {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    border-radius: var(--radius-control-token);
+    color: var(--primary-foreground);
+    background: var(--primary);
+}
+.ds-preview-brand__name {
+    color: var(--muted-foreground);
+    font-size: var(--type-caption-size);
+    line-height: 1.35;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ds-preview-brand .ui-heading {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ds-preview-header :is([data-preview-appearance], [data-preview-language], [data-preview-sections-trigger]) {
+    --preview-action-size: clamp(40px, var(--control-height), 56px);
+    inline-size: var(--preview-action-size);
+    block-size: var(--preview-action-size);
+    min-inline-size: var(--preview-action-size);
+    min-block-size: var(--preview-action-size);
+}
+.ds-preview-popover {
+    position: fixed;
+    inset: auto;
+    inset-block-start: calc(var(--preview-header-height) + .5rem);
+    inset-inline-end: max(var(--space-page-inline), calc((100vw - var(--measure-workspace)) / 2 + var(--space-page-inline)));
+    margin: 0;
+    inline-size: min(30rem, calc(100vw - 2 * var(--space-page-inline)));
+    max-block-size: max(3rem, calc(100dvh - var(--preview-header-height) - 1rem));
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-group);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-popover-token);
+    background: var(--elevated);
+    color: var(--foreground);
+    box-shadow: var(--shadow-overlay);
+}
+.ds-preview-popover--language, .ds-preview-popover--sections {
+    inline-size: min(15rem, calc(100vw - 2 * var(--space-page-inline)));
+    padding: var(--space-field);
+}
+.ds-preview-popover--sections .ui-button { justify-content: flex-start; }
+.ds-preview-popover__locale {
+    display: flex;
+    justify-content: space-between;
+    inline-size: 100%;
+}
+.ds-preview-popover__locale[aria-current] { background: var(--accent); }
+.ds-preview-preferences-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-group);
+    padding-block: var(--space-field);
+}
+@media (width < 23rem) {
+    .ds-preview-preferences-grid { grid-template-columns: minmax(0, 1fr); }
+    .ds-preview-brand__mark { display: none; }
+}
+@supports not selector(:popover-open) {
+    .ds-preview-popover { display: none; }
+    [data-preview-appearance], [data-preview-language], [data-preview-sections-trigger] { display: none; }
+    .ds-preview-topbar { grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; }
+    .ds-preview-topbar .ds-preview-links { display: flex; }
+}
+.ds-preview-links {
+    display: none;
+    align-items: center;
+    gap: var(--space-field);
+    min-inline-size: 0;
+    overflow-x: auto;
+    padding-block: 2px .25rem;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+}
+.ds-preview-links a {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-block-size: 2rem;
+    padding-inline: .625rem;
+    border-radius: var(--radius-control-token);
+    white-space: nowrap;
+}
+.ds-preview-links a:focus-visible { outline-offset: -2px; }
+@media (width >= 64rem) {
+    .ds-preview-topbar { grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; }
+    .ds-preview-brand { max-inline-size: 13rem; }
+    .ds-preview-links { display: flex; }
+    [data-preview-sections-trigger] { display: none; }
+}
+@media (width < 40rem), (pointer: coarse) {
+    .ds-preview-links a { min-block-size: max(44px, 1.5em); }
+}
+@media (hover: hover) {
+    .ds-preview-links a:hover { background: var(--accent); }
+}
+.ds-toast-preview-stack {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-action);
+    padding: .75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel-token);
+    background: var(--surface);
+    margin-block: .25rem .5rem;
+}
+.ds-catalog-code {
+    min-inline-size: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control-token);
+    background: var(--muted);
+    color: var(--foreground);
+    padding: .75rem;
+    font-size: var(--type-caption-size);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.ds-icon-preview { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--space-field); }
+.ds-icon-preview > li {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .5rem .75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control-token);
+}
+.ds-icon-preview > li > .ui-icon { flex: none; }
+
+/* Keep paired toolbar filters on the same baseline without clipped option text. */
+@media (width < 28rem) {
+    [data-listing-preview] .ds-table-toolbar__filters .ui-select__trigger { font-size: .875rem; }
+}
+@media (width < 23rem) {
+    [data-listing-preview] .ds-table-toolbar__filters { grid-template-columns: minmax(0, 1fr); }
+}

@@ -43,7 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
             if (! Route::has('login')) {
                 return $shouldRenderJson($request)
                     ? response()->json(['message' => __('app.unauthenticated')], 401)
-                    : response(__('app.unauthenticated'), 401);
+                    : response()->view('errors.401', [], 401);
             }
 
             return null;

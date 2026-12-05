@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "exceptions": [
+    {
+      "id": "DS-EX-002",
+      "owner": "Starter kit maintainers",
+      "scope": "resources/views/errors/document.blade.php",
+      "reason": "Native pre-rendered maintenance and outage views cannot load Vite, network fonts or the shared CSS bundle.",
+      "evidence": "PublicSurfaceTest checks native HTML status, safe localized recovery and absence of Vite or network assets. CI and independent review must verify actual results.",
+      "review_by": "M09-02 post-implementation UX audit",
+      "expiry_or_promotion": "Retain offline exception until a build-free shared fallback can replace it without sacrificing native maintenance."
+    },
+    {
+      "id": "DS-EX-003",
+      "owner": "Starter kit maintainers",
+      "scope": "resources/views/vendor/mail/html/themes/default.css; resources/views/mail/account-notice.blade.php",
+      "reason": "Email clients and Laravel Markdown need inline concrete colors and a system font. The web Vite bundle and Google Fonts are not required.",
+      "evidence": "HTML/plain-text PHPUnit checks and Chromium mail fixture captures (not a real email client test).",
+      "review_by": "M09-02 post-implementation UX audit",
+      "expiry_or_promotion": "Keep while the email surface must remain readable without web assets."
+    }
+  ]
+}

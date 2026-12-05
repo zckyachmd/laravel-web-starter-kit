@@ -1,0 +1,249 @@
+.app-shell-command__result {
+    display: flex;
+    align-items: center;
+    gap: var(--space-action);
+    min-block-size: 2.75rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--radius-control-token);
+    font-size: 0.875rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.app-shell-command__result:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.app-shell-command__result:hover,
+.app-shell-command__result[aria-current] { background: var(--muted); color: var(--foreground); }
+.app-shell-command__result .ui-icon { inline-size: 1.125rem; block-size: 1.125rem; flex-shrink: 0; }
+
+.app-shell-dialog {
+    color: var(--surface-foreground);
+    background: var(--elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-popover-token);
+    box-shadow: var(--shadow-overlay);
+    max-inline-size: calc(100% - 2rem);
+    max-block-size: calc(100% - 2rem);
+    padding: var(--space-panel);
+}
+
+.app-shell-drawer {
+    inset: 0 auto 0 0;
+    margin: 0;
+    inline-size: min(20rem, 79%);
+    block-size: 100%;
+    max-block-size: 100%;
+    block-size: 100dvh;
+    max-block-size: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: contain;
+    touch-action: pan-y pinch-zoom;
+    border-radius: 0;
+    border-block: 0;
+    border-inline-start: 0;
+    padding: 0;
+    background: var(--sidebar);
+}
+
+.app-shell-dialog::backdrop { background: color-mix(in oklab, var(--ref-neutral-950) 60%, transparent); }
+.app-shell-dialog[open] { animation: shell-dialog-in var(--motion-moderate) var(--ease-enter-token); }
+.app-shell-drawer[open] { animation-name: shell-drawer-in; }
+@keyframes shell-dialog-in { from { opacity: 0; transform: translateY(0.5rem); } }
+@keyframes shell-drawer-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@supports (transition-behavior: allow-discrete) {
+    .app-shell-dialog {
+        opacity: 0;
+        transform: translateY(0.5rem);
+        transition:
+            opacity var(--motion-moderate) var(--ease-enter-token),
+            transform var(--motion-moderate) var(--ease-enter-token),
+            display var(--motion-moderate) allow-discrete,
+            overlay var(--motion-moderate) allow-discrete;
+    }
+    .app-shell-dialog[open] { opacity: 1; transform: translate(0); animation: none; }
+    .app-shell-dialog.app-shell-drawer {
+        transform: none;
+        clip-path: inset(0 100% 0 0);
+        transition:
+            clip-path var(--motion-moderate) var(--ease-enter-token),
+            opacity var(--motion-moderate) var(--ease-enter-token),
+            display var(--motion-moderate) allow-discrete,
+            overlay var(--motion-moderate) allow-discrete;
+    }
+    .app-shell-dialog.app-shell-drawer[open] { transform: none; clip-path: inset(0); }
+
+    @starting-style {
+        .app-shell-dialog[open] { opacity: 0; transform: translateY(0.5rem); }
+        .app-shell-dialog.app-shell-drawer[open] { transform: none; clip-path: inset(0 100% 0 0); }
+    }
+}
+/* Engines without overlay transitions remove a closed dialog from the top
+   layer immediately. Keep it open until this reveal animation finishes. */
+.app-shell-dialog.app-shell-drawer[open][data-shell-closing] {
+    transition: none;
+    animation: shell-drawer-out var(--motion-moderate) var(--ease-enter-token) both;
+    pointer-events: none;
+}
+@keyframes shell-drawer-out { from { clip-path: inset(0); } to { clip-path: inset(0 100% 0 0); } }
+@media (prefers-reduced-motion: reduce) {
+    .app-shell-dialog,
+    .app-shell-dialog[open],
+    .app-shell-dialog.app-shell-drawer,
+    .app-shell-dialog.app-shell-drawer[open][data-shell-closing] { animation: none; transition: none; }
+}
+.app-shell-drawer[open] { display: flex; flex-direction: column; }
+.app-shell-drawer__heading {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-field);
+    min-block-size: 3.75rem;
+    padding: var(--space-field) var(--space-group);
+    background: var(--topbar);
+}
+.app-shell-drawer__heading { border-block-end: 1px solid var(--border); min-block-size: 4.125rem; }
+.app-shell-drawer::backdrop { overflow: hidden; overscroll-behavior: contain; background: color-mix(in oklab, var(--ref-neutral-950) 42%, transparent); }
+.app-shell-drawer__heading form { margin-inline-start: auto; }
+.app-shell-drawer__body { flex: 1; min-block-size: 0; min-inline-size: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y pinch-zoom; padding: var(--space-group); }
+.app-shell-drawer__utilities:not(:empty) { padding: var(--space-field) var(--space-group); border-block-start: 1px solid var(--border); }
+.app-shell-drawer__utilities :is(.app-shell-utility, .app-shell-appearance-toggle) { flex: 1; min-inline-size: 0; }
+.app-shell-drawer__utilities :is(summary, .app-shell-appearance-toggle) {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-field);
+    min-block-size: 2.75rem;
+    padding-inline: var(--space-field);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 0.8125rem;
+}
+.app-shell-drawer__utilities .app-shell-utility__label { display: inline; }
+.app-shell-drawer__utilities .app-shell-utility__surface { inset: auto auto calc(100% + 0.375rem) 0; }
+.app-shell-drawer__utilities .app-shell-utility:last-child .app-shell-utility__surface { inset-inline: auto 0; }
+.app-shell-command .ds-search-control > .ui-input { padding-inline-start: 2.1875rem; }
+.app-shell-command .ds-search-control > .ui-icon {
+    inline-size: 1rem;
+    block-size: 1rem;
+    margin-inline-start: .6875rem;
+    color: var(--foreground);
+}
+@media (width < 40rem) {
+    .app-shell-drawer__body { padding-block-start: 1.75rem; }
+}
+
+.app-shell .app-shell-command {
+    inline-size: 37.5rem;
+    block-size: min(29.5625rem, calc(100dvh - 2rem));
+    max-block-size: calc(100dvh - min(18.75dvh, 11.71875rem) - 1rem);
+    margin: min(18.75dvh, 11.71875rem) auto auto;
+    padding: 0;
+    overflow: hidden;
+    animation: none;
+    transition: none;
+    box-shadow: 0 .75rem 2rem color-mix(in oklab, var(--ref-neutral-950) 38%, transparent);
+}
+.app-shell .app-shell-command[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    opacity: 1;
+    transform: none;
+}
+.app-shell-command::backdrop { background: color-mix(in oklab, var(--ref-neutral-950) 40%, transparent); }
+.app-shell-command__header,
+.app-shell-command__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-action);
+    padding-inline: 1.25rem;
+}
+.app-shell-command__header { min-block-size: 4rem; border-block-end: 1px solid var(--border); }
+.app-shell-command__field { flex: 1; min-inline-size: 0; }
+.app-shell-command .app-shell-command__field > .ui-icon { inline-size: 1.125rem; block-size: 1.125rem; margin-inline-start: .625rem; color: var(--muted-foreground); }
+.app-shell-command .ds-search-control > .ui-input {
+    padding-inline-start: 2.25rem;
+    min-block-size: 2.75rem;
+    border-color: transparent;
+    background: transparent;
+    font-size: 1rem;
+    font-weight: 650;
+}
+.app-shell-command .ds-search-control > .ui-input::placeholder { color: var(--muted-foreground); opacity: 1; }
+.app-shell-command .ds-search-control > .ui-input:focus-visible {
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 48%, transparent);
+    background: color-mix(in oklab, var(--muted) 40%, transparent);
+    outline: none;
+}
+.app-shell-command__close {
+    display: grid;
+    place-items: center;
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+    border-radius: var(--radius-control-token);
+    color: var(--muted-foreground);
+    cursor: pointer;
+}
+.app-shell-command__close:hover, .app-shell-command__close:focus-visible { background: var(--muted); color: var(--foreground); }
+.app-shell-command__close .ui-icon { inline-size: 1.125rem; block-size: 1.125rem; }
+.app-shell-command__body { min-block-size: 0; overflow: auto; overscroll-behavior: contain; padding: .5rem .8125rem; }
+.app-shell-command__body [data-shell-command-group]:not([hidden]) ~ [data-shell-command-group] { margin-block-start: .75rem; }
+.app-shell-command__body h3 {
+    padding: .25rem .5rem .125rem;
+    color: var(--muted-foreground);
+    text-transform: uppercase;
+    font-size: .6875rem;
+    font-weight: 750;
+}
+.app-shell-command__body [data-shell-empty] { padding: .625rem .5rem; color: var(--muted-foreground); }
+.app-shell-command .app-shell-command__result {
+    inline-size: 100%;
+    min-block-size: 2.5rem;
+    padding: .3125rem .625rem;
+    border: 1px solid transparent;
+    border-radius: .5rem;
+    font-weight: 700;
+    text-align: start;
+}
+.app-shell-command .app-shell-command__result[data-shell-command-active],
+.app-shell-command .app-shell-command__result:hover { background: var(--shell-selected); border-color: color-mix(in oklab, var(--foreground) 25%, transparent); }
+.app-shell-command__result small { margin-inline-start: auto; color: var(--muted-foreground); font-size: .6875rem; font-weight: 600; text-align: end; }
+.app-shell-command__footer { min-block-size: 2.625rem; border-block-start: 1px solid var(--border); color: var(--muted-foreground); font-size: .6875rem; font-weight: 650; }
+@media (width < 40rem) {
+    .app-shell .app-shell-command { margin-block-start: 1rem; block-size: min(28rem, calc(100dvh - 2rem)); }
+    .app-shell-command__header, .app-shell-command__footer { padding-inline: .75rem; }
+    .app-shell-command .app-shell-command__result { min-block-size: 2.75rem; }
+}
+.app-shell :is(.app-shell-appearance-toggle, .app-shell-command__result) .app-shell-theme-dark { display: none; }
+:root[data-theme='dark'] .app-shell :is(.app-shell-appearance-toggle, .app-shell-command__result) .app-shell-theme-light { display: none; }
+:root[data-theme='dark'] .app-shell :is(.app-shell-appearance-toggle, .app-shell-command__result) .app-shell-theme-dark { display: inline-block; }
+@media (prefers-color-scheme: dark) {
+    :root[data-theme='system'] .app-shell :is(.app-shell-appearance-toggle, .app-shell-command__result) .app-shell-theme-light { display: none; }
+    :root[data-theme='system'] .app-shell :is(.app-shell-appearance-toggle, .app-shell-command__result) .app-shell-theme-dark { display: inline-block; }
+}
+.app-shell-command__hints, .app-shell-command__hints > span { display: flex; align-items: center; gap: .25rem; white-space: nowrap; }
+.app-shell-command__hints { gap: .625rem; }
+.app-shell-command__footer { gap: .5rem; white-space: nowrap; }
+@media (width < 40rem) {
+    .app-shell-command__footer > :last-child { display: none; }
+}
+@media (width < 23rem) {
+    .app-shell-command__header { gap: .25rem; }
+    .app-shell-command .ds-search-control > .ui-input {
+        padding-inline-end: .375rem;
+        font-size: .875rem;
+    }
+    .app-shell-command .ds-search-control > .ui-input::placeholder { text-overflow: ellipsis; }
+}
+.app-shell-account-dialog { margin: auto; inline-size: 25rem; }
+.app-shell-account-dialog > p { margin-block-start: .5rem; }
+.app-shell-account-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-block-start: 1.25rem; }
+:root[data-shell-theme-transition]::view-transition { pointer-events: none; }
+:root[data-shell-theme-transition]::view-transition-group(root) { animation: none; }
+:root[data-shell-theme-transition]::view-transition-old(root),
+:root[data-shell-theme-transition]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+@media (height <= 360px) {
+    .app-shell-drawer__heading, .app-shell-drawer__utilities:not(:empty) {
+        min-block-size: 0;
+        padding-block-start: .25rem;
+        padding-block-end: .25rem;
+    }
+}

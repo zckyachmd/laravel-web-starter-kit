@@ -1,0 +1,113 @@
+.ui-input,
+.ui-textarea,
+.ui-select,
+.ui-select__trigger {
+    display: block;
+    width: 100%;
+    min-height: var(--control-height);
+    border: 1px solid var(--control-boundary);
+    border-radius: var(--radius-control-token);
+    background: var(--surface);
+    color: var(--foreground);
+    font: inherit;
+    font-size: var(--type-control-size);
+    transition: border-color var(--motion-fast) var(--ease-standard-token), box-shadow var(--motion-fast) var(--ease-standard-token), background-color var(--motion-fast) var(--ease-standard-token);
+}
+
+.ui-input,
+.ui-select,
+.ui-select__trigger { padding: 0 var(--control-padding-x); }
+.ui-select { appearance: none; padding-inline-end: 2.5rem; }
+.ui-input--sm,
+.ui-select--sm { min-height: 2rem; padding-inline: 0.625rem; font-size: var(--type-control-small-size); }
+.ui-input--lg,
+.ui-select--lg { min-height: 2.75rem; padding-inline: 1rem; }
+.ui-textarea { min-height: 6rem; padding: 0.625rem var(--control-padding-x); line-height: 1.5; resize: vertical; }
+.ui-textarea--sm { min-height: 5rem; font-size: var(--type-control-small-size); }
+.ui-textarea--lg { min-height: 9rem; }
+.ui-input::placeholder,
+.ui-textarea::placeholder { color: var(--muted-foreground); opacity: 0.85; }
+.ui-input:focus-visible,
+.ui-textarea:focus-visible,
+.ui-select:focus-visible,
+.ui-select__trigger:focus-visible { border-color: var(--ring); box-shadow: none; outline: 2px solid var(--ring); outline-offset: 2px; }
+.ui-input:disabled,
+.ui-textarea:disabled,
+.ui-select:disabled,
+.ui-select__trigger:disabled { border-color: var(--border); background: var(--muted); color: var(--muted-foreground); cursor: not-allowed; }
+.ui-input[aria-invalid='true'],
+.ui-textarea[aria-invalid='true'],
+.ui-select[aria-invalid='true'],
+.ui-select__trigger[aria-invalid='true'] { border-color: var(--danger); }
+.ui-input[type='search'] { appearance: none; }
+
+.ui-file-input {
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    padding-inline-end: var(--control-padding-x);
+}
+.ui-file-input::file-selector-button {
+    min-height: calc(var(--control-height) - 2px);
+    margin-inline-end: var(--control-gap);
+    padding-inline: var(--control-padding-x);
+    border: 0;
+    border-inline-end: 1px solid var(--control-boundary);
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+    font: inherit;
+    font-weight: 550;
+    cursor: pointer;
+}
+.ui-file-input:disabled::file-selector-button { color: var(--muted-foreground); cursor: not-allowed; }
+
+.ui-password-input {
+    --password-toggle-slot: 3rem;
+    --password-toggle-size: 2rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--password-toggle-slot);
+    align-items: center;
+    min-width: 0;
+    border: 1px solid var(--control-boundary);
+    border-radius: var(--radius-control-token);
+    background: var(--surface);
+    transition: background-color var(--motion-fast) var(--ease-standard-token);
+}
+/* Paint one continuous hover surface; neither the input nor eye paints a second surface. */
+@media (hover: hover) {
+    .ui-password-input:has(.ui-password-input__control:not(:disabled)):hover { background-color: var(--muted); }
+    .ui-password-input .ui-password-input__control:not(:disabled):hover { background-color: transparent; }
+}
+.ui-password-input:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
+.ui-password-input:has(.ui-password-input__control:focus-visible:not(:disabled)) { background-color: var(--muted); }
+.ui-password-input:has(.ui-password-input__control[aria-invalid='true']) { border-color: var(--danger); }
+.ui-password-input:has(.ui-password-input__control:disabled) { border-color: var(--border); background: var(--muted); }
+.ui-password-input .ui-password-input__control {
+    min-width: 0;
+    min-height: calc(var(--control-height) - 2px);
+    padding-inline-end: calc(var(--control-padding-x) + 1.25rem);
+    border: 0;
+    background: transparent;
+}
+.ui-password-input .ui-password-input__control:focus-visible { outline: none; }
+.ui-password-input .ui-password-input__toggle {
+    justify-self: center;
+    width: var(--password-toggle-size);
+    height: var(--password-toggle-size);
+    min-width: var(--password-toggle-size);
+    min-height: var(--password-toggle-size);
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--muted-foreground);
+}
+.ui-password-input .ui-password-input__toggle:is(:hover, :active, [data-ui-pressed]):not(:disabled) {
+    background: transparent;
+    box-shadow: none;
+    color: var(--foreground);
+}
+.ui-password-input .ui-password-input__toggle:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.ui-password-input [hidden] { display: none; }
+@media (width <= 40rem) {
+    .ui-password-input { --password-toggle-slot: 3.5rem; --password-toggle-size: 2.75rem; }
+}
