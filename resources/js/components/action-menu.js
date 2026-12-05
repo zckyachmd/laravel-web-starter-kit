@@ -1,4 +1,4 @@
-import { trackPanel } from './anchored-panel.js';
+import { dismissOnFocusLeave, trackPanel } from './anchored-panel.js';
 
 const enhancedMenus = new WeakMap();
 
@@ -50,8 +50,8 @@ function enhance(menu) {
     document.addEventListener('pointerdown', (event) => {
         if (menu.open && !menu.contains(event.target)) close();
     });
-    menu.addEventListener('focusout', (event) => {
-        if (menu.open && event.relatedTarget && !menu.contains(event.relatedTarget)) close();
+    dismissOnFocusLeave(menu, panel, () => {
+        if (menu.open) close();
     });
     sync();
 }

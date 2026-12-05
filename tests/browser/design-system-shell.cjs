@@ -1,4 +1,6 @@
-const { chromium } = require('playwright');
+const { chromium, firefox, webkit } = require('playwright');
+const engine = process.env.DESIGN_SHELL_BROWSER || 'chromium';
+const engines = { chromium, firefox, webkit };
 const assert = require('node:assert/strict');
 const { join } = require('node:path');
 
@@ -31,7 +33,10 @@ async function focused(locator) {
 }
 
 (async () => {
-    const browser = await chromium.launch({ executablePath: process.env.SELECT_CHROMIUM_PATH || undefined });
+    assert.ok(engines[engine], `Unsupported shell browser: ${engine}`);
+    const browser = await engines[engine].launch(engine === 'chromium'
+        ? { executablePath: process.env.SELECT_CHROMIUM_PATH || undefined } : {});
+    console.log(`Shell suite: ${engine} ${browser.version()}`);
     try {
         const guest = await browser.newPage();
         try {
@@ -102,8 +107,8 @@ async function focused(locator) {
                     const opener = page.locator('[data-shell-open="workspace-command"]');
                     const openerBox = await opener.boundingBox();
                     if (device === 'desktop') {
-                        assert.equal(openerBox.height, 40);
-                        assert.equal(openerBox.width, 230);
+                        assert.ok(Math.abs(openerBox.height - 40) <= 0.25);
+                        assert.ok(Math.abs(openerBox.width - 230) <= 0.25);
                     } else {
                         assert.ok(openerBox.width >= 44 && openerBox.height >= 44);
                         assert.equal(await opener.locator('kbd').isVisible(), false);
@@ -285,7 +290,7 @@ async function focused(locator) {
                     assert.equal(await languageMenu.getAttribute('open'), '');
                     assert.equal(await languageMenu.locator('a[hreflang="en"][aria-current="true"] .app-shell-locale-flag').count(), 1);
                     const languagePanel = await languageMenu.locator('.app-shell-utility__surface').boundingBox();
-                    assert.ok(languagePanel.width <= 184 && languagePanel.x >= 0 && languagePanel.x + languagePanel.width <= width);
+                    assert.ok(languagePanel.width <= 184.25 && languagePanel.x >= -0.25 && languagePanel.x + languagePanel.width <= width + 0.25, JSON.stringify(languagePanel));
 
                     await appearanceTrigger.click();
                     assert.equal(await languageMenu.getAttribute('open'), null);
@@ -332,6 +337,7 @@ async function focused(locator) {
                         await page.locator('#listing-from-picker-dialog').waitFor();
                         await page.keyboard.press('Escape');
                         await page.locator('#listing-from-picker-dialog').waitFor({ state: 'hidden' });
+                        await focused(page.locator('#listing-from-picker-trigger'));
                         await page.locator('#listing-sort').selectOption('name');
                         await apply.click();
                         await page.waitForURL((url) => url.searchParams.get('sort') === 'name');
@@ -397,7 +403,12 @@ async function focused(locator) {
 
                         const firstMenu = page.locator('#listing-menu-1');
                         await firstMenu.click();
-                        await page.locator('a.workspace-listing-mobile-detail:visible').click();
+                        const detailAction = page.locator('a.workspace-listing-mobile-detail:visible');
+                        await detailAction.focus();
+                        await listingSearch.focus();
+                        await detailAction.waitFor({ state: 'hidden' });
+                        await firstMenu.click();
+                        await detailAction.click();
                         await page.locator('#listing-detail-row-1').waitFor();
                         assert.equal(new URL(page.url()).searchParams.get('mode'), 'detail');
                     }
@@ -420,7 +431,7 @@ async function focused(locator) {
         }
 
         for (const [width, height] of [[280, 653], [300, 588], [320, 568], [430, 932], [568, 256], [740, 230]]) {
-            const narrow = await browser.newPage({ viewport: { width, height }, isMobile: true, deviceScaleFactor: 2, hasTouch: true, reducedMotion: 'reduce' });
+            const narrow = await browser.newPage({ viewport: { width, height }, isMobile: engine !== 'firefox', deviceScaleFactor: 2, hasTouch: true, reducedMotion: 'reduce' });
             try {
                 for (const end of ['?lang=id', '/listings?lang=id', '/help?lang=id']) {
                     await narrow.goto(path + end);
@@ -460,7 +471,7 @@ async function focused(locator) {
 
         const drawerMotion = await browser.newPage({
             viewport: { width: 390, height: 650 },
-            isMobile: true,
+            isMobile: engine !== 'firefox',
             deviceScaleFactor: 2,
             hasTouch: true,
             reducedMotion: 'no-preference',
@@ -474,23 +485,31 @@ async function focused(locator) {
             assert.equal(logoBox.height, 36);
             const drawer = drawerMotion.locator('#workspace-navigation');
             const opener = drawerMotion.locator('[data-shell-open="workspace-navigation"]');
-            const measure = () => drawer.evaluate(async node => {
-                const frames = [];
-                for (let i = 0; i < 18; i += 1) {
-                    const box = node.getBoundingClientRect();
-                    frames.push([document.documentElement.scrollWidth, window.scrollX, box.left, getComputedStyle(node).clipPath]);
-                    await new Promise(requestAnimationFrame);
-                }
-                return frames;
-            });
-            await opener.tap();
-            const opening = await measure();
+            // Start before dispatch: some engines finish the tap promise after the first animation frames.
+            const tapWhileMeasuring = async (control) => {
+                const target = await drawer.elementHandle();
+                await control.evaluate((button, node) => {
+                    node.measurement = new Promise(resolve => {
+                        button.addEventListener('click', async () => {
+                            const frames = [];
+                            for (let i = 0; i < 24; i += 1) {
+                                await new Promise(requestAnimationFrame);
+                                const box = node.getBoundingClientRect();
+                                frames.push([document.documentElement.scrollWidth, window.scrollX, box.left, getComputedStyle(node).clipPath]);
+                            }
+                            resolve(frames);
+                        }, { once: true, capture: true });
+                    });
+                }, target);
+                await control.tap();
+                return drawer.evaluate(node => node.measurement);
+            };
+            const opening = await tapWhileMeasuring(opener);
             const mark = await drawer.locator('.app-shell-brand__mark').boundingBox();
-            assert.deepEqual([mark.width, mark.height], [36, 36]);
-            await drawer.getByRole('button', { name: 'Close' }).tap();
-            const closing = await measure();
+            assert.ok(Math.abs(mark.width - 36) <= 0.25 && Math.abs(mark.height - 36) <= 0.25);
+            const closing = await tapWhileMeasuring(drawer.getByRole('button', { name: 'Close' }));
             for (const frames of [opening, closing]) {
-                assert.ok(frames.every(([width, scrollX, left]) => width === 390 && scrollX === 0 && left === 0));
+                assert.ok(frames.every(([width, scrollX, left]) => width === 390 && scrollX === 0 && Math.abs(left) <= 0.25));
                 assert.ok(new Set(frames.map(frame => frame[3])).size > 1, 'Drawer should reveal without shifting horizontally');
             }
             await focused(opener);

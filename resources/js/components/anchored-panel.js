@@ -87,3 +87,28 @@ export function observePanel(trigger, panel, place, onAnchorHidden) {
 export function trackPanel(trigger, panel, options = {}) {
     return observePanel(trigger, panel, () => positionPanel(trigger, panel, options), options.onAnchorHidden);
 }
+
+// Pointer clicks inside a popup can move focus to its scroll container in
+// WebKit before click dispatch. Only dismiss on an actual focus departure.
+export function dismissOnFocusLeave(owner, panel, dismiss) {
+    const inside = new Set();
+    function guardPress(start, end, cancel) {
+        panel.addEventListener(start, () => {
+            if (inside.has(start)) return;
+            inside.add(start);
+            const finish = () => {
+                inside.delete(start);
+                window.removeEventListener(end, finish, true);
+                if (cancel) window.removeEventListener(cancel, finish, true);
+            };
+            window.addEventListener(end, finish, true);
+            if (cancel) window.addEventListener(cancel, finish, true);
+        }, true);
+    }
+    guardPress('pointerdown', 'pointerup', 'pointercancel');
+    // A WebKit tap sends a compatibility mouse press after pointerup.
+    guardPress('mousedown', 'mouseup');
+    owner.addEventListener('focusout', (event) => {
+        if (inside.size === 0 && event.relatedTarget && !owner.contains(event.relatedTarget)) dismiss();
+    });
+}

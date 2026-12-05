@@ -1,3 +1,4 @@
+import { dismissOnFocusLeave } from '../../components/anchored-panel.js';
 import { initAppearance } from './appearance.js';
 
 const breakpoint = '(max-width: 63.9375rem)';
@@ -78,6 +79,34 @@ export function init() {
                 if (opener instanceof HTMLElement && opener.getClientRects().length) opener.focus();
                 else if (dialog === drawer && !mobile.matches) collapse.focus();
             });
+        }
+        if (!CSS.supports('overlay', 'auto')) {
+            function closeDrawer() {
+                if (!drawer.open || drawer.hasAttribute('data-shell-closing')) return;
+                if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    drawer.close();
+                    return;
+                }
+                drawer.dataset.shellClosing = '';
+                requestAnimationFrame(() => {
+                    const animation = drawer.getAnimations().find(({ animationName }) => animationName === 'shell-drawer-out');
+                    const finish = () => {
+                        if (drawer.hasAttribute('data-shell-closing') && drawer.open) drawer.close();
+                    };
+                    if (animation) animation.finished.then(finish, finish);
+                    else finish();
+                });
+            }
+            drawer.addEventListener('submit', (event) => {
+                if (event.target.getAttribute('method') !== 'dialog') return;
+                event.preventDefault();
+                closeDrawer();
+            });
+            drawer.addEventListener('cancel', (event) => {
+                event.preventDefault();
+                closeDrawer();
+            });
+            drawer.addEventListener('close', () => { delete drawer.dataset.shellClosing; });
         }
         const utilities = root.querySelector('[data-shell-utilities]');
         const utilitiesHome = root.querySelector('[data-shell-utilities-home]');
@@ -161,13 +190,14 @@ export function init() {
         }
     }
     document.addEventListener('pointerdown', dismissMenus, true);
-    document.addEventListener('focusin', dismissMenus);
     drawer.addEventListener('close', () => {
         for (const menu of menus) {
             if (drawer.contains(menu)) menu.open = false;
         }
     });
     for (const utility of menus) {
+        const panel = utility.querySelector('.app-shell-utility__surface');
+        if (panel) dismissOnFocusLeave(utility, panel, () => { utility.open = false; });
         utility.addEventListener('keydown', (event) => {
             if (event.defaultPrevented || event.key !== 'Escape' || !utility.open) return;
             event.preventDefault();
