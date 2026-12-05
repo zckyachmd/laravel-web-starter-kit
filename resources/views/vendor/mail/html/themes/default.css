@@ -18,20 +18,36 @@ img { max-width: 100%; border: 0; }
 
 .wrapper, .body { width: 100%; background-color: #f8f7f2; }
 .content { width: 100%; }
-.header { padding: 28px 16px 20px; text-align: center; }
+.header { padding: 30px 16px 16px; }
+.letterhead { width: 570px; max-width: 100%; margin: 0 auto; }
+.letterhead-brand { text-align: left; }
+.letterhead-monogram {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background-color: #252525;
+    color: #fffef9;
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+    vertical-align: middle;
+}
+.letterhead-name { padding-left: 10px; line-height: 1.25; overflow-wrap: anywhere; }
+.letterhead-label { width: 43%; padding-left: 8px; color: #575751; font-size: 10px; font-weight: 700; line-height: 1.4; letter-spacing: 1px; text-transform: uppercase; }
 .header a { font-size: 17px; font-weight: 700; text-decoration: none; }
 .logo { max-width: 72px; height: auto; }
 .inner-body {
     width: 570px;
     margin: 0 auto;
     border: 1px solid #deded6;
+    border-top: 3px solid #34342f;
     border-radius: 16px;
     background-color: #fffef9;
     color: #252525;
 }
 .content-cell { padding: 36px; }
 .inner-body a { overflow-wrap: anywhere; word-break: break-word; }
-h1 { margin: 0 0 14px; color: #252525; font-size: 26px; line-height: 1.22; font-weight: 700; letter-spacing: -0.5px; }
+h1 { margin: 0 0 14px; color: #252525; font-size: 28px; line-height: 1.19; font-weight: 700; letter-spacing: -0.5px; }
 h2 { margin: 0 0 10px; color: #252525; font-size: 20px; line-height: 1.3; }
 h3 { margin: 0 0 8px; color: #252525; font-size: 17px; line-height: 1.35; }
 p, ul, ol, blockquote { margin: 0 0 14px; color: #4e4e49; font-size: 15px; line-height: 1.6; }
@@ -43,8 +59,9 @@ p, ul, ol, blockquote { margin: 0 0 14px; color: #4e4e49; font-size: 15px; line-
 .panel { margin: 16px 0; border-left: 3px solid #73736c; }
 .panel-content { padding: 14px 16px; background-color: #f0efe9; }
 .panel-item p:last-of-type { margin-bottom: 0; }
-.subcopy td { padding-top: 20px; }
-.subcopy p:first-of-type { border-top: 1px solid #deded6; padding-top: 14px; }
+.subcopy-box { padding: 13px 15px; border: 1px solid #deded6; border-radius: 10px; background-color: #f0efe9; }
+.subcopy p:last-of-type { margin-bottom: 0; }
+.subcopy strong { font-size: 11px; font-weight: 700; letter-spacing: 0.65px; text-transform: uppercase; }
 .subcopy p { margin-bottom: 8px; color: #575751; font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; word-break: break-word; }
 .subcopy a { word-break: break-all; }
 .footer { width: 570px; margin: 0 auto; text-align: center; }

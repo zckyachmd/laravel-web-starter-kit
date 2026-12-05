@@ -133,6 +133,8 @@ class PublicSurfaceTest extends TestCase
         $this->assertStringNotContainsString('<style', $text);
         $this->assertStringNotContainsString('fonts.googleapis.com', $html);
         $this->assertStringNotContainsString('<img', $html);
+        $this->assertStringContainsString('Pemberitahuan akun', $html);
+        $this->assertStringContainsString('Tautan cadangan', $text);
 
         foreach ([$html, $text] as $body) {
             $this->assertStringContainsString($content['heading'], $body);
