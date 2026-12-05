@@ -2,11 +2,11 @@
     $live = filled($action ?? null);
     $copy = 'auth-screens.screens.'.$screen;
 @endphp
-<x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'">
+<x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'" :back-link="$backLink ?? null">
     @if (isset($catalogUrl, $themeUrl))
         <x-slot:headerActions>
             <nav class="auth-preview-controls" aria-label="{{ __('auth-screens.catalog') }}">
-                <a class="auth-text-link" href="{{ $catalogUrl }}">{{ __('auth-screens.catalog') }}</a>
+                <x-ui.button :href="$catalogUrl" variant="ghost" size="sm" leading-icon="grid">{{ __('auth-screens.catalog_back') }}</x-ui.button>
                 <x-ui.button :href="$themeUrl" variant="outline" size="icon" :icon="$theme === 'dark' ? 'sun' : 'moon'" :label="__('auth-screens.appearance')" />
             </nav>
         </x-slot:headerActions>
@@ -66,9 +66,10 @@
 
     @if (! empty($navigation))
         <div class="auth-footer">
-            @foreach ($navigation as $link)
-                <a class="auth-text-link" href="{{ $link['url'] }}">{{ $link['label'] }}</a>
-            @endforeach
+            @isset($prompt)
+                <span>{{ __('auth-screens.prompts.'.$prompt) }}</span>
+            @endisset
+            <a class="auth-link" href="{{ $navigation['url'] }}">{{ $navigation['label'] }}</a>
         </div>
     @endif
 </x-layouts::auth>

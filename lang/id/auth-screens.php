@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'catalog_description' => 'Pilih alur akun yang ingin kamu buka.',
+    'public_group' => 'Masuk dan pemulihan',
+    'public_description' => 'Akses akun, pendaftaran, dan atur ulang kata sandi.',
+    'security_group' => 'Pemeriksaan keamanan',
+    'security_description' => 'Verifikasi sebelum masuk atau melanjutkan.',
+    'catalog_back' => 'Semua layar',
     'appearance' => 'Ganti tema',
     'catalog' => 'Akses akun',
     'remember' => 'Ingat saya di perangkat ini',
@@ -77,14 +83,20 @@ return [
         'code' => 'Masukkan atau tempel kode enam digit.',
         'recovery_code' => 'Setiap kode hanya bisa digunakan sekali.',
     ],
+    'prompts' => [
+        'new_account' => 'Belum punya akun?',
+        'existing_account' => 'Sudah punya akun?',
+        'no_authenticator' => 'Tidak bisa membuka autentikator?',
+    ],
     'links' => [
+        'change_email' => 'Gunakan email lain',
         'register' => 'Daftar',
         'forgot' => 'Lupa kata sandi?',
         'login' => 'Masuk',
         'back_to_login' => 'Kembali ke halaman masuk',
         'cancel' => 'Batal dan kembali',
         'recovery' => 'Gunakan kode pemulihan',
-        'authenticator' => 'Gunakan kode autentikator',
+        'authenticator' => 'Kembali ke kode autentikator',
     ],
     'messages' => [
         'check_spam' => 'Kalau pesannya belum terlihat, periksa folder spam sebelum meminta tautan baru.',

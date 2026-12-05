@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'catalog_description' => 'Choose the account flow you want to open.',
+    'public_group' => 'Sign-in and recovery',
+    'public_description' => 'Access, registration, and password reset.',
+    'security_group' => 'Security checks',
+    'security_description' => 'Verification steps before entering or continuing.',
+    'catalog_back' => 'All screens',
     'appearance' => 'Switch appearance',
     'catalog' => 'Account access',
     'remember' => 'Remember me on this device',
@@ -77,14 +83,20 @@ return [
         'code' => 'Enter or paste the six-digit code.',
         'recovery_code' => 'Each code can be used only once.',
     ],
+    'prompts' => [
+        'new_account' => 'New here?',
+        'existing_account' => 'Already have an account?',
+        'no_authenticator' => 'Can’t access your authenticator?',
+    ],
     'links' => [
+        'change_email' => 'Use a different email',
         'register' => 'Create an account',
         'forgot' => 'Forgot your password?',
         'login' => 'Sign in',
         'back_to_login' => 'Back to sign in',
         'cancel' => 'Cancel and go back',
         'recovery' => 'Use a recovery code',
-        'authenticator' => 'Use an authenticator code',
+        'authenticator' => 'Back to authenticator code',
     ],
     'messages' => [
         'check_spam' => 'If the message is not in your inbox, check spam before requesting a new link.',
