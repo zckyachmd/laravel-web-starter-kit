@@ -352,17 +352,18 @@ async function focused(locator) {
                         const listingTable = page.locator('#listing .ds-table-region');
                         const table = await listingTable.boundingBox();
                         assert.ok(table.y < 400, `Directory table starts at y=${table.y}`);
-                        const searchFits = await page.locator('#listing-q').evaluate((field) => {
+                        const searchWidths = await page.locator('#listing-q').evaluate((field) => {
                             const input = getComputedStyle(field);
                             const placeholder = getComputedStyle(field, '::placeholder');
                             const canvas = document.createElement('canvas').getContext('2d');
                             canvas.font = `${placeholder.fontWeight} ${placeholder.fontSize} ${placeholder.fontFamily}`;
                             const textWidth = Math.max(...[field.placeholder, 'Cari workspace'].map((text) => canvas.measureText(text).width));
-                            return textWidth <= field.getBoundingClientRect().width
+                            const available = field.getBoundingClientRect().width
                                 - parseFloat(input.paddingInlineStart) - parseFloat(input.paddingInlineEnd)
                                 - parseFloat(input.borderInlineStartWidth) - parseFloat(input.borderInlineEndWidth);
+                            return { viewport: document.documentElement.clientWidth, textWidth, available };
                         });
-                        assert.ok(searchFits, 'Mobile search must fit both localized placeholders');
+                        assert.ok(searchWidths.textWidth <= searchWidths.available, `Mobile search must fit both localized placeholders: ${JSON.stringify(searchWidths)}`);
                         const directoryWidths = await listingTable.evaluate((el) => ({
                             viewport: document.documentElement.clientWidth,
                             visible: el.clientWidth,
