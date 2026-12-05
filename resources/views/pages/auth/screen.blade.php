@@ -17,7 +17,14 @@
         <x-ui.alert>{{ $feedback }}</x-ui.alert>
     @endisset
     @isset($message)
-        <x-ui.alert>{{ __('auth-screens.messages.'.$message) }}</x-ui.alert>
+        @if ($screen === 'passkey')
+            <p class="auth-device-note">
+                <x-pages::auth.components.provider-icon provider="passkey" />
+                <span>{{ __('auth-screens.messages.'.$message) }}</span>
+            </p>
+        @else
+            <x-ui.alert>{{ __('auth-screens.messages.'.$message) }}</x-ui.alert>
+        @endif
     @endisset
 
     @if ($showAction ?? true)
@@ -60,22 +67,24 @@
     @endif
 
     @if (! empty($providers) || isset($passkeyUrl))
-        <div class="auth-divider">{{ __('auth-screens.or') }}</div>
-    @endif
-    @isset($passkeyUrl)
-        <x-ui.button :href="$passkeyUrl" variant="outline" size="lg">
-            <x-pages::auth.components.provider-icon provider="passkey" />
-            {{ __('auth-screens.screens.passkey.title') }}
-        </x-ui.button>
-    @endisset
-    @if (! empty($providers))
-        <div class="auth-providers">
-            @foreach ($providers as $provider => $url)
-                <x-ui.button :href="$url" variant="outline" :label="__('auth-screens.providers.'.$provider)">
-                    <x-pages::auth.components.provider-icon :provider="$provider" />
-                    {{ $provider === 'google' ? 'Google' : 'Apple' }}
+        <div class="auth-methods">
+            <div class="auth-divider">{{ __('auth-screens.or') }}</div>
+            @isset($passkeyUrl)
+                <x-ui.button :href="$passkeyUrl" variant="outline" size="lg">
+                    <x-pages::auth.components.provider-icon provider="passkey" />
+                    {{ __('auth-screens.screens.passkey.title') }}
                 </x-ui.button>
-            @endforeach
+            @endisset
+            @if (! empty($providers))
+                <div class="auth-providers">
+                    @foreach ($providers as $provider => $url)
+                        <x-ui.button :href="$url" variant="outline" :label="__('auth-screens.providers.'.$provider)">
+                            <x-pages::auth.components.provider-icon :provider="$provider" />
+                            {{ $provider === 'google' ? 'Google' : 'Apple' }}
+                        </x-ui.button>
+                    @endforeach
+                </div>
+            @endif
         </div>
     @endif
 
