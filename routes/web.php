@@ -5,6 +5,7 @@ use App\Http\Controllers\DevAuthController;
 use App\Http\Controllers\DevDesignSystemController;
 use App\Http\Middleware\ResolvePreviewLocale;
 use Illuminate\Support\Facades\Route;
+use Laravel\Fortify\Features;
 
 Route::name('public.')->group(function (): void {
     Route::view('/', 'pages.public.home.index')->name('home');
@@ -27,15 +28,17 @@ if (app()->environment(['local', 'testing'])) {
     });
 }
 
-Route::middleware('auth')->group(function (): void {
+$verified = Features::enabled(Features::emailVerification()) ? ['verified'] : [];
+
+Route::middleware(['auth', ...$verified])->group(function (): void {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/help', [DashboardController::class, 'help'])->name('dashboard.help');
 });
 
-Route::prefix('admin')->name('admin.')->middleware(['auth', 'can:access-admin'])->group(function (): void {
+Route::prefix('admin')->name('admin.')->middleware(['auth', ...$verified, 'can:access-admin'])->group(function (): void {
     Route::get('/', fn () => abort(404))->name('index');
 });
 
-Route::prefix('account')->name('account.')->middleware('auth')->group(function (): void {
-    Route::get('/', fn () => abort(404))->name('index');
+Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->group(function (): void {
+    Route::redirect('/', '/dashboard')->name('index');
 });

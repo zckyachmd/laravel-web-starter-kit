@@ -21,7 +21,7 @@ jobs:
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: '8.4'
-          extensions: pdo_mysql, mbstring, xml, curl, zip
+          extensions: pdo_mysql, pdo_sqlite, mbstring, xml, curl, zip
           coverage: none
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -107,6 +107,46 @@ jobs:
           trap 'kill "$en_pid" "$id_pid" 2>/dev/null || true' EXIT
           echo "::endgroup::"
           exit "$status"
+      - name: Verify live Fortify flows across Chromium, Firefox and WebKit
+        run: |
+          set -euo pipefail
+          export NODE_PATH="$RUNNER_TEMP/m02-playwright/node_modules"
+          export SELECT_CHROMIUM_PATH
+          SELECT_CHROMIUM_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
+          node "$NODE_PATH/playwright/cli.js" install --with-deps firefox webkit
+          work="$(mktemp -d "$RUNNER_TEMP/fortify-browser.XXXXXX")"
+          export AUTH_BROWSER_ORIGIN=http://127.0.0.1:8177
+          export AUTH_BROWSER_ENABLED_ORIGIN=http://127.0.0.1:8178
+          export AUTH_BROWSER_PASSWORD
+          AUTH_BROWSER_PASSWORD="$(openssl rand -hex 18)"
+          echo "::add-mask::$AUTH_BROWSER_PASSWORD"
+          export APP_ENV=local APP_LOCALE=id APP_DEBUG=false SESSION_DRIVER=file CACHE_STORE=array QUEUE_CONNECTION=sync MAIL_MAILER=array
+          export DB_CONNECTION=sqlite DB_DATABASE="$work/fortify.sqlite" DB_URL=
+          touch "$DB_DATABASE"
+          php artisan migrate --force --no-interaction
+          php <<'PHP'
+          <?php
+          require 'vendor/autoload.php';
+          $app = require 'bootstrap/app.php';
+          $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+          \App\Models\User::factory()->create([
+              'name' => 'Browser Audit',
+              'username' => 'browser-audit',
+              'email' => 'browser-audit@example.test',
+              'password' => getenv('AUTH_BROWSER_PASSWORD'),
+          ]);
+          PHP
+          APP_URL="$AUTH_BROWSER_ORIGIN" AUTH_REGISTRATION=false AUTH_EMAIL_VERIFICATION=false AUTH_PASSWORD_RESET=true \
+            php artisan serve --no-reload --host=127.0.0.1 --port=8177 >"$work/default.log" 2>&1 &
+          default_pid=$!
+          APP_URL="$AUTH_BROWSER_ENABLED_ORIGIN" AUTH_REGISTRATION=true AUTH_EMAIL_VERIFICATION=true AUTH_PASSWORD_RESET=false \
+            php artisan serve --no-reload --host=127.0.0.1 --port=8178 >"$work/enabled.log" 2>&1 &
+          enabled_pid=$!
+          trap 'kill "$default_pid" "$enabled_pid" 2>/dev/null || true' EXIT
+          for origin in "$AUTH_BROWSER_ORIGIN" "$AUTH_BROWSER_ENABLED_ORIGIN"; do
+            curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 "$origin/login" >/dev/null
+          done
+          timeout 180s node tests/browser/fortify-auth-smoke.cjs
       - name: Upload local Blade screenshots
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

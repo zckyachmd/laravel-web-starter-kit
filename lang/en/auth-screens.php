@@ -69,6 +69,7 @@ return [
         ],
     ],
     'fields' => [
+        'username' => 'Username',
         'login' => 'Email or username',
         'name' => 'Full name',
         'email' => 'Email address',
@@ -89,6 +90,7 @@ return [
         'no_authenticator' => 'Can’t access your authenticator?',
     ],
     'links' => [
+        'logout' => 'Sign out',
         'change_email' => 'Use a different email',
         'register' => 'Create an account',
         'forgot' => 'Forgot your password?',
@@ -99,6 +101,8 @@ return [
         'authenticator' => 'Back to authenticator code',
     ],
     'messages' => [
+        'verification_sent' => 'A new verification link was sent.',
+        'form_error' => 'Check the following fields.',
         'check_spam' => 'If the message is not in your inbox, check spam before requesting a new link.',
     ],
     'providers' => [

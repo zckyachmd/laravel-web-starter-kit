@@ -69,6 +69,7 @@ return [
         ],
     ],
     'fields' => [
+        'username' => 'Nama pengguna',
         'login' => 'Email atau nama pengguna',
         'name' => 'Nama lengkap',
         'email' => 'Alamat email',
@@ -89,6 +90,7 @@ return [
         'no_authenticator' => 'Tidak bisa membuka autentikator?',
     ],
     'links' => [
+        'logout' => 'Keluar',
         'change_email' => 'Gunakan email lain',
         'register' => 'Daftar',
         'forgot' => 'Lupa kata sandi?',
@@ -99,6 +101,8 @@ return [
         'authenticator' => 'Kembali ke kode autentikator',
     ],
     'messages' => [
+        'verification_sent' => 'Tautan verifikasi baru sudah dikirim.',
+        'form_error' => 'Periksa isian berikut.',
         'check_spam' => 'Kalau pesannya belum terlihat, periksa folder spam sebelum meminta tautan baru.',
     ],
     'providers' => [

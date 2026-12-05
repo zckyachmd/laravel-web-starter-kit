@@ -30,7 +30,8 @@ class RequestContext
                 $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
             }
 
-            if ($request->is('admin', 'admin/*', 'account', 'account/*')) {
+            if ($request->is('admin', 'admin/*', 'account', 'account/*') ||
+                str_starts_with($request->route()?->getControllerClass() ?? '', 'Laravel\\Fortify\\')) {
                 $response->headers->set('Cache-Control', 'no-store, private');
             }
 
