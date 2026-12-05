@@ -43,8 +43,8 @@ p, ul, ol, blockquote { margin: 0 0 14px; color: #4e4e49; font-size: 15px; line-
 .panel { margin: 16px 0; border-left: 3px solid #73736c; }
 .panel-content { padding: 14px 16px; background-color: #f0efe9; }
 .panel-item p:last-of-type { margin-bottom: 0; }
-.subcopy { margin-top: 24px; border-top: 1px solid #deded6; }
-.subcopy td { padding-top: 14px; }
+.subcopy td { padding-top: 20px; }
+.subcopy p:first-of-type { border-top: 1px solid #deded6; padding-top: 14px; }
 .subcopy p { margin-bottom: 8px; color: #575751; font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; word-break: break-word; }
 .subcopy a { word-break: break-all; }
 .footer { width: 570px; margin: 0 auto; text-align: center; }

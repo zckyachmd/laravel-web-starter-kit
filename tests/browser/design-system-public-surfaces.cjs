@@ -76,6 +76,8 @@ const { chromium } = require('playwright');
                 await page.setContent(html);
                 assert.equal(await page.locator('html').getAttribute('lang'), 'id');
                 assert(await page.getByRole('heading', { name: 'Atur ulang kata sandi' }).isVisible());
+                assert(await page.locator('.header a').isVisible(), 'Text brand visible with images blocked');
+                assert.equal(await page.locator('img').count(), 0, 'Email does not need an image');
                 const action = page.getByRole('link', { name: 'Atur ulang kata sandi' });
                 assert.match(await action.getAttribute('href'), /^https:\/\/workspace\.example\.invalid\/account\/reset/);
                 assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), 'Email overflow');

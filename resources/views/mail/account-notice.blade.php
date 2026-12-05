@@ -15,7 +15,7 @@
     .inner-body, .panel-content { background-color: #20201f !important; border-color: #454541 !important; color: #f5f5ef !important; }
     h1, h2, h3, a, .header a, .inner-body a { color: #f5f5ef !important; }
     p, .subcopy p, .footer p { color: #cdcdc4 !important; }
-    .subcopy { border-color: #454541 !important; }
+    .subcopy p:first-of-type { border-color: #454541 !important; }
     a.button-primary { color: #181818 !important; background-color: #f5f5ef !important; border-color: #f5f5ef !important; }
 }
 </style>
