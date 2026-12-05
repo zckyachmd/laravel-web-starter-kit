@@ -12,10 +12,10 @@ class LocaleTest extends TestCase
         app()->setLocale('unsupported');
         config(['app.fallback_locale' => 'id', 'session.driver' => 'array']);
 
-        $this->get('/')->assertOk()->assertHeader('Content-Language', 'id')->assertSee('Fondasi aplikasi');
+        $this->get('/')->assertOk()->assertHeader('Content-Language', 'id')->assertSee('Selamat datang di');
         $this->assertSame('unsupported', app()->currentLocale());
 
         config(['app.fallback_locale' => 'unsupported']);
-        $this->get('/')->assertOk()->assertHeader('Content-Language', 'en')->assertSee('Application foundation');
+        $this->get('/')->assertOk()->assertHeader('Content-Language', 'en')->assertSee('Welcome to');
     }
 }

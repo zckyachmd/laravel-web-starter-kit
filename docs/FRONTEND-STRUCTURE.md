@@ -4,7 +4,7 @@
 
 | What owns it? | Where it lives |
 | --- | --- |
-| Document and persistent application chrome | `resources/views/layouts/admin.blade.php`. Add `auth.blade.php` or `public.blade.php` when those shells are implemented, not as empty placeholders. |
+| Document and persistent application chrome | `resources/views/layouts/admin.blade.php`. Public document chrome lives in `public.blade.php` and auth composition in `auth.blade.php`. Native standalone errors live in `resources/views/errors/`, outside public and protected layouts. |
 | Admin-only navigation, brand, account, or notifications | `resources/views/layouts/admin/components/`. Use the registered `x-layouts::admin.components.*` namespace. |
 | Reusable semantic controls or workflow building blocks | `resources/views/components/ui/` and `resources/views/components/composite/`. A primitive must not depend on a page, preview, or layout. Internal includes live in `resources/views/partials/`, mirroring their owner, so they are not mistaken for public components in the registry. |
 | Feature-owned page or widget | `resources/views/pages/<feature>/`. Keep page-only pieces under that page’s `components/`; move them to the feature’s shared `components/` only when another page actually reuses them. |
