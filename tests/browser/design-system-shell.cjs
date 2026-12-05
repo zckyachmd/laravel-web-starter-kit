@@ -363,7 +363,13 @@ async function focused(locator) {
                                 - parseFloat(input.borderInlineStartWidth) - parseFloat(input.borderInlineEndWidth);
                         });
                         assert.ok(searchFits, 'Mobile search must fit both localized placeholders');
-                        assert.ok(await listingTable.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'Directory columns require horizontal scrolling');
+                        const directoryWidths = await listingTable.evaluate((el) => ({
+                            viewport: document.documentElement.clientWidth,
+                            visible: el.clientWidth,
+                            scroll: el.scrollWidth,
+                            minTableWidth: getComputedStyle(el.querySelector('table')).minInlineSize,
+                        }));
+                        assert.ok(directoryWidths.scroll <= directoryWidths.visible + 1, `Directory columns require horizontal scrolling: ${JSON.stringify(directoryWidths)}`);
                         await listingTable.locator('th[scope="col"]').filter({ hasText: 'Status' }).waitFor();
                         await page.getByRole('columnheader', { name: 'Actions' }).waitFor();
                     }

@@ -31,15 +31,15 @@
     .workspace-listing-card { padding-inline: 0; }
     .workspace-listing-card :is([data-listing-surface] > .grid, .ds-table-toolbar, .ds-pagination) { padding-inline: 0.75rem; }
     .workspace-listing-card .ds-table-region { border-radius: 0; border-inline: 0; }
-    .workspace-listing-card .ds-table { min-inline-size: 0; }
+    .workspace-listing-card .ds-table:has(.ds-table__actions) { min-inline-size: 0; }
     .workspace-listing-card .ds-table .ds-table__control:not(.ds-table__actions) { width: 2.5rem; }
-    .workspace-listing-card .ds-table .ds-table__actions { width: 3.125rem; padding-inline: 0; }
+    .workspace-listing-card .ds-table .ds-table__actions { width: 3.5rem; padding-inline: 0; }
     .workspace-listing-card .ds-table td:last-child { padding-inline: 0; }
     .workspace-listing-card .ds-row-details { display: none; }
     .workspace-listing-card .workspace-listing-mobile-detail { display: flex; }
     .workspace-listing-card .workspace-listing-status { width: 5.625rem; }
     .workspace-listing-card .ds-sort-control { gap: 0.25rem; }
-    .workspace-listing-card .ds-table th[scope='row'] time { font-size: 0.75rem; font-weight: 500; }
+    .workspace-listing-card .ds-table th[scope='row'] time { font-size: 0.75rem; font-weight: 500; white-space: normal; }
 }
 .workspace-directory-heading .ui-button { min-block-size: 2.75rem; }
 .workspace-directory-heading { gap: .875rem; }
@@ -150,6 +150,14 @@
     .ds-pagination--compact .ds-pagination__links > [aria-current] { padding-inline: .375rem; }
 }
 @media (width < 23rem) {
+    .workspace-listing-card .ds-table .ds-table__actions { width: 2.75rem; }
+    .workspace-listing-card .ds-table__actions > span {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
     .workspace-listing-card .ds-search-control > .ui-input {
         padding-inline: 2rem .375rem;
     }
