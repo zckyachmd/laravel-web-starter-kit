@@ -7,6 +7,7 @@ return [
     'intro' => 'Sign in to continue to the application.',
     'sign_in' => 'Sign in',
     'sign_in_unavailable' => 'Sign-in is not available right now.',
+    'retry' => 'Try again',
     'back_home' => 'Back to home',
     'copyright' => '© :year :app',
     'mail_alternate_link' => 'If the button doesn’t work, use this link:',

@@ -84,7 +84,7 @@
                     <p class="description">{{ __('errors.'.$messageKey.'.description', [], $locale) }}</p>
                     <a class="action" href="{{ url('/') }}">
                         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6-6 6 6 6M5 12h14"/></svg>
-                        {{ __('public.back_home', [], $locale) }}
+                        {{ __('public.'.($status === 503 ? 'retry' : 'back_home'), [], $locale) }}
                     </a>
                 </div>
                 <div class="artwork" aria-hidden="true">

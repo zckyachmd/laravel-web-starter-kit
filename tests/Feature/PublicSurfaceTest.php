@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use Illuminate\Mail\Markdown;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -46,7 +49,7 @@ class PublicSurfaceTest extends TestCase
             ->assertSee('lang="id"', false)
             ->assertSee('HTTP '.$status)
             ->assertSee($message)
-            ->assertSee('Kembali ke beranda')
+            ->assertSee($status === 503 ? 'Coba lagi' : 'Kembali ke beranda')
             ->assertDontSee('nonpublic-debug-message')
             ->assertDontSee('<form', false)
             ->assertDontSee('<script', false)
@@ -71,6 +74,34 @@ class PublicSurfaceTest extends TestCase
             [418, 'Halaman tidak bisa dibuka'],
             [502, 'Terjadi kesalahan'],
         ];
+    }
+
+    public function test_error_page_renders_when_database_cache_or_storage_cannot_be_resolved(): void
+    {
+        config([
+            'app.debug' => false,
+            'database.default' => 'fixture-unavailable',
+            'cache.default' => 'fixture-unavailable',
+            'filesystems.default' => 'fixture-unavailable',
+        ]);
+
+        Route::get('/service-error/{service}', function (string $service): string {
+            match ($service) {
+                'database' => DB::connection(),
+                'cache' => Cache::store(),
+                'storage' => Storage::disk(),
+            };
+
+            return 'Unexpected successful service resolution';
+        });
+
+        foreach (['database', 'cache', 'storage'] as $service) {
+            $this->get('/service-error/'.$service)
+                ->assertStatus(500)
+                ->assertSee('HTTP 500')
+                ->assertDontSee('fixture-unavailable')
+                ->assertDontSee('Unexpected successful service resolution');
+        }
     }
 
     public function test_error_document_does_not_replace_json_response(): void
