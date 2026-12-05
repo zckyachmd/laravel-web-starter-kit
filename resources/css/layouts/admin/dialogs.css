@@ -75,10 +75,19 @@
         .app-shell-dialog.app-shell-drawer[open] { transform: none; clip-path: inset(0 100% 0 0); }
     }
 }
+/* Engines without overlay transitions remove a closed dialog from the top
+   layer immediately. Keep it open until this reveal animation finishes. */
+.app-shell-dialog.app-shell-drawer[open][data-shell-closing] {
+    transition: none;
+    animation: shell-drawer-out var(--motion-moderate) var(--ease-enter-token) both;
+    pointer-events: none;
+}
+@keyframes shell-drawer-out { from { clip-path: inset(0); } to { clip-path: inset(0 100% 0 0); } }
 @media (prefers-reduced-motion: reduce) {
     .app-shell-dialog,
     .app-shell-dialog[open],
-    .app-shell-dialog.app-shell-drawer { animation: none; transition: none; }
+    .app-shell-dialog.app-shell-drawer,
+    .app-shell-dialog.app-shell-drawer[open][data-shell-closing] { animation: none; transition: none; }
 }
 .app-shell-drawer[open] { display: flex; flex-direction: column; }
 .app-shell-drawer__heading {
