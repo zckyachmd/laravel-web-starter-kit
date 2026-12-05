@@ -9,7 +9,7 @@ $exceptionsPath = $root.'/docs/design-system/exceptions.json';
 $componentDir = $root.'/resources/views/components/ui';
 $compositeDir = $root.'/resources/views/components/composite';
 $viewDir = $root.'/resources/views';
-$cssPath = $root.'/resources/css/app.css';
+$cssDir = $root.'/resources/css';
 $findings = [];
 $dynamicEnums = 0;
 
@@ -193,19 +193,39 @@ try {
         $findings = [...$findings, ...bladeFindings($source, $label, $composites, $dynamicEnums, 'composite')];
     }
 
-    $css = (string) file_get_contents($cssPath);
-    preg_match_all('/(--[a-zA-Z0-9_-]+)\s*:/', $css, $declarations);
-    preg_match_all('/var\(\s*(--[a-zA-Z0-9_-]+)/', $css, $references);
-    $declared = array_unique($declarations[1]);
-    foreach (array_unique($references[1]) as $reference) {
-        if (! in_array($reference, $declared, true)) {
-            $findings[] = report('DS-TOK-001', "{$reference} is referenced but not declared in app.css.");
+    $tokenPath = $root.'/'.$registry['token_source'];
+    $tokenCss = (string) file_get_contents($tokenPath);
+    $property = '(?<![a-zA-Z0-9_-])(--[a-zA-Z0-9_-]+)\s*:';
+    preg_match_all('/'.$property.'/', $tokenCss, $tokenDeclarations);
+    $canonical = array_fill_keys($tokenDeclarations[1], true);
+    $known = $canonical;
+    $styles = [];
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($cssDir, FilesystemIterator::SKIP_DOTS)) as $file) {
+        if (! $file->isFile() || $file->getExtension() !== 'css') {
+            continue;
+        }
+
+        $path = $file->getPathname();
+        $source = (string) file_get_contents($path);
+        $styles[$path] = $source;
+        preg_match_all('/'.$property.'/', $source, $rulesInFile);
+        foreach ($rulesInFile[1] as $name) {
+            $known[$name] = true;
+            if ($path !== $tokenPath && isset($canonical[$name])) {
+                $findings[] = report('DS-TOK-001', "{$name} is a foundation token and must be defined in {$registry['token_source']}.");
+            }
+        }
+        if ($path !== $tokenPath && preg_match('/(?::root[^{}]*|@theme[^{}]*)\{[^{}]*'.$property.'/s', $source)) {
+            $findings[] = report('DS-TOK-001', 'Root CSS custom properties belong in the foundation token file.');
         }
     }
 
-    foreach (glob($root.'/resources/css/*.css') ?: [] as $path) {
-        if ($path !== $cssPath && preg_match('/--[a-zA-Z0-9_-]+\s*:/', (string) file_get_contents($path))) {
-            $findings[] = report('DS-TOK-001', 'A second CSS file declares custom properties outside app.css.');
+    foreach ($styles as $path => $source) {
+        preg_match_all('/var\(\s*(--[a-zA-Z0-9_-]+)/', $source, $references);
+        foreach (array_unique($references[1]) as $name) {
+            if (! isset($known[$name])) {
+                $findings[] = report('DS-TOK-001', "{$name} is referenced but not declared: ".substr($path, strlen($root) + 1));
+            }
         }
     }
 

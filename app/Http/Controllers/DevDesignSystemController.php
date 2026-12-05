@@ -19,7 +19,7 @@ class DevDesignSystemController
     {
         $this->ensurePreview();
 
-        return view('pages.workspace.dashboard', [
+        return view('pages.workspace.dashboard.index', [
             'preview' => true,
             'records' => array_slice($this->rows(workspace: true), 0, 3, true),
         ]);
@@ -29,7 +29,7 @@ class DevDesignSystemController
     {
         $this->ensurePreview();
 
-        return view('pages.workspace.help', ['preview' => true]);
+        return view('pages.workspace.help.index', ['preview' => true]);
     }
 
     public function index(Request $request): View|RedirectResponse
@@ -140,7 +140,7 @@ class DevDesignSystemController
         ];
 
         if ($listingPage) {
-            return view('pages.workspace.listings', $listingData + [
+            return view('pages.workspace.listings.index', $listingData + [
                 'listingRoute' => $listingRoute,
                 'listingActionRoute' => 'dev.workspace.listing-action',
             ]);
@@ -225,7 +225,7 @@ class DevDesignSystemController
             $fixtures[$id] = [
                 'id' => $id,
                 'name' => $name,
-                'description' => __('design-system.listings.fixture_description'),
+                'description' => __('workspace.listings.fixture_description'),
                 'status' => $id % 4 === 0 ? 'archived' : 'active',
                 'updated' => sprintf('2026-11-%02d', $id),
                 'manageable' => $id !== 6,

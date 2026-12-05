@@ -1,5 +1,7 @@
+import { enhanceOverlay } from '../../components/dialog.js';
+import { ready } from '../../app.js';
 import { clockFormatEvent } from '../../components/clock-format.js';
-import { init as initListingPreview } from './listings-preview.js';
+import { init as initListingPreview } from '../workspace/listings-preview.js';
 
 const preferences = {
     appearance: 'theme',
@@ -8,10 +10,27 @@ const preferences = {
     palette: 'palette',
 };
 
-export function init() {
+function init() {
     const root = document.querySelector('[data-design-showcase]');
     if (!root) return;
     if (root.querySelector('[data-listing-preview]')) initListingPreview();
+
+    if (typeof document.createElement('dialog').showModal === 'function') {
+        root.querySelectorAll('[data-preview-overlay]').forEach((opener) => {
+            opener.addEventListener('click', (event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                const template = document.getElementById('preview-overlay-' + opener.dataset.previewOverlay);
+                if (!template) return;
+                event.preventDefault();
+                const panel = template.content.firstElementChild.cloneNode(true);
+                panel.dataset.overlaySize = opener.dataset.previewSize || 'md';
+                const sizeField = panel.querySelector('[name="preview_overlay_size"]');
+                if (sizeField) sizeField.value = panel.dataset.overlaySize;
+                template.after(panel);
+                enhanceOverlay(panel, opener);
+            });
+        });
+    }
 
     const toastDemo = root.querySelector('#toast-examples');
     for (const opener of toastDemo?.querySelectorAll('[data-toast-demo]') || []) {
@@ -92,3 +111,5 @@ export function init() {
         });
     }
 }
+
+ready.then(init);

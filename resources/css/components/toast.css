@@ -1,3 +1,13 @@
+:where(.ui-toast, .ui-toast-deck) {
+    --toast-viewport-width: 100dvi;
+    --toast-viewport-top: 0px;
+    --toast-viewport-bottom: 0px;
+    --toast-viewport-start: 0px;
+    --toast-viewport-end: 0px;
+    --toast-max-height: calc(100dvb - 2rem);
+    --toast-peek-height: auto;
+}
+
 .ui-toast {
     --toast-inset: 1rem;
     --toast-offset: 0px;

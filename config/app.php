@@ -17,6 +17,10 @@ return [
 
     'version' => env('APP_VERSION', 'dev'),
 
+    'brand_logo' => env('APP_BRAND_LOGO'),
+
+    'brand_icon' => env('APP_BRAND_ICON', 'layers'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

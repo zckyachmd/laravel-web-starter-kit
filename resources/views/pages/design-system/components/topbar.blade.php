@@ -27,8 +27,8 @@
         </nav>
         <div class="ds-preview-actions flex shrink-0 items-center gap-field" data-preview-header-actions>
             <x-ui.button icon="menu" :label="__('design-system.catalog.quick_links')" popovertarget="preview-sections" aria-controls="preview-sections" variant="outline" data-preview-sections-trigger />
-            <x-ui.button icon="sun" :label="__('design-system.appearance')" :title="__('design-system.appearance')" popovertarget="preview-preferences" aria-controls="preview-preferences" variant="outline" data-preview-appearance />
-            <x-ui.button icon="globe" :label="__('design-system.catalog.language')" :title="__('design-system.catalog.language')" popovertarget="preview-language" aria-controls="preview-language" variant="outline" data-preview-language />
+            <x-ui.button icon="sun" :label="__('ui.appearance')" :title="__('ui.appearance')" popovertarget="preview-preferences" aria-controls="preview-preferences" variant="outline" data-preview-appearance />
+            <x-ui.button icon="globe" :label="__('ui.language')" :title="__('ui.language')" popovertarget="preview-language" aria-controls="preview-language" variant="outline" data-preview-language />
         </div>
         <nav id="preview-sections" popover="auto" class="ds-preview-popover ds-preview-popover--sections" aria-label="{{ __('design-system.catalog.quick_links') }}" data-preview-popover data-preview-sections>
             @foreach ($sectionLinks as $target => $label)
@@ -38,11 +38,11 @@
         <section id="preview-preferences" popover="auto" class="ds-preview-popover ds-preview-popover--preferences" aria-labelledby="preview-preferences-title" data-preview-popover>
             <div class="flex items-center justify-between gap-action">
                 <x-ui.heading id="preview-preferences-title" level="2" size="label">{{ __('design-system.preferences') }}</x-ui.heading>
-                <x-ui.button icon="x" :label="__('design-system.close_overlay')" popovertarget="preview-preferences" popovertargetaction="hide" size="sm" variant="ghost" data-preview-preferences-close />
+                <x-ui.button icon="x" :label="__('ui.close_overlay')" popovertarget="preview-preferences" popovertargetaction="hide" size="sm" variant="ghost" data-preview-preferences-close />
             </div>
             <div class="ds-preview-preferences-grid">
                 <div class="grid min-w-0 gap-field">
-                    <x-ui.label for="appearance">{{ __('design-system.appearance') }}</x-ui.label>
+                    <x-ui.label for="appearance">{{ __('ui.appearance') }}</x-ui.label>
                     <x-ui.select id="appearance" data-showcase-preference="appearance">
                         @foreach ($appearanceOptions as $value => $label)
                             <option value="{{ $value }}">{{ $label }}</option>
@@ -82,7 +82,7 @@
                 </div>
             </div>
         </section>
-        <nav id="preview-language" popover="auto" class="ds-preview-popover ds-preview-popover--language" aria-label="{{ __('design-system.catalog.language') }}" data-preview-popover>
+        <nav id="preview-language" popover="auto" class="ds-preview-popover ds-preview-popover--language" aria-label="{{ __('ui.language') }}" data-preview-popover>
             @foreach (['en' => 'English', 'id' => 'Bahasa Indonesia'] as $locale => $label)
                 <x-ui.button :href="route('dev.design-system', array_replace($query, array_filter(['lang' => $locale, 'category' => $selectedCategory])))"
                     :lang="$locale" :hreflang="$locale" :aria-current="$previewLocale === $locale ? 'true' : null"

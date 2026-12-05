@@ -18,6 +18,15 @@
         @case('archive')
             <path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4" />
             @break
+        @case('bell')
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+            @break
+        @case('user')
+            <circle cx="12" cy="8" r="3" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" />
+            @break
+        @case('log-out')
+            <path d="M11 4H5v16h6m3-4 4-4-4-4m-5 4h11" />
+            @break
         @case('shield')
             <path d="M12 3 5 6v5c0 4 3 8 7 10 4-2 7-6 7-10V6zM9 12l2 2 4-4" />
             @break

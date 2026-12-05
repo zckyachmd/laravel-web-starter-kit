@@ -31,13 +31,13 @@
                         <input type="hidden" name="per_page" value="{{ $paginator->perPage() }}">
                     @endif
                     {{ $filterContext ?? '' }}
-                    @if ($compactFilters)@include('pages.design-system.filter-actions')@endif
+                    @if ($compactFilters)@include('partials.composite.tables.filter-actions')@endif
                 </form>
             @endif
             @if (isset($actions) || ($filterAction && ! $compactFilters))
                 <div class="ds-table-toolbar__footer">
                     @isset($actions)<div class="ds-table-toolbar__bulk">{{ $actions }}</div>@endisset
-                    @if ($filterAction && ! $compactFilters)@include('pages.design-system.filter-actions')@endif
+                    @if ($filterAction && ! $compactFilters)@include('partials.composite.tables.filter-actions')@endif
                 </div>
             @endif
         </div>

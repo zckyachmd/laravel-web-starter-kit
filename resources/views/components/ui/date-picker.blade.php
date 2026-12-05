@@ -34,7 +34,7 @@
     $fields = [[
         'id' => $id,
         'name' => $name,
-        'label' => $range ? ($startLabel ?? __($mode === 'date' ? 'date-picker.start_date' : 'date-picker.start_datetime')) : $label,
+        'label' => $range ? ($startLabel ?? __($mode === 'date' ? 'ui.date.start_date' : 'ui.date.start_datetime')) : $label,
         'value' => $value,
         'error' => $error,
     ]];
@@ -42,7 +42,7 @@
         $fields[] = [
             'id' => $id.'-end',
             'name' => $endName,
-            'label' => $endLabel ?? __($mode === 'date' ? 'date-picker.end_date' : 'date-picker.end_datetime'),
+            'label' => $endLabel ?? __($mode === 'date' ? 'ui.date.end_date' : 'ui.date.end_datetime'),
             'value' => $endValue,
             'error' => $endError,
         ];
@@ -84,7 +84,7 @@
                         aria-controls="{{ $field['id'] }}-picker-dialog"
                         popovertarget="{{ $field['id'] }}-picker-dialog"
                         aria-labelledby="{{ $field['id'] }}-picker-label {{ $field['id'] }}-picker-value"
-                        data-empty-label="{{ __($mode === 'date' ? 'date-picker.pick_value' : 'date-picker.pick_datetime') }}"
+                        data-empty-label="{{ __($mode === 'date' ? 'ui.date.pick_value' : 'ui.date.pick_datetime') }}"
                         data-ui-date-launch
                         hidden
                     >
@@ -102,20 +102,20 @@
                         data-ui-date-dialog
                         hidden
                     >
-                        <h2 id="{{ $field['id'] }}-picker-title" class="sr-only">{{ __('date-picker.open_calendar', ['field' => $field['label']]) }}</h2>
+                        <h2 id="{{ $field['id'] }}-picker-title" class="sr-only">{{ __('ui.date.open_calendar', ['field' => $field['label']]) }}</h2>
                         <div class="ui-date-picker__scroll" data-ui-date-scroll>
                             <div class="ui-date-picker__month-nav">
-                                <x-ui.button variant="ghost" size="sm" icon="chevron-right" :label="__('date-picker.previous_month')" class="ui-date-picker__month-button" data-ui-date-prev />
+                                <x-ui.button variant="ghost" size="sm" icon="chevron-right" :label="__('ui.date.previous_month')" class="ui-date-picker__month-button" data-ui-date-prev />
                                 <div class="ui-date-picker__period">
                                     <div class="ui-date-picker__period-field">
-                                        <x-ui.select size="sm" :aria-label="__('date-picker.month')" data-ui-select-managed data-ui-date-month-select form="" />
+                                        <x-ui.select size="sm" :aria-label="__('ui.date.month')" data-ui-select-managed data-ui-date-month-select form="" />
                                     </div>
                                     <div class="ui-date-picker__period-field">
-                                        <x-ui.select size="sm" :aria-label="__('date-picker.year')" data-ui-select-managed data-ui-date-year form="" />
+                                        <x-ui.select size="sm" :aria-label="__('ui.date.year')" data-ui-select-managed data-ui-date-year form="" />
                                     </div>
                                 </div>
                                 <p id="{{ $field['id'] }}-picker-month" class="sr-only" aria-live="polite" data-ui-date-month></p>
-                                <x-ui.button variant="ghost" size="sm" icon="chevron-right" :label="__('date-picker.next_month')" class="ui-date-picker__month-button" data-ui-date-next />
+                                <x-ui.button variant="ghost" size="sm" icon="chevron-right" :label="__('ui.date.next_month')" class="ui-date-picker__month-button" data-ui-date-next />
                             </div>
                             <table class="ui-date-picker__calendar" role="grid" aria-labelledby="{{ $field['id'] }}-picker-month">
                                 <thead><tr data-ui-date-week></tr></thead>
@@ -123,7 +123,7 @@
                             </table>
                             @if ($mode === 'datetime-local')
                                 <div class="ui-date-picker__time">
-                                    <x-ui.label :for="$field['id'].'-picker-time'">{{ __('date-picker.time') }}</x-ui.label>
+                                    <x-ui.label :for="$field['id'].'-picker-time'">{{ __('ui.date.time') }}</x-ui.label>
                                     @php
                                         $hasSeconds = $seconds || $step === 'any' || ($step !== null && fmod((float) $step, 60) !== 0.0)
                                             || max(strlen((string) $field['value']), strlen((string) $min), strlen((string) $max)) > 16;
@@ -133,18 +133,18 @@
                                     <x-ui.time-picker form="" :id="$field['id'].'-picker-time'" :step="$hasFractionalSeconds ? ($step ?? 'any') : ($hasSeconds ? 1 : 60)" :seconds="$hasSeconds" :native-only="$hasFractionalSeconds" inline data-ui-date-time />
                                 </div>
                             @endif
-                            <p class="ui-date-picker__error" role="status" data-choose-day="{{ __('date-picker.choose_day') }}" data-choose-time="{{ __('date-picker.choose_time') }}" data-ui-date-feedback></p>
+                            <p class="ui-date-picker__error" role="status" data-choose-day="{{ __('ui.date.choose_day') }}" data-choose-time="{{ __('ui.date.choose_time') }}" data-ui-date-feedback></p>
                         </div>
                         <div class="ui-date-picker__dialog-actions ui-picker-actions" data-ui-date-actions>
                             <div class="ui-picker-actions__secondary">
-                                <x-ui.button type="button" variant="ghost" size="sm" data-ui-date-today>{{ __($mode === 'date' ? 'date-picker.today' : 'date-picker.now') }}</x-ui.button>
+                                <x-ui.button type="button" variant="ghost" size="sm" data-ui-date-today>{{ __($mode === 'date' ? 'ui.date.today' : 'ui.date.now') }}</x-ui.button>
                                 @unless ($required)
-                                    <x-ui.button type="button" variant="ghost" size="sm" data-ui-date-clear hidden>{{ __('date-picker.clear') }}</x-ui.button>
+                                    <x-ui.button type="button" variant="ghost" size="sm" data-ui-date-clear hidden>{{ __('ui.date.clear') }}</x-ui.button>
                                 @endunless
                             </div>
                             <div class="ui-picker-actions__commit">
-                                <x-ui.button type="button" variant="outline" size="sm" data-ui-date-cancel>{{ __('date-picker.cancel') }}</x-ui.button>
-                                <x-ui.button type="button" size="sm" data-ui-date-apply>{{ __('date-picker.apply') }}</x-ui.button>
+                                <x-ui.button type="button" variant="outline" size="sm" data-ui-date-cancel>{{ __('ui.date.cancel') }}</x-ui.button>
+                                <x-ui.button type="button" size="sm" data-ui-date-apply>{{ __('ui.date.apply') }}</x-ui.button>
                             </div>
                         </div>
                     </div>

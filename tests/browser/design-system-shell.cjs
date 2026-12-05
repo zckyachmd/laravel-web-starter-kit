@@ -14,10 +14,20 @@ async function noDocumentOverflow(page) {
     assert.ok(documentWidth <= view + 1, `Document overflows: ${documentWidth} > ${view}`);
 }
 
+async function switcherFitsInOneRow(switcher) {
+    const row = switcher.locator('summary');
+    assert.equal(await row.evaluate(el => getComputedStyle(el).display), 'flex');
+    const parts = await row.locator(':scope > *').evaluateAll(elements => elements.map(el => {
+        const box = el.getBoundingClientRect();
+        return { x: box.x, y: box.y + box.height / 2 };
+    }));
+    assert.ok(parts[0].x < parts[1].x && parts[1].x < parts[2].x, 'Icon, name, and arrow must be in reading order');
+    assert.ok(parts.every(part => Math.abs(part.y - parts[0].y) <= 1), 'Switcher content must be vertically centered');
+}
+
 async function focused(locator) {
-    await locator.evaluate((node) => {
-        if (node !== document.activeElement) throw new Error('Focus not at expected element.');
-    });
+    const element = await locator.elementHandle();
+    await locator.page().waitForFunction((node) => node === document.activeElement, element, { timeout: 3000 });
 }
 
 (async () => {
@@ -34,22 +44,53 @@ async function focused(locator) {
         for (const [width, device] of [[1440, 'desktop'], [390, 'mobile'], [320, 'mobile-small']]) {
             for (const theme of ['light', 'dark']) {
                 const page = await browser.newPage({ viewport: { width, height: width === 1440 ? 958 : 840 }, colorScheme: theme, reducedMotion: 'reduce' });
+                const stylesheets = [];
+                page.on('request', req => stylesheets.push(req.url()));
+                await page.route('https://fonts.googleapis.com/**', route => route.abort());
+                const apple = theme === 'light';
+                await page.addInitScript(({ apple }) => {
+                    const platform = apple ? 'macOS' : 'Windows';
+                    Object.defineProperty(navigator, 'userAgentData', { value: { platform } });
+                    Object.defineProperty(navigator, 'platform', { value: apple ? 'MacIntel' : 'Win32' });
+                }, { apple });
                 try {
                     await page.goto(path);
                     await page.locator('[data-shell-dialog-ready]').waitFor();
-                    assert.equal(await page.evaluate(async () => {
-                        await document.fonts.ready;
-                        return [...document.fonts].some((font) => font.family.includes('Plus Jakarta Sans Local') && font.status === 'loaded');
-                    }), true, 'The shell must load its bundled Plus Jakarta Sans');
+                    const googleFontRequests = stylesheets.filter(url => new URL(url).hostname === 'fonts.googleapis.com');
+                    assert.equal(googleFontRequests.length, 1);
+                    assert.equal(new URL(googleFontRequests[0]).searchParams.get('family'), 'Plus Jakarta Sans:wght@200..800');
+                    assert.match(await page.locator('[data-app-shell]').evaluate(el => getComputedStyle(el).fontFamily), /Plus Jakarta Sans.+system-ui/);
                     assert.equal(await page.locator('html').getAttribute('data-palette'), 'sand');
                     await noDocumentOverflow(page);
-                    const metrics = page.locator('.app-shell-metrics > .ds-card');
+                    const recentTable = page.locator('#workspace-recent');
+                    assert.ok(await recentTable.evaluate(el => {
+                        const region = el.closest('.ds-table-region') || el.querySelector('.ds-table-region');
+                        return region && region.scrollWidth <= region.clientWidth + 1;
+                    }), 'Recent workspaces must fit inside its card without horizontal scrolling');
+                    if (device === 'desktop') {
+                        assert.ok(await recentTable.locator('.ds-table__actions span').evaluate(el => {
+                            const host = el.closest('.ds-table-region');
+                            return el.getBoundingClientRect().right <= host.getBoundingClientRect().right - 4;
+                        }), 'Actions heading must not touch or clip the card edge');
+                    }
+                    assert.equal(await page.locator('.workspace-period > summary').evaluate(el => getComputedStyle(el).display), 'flex');
+                    const metrics = page.locator('.workspace-metrics > .ds-card');
+                    if (device !== 'desktop') {
+                        const chart = page.locator('.workspace-chart__data');
+                        const data = chart.locator('table');
+                        assert.equal(await data.evaluate(node => node.getClientRects().length), 0);
+                        await chart.locator('summary').click();
+                        const table = await data.boundingBox();
+                        assert.ok(table.x >= 0 && table.x + table.width <= width + 1);
+                        assert.ok(await page.locator('.app-shell-content').evaluate(main => main.scrollWidth <= main.clientWidth + 1));
+                        await chart.locator('summary').click();
+                    }
                     const firstMetric = await metrics.first().boundingBox();
                     const secondMetric = await metrics.nth(1).boundingBox();
                     assert.ok(Math.abs(firstMetric.y - secondMetric.y) <= 1, 'Expected linked KPI columns');
                     if (device === 'desktop') {
                         assert.ok(firstMetric.height <= 140, 'Desktop KPI is unexpectedly tall');
-                        const recent = await page.locator('.app-shell-dashboard-recent').boundingBox();
+                        const recent = await page.locator('.workspace-dashboard-recent').boundingBox();
                         const footer = await page.locator('.app-shell-footer').boundingBox();
                         assert.ok(recent.y < footer.y - 50, 'Recent workspaces should begin above the footer');
                     }
@@ -71,6 +112,37 @@ async function focused(locator) {
                     await search.waitFor();
                     await focused(search);
                     assert.equal(await command.evaluate((el) => getComputedStyle(el).animationName), 'none');
+                    assert.equal(await command.locator('.app-shell-command__hints kbd').count(), 4);
+                    assert.match(await command.locator('.app-shell-command__hints').innerText(), /Esc/);
+                    assert.equal(await command.locator('.app-shell-command__header kbd').count(), 0);
+                    const popupBounds = await command.boundingBox();
+                    await page.mouse.click(4, popupBounds.y + 12);
+                    await command.waitFor({ state: 'hidden' });
+                    await focused(opener);
+                    await opener.click();
+                    await search.waitFor();
+                    const keycaps = command.locator('.app-shell-command__hints .ui-kbd');
+                    assert.deepEqual(await keycaps.evaluateAll((keys) => [...new Set(keys.map(key => [key.offsetHeight, getComputedStyle(key).borderTopWidth].join('/')))]), ['20/1px']);
+                    const enter = keycaps.nth(2).locator('[aria-hidden="true"]');
+                    await enter.getByText(apple ? '↵' : 'Enter', { exact: true }).waitFor();
+                    if (device === 'desktop') {
+                        const modifier = opener.locator('.ui-kbd [data-ui-kbd-native][aria-hidden="true"]');
+                        await modifier.getByText(apple ? '⌘' : 'Ctrl', { exact: true }).waitFor();
+                    }
+                    assert.ok((await command.locator('.app-shell-command__close').boundingBox()).height >= 44);
+                    await command.getByRole('button', { name: 'Close', exact: true }).click();
+                    await command.waitFor({ state: 'hidden' });
+                    await focused(opener);
+                    await opener.click();
+                    await search.waitFor();
+                    assert.equal(await command.locator('li:visible').count(), 5);
+                    const secondary = command.locator('[data-shell-command-query-only]').first();
+                    const secondaryLabel = (await secondary.locator('[data-shell-command-label]').textContent()).trim();
+                    await search.fill(secondaryLabel);
+                    await secondary.waitFor();
+                    await search.fill('no matching command');
+                    await command.locator('[data-shell-empty]').waitFor();
+                    assert.equal(await command.locator('[data-shell-command-group]:visible').count(), 0);
                     await search.fill('workspaces');
                     assert.equal(await command.locator('li:visible').count(), 1);
                     await search.press('ArrowDown');
@@ -96,7 +168,19 @@ async function focused(locator) {
                         const collapse = page.locator('[data-shell-collapse]');
                         await collapse.click();
                         assert.equal(await collapse.getAttribute('aria-expanded'), 'false');
+                        assert.equal(await page.locator('[data-app-shell]').evaluate(el => el.getAnimations().some(a => a.transitionProperty === 'grid-template-columns')), false);
+                        assert.equal(await page.locator('#workspace-sidebar').evaluate(el => el.offsetWidth), 76);
                         assert.equal(await page.locator('#workspace-sidebar').getByRole('link', { name: 'Dashboard' }).count(), 1);
+                        const waitForGroupSpacing = (collapsed) => page.waitForFunction((isCollapsed) => {
+                            const boxes = [...document.querySelectorAll('#workspace-sidebar .app-shell-nav__link')]
+                                .map(link => link.getBoundingClientRect());
+                            if (boxes.length < 2) return false;
+                            const gaps = boxes.slice(1).map((box, i) => box.top - boxes[i].bottom);
+                            return isCollapsed ? gaps.every(gap => gap === 2) : gaps.some(gap => gap > 2);
+                        }, collapsed);
+                        await waitForGroupSpacing(true);
+                        await collapse.click();
+                        await waitForGroupSpacing(false);
                     } else {
                         const drawer = page.locator('#workspace-navigation');
                         const trigger = page.locator('[data-shell-open="workspace-navigation"]');
@@ -111,49 +195,129 @@ async function focused(locator) {
                         await focused(trigger);
                     }
 
-                    const preferences = page.locator('details[name="workspace-preferences"]');
-                    const appearanceMenu = preferences.filter({ has: page.locator('[data-preview-appearance-control]') });
-                    const languageMenu = preferences.filter({ has: page.locator('a[hreflang="id"]') });
-                    const appearanceTrigger = appearanceMenu.locator('summary');
+                    const accountMenu = page.locator('.app-shell-account-menu');
+                    const accountTrigger = accountMenu.locator('summary');
+                    assert.equal(await page.locator('.app-shell-context-switcher').count(), 2);
+                    if (device === 'desktop') {
+                        const switcher = page.locator('#workspace-sidebar .app-shell-context-switcher');
+                        await switcherFitsInOneRow(switcher);
+                        await switcher.locator('summary').click();
+                        assert.equal(await switcher.locator('[aria-current="true"] .ui-icon').count(), 1);
+                        assert.equal(await switcher.locator('.app-shell-utility__surface').evaluate(el => el.getAnimations().length), 0);
+                        await switcher.getByRole('link', { name: 'Engineering' }).click();
+                        await page.waitForURL(url => url.searchParams.get('preview_context') === 'engineering');
+                        assert.equal(await switcher.locator('summary').getAttribute('aria-label'), 'Workspace: Engineering');
+                    }
+                    const notificationMenu = page.locator('.app-shell-notification-menu');
+                    await notificationMenu.locator('summary').click();
+                    const feed = notificationMenu.locator('.app-shell-notification-menu__items');
+                    assert.equal(await feed.locator('li').count(), 8);
+                    assert.equal(await feed.getByRole('link').count(), 7);
+                    assert.equal(await feed.locator('time[datetime]').count(), 8);
+                    assert.equal(await feed.locator('.app-shell-notification__description').count(), 8);
+                    assert.equal(await feed.locator('.app-shell-notification__unread').count(), 3);
+                    assert.equal(await notificationMenu.getByText('Sample activity').count(), 0);
+                    assert.equal(await notificationMenu.getByText('View details').count(), 0);
+                    assert.ok(await feed.evaluate(el => el.scrollHeight > el.clientHeight));
+                    await feed.getByRole('link').last().focus();
+                    assert.ok(await feed.evaluate(el => el.scrollTop > 0), 'Focusing the last notification must scroll the list');
+                    assert.equal(await feed.locator('li').nth(6).getByRole('link').count(), 0);
+                    const noticePanel = await notificationMenu.locator('.app-shell-utility__surface').boundingBox();
+                    assert.ok(noticePanel.x >= 0 && noticePanel.x + noticePanel.width <= width + 1, JSON.stringify(noticePanel));
+                    await page.keyboard.press('Escape');
+                    await focused(notificationMenu.locator('summary'));
+                    if (device === 'desktop') {
+                        await notificationMenu.locator('summary').click();
+                        const detailLink = feed.getByRole('link', { name: /Engineering access was updated/ });
+                        await detailLink.locator('.app-shell-notification__description').click();
+                        await page.waitForURL(url => url.searchParams.get('mode') === 'detail' && url.searchParams.get('row') === '2');
+                        await page.locator('#listing-detail-row-2').waitFor();
+                        await page.goto(path);
+                        await accountTrigger.waitFor();
+                    }
+
+                    assert.equal(await accountTrigger.locator('.ui-avatar').count(), 1);
+                    assert.equal(await accountTrigger.getByText('Alya Maulana').isVisible(), width !== 320);
+                    await accountTrigger.click();
+                    await accountMenu.getByRole('button', { name: 'Account', exact: true }).waitFor();
+                    assert.equal(await accountMenu.getByRole('link', { name: 'Help' }).count(), 1);
+                    await accountMenu.getByRole('button', { name: 'Security' }).click();
+                    const securityDialog = page.locator('#workspace-preview-security');
+                    await securityDialog.waitFor();
+                    await securityDialog.getByRole('button', { name: 'Close' }).click();
+                    await securityDialog.waitFor({ state: 'hidden' });
+                    await focused(accountTrigger);
+                    await accountTrigger.click();
+                    const signOutAction = accountMenu.getByRole('button', { name: 'Sign out' });
+                    assert.equal(await signOutAction.evaluate(el => getComputedStyle(el.parentElement).borderBlockStartWidth), '1px');
+                    await signOutAction.click();
+                    const signOut = page.locator('#workspace-sign-out');
+                    await signOut.waitFor();
+                    await focused(signOut.getByRole('button', { name: 'Cancel' }));
+                    await signOut.getByRole('button', { name: 'Cancel' }).click();
+                    await signOut.waitFor({ state: 'hidden' });
+                    assert.equal(await page.locator('.app-shell-preview-sign-out').isVisible(), false);
+                    await accountTrigger.click();
+                    await accountMenu.getByRole('button', { name: 'Sign out' }).click();
+                    await signOut.getByRole('button', { name: 'Sign out' }).click();
+                    await signOut.waitFor({ state: 'hidden' });
+                    await page.locator('.app-shell-preview-sign-out').waitFor();
+                    await focused(accountTrigger);
+                    await accountTrigger.click();
+                    await page.keyboard.press('Escape');
+                    assert.equal(await accountMenu.getAttribute('open'), null);
+                    await focused(accountTrigger);
+                    await accountTrigger.click();
+                    await opener.click();
+                    assert.equal(await accountMenu.getAttribute('open'), null);
+                    await search.press('Escape');
+                    await command.waitFor({ state: 'hidden' });
+                    const appearanceTrigger = page.locator('.app-shell-appearance-toggle');
+                    const languageMenu = page.locator('details[name="workspace-preferences"]');
                     const languageTrigger = languageMenu.locator('summary');
                     const drawer = page.locator('#workspace-navigation');
                     const drawerTrigger = page.locator('[data-shell-open="workspace-navigation"]');
                     if (device !== 'desktop') await drawerTrigger.click();
 
-                    await appearanceTrigger.click();
-                    assert.equal(await appearanceMenu.getAttribute('open'), '');
+                    assert.equal(await page.locator('html').getAttribute('data-theme'), 'system');
+                    assert.equal(await appearanceTrigger.getAttribute('aria-pressed'), String(theme === 'dark'));
                     await languageTrigger.click();
-                    assert.equal(await appearanceMenu.getAttribute('open'), null, 'Language must dismiss Appearance');
                     assert.equal(await languageMenu.getAttribute('open'), '');
-                    await appearanceTrigger.focus();
-                    await appearanceTrigger.press('Space');
-                    assert.equal(await languageMenu.getAttribute('open'), null, 'Keyboard activation must dismiss Language');
-                    const appearanceSelect = appearanceMenu.locator('[data-ui-select-trigger]');
-                    await appearanceSelect.press('ArrowDown');
-                    assert.equal(await appearanceSelect.getAttribute('aria-expanded'), 'true');
-                    await appearanceSelect.press('Escape');
-                    assert.equal(await appearanceSelect.getAttribute('aria-expanded'), 'false');
-                    assert.equal(await appearanceMenu.getAttribute('open'), '', 'First Escape closes only the nested select');
-                    await appearanceSelect.click();
-                    const choice = page.getByRole('option', { name: theme === 'light' ? 'Dark' : 'Light', exact: true });
-                    await choice.click();
+                    assert.equal(await languageMenu.locator('a[hreflang="en"][aria-current="true"] .app-shell-locale-flag').count(), 1);
+                    const languagePanel = await languageMenu.locator('.app-shell-utility__surface').boundingBox();
+                    assert.ok(languagePanel.width <= 184 && languagePanel.x >= 0 && languagePanel.x + languagePanel.width <= width);
+
+                    await appearanceTrigger.click();
+                    assert.equal(await languageMenu.getAttribute('open'), null);
                     assert.equal(await page.locator('html').getAttribute('data-theme'), theme === 'light' ? 'dark' : 'light');
-                    assert.equal(await appearanceMenu.getAttribute('open'), '');
+                    assert.equal(await appearanceTrigger.getAttribute('aria-pressed'), String(theme === 'light'));
+                    await appearanceTrigger.press('Space');
+                    assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
+                    assert.equal(await page.evaluate(() => localStorage.getItem('starter-kit:appearance')), theme);
+                    await languageTrigger.click();
                     await page.keyboard.press('Escape');
-                    assert.equal(await appearanceMenu.getAttribute('open'), null);
-                    await focused(appearanceTrigger);
-                    if (device !== 'desktop') assert.equal(await drawer.getAttribute('open'), '', 'Escape from preferences must leave the drawer open');
+                    assert.equal(await languageMenu.getAttribute('open'), null);
+                    await focused(languageTrigger);
+                    if (device !== 'desktop') assert.equal(await drawer.getAttribute('open'), '', 'Escape from Language must leave the drawer open');
                     await languageTrigger.click();
                     if (device === 'desktop') await page.getByRole('heading', { name: 'Dashboard', exact: true }).click();
                     else await drawer.locator('.app-shell-drawer__heading').click();
                     assert.equal(await languageMenu.getAttribute('open'), null, 'Outside click should dismiss Language');
                     if (device !== 'desktop') await page.keyboard.press('Escape');
+                    if (device === 'desktop') {
+                        await opener.click();
+                        await search.fill('switch appearance');
+                        await search.press('Enter');
+                        await command.waitFor({ state: 'hidden' });
+                        await focused(opener);
+                        assert.equal(await appearanceTrigger.getAttribute('aria-pressed'), String(theme !== 'dark'));
+                        await appearanceTrigger.click();
+                        await opener.click();
+                        await search.fill('Design Ops');
+                        await command.getByRole('link', { name: 'Design Ops' }).click();
+                        await page.waitForURL(url => url.searchParams.get('q') === 'Design Ops');
+                    }
 
-                    const control = page.locator('#workspace-appearance');
-                    await control.evaluate((element, value) => {
-                        element.value = value;
-                        element.dispatchEvent(new Event('change', { bubbles: true }));
-                    }, theme);
                     await page.goto(path + '/listings');
                     assert.equal(await page.locator('[data-listing-preview] tbody > tr:not([data-table-details-row])').count(), 5);
                     await noDocumentOverflow(page);
@@ -162,7 +326,7 @@ async function focused(locator) {
                     if (device === 'desktop') {
                         await filterToggle.waitFor({ state: 'hidden' });
                         await apply.waitFor();
-                        const advanced = page.locator('.app-shell-range-filter summary');
+                        const advanced = page.locator('.workspace-range-filter summary');
                         await advanced.click();
                         await page.locator('#listing-from-picker-trigger').click();
                         await page.locator('#listing-from-picker-dialog').waitFor();
@@ -226,7 +390,7 @@ async function focused(locator) {
 
                         const firstMenu = page.locator('#listing-menu-1');
                         await firstMenu.click();
-                        await page.locator('a.app-shell-listing-mobile-detail:visible').click();
+                        await page.locator('a.workspace-listing-mobile-detail:visible').click();
                         await page.locator('#listing-detail-row-1').waitFor();
                         assert.equal(new URL(page.url()).searchParams.get('mode'), 'detail');
                     }
@@ -248,14 +412,172 @@ async function focused(locator) {
             }
         }
 
+        for (const [width, height] of [[280, 653], [300, 588], [320, 568], [430, 932], [568, 256], [740, 230]]) {
+            const narrow = await browser.newPage({ viewport: { width, height }, isMobile: true, deviceScaleFactor: 2, hasTouch: true, reducedMotion: 'reduce' });
+            try {
+                for (const end of ['?lang=id', '/listings?lang=id', '/help?lang=id']) {
+                    await narrow.goto(path + end);
+                    await narrow.locator('[data-shell-dialog-ready]').waitFor();
+                    await narrow.evaluate(() => document.fonts.ready);
+                    await noDocumentOverflow(narrow);
+                    assert.equal(await narrow.evaluate(() => innerWidth), width, 'Mobile emulation must not widen the layout viewport');
+                }
+                const drawer = narrow.locator('#workspace-navigation');
+                await narrow.locator('[data-shell-open="workspace-navigation"]').tap();
+                const switcher = drawer.locator('.app-shell-context-switcher');
+                await switcherFitsInOneRow(switcher);
+                const toggle = switcher.locator('summary');
+                const location = await toggle.boundingBox();
+                const menu = drawer.locator('.app-shell-drawer__body');
+                const navScrolled = await menu.evaluate(el => {
+                    el.scrollTop = el.scrollHeight;
+                    return el.scrollTop > 0;
+                });
+                if (height <= 600) assert.ok(navScrolled, 'Long navigation should still scroll inside the drawer');
+                assert.deepEqual(await toggle.boundingBox(), location, 'Menu scroll must not move the switcher');
+                await toggle.tap();
+                const sheet = await drawer.boundingBox();
+                const dropdown = switcher.locator('.app-shell-utility__surface');
+                const bounds = await dropdown.boundingBox();
+                assert.ok(bounds.x >= sheet.x && bounds.x + bounds.width <= sheet.x + sheet.width + 1);
+                assert.ok(bounds.y >= sheet.y && bounds.y + bounds.height <= sheet.y + sheet.height + 1);
+                assert.ok(await dropdown.evaluate(el => el.scrollHeight <= el.clientHeight + 1), 'A short workspace list must fit without nested scrolling');
+                assert.ok(await drawer.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1));
+                await switcher.getByRole('link', { name: 'Engineering' }).tap();
+                await narrow.waitForURL(url => url.searchParams.get('preview_context') === 'engineering');
+                await noDocumentOverflow(narrow);
+            } finally {
+                await narrow.close();
+            }
+        }
+
+        const drawerMotion = await browser.newPage({
+            viewport: { width: 390, height: 650 },
+            isMobile: true,
+            deviceScaleFactor: 2,
+            hasTouch: true,
+            reducedMotion: 'no-preference',
+        });
+        try {
+            await drawerMotion.goto(path);
+            const topbar = drawerMotion.locator('.app-shell-topbar');
+            const logo = topbar.locator('.app-shell-brand__mark');
+            const logoBox = await logo.boundingBox();
+            assert.equal(logoBox.width, 36);
+            assert.equal(logoBox.height, 36);
+            const drawer = drawerMotion.locator('#workspace-navigation');
+            const opener = drawerMotion.locator('[data-shell-open="workspace-navigation"]');
+            const measure = () => drawer.evaluate(async node => {
+                const frames = [];
+                for (let i = 0; i < 18; i += 1) {
+                    const box = node.getBoundingClientRect();
+                    frames.push([document.documentElement.scrollWidth, window.scrollX, box.left, getComputedStyle(node).clipPath]);
+                    await new Promise(requestAnimationFrame);
+                }
+                return frames;
+            });
+            await opener.tap();
+            const opening = await measure();
+            const mark = await drawer.locator('.app-shell-brand__mark').boundingBox();
+            assert.deepEqual([mark.width, mark.height], [36, 36]);
+            await drawer.getByRole('button', { name: 'Close' }).tap();
+            const closing = await measure();
+            for (const frames of [opening, closing]) {
+                assert.ok(frames.every(([width, scrollX, left]) => width === 390 && scrollX === 0 && left === 0));
+                assert.ok(new Set(frames.map(frame => frame[3])).size > 1, 'Drawer should reveal without shifting horizontally');
+            }
+            await focused(opener);
+        } finally {
+            await drawerMotion.close();
+        }
+
+        const reading = await browser.newPage({ viewport: { width: 390, height: 840 }, reducedMotion: 'reduce' });
+        try {
+            await reading.goto(path);
+            const notifications = reading.locator('.app-shell-notification-menu');
+            const summary = notifications.locator('summary');
+            const all = notifications.getByRole('button', { name: 'Mark all as read' });
+            const status = notifications.locator('[role="status"]');
+            await summary.click();
+            await all.waitFor();
+            assert.equal(await notifications.locator('.app-shell-utility__surface').getByRole('button').count(), 1);
+            assert.equal(await notifications.locator('.app-shell-notification__unread:visible').count(), 3);
+            await all.focus();
+            await reading.keyboard.press('Enter');
+            assert.equal(await notifications.locator('.app-shell-notification__unread:visible').count(), 0);
+            assert.equal(await notifications.locator('.app-shell-notification-menu__indicator').isVisible(), false);
+            assert.equal(await summary.getAttribute('aria-label'), 'Notifications');
+            assert.equal(await all.isDisabled(), true);
+            assert.match(await status.textContent(), /All notifications marked as read/);
+            await reading.reload();
+            await summary.click();
+            await all.waitFor();
+            assert.equal(await all.isDisabled(), true);
+        } finally {
+            await reading.close();
+        }
+
+        const motion = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'no-preference' });
+        try {
+            await motion.goto(path);
+            const shell = motion.locator('[data-app-shell]');
+            const sidebar = motion.locator('#workspace-sidebar');
+            const collapse = motion.locator('[data-shell-collapse]');
+            await collapse.click();
+            await motion.waitForFunction(() => document.querySelector('[data-app-shell]').getAnimations().some(a => a.transitionProperty === 'grid-template-columns' && a.playState === 'running'));
+            await motion.waitForFunction(() => { const width = document.querySelector('#workspace-sidebar').offsetWidth; return width > 76 && width < 236; });
+            const during = await sidebar.evaluate(el => el.offsetWidth);
+            assert.ok(during > 76 && during < 236, 'Rail must interpolate between desktop widths');
+            await collapse.evaluate(el => el.click());
+            await motion.waitForFunction(() => document.querySelector('#workspace-sidebar').offsetWidth === 236);
+            await noDocumentOverflow(motion);
+            await collapse.click();
+            await motion.waitForFunction(() => document.querySelector('#workspace-sidebar').offsetWidth === 76);
+            await noDocumentOverflow(motion);
+            await collapse.click();
+            await motion.waitForFunction(() => document.querySelector('#workspace-sidebar').offsetWidth === 236);
+            await noDocumentOverflow(motion);
+            assert.equal(await shell.getAttribute('data-shell-collapsed'), null);
+            const switcher = sidebar.locator('.app-shell-context-switcher');
+            const switcherButton = switcher.locator('summary');
+            const switcherPanel = switcher.locator('.app-shell-utility__surface');
+            if (await motion.evaluate(() => CSS.supports('selector(::details-content)') && CSS.supports('transition-behavior', 'allow-discrete'))) {
+                await switcherPanel.evaluate(el => {
+                    el.addEventListener('transitionrun', event => {
+                        if (event.propertyName === 'translate') {
+                            el.dataset.testMotion = el.closest('details').open ? 'enter' : 'exit';
+                        }
+                    });
+                });
+                await switcherButton.click();
+                await motion.waitForFunction(() => document.querySelector('[data-test-motion="enter"]'));
+                await motion.waitForFunction(() => getComputedStyle(document.querySelector('[data-test-motion="enter"]')).translate === '0px');
+                await switcherButton.click();
+                await motion.waitForFunction(() => document.querySelector('[data-test-motion="exit"]'));
+                assert.equal(await switcher.getAttribute('open'), null);
+            }
+            const supported = await motion.evaluate(() => typeof document.startViewTransition === 'function');
+            const appearance = motion.locator('.app-shell-appearance-toggle');
+            await appearance.click();
+            if (supported) {
+                await motion.waitForFunction(() => document.getAnimations().some(animation =>
+                    animation.effect?.pseudoElement === '::view-transition-new(root)'
+                    && animation.effect.getTiming().duration === 280
+                    && animation.effect.getKeyframes().some(frame => frame.clipPath?.startsWith('circle('))));
+                await motion.waitForFunction(() => !document.documentElement.hasAttribute('data-shell-theme-transition'));
+            }
+            assert.equal(await motion.locator('html').getAttribute('data-theme'), 'dark');
+        } finally {
+            await motion.close();
+        }
+
         const fallback = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 840 } });
         await fallback.goto(path);
         const fallbackPreferences = fallback.locator('details[name="workspace-preferences"]');
         const fallbackLanguage = fallbackPreferences.filter({ has: fallback.locator('a[hreflang="id"]') });
-        const fallbackAppearance = fallbackPreferences.filter({ has: fallback.locator('[data-preview-appearance-control]') });
-        await fallbackAppearance.locator('summary').click();
+        assert.equal(await fallback.locator('.app-shell-appearance-toggle').isVisible(), false);
+        assert.equal(await fallback.locator('html').getAttribute('data-theme'), 'system');
         await fallbackLanguage.locator('summary').click();
-        assert.equal(await fallbackAppearance.getAttribute('open'), null, 'Native grouping must work without JavaScript');
         await fallbackLanguage.locator('a[hreflang="id"]').click();
         await fallback.waitForURL((url) => url.searchParams.get('lang') === 'id');
         assert.equal(await fallback.locator('html').getAttribute('lang'), 'id');
@@ -266,7 +588,7 @@ async function focused(locator) {
         await fallback.getByRole('searchbox', { name: 'Search workspaces' }).fill('Design Ops');
         await fallback.locator('#listing-status').selectOption('active');
         await fallback.locator('#listing-visibility').selectOption('internal');
-        await fallback.locator('.app-shell-range-filter summary').click();
+        await fallback.locator('.workspace-range-filter summary').click();
         await fallback.locator('#listing-from').fill('2026-12-01');
         await fallback.locator('#listing-from-end').fill('2026-12-30');
         await fallback.locator('#listing-sort').selectOption('updated');

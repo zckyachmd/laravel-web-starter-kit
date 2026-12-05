@@ -1,5 +1,8 @@
 async function initializePage() {
     const controls = [];
+    if (document.querySelector('[data-ui-kbd-native]')) {
+        controls.push(import('./components/kbd.js').then(({ init }) => init()));
+    }
     if (document.querySelector('[data-ui-toast]')) {
         controls.push(import('./components/toast.js').then(({ init }) => init()));
     }
@@ -33,21 +36,10 @@ async function initializePage() {
     if (document.querySelector('.ds-column-filter')) {
         controls.push(import('./components/column-filter.js').then(({ init }) => init()));
     }
-    if (document.querySelector('[data-listing-overlay], [data-preview-overlay]')) {
+    if (document.querySelector('[data-listing-overlay]')) {
         controls.push(import('./components/dialog.js').then(({ init }) => init()));
     }
-    if (document.querySelector('[data-app-shell]')) {
-        controls.push(import('./components/app-shell.js').then(({ init }) => init()));
-    }
-    if (document.querySelector('[data-app-shell] [data-listing-preview]')) {
-        controls.push(import('./pages/design-system/listings-preview.js').then(({ init }) => init()));
-    }
     await Promise.all(controls);
-
-    if (document.querySelector('[data-design-showcase]')) {
-        const { init } = await import('./pages/design-system/index.js');
-        init();
-    }
 }
 
-initializePage().catch((error) => console.error('Page behavior failed to initialize.', error));
+export const ready = initializePage().catch((error) => console.error('Page behavior failed to initialize.', error));

@@ -1,0 +1,17 @@
+@layer components {
+    .ui-kbd {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .1875rem;
+        min-inline-size: 1.25rem;
+        min-block-size: 1.25rem;
+        padding-inline: .25rem;
+        border: 1px solid var(--border);
+        border-radius: .25rem;
+        background: var(--muted);
+        color: var(--muted-foreground);
+        font: 650 .6875rem/1 var(--font-family);
+        white-space: nowrap;
+    }
+}

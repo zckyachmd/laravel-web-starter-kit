@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Support\Facades\Blade;
 use Tests\TestCase;
 
 class WorkspaceShellTest extends TestCase
@@ -28,9 +29,66 @@ class WorkspaceShellTest extends TestCase
             ->assertSee('No workspace data yet')
             ->assertDontSee('/__dev/')
             ->assertDontSee('Alya Maulana')
+            ->assertDontSee('workspace-preview-security', false)
+            ->assertDontSee('workspace-sign-out', false)
+            ->assertDontSee('data-preview-notifications', false)
+            ->assertDontSee('app-shell-sidebar__footer', false)
+            ->assertDontSee('Design Ops')
+            ->assertDontSee('app-shell-topbar-help', false)
             ->assertDontSee('Recent workspaces');
 
         $this->get('/dashboard/help')->assertOk()->assertSee('Find your way around')->assertDontSee('fixture data');
+    }
+
+    public function test_preview_exposes_demo_switcher_and_account_controls_only(): void
+    {
+        $this->get('/__dev/workspace?preview_context=engineering')
+            ->assertOk()
+            ->assertSee('Workspace: Engineering')
+            ->assertSee('workspace-preview-account', false)
+            ->assertSee('workspace-preview-security', false)
+            ->assertSee('workspace-sign-out', false)
+            ->assertDontSee('Sample activity')
+            ->assertDontSee('View details')
+            ->assertSee('Scheduled maintenance completed')
+            ->assertSee('Mark all as read')
+            ->assertSee('Alya Maulana changed')
+            ->assertSee('2026-12-04T10:24:00+07:00', false)
+            ->assertSee('Unread');
+
+        $this->get('/__dev/workspace?preview_context[]=invalid')->assertOk()->assertSee('Workspace: Design Ops');
+    }
+
+    public function test_shell_brand_can_render_a_configured_logo_with_an_icon_fallback(): void
+    {
+        config()->set(['app.brand_logo' => 'images/workspace-logo.png', 'app.brand_icon' => 'grid']);
+
+        $preview = $this->get('/__dev/workspace')->assertOk();
+
+        $this->assertSame(3, substr_count($preview->getContent(), 'class="app-shell-brand__mark"'));
+        $this->assertSame(3, substr_count($preview->getContent(), 'images/workspace-logo.png'));
+        $this->assertSame(3, substr_count($preview->getContent(), 'data-shell-brand-image'));
+    }
+
+    public function test_context_switcher_only_uses_supplied_destinations(): void
+    {
+        $context = [
+            'label' => 'Workspace',
+            'current' => 'Design',
+            'options' => [['label' => 'Design', 'url' => '/workspaces/design', 'current' => true]],
+        ];
+        $render = fn (array $input): string => Blade::render(
+            '<x-layouts::admin.components.context-switcher :context="$input" />',
+            ['input' => $input],
+        );
+
+        $this->assertStringNotContainsString('app-shell-context-switcher', $render($context));
+
+        $context['options'][] = ['label' => 'Engineering', 'url' => '/workspaces/engineering'];
+        $menu = $render($context);
+        $this->assertStringContainsString('href="/workspaces/engineering"', $menu);
+        $this->assertStringContainsString('aria-label="Workspace: Design"', $menu);
+        $this->assertStringContainsString('aria-current="true"', $menu);
     }
 
     public function test_workspace_dashboard_renders_real_composites_and_identity(): void

@@ -1,0 +1,63 @@
+.ui-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel-token);
+    padding: 0.75rem 0.875rem;
+    background: var(--surface);
+    color: var(--foreground);
+}
+
+.ui-alert--info { border-color: color-mix(in srgb, var(--info) 24%, var(--border)); background: var(--info-subtle); color: var(--info-subtle-foreground); }
+.ui-alert--success { border-color: color-mix(in srgb, var(--success) 24%, var(--border)); background: var(--success-subtle); color: var(--success-subtle-foreground); }
+.ui-alert--warning { border-color: color-mix(in srgb, var(--warning) 24%, var(--border)); background: var(--warning-subtle); color: var(--warning-subtle-foreground); }
+.ui-alert--danger { border-color: color-mix(in srgb, var(--danger) 24%, var(--border)); background: var(--danger-subtle); color: var(--danger-subtle-foreground); }
+.ui-alert__content { min-width: 0; }
+
+.ui-spinner {
+    display: inline-block;
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: none;
+    border: 2px solid color-mix(in srgb, currentColor 24%, transparent);
+    border-top-color: currentColor;
+    border-radius: 50%;
+    animation: ui-spin 700ms linear infinite;
+}
+
+.ui-skeleton {
+    display: block;
+    width: 100%;
+    height: 0.875rem;
+    border-radius: 999px;
+    background: var(--muted);
+    animation: ui-skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes ui-spin { to { transform: rotate(360deg); } }
+@keyframes ui-skeleton-pulse { 50% { opacity: .66; } }
+
+@media (max-width: 40rem) {
+    .ui-button--sm { min-height: 2.75rem; }
+    .ui-button--icon.ui-button--sm { width: 2.75rem; min-width: 2.75rem; }
+    .ui-icon-button.ui-button--sm { width: 2.75rem; min-width: 2.75rem; min-height: 2.75rem; height: 2.75rem; }
+    .ui-button--link { min-height: 2.75rem; padding-inline: 0.5rem; }
+    .ui-input--sm,
+    .ui-select--sm { min-height: 2.75rem; }
+    .ui-select__option { min-height: 2.75rem; }
+    .ui-switch { --switch-track-width: 2.75rem; --switch-thumb-size: 1.25rem; height: 1.75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
+    .ui-spinner, .ui-skeleton { animation: none; }
+}

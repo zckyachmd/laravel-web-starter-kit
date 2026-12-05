@@ -204,7 +204,7 @@ On the reviewed UI revision `7c2b114`, the [Chromium accessibility acceptance jo
 
 ## Google Fonts delivery
 
-The owner chose Google Fonts for Plus Jakarta Sans. The system stack remains the fallback. Earlier captures and font transfer measurements describe the self-hosted candidate. Cross-browser loading and fallback evidence for the external provider is pending.
+The owner chose Google Fonts for Plus Jakarta Sans. The admin layout and catalog now load it through the same Blade head partial; there is no separate local WOFF2 or external CSS import inside the application bundle. Google Chrome loaded one stylesheet and the font on each of the Dashboard and catalog previews. The browser suite also blocks the Google stylesheet to check the system fallback. Earlier self-hosted timing measurements are historical; cross-browser verification remains separate.
 
 ## Interaction and press feedback review
 
@@ -218,3 +218,9 @@ Review scope: `74ec6fd` introduced the checked-box marker, moved reusable select
 ## Final interaction decisions
 
 The owner accepted the visual result, reported the independent review as accepted and Safari Mac VoiceOver as passing. Mobile layout was checked in browser DevTools. The owner explicitly deferred physical handset touch; no physical test is claimed. See the [baseline handoff](DESIGN-SYSTEM-BASELINE-HANDOFF.md) and carry the handset test into #27. The selected behavior is **dismiss without commit**: keyboard Tab moves normal focus away, clears the highlighted option and leaves the existing value; an outside click/tap dismisses the same way. Keep explicit activation to choose an option. This revision adds regression coverage and documentation only, preserving the reviewed UI and runtime.
+
+### M02-03 follow-up: shell, overflow, and frontend ownership (2026-12-05)
+
+The rendered Blade preview was checked in Google Chrome on macOS. Dashboard geometry, desktop/mobile switcher, and Recent Workspaces were measured at 320×568, 390×844, 740×260, 768×900, 1024×768, 1280×800, and 1440×1000, using English/Light and Indonesian/Dark. Mobile widths used Chrome device emulation, not physical touch. The switcher returned to one aligned row after removing the cascade conflict; the logo and footer position remained stable. Recent Workspaces now fits its card without an internal horizontal scrollbar, and the visible Actions heading clears the card edge. The small catalog aligns the search help icon and primary filters. The Shell suite asserts the switcher geometry and checks the table scroll region in addition to page overflow.
+
+The inline appearance include restores saved dark mode on both local previews even with CSS and external JavaScript blocked. The admin layout, Workspace fixtures, and component catalog have separate entrypoints; ownership and naming are documented in [Frontend ownership](FRONTEND-STRUCTURE.md). No new frontend package was added. This records the Chromium candidate, not a cross-browser, physical-device, screen-reader, or pixel-perfect baseline sign-off.

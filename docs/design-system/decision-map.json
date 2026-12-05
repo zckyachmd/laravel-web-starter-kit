@@ -5,7 +5,7 @@
     {
       "id": "DS-DEC-001",
       "question": "Where do semantic values live?",
-      "decision": "CSS custom properties in resources/css/app.css are the only runtime token source; Tailwind aliases reference them.",
+      "decision": "Foundation tokens live in resources/css/base/tokens.css; Tailwind aliases reference them. Local custom properties stay with their owning component.",
       "rules": [
         "DS-TOK-001"
       ]
