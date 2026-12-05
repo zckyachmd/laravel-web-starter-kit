@@ -96,11 +96,31 @@ class PublicSurfaceTest extends TestCase
         $html = $markdown->render('mail.account-notice', $content)->toHtml();
         $text = $markdown->renderText('mail.account-notice', $content)->toHtml();
 
+        $this->assertStringContainsString('lang="id"', $html);
+        $this->assertStringContainsString('#fffef9', $html);
+        $this->assertStringContainsString('prefers-color-scheme: dark', $html);
+        $this->assertStringNotContainsString('<style', $text);
+        $this->assertStringNotContainsString('fonts.googleapis.com', $html);
+
         foreach ([$html, $text] as $body) {
             $this->assertStringContainsString($content['heading'], $body);
             $this->assertStringContainsString($content['actionUrl'], $body);
             $this->assertStringContainsString('Jika tombol tidak berfungsi', $body);
         }
+    }
+
+    public function test_account_notice_without_an_action_has_no_button_or_alternate_link(): void
+    {
+        $markdown = app(Markdown::class);
+        $content = ['heading' => 'Account notice', 'messageText' => 'Your preferences were updated.'];
+
+        $html = $markdown->render('mail.account-notice', $content)->toHtml();
+        $text = $markdown->renderText('mail.account-notice', $content)->toHtml();
+
+        $this->assertStringContainsString('Your preferences were updated.', $html);
+        $this->assertStringContainsString('Your preferences were updated.', $text);
+        $this->assertStringNotContainsString('class="button', $html);
+        $this->assertStringNotContainsString('If the button', $text);
     }
 
     public function test_maintenance_template_can_be_rendered_without_a_request_reference(): void

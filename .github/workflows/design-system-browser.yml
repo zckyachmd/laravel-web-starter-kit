@@ -62,6 +62,20 @@ jobs:
           done
           M02_SERVER
           source "$RUNNER_TEMP/m02-server.sh"
+          export DESIGN_MAIL_RENDER="$RUNNER_TEMP/m02-account-notice.html"
+          APP_LOCALE=id APP_URL=https://workspace.example.invalid php <<'PHP'
+          <?php
+          require 'vendor/autoload.php';
+          $app = require 'bootstrap/app.php';
+          $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+          $html = $app->make(\Illuminate\Mail\Markdown::class)->render('mail.account-notice', [
+              'heading' => 'Atur ulang kata sandi',
+              'messageText' => 'Gunakan tombol di bawah untuk mengatur ulang kata sandi akunmu. Jika bukan kamu yang meminta, abaikan email ini.',
+              'actionLabel' => 'Atur ulang kata sandi',
+              'actionUrl' => 'https://workspace.example.invalid/account/reset?example=only-a-visual-fixture-with-a-long-link-for-mobile-wrapping',
+          ])->toHtml();
+          file_put_contents(getenv('DESIGN_MAIL_RENDER'), $html);
+          PHP
           mkdir -p storage/framework/sessions
           status=0
           for suite in shell basic-inputs button-press accessibility listing searchable-select date-picker date-usability catalog popups native-select-now visual-polish toast-stack preview public-surfaces; do

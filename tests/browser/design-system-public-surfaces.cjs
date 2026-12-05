@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const fs = require('node:fs');
 const { chromium } = require('playwright');
 
 (async () => {
@@ -66,6 +67,26 @@ const { chromium } = require('playwright');
                 await context.close();
             }
         }
+        if (process.env.DESIGN_MAIL_RENDER) {
+            const html = fs.readFileSync(process.env.DESIGN_MAIL_RENDER, 'utf8');
+
+            for (const [width, height, colorScheme] of [[320, 720, 'light'], [390, 820, 'dark'], [780, 690, 'light']]) {
+                const page = await browser.newPage({ viewport: { width, height }, colorScheme });
+                await page.route('**/*', (route) => route.abort());
+                await page.setContent(html);
+                assert.equal(await page.locator('html').getAttribute('lang'), 'id');
+                assert(await page.getByRole('heading', { name: 'Atur ulang kata sandi' }).isVisible());
+                const action = page.getByRole('link', { name: 'Atur ulang kata sandi' });
+                assert.match(await action.getAttribute('href'), /^https:\/\/workspace\.example\.invalid\/account\/reset/);
+                assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), 'Email overflow');
+                const background = await page.locator('.inner-body').evaluate((node) => getComputedStyle(node).backgroundColor);
+                assert.equal(background, colorScheme === 'dark' ? 'rgb(32, 32, 31)' : 'rgb(255, 254, 249)');
+                if (output) await page.screenshot({ path: path.join(output, `mail-account-id-${width}-${colorScheme}.png`), fullPage: true });
+                await page.close();
+            }
+            console.log('Laravel-rendered email passed desktop and mobile Chromium layout checks.');
+        }
+
         console.log('Public surface browser matrix passed (8 viewport/locale combinations).');
     } finally {
         await browser.close();
