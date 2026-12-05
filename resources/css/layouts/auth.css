@@ -145,6 +145,33 @@
 .auth-preview-controls { gap: 0.375rem; }
 .auth-preview-controls > .ui-button { min-block-size: 2.75rem; }
 
+.public-page:has(.auth-preview-controls) .public-main:has(.auth-card) { padding-block: clamp(2rem, 4vw, 3.5rem); }
+.public-page:has(.auth-preview-controls) .auth-card__body {
+    gap: var(--space-group);
+    padding: clamp(1.5rem, 3.4vw, 3rem);
+}
+.public-page:has(.auth-preview-controls) .auth-card--security .auth-card__body {
+    gap: 1rem;
+    padding: clamp(1.25rem, 4vw, 2.25rem);
+}
+.public-page:has(.auth-preview-controls) .auth-intro h1 { font-weight: 740; letter-spacing: -0.032em; }
+.public-page:has(.auth-preview-controls) .auth-intro p { font-size: 0.9375rem; line-height: 1.5; }
+.auth-methods { display: grid; gap: var(--space-action); }
+.auth-methods .ui-button { min-block-size: max(44px, 2.75rem); }
+.auth-device-note {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-action);
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control-token);
+    background: var(--muted);
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}
+.auth-device-note svg { margin-block-start: 0.1rem; }
+
 .auth-preview-status:empty { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; }
 .auth-preview-status { color: var(--muted-foreground); font-size: 0.8125rem; }
 .auth-preview-status[data-invalid] { color: var(--danger); }
@@ -245,6 +272,8 @@
 
 @media (max-width: 42rem) {
     .auth-card { grid-template-columns: minmax(0, 1fr); max-inline-size: 28rem; }
+    .public-page:has(.auth-preview-controls) .public-main:has(.auth-card) { padding-block: var(--space-section); }
+    .public-page:has(.auth-preview-controls) .auth-card:not(.auth-card--security) .auth-card__body { padding: clamp(1.125rem, 5vw, 1.5rem); }
     .auth-brand { display: none; }
     .auth-catalog__groups { grid-template-columns: minmax(0, 1fr); }
     .auth-card__body { padding: clamp(1.125rem, 5vw, 1.5rem); }
