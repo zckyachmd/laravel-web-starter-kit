@@ -1,4 +1,4 @@
-<x-pages::workspace.components.admin-shell :title="__('ui.shell.help')" :preview="$preview ?? false">
+<x-pages::workspace.components.admin-shell :logout-url="$logoutUrl ?? null" :title="__('ui.shell.help')" :preview="$preview ?? false">
     <div class="app-shell-page-heading">
         <x-ui.heading level="1" size="display">{{ __('ui.shell.help') }}</x-ui.heading>
     </div>

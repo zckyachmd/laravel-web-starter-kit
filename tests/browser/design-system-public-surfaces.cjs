@@ -48,7 +48,7 @@ const { chromium } = require('playwright');
                     signIn.click(),
                 ]);
                 await page.waitForURL(destination, { waitUntil: 'domcontentloaded' });
-                await page.getByRole('heading', { level: 1, name: locale === 'id' ? 'Masuk' : 'Sign in', exact: true }).waitFor();
+                await page.getByRole('heading', { level: 1, name: locale === 'id' ? (destination.endsWith('/login') ? 'Masuk ke akun' : 'Masuk') : 'Sign in', exact: true }).waitFor();
                 assert.equal(signInResponse.status(), destination.endsWith('/sign-in') ? 503 : 200);
                 assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), 'Sign-in overflow');
                 if (output && width !== 320) await page.screenshot({ path: path.join(output, `sign-in-${locale}-${width}-${colorScheme}.png`), fullPage: true });

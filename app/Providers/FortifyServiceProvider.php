@@ -9,6 +9,7 @@ use App\Actions\Auth\DispatchPasswordReset;
 use App\Actions\Auth\EligibleAccountProvider;
 use App\Actions\Auth\ResetLinkResponse;
 use App\Actions\Auth\UpdateAccountProfile;
+use App\Http\Controllers\Auth\AuthScreenController;
 use App\Http\Controllers\Auth\UpdatePasswordController;
 use App\Http\Controllers\Auth\VerifyAccountEmailController;
 use App\Models\User;
@@ -16,6 +17,7 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Auth;
@@ -114,20 +116,18 @@ class FortifyServiceProvider extends ServiceProvider
         });
         RateLimiter::for('auth-write', fn (Request $request) => Limit::perMinute(6)->by($request->route()?->getName().'|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
 
-        // M02-04 supplies the production views for these named entry points.
-        $pendingView = fn () => response(__('auth.view_pending'), 503);
-        Fortify::loginView($pendingView);
-        Fortify::registerView($pendingView);
-        Fortify::requestPasswordResetLinkView($pendingView);
-        Fortify::resetPasswordView($pendingView);
-        Fortify::confirmPasswordView($pendingView);
-        Fortify::verifyEmailView($pendingView);
+        $authView = static fn (string $screen): \Closure => static fn (Request $request): View => app(AuthScreenController::class)($request, $screen);
+        Fortify::loginView($authView('login'));
+        Fortify::registerView($authView('register'));
+        Fortify::requestPasswordResetLinkView($authView('forgot-password'));
+        Fortify::resetPasswordView($authView('reset-password'));
+        Fortify::confirmPasswordView($authView('confirm-password'));
+        Fortify::verifyEmailView($authView('verify-email'));
 
-        ResetPassword::toMailUsing(fn (User $user, string $token) => (new MailMessage)
-            ->subject(__('auth.reset_subject'))
-            ->line(__('auth.reset_description'))
-            ->action(__('auth.reset_subject'), url(route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()], false)))
-            ->line(__('auth.reset_ignore')));
+        ResetPassword::toMailUsing(fn (User $user, string $token): MailMessage => self::accountNotice(
+            'reset',
+            route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()]),
+        ));
         VerifyEmail::createUrlUsing(fn (User $user) => URL::temporarySignedRoute(
             'verification.verify',
             now()->addMinutes(config('auth.verification.expire', 60)),
@@ -138,10 +138,24 @@ class FortifyServiceProvider extends ServiceProvider
                 'generation' => $user->auth_version,
             ],
         ));
-        VerifyEmail::toMailUsing(fn (User $user, string $url) => (new MailMessage)
-            ->subject(__('auth.verify_subject'))
-            ->line(__('auth.verify_description'))
-            ->action(__('auth.verify_subject'), $url)
-            ->line(__('auth.verify_ignore')));
+        VerifyEmail::toMailUsing(fn (User $user, string $url): MailMessage => self::accountNotice('verify', $url));
+    }
+
+    private static function accountNotice(string $kind, string $url): MailMessage
+    {
+        $subject = __('auth.'.$kind.'_subject');
+        $description = __('auth.'.$kind.'_description');
+        $ignore = __('auth.'.$kind.'_ignore');
+
+        return (new MailMessage)
+            ->subject($subject)
+            ->action($subject, $url)
+            ->markdown('mail.account-notice', [
+                'heading' => $subject,
+                'messageText' => $description,
+                'ignoreText' => $ignore,
+                'actionLabel' => $subject,
+                'actionUrl' => $url,
+            ]);
     }
 }

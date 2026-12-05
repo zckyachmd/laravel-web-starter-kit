@@ -170,6 +170,25 @@ class AuthBackendTest extends TestCase
             ->getJson('/user/confirmed-password-status')->assertUnauthorized();
     }
 
+    public function test_live_forms_use_fortify_routes_and_render_recovery_feedback(): void
+    {
+        $this->get('/login')->assertOk()
+            ->assertSee(route('login.store'))
+            ->assertSee('name="_token"', false)
+            ->assertSee('name="login"', false)
+            ->assertSee(route('password.request'))
+            ->assertDontSee('/register')
+            ->assertDontSee('/__dev/auth');
+
+        $this->from('/forgot-password')->post('/forgot-password', ['email' => 'absent@example.test'])
+            ->assertRedirect('/forgot-password');
+        $this->get('/forgot-password')->assertOk()->assertSee(__('auth-screens.screens.forgot-sent.title'));
+        $this->get('/reset-password/fixture-token?email=starter%40example.test')->assertOk()
+            ->assertSee(route('password.update'))
+            ->assertSee('name="token" value="fixture-token"', false)
+            ->assertSee('value="starter@example.test"', false);
+    }
+
     public function test_features_default_and_reject_disabled_endpoints(): void
     {
         $this->get('/register')->assertNotFound();
@@ -195,6 +214,7 @@ class AuthBackendTest extends TestCase
             'password' => self::PASSWORD,
             'password_confirmation' => self::PASSWORD,
         ];
+        $this->get('/register')->assertOk()->assertSee(route('register.store'))->assertSee('name="username"', false);
         $this->postJson('/register', [...$input, 'username' => 'invalid@example.test'])
             ->assertUnprocessable()->assertJsonValidationErrors('username');
         $this->post('/register', $input)->assertRedirect('/account');
@@ -205,11 +225,16 @@ class AuthBackendTest extends TestCase
         Notification::assertSentTo($user, VerifyEmail::class);
 
         $this->get('/account')->assertRedirect('/email/verify');
+        $this->get('/dashboard')->assertRedirect('/email/verify');
+        $this->get('/email/verify')->assertOk()->assertSee(route('verification.send'));
         $hash = sha1($user->email);
         $this->get('/email/verify/'.$user->id.'/'.$hash)->assertForbidden();
         $this->get(URL::temporarySignedRoute('verification.verify', now()->addMinutes(10), ['id' => $user->id, 'hash' => $hash, 'account' => $user->uuid, 'generation' => $user->auth_version]))
             ->assertRedirect();
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
+        $this->get('/account')->assertRedirect('/dashboard');
+        $this->get('/dashboard')->assertOk();
+        $this->get('/user/confirm-password')->assertOk()->assertSee(route('password.confirm.store'));
     }
 
     public function test_email_change_requires_the_current_password_and_clears_verification(): void

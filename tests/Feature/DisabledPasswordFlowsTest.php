@@ -31,6 +31,6 @@ class DisabledPasswordFlowsTest extends TestCase
         $this->post('/reset-password')->assertNotFound();
         $this->put('/user/password')->assertNotFound();
         $this->put('/user/profile-information')->assertNotFound();
-        $this->get('/login')->assertServiceUnavailable();
+        $this->get('/login')->assertOk()->assertDontSee('/forgot-password');
     }
 }
