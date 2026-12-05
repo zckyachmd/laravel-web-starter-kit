@@ -2,12 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Mail\AccountNotice;
 use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Mime\Email;
 use Tests\TestCase;
 
 class PublicSurfaceTest extends TestCase
@@ -141,6 +144,29 @@ class PublicSurfaceTest extends TestCase
             $this->assertStringContainsString($content['actionUrl'], $body);
             $this->assertStringContainsString('Jika tombol tidak berfungsi', $body);
         }
+    }
+
+    public function test_account_notice_mailable_builds_both_parts_in_the_recipient_locale(): void
+    {
+        app()->setLocale('en');
+        $notice = new AccountNotice(
+            subjectLine: 'Atur ulang kata sandi',
+            heading: 'Atur ulang kata sandi',
+            messageText: 'Abaikan email ini jika kamu tidak meminta perubahan.',
+            actionLabel: 'Atur ulang kata sandi',
+            actionUrl: 'https://example.invalid/account/reset',
+        );
+
+        $sent = Mail::mailer('array')->to('recipient@example.invalid')->send($notice->locale('id'));
+        $this->assertNotNull($sent);
+        $message = $sent->getSymfonySentMessage()->getOriginalMessage();
+        $this->assertInstanceOf(Email::class, $message);
+        $this->assertSame('Atur ulang kata sandi', $message->getSubject());
+        $this->assertStringContainsString('Plus Jakarta Sans', (string) $message->getHtmlBody());
+        $this->assertStringContainsString('lang="id"', (string) $message->getHtmlBody());
+        $this->assertStringContainsString('Tautan cadangan', (string) $message->getTextBody());
+        $this->assertStringContainsString('https://example.invalid/account/reset', (string) $message->getTextBody());
+        $this->assertSame('en', app()->getLocale());
     }
 
     public function test_account_notice_without_an_action_has_no_button_or_alternate_link(): void

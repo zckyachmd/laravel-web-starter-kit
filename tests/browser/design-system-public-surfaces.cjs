@@ -87,6 +87,19 @@ const { chromium } = require('playwright');
                 assert.match(await action.getAttribute('href'), /^https:\/\/workspace\.example\.invalid\/account\/reset/);
                 assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), 'Email overflow');
                 const background = await page.locator('.inner-body').evaluate((node) => getComputedStyle(node).backgroundColor);
+                const type = await page.evaluate(() => {
+                    const selectors = ['.letterhead-name a', '.letterhead-label', '.inner-body h1', '.content-cell > p', '.button-primary', '.subcopy-box strong', '.footer p'];
+                    return selectors.map(selector => {
+                        const el = document.querySelector(selector);
+                        if (!el) throw new Error('Missing type role: ' + selector);
+                        const style = getComputedStyle(el);
+                        return [style.fontFamily, style.fontSize];
+                    });
+                });
+                assert.equal(new Set(type.map(([family]) => family)).size, 1, 'All email roles use the same font stack');
+                assert.match(type[0][0], /Plus Jakarta Sans/);
+                assert.equal(type[2][1], width <= 600 ? '26px' : '30px');
+                assert.equal(type[3][1], '16px');
                 assert.equal(background, colorScheme === 'dark' ? 'rgb(32, 32, 31)' : 'rgb(255, 254, 249)');
                 if (output) await page.screenshot({ path: path.join(output, `mail-account-id-${width}-${colorScheme}.png`), fullPage: true });
                 await page.close();

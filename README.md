@@ -8,7 +8,7 @@ An opinionated, security-first, performance-conscious starter kit for Laravel we
 
 - Edit the root page in `resources/views/pages/public/home/index.blade.php` or replace its route. The public and auth layouts live in `resources/views/layouts`. Use `APP_NAME`, `APP_BRAND_LOGO`, and `APP_BRAND_ICON` for the public header; the offline error views use the static app name only.
 - Extend `resources/views/errors/<status>.blade.php` and `lang/{en,id}/errors.php` for error copy. Keep error views independent from Vite, browser JS, network fonts, sessions and service-backed settings. Use `php artisan down --render="errors::503"` to pre-render the configured deployment locale before application boot, and `php artisan up` to exit maintenance. The generated HTML does not switch language per request.
-- The generic `mail.account-notice` Blade template uses Laravel Markdown mail components for HTML and plain text. Pass translated copy and a trusted application-generated action URL from the sending workflow; the template does not send email or create reset links.
+- Use `App\Mail\AccountNotice` for reusable transactional notices. It renders `mail.account-notice` through Laravel Markdown as HTML and plain text. Pass translated subject, heading, body and an optional action label with a trusted application-generated URL. Set the recipient locale using `->locale($recipientLocale)`. The class does not generate login/reset links or register a sending workflow. Email prefers Plus Jakarta Sans only when installed in the rendering client and otherwise uses system fonts; it does not load Google Fonts.
 
 ## Start here
 

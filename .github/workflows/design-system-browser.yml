@@ -68,12 +68,13 @@ jobs:
           require 'vendor/autoload.php';
           $app = require 'bootstrap/app.php';
           $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-          $html = $app->make(\Illuminate\Mail\Markdown::class)->render('mail.account-notice', [
-              'heading' => 'Atur ulang kata sandi',
-              'messageText' => 'Gunakan tombol di bawah untuk mengatur ulang kata sandi akunmu. Jika bukan kamu yang meminta, abaikan email ini.',
-              'actionLabel' => 'Atur ulang kata sandi',
-              'actionUrl' => 'https://workspace.example.invalid/account/reset?example=only-a-visual-fixture-with-a-long-link-for-mobile-wrapping',
-          ])->toHtml();
+          $html = (new \App\Mail\AccountNotice(
+              subjectLine: 'Atur ulang kata sandi',
+              heading: 'Atur ulang kata sandi',
+              messageText: 'Gunakan tombol di bawah untuk mengatur ulang kata sandi akunmu. Jika bukan kamu yang meminta, abaikan email ini.',
+              actionLabel: 'Atur ulang kata sandi',
+              actionUrl: 'https://workspace.example.invalid/account/reset?example=only-a-visual-fixture-with-a-long-link-for-mobile-wrapping',
+          ))->locale('id')->render();
           file_put_contents(getenv('DESIGN_MAIL_RENDER'), $html);
           PHP
           mkdir -p storage/framework/sessions

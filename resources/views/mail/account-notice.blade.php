@@ -11,6 +11,7 @@
     .letterhead { width: 100% !important; }
     .header { padding-right: 12px !important; padding-left: 12px !important; }
     .inner-body .content-cell { padding: 24px 20px !important; }
+    .inner-body h1 { font-size: 26px !important; line-height: 1.2 !important; }
 }
 @media (prefers-color-scheme: dark) {
     body, .wrapper, td.body { background-color: #141414 !important; color: #f5f5ef !important; }
