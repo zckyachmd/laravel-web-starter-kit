@@ -70,7 +70,7 @@ const { chromium } = require('playwright');
         const publicAuthScreens = ['login', 'register', 'forgot-password', 'forgot-sent', 'reset-password'];
         const securityAuthScreens = ['verify-email', 'confirm-password', 'two-factor', 'recovery-code'];
         const authScreens = [...publicAuthScreens, ...securityAuthScreens];
-        for (const [locale, width, height, colorScheme] of [['id', 320, 700, 'light'], ['id', 390, 844, 'dark'], ['en', 1440, 900, 'light']]) {
+        for (const [locale, width, height, colorScheme] of [['id', 320, 700, 'light'], ['id', 390, 844, 'dark'], ['en', 390, 844, 'light'], ['en', 1440, 900, 'light']]) {
             const context = await browser.newContext({ viewport: { width, height }, colorScheme });
             const origin = 'http://127.0.0.1:' + ports[locale];
             await context.route('**/*', (route) => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());
@@ -102,9 +102,20 @@ const { chromium } = require('playwright');
             }
 
             await page.goto(base + 'login' + query);
-            await page.locator('[data-ui-password-toggle]').waitFor();
-            await page.locator('[data-ui-password-toggle]').click();
-            assert.equal(await page.locator('#auth-password').getAttribute('type'), 'text');
+            const password = page.locator('#auth-password');
+            const passwordToggle = page.locator('[data-ui-password-toggle]');
+            await passwordToggle.waitFor();
+            await password.focus();
+            await page.keyboard.press('Tab');
+            assert.equal(await passwordToggle.evaluate((el) => document.activeElement === el && el.matches(':focus-visible')), true);
+            await page.keyboard.press('Enter');
+            assert.equal(await password.getAttribute('type'), 'text');
+            assert.equal(await passwordToggle.getAttribute('aria-pressed'), 'true');
+            await page.keyboard.press('Space');
+            assert.equal(await password.getAttribute('type'), 'password');
+            assert.equal(await passwordToggle.getAttribute('aria-pressed'), 'false');
+            await passwordToggle.click();
+            assert.equal(await password.getAttribute('type'), 'text');
 
             await Promise.all([
                 page.waitForURL('**/login?**state=google'),
