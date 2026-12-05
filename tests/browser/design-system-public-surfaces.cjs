@@ -3,7 +3,10 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 
 (async () => {
-    const browser = await chromium.launch({ args: ['--no-sandbox'] });
+    const browser = await chromium.launch({
+        ...(process.env.SELECT_CHROMIUM_PATH ? { executablePath: process.env.SELECT_CHROMIUM_PATH } : {}),
+        args: ['--no-sandbox'],
+    });
     const output = process.env.DESIGN_SCREENSHOT_DIR;
     const ports = { en: 8175, id: 8176 };
 
