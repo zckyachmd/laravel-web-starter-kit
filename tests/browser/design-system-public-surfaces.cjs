@@ -1,0 +1,59 @@
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+(async () => {
+    const browser = await chromium.launch({ args: ['--no-sandbox'] });
+    const output = process.env.DESIGN_SCREENSHOT_DIR;
+    const ports = { en: 8175, id: 8176 };
+
+    try {
+        for (const [locale, port] of Object.entries(ports)) {
+            for (const [width, height, colorScheme] of [[320, 700, 'light'], [390, 844, 'dark'], [1440, 900, 'light']]) {
+                const context = await browser.newContext({ viewport: { width, height }, colorScheme });
+                const base = 'http://127.0.0.1:' + port;
+                await context.route('**/*', (route) => route.request().url().startsWith(base + '/') ? route.continue() : route.abort());
+                const page = await context.newPage();
+
+                const home = await page.goto(base + '/');
+                assert.equal(home.status(), 200);
+                assert.equal(await page.locator('html').getAttribute('lang'), locale);
+                const signIn = page.getByRole('navigation').getByRole('link', { name: locale === 'id' ? 'Masuk' : 'Sign in' });
+                assert(await signIn.isVisible());
+                assert.match(await signIn.getAttribute('href'), /\/(sign-in|login)$/);
+                assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), 'Landing overflow');
+                const firstTab = page.locator('.public-skip');
+                await page.keyboard.press('Tab');
+                assert(await firstTab.evaluate((link) => link === document.activeElement));
+                if (output) await page.screenshot({ path: path.join(output, `public-${locale}-${width}-${colorScheme}.png`), fullPage: true });
+
+                await page.emulateMedia({ media: 'print' });
+                assert(!(await signIn.isVisible()), 'Sign-in navigation is not printed');
+                assert(await page.getByRole('heading', { level: 1 }).isVisible());
+                await page.emulateMedia({ media: 'screen' });
+
+                await signIn.click();
+                assert(await page.getByRole('heading', { level: 1 }).isVisible(), 'Sign-in destination rendered');
+                assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), 'Sign-in overflow');
+
+                const requests = [];
+                page.on('request', (request) => requests.push(request.url()));
+                const missingUrl = base + '/nonexistent-smoke-page';
+                const missing = await page.goto(missingUrl);
+                assert.equal(missing.status(), 404);
+                assert.equal(await page.locator('html').getAttribute('lang'), locale);
+                assert(await page.getByText('HTTP 404', { exact: true }).isVisible());
+                assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), 'Error overflow');
+                assert.deepEqual(requests.filter((url) => !url.endsWith('/favicon.ico')), [missingUrl]);
+                if (output) await page.screenshot({ path: path.join(output, `error-404-${locale}-${width}-${colorScheme}.png`), fullPage: true });
+                await context.close();
+            }
+        }
+        console.log('Public surface browser matrix passed (6 viewport/locale combinations).');
+    } finally {
+        await browser.close();
+    }
+})().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+});

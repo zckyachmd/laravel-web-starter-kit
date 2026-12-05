@@ -64,12 +64,33 @@ jobs:
           source "$RUNNER_TEMP/m02-server.sh"
           mkdir -p storage/framework/sessions
           status=0
-          for suite in shell basic-inputs button-press accessibility listing searchable-select date-picker date-usability catalog popups native-select-now visual-polish toast-stack preview; do
+          for suite in shell basic-inputs button-press accessibility listing searchable-select date-picker date-usability catalog popups native-select-now visual-polish toast-stack preview public-surfaces; do
             echo "::group::design-system-$suite"
             DESIGN_BROWSERS=chromium DESIGN_REAL_ZOOM=1 timeout 150s node "tests/browser/design-system-$suite.cjs" || { echo "::error::design-system-$suite failed"; status=1; }
             echo "::endgroup::"
           done
           SELECT_BROWSERS=chromium SELECT_SCREENSHOT_DIR="$DESIGN_SCREENSHOT_DIR" timeout 90s node tests/browser/select-overflow.cjs || status=1
+          echo "::group::Laravel pre-rendered maintenance"
+          APP_LOCALE=id php artisan down --render="errors::503" --retry=60
+          test -f storage/framework/maintenance.php
+          mv vendor/autoload.php vendor/autoload.php.m02-smoke
+          restore_maintenance() {
+            mv -f vendor/autoload.php.m02-smoke vendor/autoload.php
+            php artisan up
+          }
+          trap 'restore_maintenance; kill "$en_pid" "$id_pid" 2>/dev/null || true' EXIT
+          fallback_status="$(curl --silent --show-error --dump-header "$RUNNER_TEMP/m02-maintenance.headers" --output "$RUNNER_TEMP/m02-maintenance.html" --write-out '%{http_code}' 'http://127.0.0.1:8176/')"
+          test "$fallback_status" = 503
+          grep -qi '^retry-after: 60' "$RUNNER_TEMP/m02-maintenance.headers"
+          grep -q 'lang="id"' "$RUNNER_TEMP/m02-maintenance.html"
+          grep -q 'Sementara tidak tersedia' "$RUNNER_TEMP/m02-maintenance.html"
+          if grep -Eqi 'fonts\.googleapis\.com|<script|/build/assets/' "$RUNNER_TEMP/m02-maintenance.html"; then
+            echo "::error::Maintenance fallback loaded non-standalone dependencies"
+            status=1
+          fi
+          restore_maintenance
+          trap 'kill "$en_pid" "$id_pid" 2>/dev/null || true' EXIT
+          echo "::endgroup::"
           exit "$status"
       - name: Upload local Blade screenshots
         if: always()
