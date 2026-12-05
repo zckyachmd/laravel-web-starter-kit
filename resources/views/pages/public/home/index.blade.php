@@ -8,7 +8,7 @@
             </x-ui.button>
         </div>
         <div class="public-hero__mark" aria-hidden="true">
-            <x-ui.icon :name="config('app.brand_icon') ?: 'layers'" />
+            <x-ui.icon :name="config('app.brand_icon') ?: 'layers'" class="public-hero__glyph" />
         </div>
     </section>
 </x-layouts::public>

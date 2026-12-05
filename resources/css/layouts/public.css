@@ -127,7 +127,6 @@
         color: var(--muted-foreground);
     }
 
-    .public-hero__mark svg { inline-size: 6rem; block-size: 6rem; stroke-width: 0.65; }
     .public-auth__brand svg { inline-size: 2rem; block-size: 2rem; }
     .public-auth__brand p { font-weight: 750; text-align: center; overflow-wrap: anywhere; }
 
@@ -137,6 +136,7 @@
     .public-auth h1 { font-size: clamp(1.75rem, 4vw, 2.375rem); }
 
     @media (max-width: 42rem) {
+        .public-main { align-content: start; padding-block: clamp(2.25rem, 14vw, 4.5rem); }
         .public-hero, .public-auth { grid-template-columns: minmax(0, 1fr); }
         .public-hero__mark, .public-auth__brand { display: none; }
     }
@@ -149,4 +149,11 @@
         .public-main, .public-hero__body, .public-auth__body { padding: 0.75rem 0; }
         .public-page, .public-hero, .public-auth, .public-hero p, .public-auth__body p, .public-footer { color: #000; background: #fff; }
     }
+}
+
+/* Layout artwork deliberately sizes the shared icon's containing SVG. */
+.public-hero__mark > .public-hero__glyph {
+    width: clamp(5rem, 11vw, 9rem);
+    height: clamp(5rem, 11vw, 9rem);
+    stroke-width: 0.8;
 }

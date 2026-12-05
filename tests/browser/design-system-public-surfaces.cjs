@@ -25,10 +25,10 @@ const { chromium } = require('playwright');
                 assert(await signIn.isVisible());
                 assert.match(await signIn.getAttribute('href'), /\/(sign-in|login)$/);
                 assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), 'Landing overflow');
+                if (output) await page.screenshot({ path: path.join(output, `public-${locale}-${width}-${colorScheme}.png`), fullPage: true });
                 const firstTab = page.locator('.public-skip');
                 await page.keyboard.press('Tab');
                 assert(await firstTab.evaluate((link) => link === document.activeElement));
-                if (output) await page.screenshot({ path: path.join(output, `public-${locale}-${width}-${colorScheme}.png`), fullPage: true });
 
                 await page.emulateMedia({ media: 'print' });
                 assert(!(await signIn.isVisible()), 'Sign-in navigation is not printed');
@@ -44,6 +44,7 @@ const { chromium } = require('playwright');
                 await page.getByRole('heading', { level: 1, name: locale === 'id' ? 'Masuk' : 'Sign in', exact: true }).waitFor();
                 assert.equal(signInResponse.status(), destination.endsWith('/sign-in') ? 503 : 200);
                 assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), 'Sign-in overflow');
+                if (output && width !== 320) await page.screenshot({ path: path.join(output, `sign-in-${locale}-${width}-${colorScheme}.png`), fullPage: true });
 
                 const requests = [];
                 page.on('request', (request) => requests.push(request.url()));
