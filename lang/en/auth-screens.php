@@ -57,6 +57,11 @@ return [
             'description' => 'Enter your password again to continue with this sensitive action.',
             'action' => 'Confirm',
         ],
+        'passkey' => [
+            'title' => 'Sign in with a passkey',
+            'description' => 'Verify your identity with the device that stores your passkey.',
+            'action' => 'Continue with a passkey',
+        ],
         'two-factor' => [
             'title' => 'Two-factor verification',
             'description' => 'Enter the code from your authenticator app to continue.',
@@ -84,11 +89,13 @@ return [
         'recovery_code' => 'Each code can be used only once.',
     ],
     'prompts' => [
+        'no_passkey' => 'Can’t use a passkey?',
         'new_account' => 'New here?',
         'existing_account' => 'Already have an account?',
         'no_authenticator' => 'Can’t access your authenticator?',
     ],
     'links' => [
+        'use_password' => 'Use your password',
         'change_email' => 'Use a different email',
         'register' => 'Create an account',
         'forgot' => 'Forgot your password?',
@@ -99,6 +106,7 @@ return [
         'authenticator' => 'Back to authenticator code',
     ],
     'messages' => [
+        'passkey_device' => 'When using a passkey, follow the verification steps on your browser or device.',
         'check_spam' => 'If the message is not in your inbox, check spam before requesting a new link.',
     ],
     'providers' => [
@@ -106,6 +114,9 @@ return [
         'apple' => 'Continue with Apple',
     ],
     'feedback' => [
+        'preview_javascript' => 'Enable JavaScript to try this action in the preview.',
+        'preview_only' => 'This preview does not send your information or verify your account.',
+        'otp_incomplete' => 'Enter all six digits from your authenticator app.',
         'google' => 'Google sign-in is not available. Use your account credentials instead.',
         'apple' => 'Apple sign-in is not available. Use your account credentials instead.',
         'unavailable' => 'This action is not available right now.',

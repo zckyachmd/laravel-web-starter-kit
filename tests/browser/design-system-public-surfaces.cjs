@@ -68,7 +68,7 @@ const { chromium } = require('playwright');
             }
         }
         const publicAuthScreens = ['login', 'register', 'forgot-password', 'forgot-sent', 'reset-password'];
-        const securityAuthScreens = ['verify-email', 'confirm-password', 'two-factor', 'recovery-code'];
+        const securityAuthScreens = ['verify-email', 'confirm-password', 'passkey', 'two-factor', 'recovery-code'];
         const authScreens = [...publicAuthScreens, ...securityAuthScreens];
         for (const [locale, width, height, colorScheme] of [['id', 320, 700, 'light'], ['id', 390, 844, 'dark'], ['en', 1440, 900, 'light']]) {
             const context = await browser.newContext({ viewport: { width, height }, colorScheme });
@@ -95,6 +95,11 @@ const { chromium } = require('playwright');
                 assert(await page.getByRole('heading', { level: 1 }).isVisible());
                 assert.equal(await page.locator('form').count(), 0, 'Preview never posts credentials');
                 assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), screen + ' overflow');
+                if (width === 320) {
+                    const largerText = await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+                    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), screen + ' overflow at 200% text');
+                    await largerText.evaluate((style) => style.remove());
+                }
                 const isSecurity = securityAuthScreens.includes(screen);
                 assert.equal(await page.locator('.auth-card--security').count(), Number(isSecurity));
                 assert.equal(await page.locator('.auth-brand').isVisible(), !isSecurity && width > 672);
@@ -112,6 +117,40 @@ const { chromium } = require('playwright');
             ]);
             assert.equal(new URL(page.url()).origin, origin);
             assert(await page.getByRole('status').isVisible(), 'Google dummy reports unavailability locally');
+            await page.goto(base + 'login' + query);
+            if (width === 320) {
+                const box = await page.locator('.auth-text-link').boundingBox();
+                assert(box && box.height >= 44, 'Forgot password has a 44px target');
+            }
+            await page.locator('a[href*="/auth/passkey"]').click();
+            await page.waitForURL(base + 'passkey' + query);
+            await page.locator('[data-auth-preview-button]').click();
+            assert(await page.locator('#auth-preview-status').isVisible());
+            await page.locator('.auth-footer a').click();
+            await page.waitForURL(base + 'login' + query);
+
+            for (const [screen, field] of [
+                ['reset-password', '#auth-new_password'],
+                ['confirm-password', '#auth-password'],
+                ['recovery-code', '#auth-recovery_code'],
+            ]) {
+                const url = base + screen + query;
+                await page.goto(url);
+                const input = page.locator(field);
+                const network = [];
+                const onRequest = (request) => {
+                    if (request.isNavigationRequest() || request.method() !== 'GET') network.push(request.url());
+                };
+                page.on('request', onRequest);
+                await input.fill('Synthetic preview value');
+                await page.locator('[data-auth-preview-button]').click();
+                assert(await page.locator('#auth-preview-status').isVisible());
+                assert.equal(await input.inputValue(), 'Synthetic preview value');
+                assert.equal(page.url(), url);
+                assert.deepEqual(network, []);
+                page.off('request', onRequest);
+            }
+
             await page.goto(base + 'forgot-password' + query);
             await page.locator('.auth-form').getByRole('link').click();
             await page.waitForURL(base + 'forgot-sent' + query);
@@ -119,6 +158,23 @@ const { chromium } = require('playwright');
             await page.waitForURL(base + 'forgot-password' + query);
 
             await page.goto(base + 'two-factor' + query);
+            const code = page.locator('[data-auth-otp-ready]');
+            await code.waitFor();
+            await page.locator('[data-auth-preview-button]').click();
+            assert.equal(await code.getAttribute('aria-invalid'), 'true');
+            assert.equal(await code.evaluate((input) => input === document.activeElement), true);
+            await code.fill('012345');
+            assert.deepEqual(await page.locator('.auth-code__slots span').allTextContents(), ['0', '1', '2', '3', '4', '5']);
+            await code.evaluate((input) => {
+                const data = new DataTransfer();
+                data.setData('text/plain', '654 321');
+                input.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, cancelable: true, bubbles: true }));
+            });
+            assert.equal(await code.inputValue(), '654321');
+            await code.press('Enter');
+            assert(await page.locator('#auth-preview-status').isVisible());
+            assert.equal(await code.inputValue(), '654321');
+            assert.equal(page.url(), base + 'two-factor' + query);
             await Promise.all([
                 page.waitForURL('**/recovery-code?**'),
                 page.getByRole('link', { name: locale === 'id' ? 'Gunakan kode pemulihan' : 'Use a recovery code' }).click(),
@@ -129,7 +185,7 @@ const { chromium } = require('playwright');
             await page.waitForURL(base + 'two-factor' + query);
             await context.close();
         }
-        console.log('Nine auth screens checked in both locales and viewport variants; preview does not submit credentials.');
+        console.log('Ten auth screens checked in both locales and viewport variants; preview does not submit credentials.');
 
         if (process.env.DESIGN_MAIL_RENDER) {
             const html = fs.readFileSync(process.env.DESIGN_MAIL_RENDER, 'utf8');

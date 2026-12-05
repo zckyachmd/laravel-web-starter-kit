@@ -1,6 +1,11 @@
 @props(['provider'])
 
-@if ($provider === 'google')
+@if ($provider === 'passkey')
+    <svg class="auth-provider-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m12 11 7 7m-4-4 2-2m0 4 2-2" />
+        <circle cx="8.5" cy="7.5" r="4.5" />
+    </svg>
+@elseif ($provider === 'google')
     <svg class="auth-provider-icon" viewBox="0 0 24 24" aria-hidden="true">
         <path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.3-.2-1.9H12v3.6h5.4a4.7 4.7 0 0 1-2 3.1v2.5h3.3c1.9-1.8 2.9-4.3 2.9-7.3Z"/>
         <path fill="#34A853" d="M12 22c2.7 0 5-1 6.7-2.5l-3.3-2.5c-.9.6-2.1 1-3.4 1-2.6 0-4.9-1.8-5.7-4.2H2.9v2.6A10 10 0 0 0 12 22Z"/>

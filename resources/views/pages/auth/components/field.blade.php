@@ -23,20 +23,41 @@
             <a class="auth-text-link" href="{{ $link['url'] }}">{{ $link['label'] }}</a>
         @endif
     </div>
-    <x-ui.input
-        :id="$id"
-        :name="$live ? $name : null"
-        :type="$type"
-        :reveal="$type === 'password'"
-        :error="$error"
-        :aria-describedby="$hint ? $id.'-hint' : null"
-        :autocomplete="$live ? $autocomplete : 'off'"
-        :inputmode="$field === 'code' ? 'numeric' : null"
-        :maxlength="$field === 'code' ? 6 : null"
-        :pattern="$field === 'code' ? '[0-9]{6}' : null"
-        :required="$live"
-        :spellcheck="in_array($field, ['code', 'recovery_code'], true) ? 'false' : null"
-    />
+    @if ($field === 'code')
+        <div class="auth-code" data-auth-otp-group>
+            <div class="auth-code__slots" aria-hidden="true">
+                @for ($index = 0; $index < 6; $index++)
+                    <span></span>
+                @endfor
+            </div>
+            <x-ui.input
+                :id="$id"
+                :name="$live ? $name : null"
+                :error="$error"
+                :aria-describedby="$id.'-hint'"
+                autocomplete="one-time-code"
+                inputmode="numeric"
+                maxlength="6"
+                pattern="[0-9]{6}"
+                spellcheck="false"
+                required
+                class="auth-code__input"
+                data-auth-otp
+            />
+        </div>
+    @else
+        <x-ui.input
+            :id="$id"
+            :name="$live ? $name : null"
+            :type="$type"
+            :reveal="$type === 'password'"
+            :error="$error"
+            :aria-describedby="$hint ? $id.'-hint' : null"
+            :autocomplete="$live ? $autocomplete : 'off'"
+            :required="$live"
+            :spellcheck="$field === 'recovery_code' ? 'false' : null"
+        />
+    @endif
     @if ($hint)
         <small id="{{ $id }}-hint">{{ $hint }}</small>
     @endif
