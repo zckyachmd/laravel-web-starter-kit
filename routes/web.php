@@ -6,7 +6,10 @@ use App\Http\Middleware\ResolvePreviewLocale;
 use Illuminate\Support\Facades\Route;
 
 Route::name('public.')->group(function (): void {
-    Route::get('/', fn () => response(__('app.foundation')))->name('home');
+    Route::view('/', 'pages.public.home.index')->name('home');
+    Route::get('/sign-in', fn () => Route::has('login')
+        ? redirect()->route('login')
+        : response()->view('pages.public.sign-in.index', [], 503))->name('sign-in');
 });
 
 if (app()->environment(['local', 'testing'])) {

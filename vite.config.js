@@ -9,6 +9,7 @@ export default defineConfig({
                 'resources/css/app.css',
                 'resources/js/app.js',
                 'resources/css/layouts/admin.css',
+                'resources/css/layouts/public.css',
                 'resources/js/layouts/admin.js',
                 'resources/css/pages/workspace/dashboard.css',
                 'resources/css/pages/workspace/listings.css',

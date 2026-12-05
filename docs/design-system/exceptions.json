@@ -1,4 +1,14 @@
 {
   "version": 1,
-  "exceptions": []
+  "exceptions": [
+    {
+      "id": "DS-EX-002",
+      "owner": "Starter kit maintainers",
+      "scope": "resources/views/errors/document.blade.php",
+      "reason": "Native pre-rendered maintenance and outage views cannot load Vite, network fonts or the shared CSS bundle.",
+      "evidence": "PublicSurfaceTest checks native HTML status, safe localized recovery and absence of Vite or network assets. CI and independent review must verify actual results.",
+      "review_by": "M09-02 post-implementation UX audit",
+      "expiry_or_promotion": "Retain offline exception until a build-free shared fallback can replace it without sacrificing native maintenance."
+    }
+  ]
 }
