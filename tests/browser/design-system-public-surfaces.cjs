@@ -35,8 +35,14 @@ const { chromium } = require('playwright');
                 assert(await page.getByRole('heading', { level: 1 }).isVisible());
                 await page.emulateMedia({ media: 'screen' });
 
-                await signIn.click();
-                assert(await page.getByRole('heading', { level: 1 }).isVisible(), 'Sign-in destination rendered');
+                const destination = new URL(await signIn.getAttribute('href'), base).href;
+                const [signInResponse] = await Promise.all([
+                    page.waitForResponse((response) => response.url() === destination && response.request().isNavigationRequest()),
+                    signIn.click(),
+                ]);
+                await page.waitForURL(destination, { waitUntil: 'domcontentloaded' });
+                await page.getByRole('heading', { level: 1, name: locale === 'id' ? 'Masuk' : 'Sign in', exact: true }).waitFor();
+                assert.equal(signInResponse.status(), destination.endsWith('/sign-in') ? 503 : 200);
                 assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), 'Sign-in overflow');
 
                 const requests = [];
@@ -49,6 +55,7 @@ const { chromium } = require('playwright');
                 assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), 'Error overflow');
                 assert.deepEqual(requests.filter((url) => !url.endsWith('/favicon.ico')), [missingUrl]);
                 if (output) await page.screenshot({ path: path.join(output, `error-404-${locale}-${width}-${colorScheme}.png`), fullPage: true });
+                console.log('Public surfaces:', locale, width, colorScheme);
                 await context.close();
             }
         }
