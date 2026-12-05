@@ -4,6 +4,6 @@
     {{ $slot }}
     @if ($required)
         <span class="ui-label__required" aria-hidden="true">*</span>
-        <span class="sr-only">{{ __('design-system.required') }}</span>
+        <span class="sr-only">{{ __('ui.required') }}</span>
     @endif
 </label>

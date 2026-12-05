@@ -1,0 +1,48 @@
+.ui-heading {
+    margin: 0;
+    color: var(--foreground);
+    font-weight: var(--type-heading-weight, var(--type-section-weight));
+    letter-spacing: var(--type-heading-tracking, var(--type-section-tracking));
+    line-height: var(--type-heading-line-height, var(--type-section-line-height));
+    text-wrap: balance;
+}
+
+.ui-heading--display { --type-heading-size: var(--type-display-size); --type-heading-weight: var(--type-display-weight); --type-heading-line-height: var(--type-display-line-height); --type-heading-tracking: var(--type-display-tracking); }
+.ui-heading--title { --type-heading-size: var(--type-title-size); --type-heading-weight: var(--type-title-weight); --type-heading-line-height: var(--type-title-line-height); --type-heading-tracking: var(--type-title-tracking); }
+.ui-heading--section { --type-heading-size: var(--type-section-size); --type-heading-weight: var(--type-section-weight); --type-heading-line-height: var(--type-section-line-height); --type-heading-tracking: var(--type-section-tracking); }
+.ui-heading--subsection { --type-heading-size: var(--type-subsection-size); --type-heading-weight: var(--type-subsection-weight); --type-heading-line-height: var(--type-subsection-line-height); --type-heading-tracking: var(--type-subsection-tracking); }
+.ui-heading--label { --type-heading-size: var(--type-label-size); --type-heading-weight: var(--type-label-weight); --type-heading-line-height: var(--type-label-line-height); --type-heading-tracking: var(--type-label-tracking); }
+.ui-heading { font-size: var(--type-heading-size, var(--type-section-size)); }
+
+.ui-text {
+    margin: 0;
+    color: var(--foreground);
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-line-height);
+}
+
+.ui-text--muted { color: var(--muted-foreground); }
+.ui-text--sm { font-size: var(--type-support-size); line-height: var(--type-support-line-height); }
+.ui-text--xs { font-size: var(--type-caption-size); line-height: var(--type-caption-line-height); }
+.ui-text--lg { font-size: 1rem; line-height: 1.625; }
+.ui-text--strong { font-weight: 600; }
+
+.ui-label,
+.ui-disclosure-label {
+    font-size: var(--type-label-size);
+    font-weight: var(--type-label-weight);
+    line-height: var(--type-label-line-height);
+    letter-spacing: var(--type-label-tracking);
+}
+
+.ui-label {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.25rem;
+    color: var(--foreground);
+    cursor: pointer;
+}
+
+.ui-label__required {
+    color: var(--danger);
+}

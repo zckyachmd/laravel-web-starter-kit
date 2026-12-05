@@ -1,0 +1,33 @@
+/* M02-02 compositions consume the already approved foundation tokens. */
+.ds-card {
+    display: grid;
+    min-width: 0;
+    gap: var(--space-group);
+    padding: var(--space-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel-token);
+    background: var(--surface);
+}
+[data-clock-format][aria-pressed='true'] { background: var(--accent); color: var(--accent-foreground); }
+.ds-card--collapsible { display: block; padding: 0; }
+.ds-card__summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-action);
+    padding: var(--space-panel);
+    border-radius: var(--radius-panel-token);
+    font-weight: var(--type-label-weight);
+    list-style: none;
+    cursor: pointer;
+}
+.ds-card__summary::-webkit-details-marker { display: none; }
+.ds-card__summary:focus-visible, .ui-time-input__trigger:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.ds-card--collapsible[open] .ds-card__summary > .ui-icon { rotate: 180deg; }
+.ds-card__body { display: grid; gap: var(--space-group); padding: 0 var(--space-panel) var(--space-panel); }
+@media (prefers-reduced-motion: no-preference) {
+    .ds-card__summary > .ui-icon { transition: rotate var(--motion-fast) var(--ease-standard-token); }
+}
+.ds-card__heading, .ds-edit-form, .ds-overlay-panel, .ds-state { display: grid; gap: var(--space-group); }
+.ds-card__heading { gap: var(--space-field); }
+.ds-edit-form { max-width: var(--measure-reading); }

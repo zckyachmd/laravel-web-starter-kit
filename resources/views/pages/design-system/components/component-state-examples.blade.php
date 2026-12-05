@@ -33,7 +33,7 @@
         @endphp
         <div class="ds-toast-preview-stack">
             <div class="min-w-0">
-                <x-ui.text size="sm" strong>{{ __('design-system.catalog.toast_stack_heading') }}</x-ui.text>
+                <x-ui.text size="sm" strong>{{ __('ui.toast_stack_label') }}</x-ui.text>
                 <x-ui.text size="xs" tone="muted">{{ __('design-system.catalog.toast_stack_hint') }}</x-ui.text>
             </div>
             <div>

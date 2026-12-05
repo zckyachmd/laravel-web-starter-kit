@@ -1,4 +1,7 @@
 function restoreContext() {
+    // A server-rendered confirmation/edit dialog owns focus until it closes.
+    if (document.querySelector('dialog[open]')) return;
+
     const id = location.hash.slice(1);
     if (!/^(listing-menu-\d+|overlay-modal-(sm|md|lg|2lg|fullscreen)|overlay-drawer|overlay-confirm)$/.test(id)) return;
     document.getElementById(id)?.focus();

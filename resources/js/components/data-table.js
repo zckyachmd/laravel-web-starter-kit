@@ -114,7 +114,40 @@ function enhanceDetails(button) {
     row.addEventListener('keydown', dismiss);
 }
 
+function enhanceCompactFilters(toolbar) {
+    const toggle = toolbar.querySelector('[data-table-filter-toggle]');
+    const search = toolbar.querySelector('.ds-table-toolbar__search input');
+    const panels = toggle.getAttribute('aria-controls').split(' ').map((id) => document.getElementById(id));
+    const mobile = window.matchMedia('(width < 40rem)');
+
+    function setExpanded(expanded) {
+        if (!expanded && panels.some((panel) => panel.contains(document.activeElement))) toggle.focus();
+        toggle.setAttribute('aria-expanded', String(expanded));
+        toolbar.toggleAttribute('data-table-filters-collapsed', !expanded);
+    }
+
+    function syncViewport() {
+        if (!mobile.matches && document.activeElement === toggle) search?.focus();
+        toggle.hidden = !mobile.matches;
+        toolbar.toggleAttribute('data-table-filters-mobile', mobile.matches);
+        setExpanded(!mobile.matches || panels.some((panel) => panel.contains(document.activeElement)));
+    }
+
+    toggle.addEventListener('click', () => setExpanded(toggle.getAttribute('aria-expanded') === 'false'));
+    toolbar.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented || !mobile.matches
+            || toggle.getAttribute('aria-expanded') !== 'true'
+            || (event.target !== toggle && !panels.some((panel) => panel.contains(event.target)))) return;
+
+        event.preventDefault();
+        setExpanded(false);
+    });
+    mobile.addEventListener('change', syncViewport);
+    syncViewport();
+}
+
 export function init() {
+    document.querySelectorAll('[data-table-compact-filters]').forEach(enhanceCompactFilters);
     document.querySelectorAll('[data-table-details-toggle]').forEach(enhanceDetails);
     document.querySelectorAll('[data-table-bulk-form]').forEach(enhanceSelection);
     document.querySelectorAll('form[data-table-page-size]').forEach(enhancePageSize);

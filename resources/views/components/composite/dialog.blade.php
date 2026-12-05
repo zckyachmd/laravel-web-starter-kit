@@ -6,8 +6,8 @@
 <section data-listing-overlay data-return-url="{{ $returnUrl }}" data-overlay-variant="{{ $variant }}" data-overlay-size="{{ $size }}" aria-labelledby="{{ $labelId }}" {{ $attributes->class(['ds-overlay-panel']) }}>
     <div class="ds-overlay-header">
         <x-ui.heading id="{{ $labelId }}" :level="$level" size="subsection">{{ $title }}</x-ui.heading>
-        <x-ui.button icon="x" variant="ghost" size="sm" :label="__('design-system.close_overlay')" form="{{ $labelId }}-close" type="submit" data-overlay-close hidden />
-        <a href="{{ $returnUrl }}" class="ds-text-link" data-overlay-close-fallback>{{ __('design-system.close_overlay') }}</a>
+        <x-ui.button icon="x" variant="ghost" size="sm" :label="__('ui.close_overlay')" form="{{ $labelId }}-close" type="submit" data-overlay-close hidden />
+        <a href="{{ $returnUrl }}" class="ds-text-link" data-overlay-close-fallback>{{ __('ui.close_overlay') }}</a>
     </div>
     <form method="dialog" id="{{ $labelId }}-close" hidden></form>
     <div class="ds-overlay-body">{{ $slot }}</div>

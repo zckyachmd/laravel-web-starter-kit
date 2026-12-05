@@ -1,0 +1,159 @@
+.app-shell-utility summary:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.app-shell-utilities { display: flex; align-items: center; gap: var(--space-field); min-inline-size: 0; }
+.app-shell-utility { position: relative; }
+:where(.app-shell-utility) > summary { display: grid; place-items: center; list-style-type: none; border-radius: var(--radius-control-token); cursor: pointer; }
+.app-shell-utility summary::-webkit-details-marker { display: none; }
+.app-shell-utility > summary:hover { background: var(--muted); }
+.app-shell-utility__label { display: none; }
+.app-shell-utility__surface {
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-start: calc(100% + 0.375rem);
+    inline-size: min(15rem, calc(100vw - 5rem));
+    display: grid;
+    gap: var(--space-field);
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-popover-token);
+    background: var(--elevated);
+    color: var(--foreground);
+    box-shadow: var(--shadow-overlay);
+    z-index: 4;
+}
+
+@media (width >= 64rem) {
+    .app-shell-account-menu { border-inline-start: 1px solid var(--border); padding-inline-start: .75rem; }
+}
+@media (width < 64rem) {
+    .app-shell-topbar__actions .app-shell-account-menu > summary > .ui-icon { display: none; }
+}
+
+.app-shell-topbar .app-shell-appearance-toggle { padding-inline: 0; }
+.app-shell-utility[open] > summary { background: var(--muted); }
+.app-shell-account-menu > summary {
+    display: flex;
+    gap: .5rem;
+    justify-content: center;
+    padding-inline: .4375rem;
+}
+.app-shell-account-menu > summary > span { display: flex; flex: none; }
+.app-shell-account-menu__name {
+    max-inline-size: 9rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .8125rem;
+    font-weight: 720;
+}
+.app-shell-account-menu > summary > .ui-icon { flex: none; color: var(--muted-foreground); }
+.app-shell-account-menu__identity { display: grid; gap: .125rem; padding: .5rem .625rem .625rem; border-block-end: 1px solid var(--border); overflow-wrap: anywhere; font-size: .875rem; }
+.app-shell-account-menu__identity small { color: var(--muted-foreground); font-size: .75rem; }
+.app-shell-menu-row {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-block-size: 2.75rem;
+    padding: .375rem .625rem;
+    border-radius: var(--radius-control-token);
+    font-size: .8125rem;
+    font-weight: 650;
+}
+.app-shell-menu-row:hover, .app-shell-menu-row[aria-current] { background: var(--muted); }
+.app-shell-menu-row:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.app-shell-menu-row > .ui-icon { flex: none; color: var(--muted-foreground); }
+.app-shell-locale-flag { flex: none; inline-size: 1.125rem; block-size: .75rem; border-radius: .125rem; box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 16%, transparent); }
+.app-shell-language-menu .app-shell-utility__surface { inline-size: 11.5rem; }
+.app-shell-language-menu .app-shell-menu-row > span { flex: 1; white-space: nowrap; }
+.app-shell-language-menu .app-shell-menu-row > .ui-icon { inline-size: .875rem; }
+@media (pointer: fine) { .app-shell-menu-row { min-block-size: 2.125rem; } }
+@media (width < 40rem) {
+    .app-shell-account-menu__name { max-inline-size: 5.25rem; font-size: .75rem; }
+}
+@media (width < 23rem) {
+    .app-shell-account-menu__name { display: none; }
+}
+
+.app-shell-notification-menu summary { position: relative; }
+
+.app-shell-menu-note { display: block; padding: .5rem .625rem; color: var(--muted-foreground); font-size: .75rem; font-weight: 500; }
+.app-shell-menu-row:is(button) { width: 100%; text-align: start; cursor: pointer; }
+.app-shell-account-menu__sign-out { color: var(--danger); }
+.app-shell-account-menu__sign-out > .ui-icon { color: inherit; }
+.app-shell-preview-sign-out { position: fixed; inset: auto 1rem 1rem auto; z-index: 8; max-inline-size: min(24rem, calc(100vw - 2rem)); padding: .75rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-popover-token); background: var(--elevated); box-shadow: var(--shadow-overlay); font-size: .8125rem; }
+
+.app-shell-account-menu__session-actions {
+    border-block-start: 1px solid var(--border);
+    margin-block-start: .125rem;
+    padding-block-start: .25rem;
+}
+.app-shell-account-menu__session-actions:not(:has(> button:not([hidden]))) { display: none; }
+
+.app-shell-notification-menu .app-shell-utility__surface { inline-size: min(21rem, calc(100vw - 1.5rem)); gap: .125rem; padding: .25rem; }
+.app-shell-notification-menu__indicator,
+.app-shell-notification__unread {
+    display: block;
+    flex: none;
+    inline-size: .375rem;
+    block-size: .375rem;
+    border-radius: 50%;
+    background: var(--foreground);
+}
+.app-shell-notification-menu__indicator { position: absolute; inset-block-start: .625rem; inset-inline-end: .625rem; box-shadow: 0 0 0 2px var(--topbar); }
+.app-shell-notification-menu__items {
+    display: grid;
+    gap: .125rem;
+    max-block-size: min(26rem, 58dvh);
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    scrollbar-color: var(--muted-foreground) var(--elevated);
+    scroll-padding-block: .25rem;
+}
+.app-shell-notification-menu__items > li + li { border-block-start: 1px solid var(--border); }
+.app-shell-notification {
+    display: flex;
+    align-items: start;
+    gap: .625rem;
+    padding: .625rem;
+    border-radius: var(--radius-control-token);
+    color: var(--foreground);
+    font-size: .8125rem;
+}
+.app-shell-notification-link:hover {
+    background: color-mix(in oklab, var(--foreground) 7%, var(--elevated));
+}
+.app-shell-notification-link:active {
+    background: color-mix(in oklab, var(--foreground) 11%, var(--elevated));
+}
+.app-shell-notification-link:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.app-shell-notification__icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 1.875rem;
+    block-size: 1.875rem;
+    border-radius: var(--radius-control-token);
+    border: 1px solid var(--border);
+    background: color-mix(in oklab, var(--foreground) 8%, var(--elevated));
+    color: var(--muted-foreground);
+}
+.app-shell-notification__content { display: grid; flex: 1; min-inline-size: 0; gap: .25rem; overflow-wrap: anywhere; }
+.app-shell-notification__content > strong { font-weight: 720; line-height: 1.35; }
+.app-shell-notification__description { color: var(--muted-foreground); font-size: .75rem; line-height: 1.45; font-weight: 500; }
+.app-shell-notification__meta { display: flex; flex-wrap: wrap; gap: .25rem .625rem; align-items: center; color: var(--muted-foreground); font-size: .6875rem; font-weight: 600; line-height: 1.3; }
+.app-shell-notification__category {
+    padding: .125rem .375rem;
+    border: 1px solid var(--border);
+    border-radius: .25rem;
+    background: color-mix(in oklab, var(--foreground) 8%, var(--elevated));
+}
+.app-shell-notification__meta > time { font-variant-numeric: tabular-nums; }
+.app-shell-notification__unread { margin-block-start: .375rem; }
+@media (width < 40rem) {
+    .app-shell-notification-menu { position: static; }
+    .app-shell-notification-menu .app-shell-utility__surface { inset-inline-end: .625rem; }
+}
+
+.app-shell-notification-menu__heading { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .25rem .5rem; }
+.app-shell-notification-menu__heading > strong:focus-visible { outline: 2px solid var(--ring); outline-offset: .1875rem; border-radius: .125rem; }
+.app-shell-notification-menu__mark-all { white-space: nowrap; font-size: .75rem; }

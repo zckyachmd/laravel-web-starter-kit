@@ -1,4 +1,4 @@
-function enhanceOverlay(panel, opener = null) {
+export function enhanceOverlay(panel, opener = null) {
     const dialog = document.createElement('dialog');
     if (typeof dialog.showModal !== 'function') return;
 
@@ -45,33 +45,34 @@ function enhanceOverlay(panel, opener = null) {
         }
     });
     if (opener) {
-        panel.querySelector('[data-preview-overlay-cancel]').addEventListener('click', (event) => {
+        panel.querySelector('[data-overlay-cancel]')?.addEventListener('click', (event) => {
             event.preventDefault();
             dialog.close();
         });
     }
+    const initialFocus = panel.querySelector('[data-overlay-initial]');
+    const focusInitialIfNeeded = () => {
+        if (dialog.open && !dialog.contains(document.activeElement)) {
+            initialFocus?.focus({ preventScroll: true });
+        }
+    };
+    if (!opener && initialFocus) {
+        const started = performance.now();
+        // Fragment navigation can clear native autofocus just after a redirect.
+        // Retry only that startup focus loss, not a later user-driven change.
+        dialog.addEventListener('focusout', (event) => {
+            if (event.target === initialFocus && !event.relatedTarget && performance.now() - started < 250) {
+                requestAnimationFrame(focusInitialIfNeeded);
+            }
+        }, { once: true });
+    }
+    initialFocus?.setAttribute('autofocus', '');
     dialog.showModal();
     panel.querySelector('[data-overlay-close]').hidden = false;
     panel.querySelector('[data-overlay-close-fallback]').hidden = true;
-    dialog.querySelector('[data-listing-initial]')?.focus();
+    initialFocus?.focus({ preventScroll: true });
 }
 
 export function init() {
     document.querySelectorAll('[data-listing-overlay]').forEach((panel) => enhanceOverlay(panel));
-    if (typeof document.createElement('dialog').showModal === 'function') {
-        document.querySelectorAll('[data-preview-overlay]').forEach((opener) => {
-            opener.addEventListener('click', (event) => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                const template = document.getElementById('preview-overlay-' + opener.dataset.previewOverlay);
-                if (!template) return;
-                event.preventDefault();
-                const panel = template.content.firstElementChild.cloneNode(true);
-                panel.dataset.overlaySize = opener.dataset.previewSize || 'md';
-                const sizeField = panel.querySelector('[name="preview_overlay_size"]');
-                if (sizeField) sizeField.value = panel.dataset.overlaySize;
-                template.after(panel);
-                enhanceOverlay(panel, opener);
-            });
-        });
-    }
 }

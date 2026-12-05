@@ -1,40 +1,43 @@
-@props(['id', 'label', 'filterAction' => null, 'filterLabel' => null, 'resetUrl' => null, 'paginator' => null, 'pageSizes' => [], 'query' => [], 'bulkForm' => null])
+@props(['id', 'label', 'filterAction' => null, 'filterLabel' => null, 'resetUrl' => null, 'paginator' => null, 'pageSizes' => [], 'query' => [], 'bulkForm' => null, 'compactFilters' => false, 'compactPager' => false])
 
 @php
+    $actionLabel = $compactFilters ? __('ui.table_apply_compact') : __('ui.table_apply_filters');
     $filterId = $id.'-filter';
     $pageSizeId = $id.'-per-page';
     $filterLabel = $filterLabel ?? __('ui.table_filter_label');
+    $compactFilters = $compactFilters && isset($search) && (isset($filters) || isset($fields));
+    $disclosureIds = array_filter([isset($filters) ? $filterId.'-primary' : null, isset($fields) ? $filterId.'-secondary' : null, $filterId.'-actions']);
 @endphp
 
 <div id="{{ $id }}" {{ $attributes->class(['ds-table-stack']) }}>
     @if ($filterAction || isset($actions))
-        <div class="ds-table-toolbar">
+        <div class="ds-table-toolbar" @if ($compactFilters && $filterAction) data-table-compact-filters @endif>
             @if ($filterAction)
                 <form id="{{ $filterId }}" class="ds-table-toolbar__controls" method="get" action="{{ $filterAction }}" role="search" aria-label="{{ $filterLabel }}">
                     @isset($search)<div class="ds-table-toolbar__search">{{ $search }}</div>@endisset
-                    @isset($filters)<div class="ds-table-toolbar__filters">{{ $filters }}</div>@endisset
-                    @isset($fields)<div class="ds-table-toolbar__fields">{{ $fields }}</div>@endisset
+                    @if ($compactFilters)
+                        <x-ui.button variant="secondary" leading-icon="sliders" class="ds-table-toolbar__toggle"
+                            data-table-filter-toggle :aria-controls="implode(' ', $disclosureIds)" hidden>
+                            {{ __('ui.table_filter_toggle') }}
+                            @if ($resetUrl)
+                                <span class="ds-table-toolbar__active" aria-hidden="true"></span>
+                                <span class="sr-only">{{ __('ui.table_filter_active') }}</span>
+                            @endif
+                        </x-ui.button>
+                    @endif
+                    @isset($filters)<div class="ds-table-toolbar__filters" id="{{ $filterId }}-primary">{{ $filters }}</div>@endisset
+                    @isset($fields)<div class="ds-table-toolbar__fields" id="{{ $filterId }}-secondary">{{ $fields }}</div>@endisset
                     @if ($paginator)
                         <input type="hidden" name="per_page" value="{{ $paginator->perPage() }}">
                     @endif
                     {{ $filterContext ?? '' }}
+                    @if ($compactFilters)@include('partials.composite.tables.filter-actions')@endif
                 </form>
             @endif
-            @if (isset($actions) || $filterAction)
+            @if (isset($actions) || ($filterAction && ! $compactFilters))
                 <div class="ds-table-toolbar__footer">
                     @isset($actions)<div class="ds-table-toolbar__bulk">{{ $actions }}</div>@endisset
-                    @if ($filterAction)
-                        <div class="ds-table-toolbar__actions">
-                            @if ($resetUrl)
-                                <x-ui.button :href="$resetUrl" variant="ghost" leading-icon="filter-x" class="ds-toolbar-reset">
-                                    {{ __('ui.table_clear_filters') }}
-                                </x-ui.button>
-                            @endif
-                            <x-ui.button type="submit" :form="$filterId" leading-icon="filter">
-                                {{ __('ui.table_apply_filters') }}
-                            </x-ui.button>
-                        </div>
-                    @endif
+                    @if ($filterAction && ! $compactFilters)@include('partials.composite.tables.filter-actions')@endif
                 </div>
             @endif
         </div>
@@ -50,7 +53,7 @@
     </div>
 
     @if ($paginator)
-        <div class="ds-pagination">
+        <div @class(['ds-pagination', 'ds-pagination--compact' => $compactPager])>
             <div class="ds-pagination__meta">
                 @if ($filterAction && $pageSizes)
                     <div>
@@ -68,21 +71,46 @@
                         </form>
                     </div>
                 @endif
-                <p>{{ $paginator->total() === 0
+                <p>{{ $compactPager && $paginator->total() > 0 ? __('ui.table_compact_range', ['from' => $paginator->firstItem(), 'to' => $paginator->lastItem(), 'total' => $paginator->total()]) : ($paginator->total() === 0
                     ? __('ui.table_empty_count')
-                    : __($paginator->firstItem() === $paginator->lastItem() ? 'ui.table_single_range' : 'ui.table_range', ['from' => $paginator->firstItem(), 'to' => $paginator->lastItem(), 'total' => $paginator->total()]) }}</p>
+                    : __($paginator->firstItem() === $paginator->lastItem() ? 'ui.table_single_range' : 'ui.table_range', ['from' => $paginator->firstItem(), 'to' => $paginator->lastItem(), 'total' => $paginator->total()])) }}</p>
                 @if ($paginator->hasPages())
                     <nav class="ds-pagination__links" aria-label="{{ __('ui.table_pages') }}">
                         @if ($paginator->previousPageUrl())
-                            <a href="{{ $paginator->previousPageUrl() }}" rel="prev">{{ __('ui.table_prev') }}</a>
+                            <a href="{{ $paginator->previousPageUrl() }}" rel="prev">@if ($compactPager)
+                                <x-ui.icon name="chevron-left" size="sm" />
+                                <span class="sr-only">{{ __('ui.table_prev') }}</span>
+                            @else
+                                {{ __('ui.table_prev') }}
+                            @endif</a>
                         @else
-                            <span aria-disabled="true">{{ __('ui.table_prev') }}</span>
+                            <span aria-disabled="true">@if ($compactPager)
+                                <x-ui.icon name="chevron-left" size="sm" />
+                                <span class="sr-only">{{ __('ui.table_prev') }}</span>
+                            @else
+                                {{ __('ui.table_prev') }}
+                            @endif</span>
                         @endif
-                        <span aria-current="page">{{ __('ui.table_page_of', ['page' => $paginator->currentPage(), 'last' => $paginator->lastPage()]) }}</span>
-                        @if ($paginator->nextPageUrl())
-                            <a href="{{ $paginator->nextPageUrl() }}" rel="next">{{ __('ui.table_next') }}</a>
+                        <span aria-current="page">@if ($compactPager)
+                            <span aria-hidden="true">{{ $paginator->currentPage() }} / {{ $paginator->lastPage() }}</span>
+                            <span class="sr-only">{{ __('ui.table_page_of', ['page' => $paginator->currentPage(), 'last' => $paginator->lastPage()]) }}</span>
                         @else
-                            <span aria-disabled="true">{{ __('ui.table_next') }}</span>
+                            {{ __('ui.table_page_of', ['page' => $paginator->currentPage(), 'last' => $paginator->lastPage()]) }}
+                        @endif</span>
+                        @if ($paginator->nextPageUrl())
+                            <a href="{{ $paginator->nextPageUrl() }}" rel="next">@if ($compactPager)
+                                <x-ui.icon name="chevron-right" size="sm" />
+                                <span class="sr-only">{{ __('ui.table_next') }}</span>
+                            @else
+                                {{ __('ui.table_next') }}
+                            @endif</a>
+                        @else
+                            <span aria-disabled="true">@if ($compactPager)
+                                <x-ui.icon name="chevron-right" size="sm" />
+                                <span class="sr-only">{{ __('ui.table_next') }}</span>
+                            @else
+                                {{ __('ui.table_next') }}
+                            @endif</span>
                         @endif
                     </nav>
                 @endif
