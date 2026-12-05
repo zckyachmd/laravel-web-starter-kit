@@ -1,0 +1,74 @@
+@php
+    $live = filled($action ?? null);
+    $copy = 'auth-screens.screens.'.$screen;
+@endphp
+<x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'">
+    @if (isset($catalogUrl, $themeUrl))
+        <x-slot:headerActions>
+            <nav class="auth-preview-controls" aria-label="{{ __('auth-screens.catalog') }}">
+                <a class="auth-text-link" href="{{ $catalogUrl }}">{{ __('auth-screens.catalog') }}</a>
+                <x-ui.button :href="$themeUrl" variant="outline" size="icon" :icon="$theme === 'dark' ? 'sun' : 'moon'" :label="__('auth-screens.appearance')" />
+            </nav>
+        </x-slot:headerActions>
+    @endif
+
+    @isset($feedback)
+        <x-ui.alert>{{ $feedback }}</x-ui.alert>
+    @endisset
+    @isset($message)
+        <x-ui.alert>{{ __('auth-screens.messages.'.$message) }}</x-ui.alert>
+    @endisset
+
+    @if ($showAction ?? true)
+        @if ($live)
+            <form class="auth-form" method="post" action="{{ $action }}">
+                @csrf
+                @if (isset($resetToken))
+                    <input type="hidden" name="token" value="{{ $resetToken }}">
+                @endif
+                @if (isset($resetEmail))
+                    <input type="hidden" name="email" value="{{ $resetEmail }}">
+                @endif
+        @else
+            <div class="auth-form">
+        @endif
+
+        @foreach ($fields ?? [] as $field)
+            <x-pages::auth.components.field :field="$field" :live="$live" :link="$fieldLinks[$field] ?? null" />
+        @endforeach
+        @if ($remember ?? false)
+            <label class="auth-remember"><x-ui.checkbox :name="$live ? 'remember' : null" value="1" /> {{ __('auth-screens.remember') }}</label>
+        @endif
+        @if ($live)
+            <x-ui.button type="submit" size="lg">{{ __($copy.'.action') }}</x-ui.button>
+        @elseif (isset($previewNext))
+            <x-ui.button :href="$previewNext" size="lg">{{ __($copy.'.action') }}</x-ui.button>
+        @endif
+
+        @if ($live)
+            </form>
+        @else
+            </div>
+        @endif
+    @endif
+
+    @if (! empty($providers))
+        <div class="auth-divider">{{ __('auth-screens.or') }}</div>
+        <div class="auth-providers">
+            @foreach ($providers as $provider => $url)
+                <x-ui.button :href="$url" variant="outline" :label="__('auth-screens.providers.'.$provider)">
+                    <x-pages::auth.components.provider-icon :provider="$provider" />
+                    {{ $provider === 'google' ? 'Google' : 'Apple' }}
+                </x-ui.button>
+            @endforeach
+        </div>
+    @endif
+
+    @if (! empty($navigation))
+        <div class="auth-footer">
+            @foreach ($navigation as $link)
+                <a class="auth-text-link" href="{{ $link['url'] }}">{{ $link['label'] }}</a>
+            @endforeach
+        </div>
+    @endif
+</x-layouts::auth>

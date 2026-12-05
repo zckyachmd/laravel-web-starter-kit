@@ -67,6 +67,47 @@ const { chromium } = require('playwright');
                 await context.close();
             }
         }
+        const authScreens = ['login', 'register', 'forgot-password', 'forgot-sent', 'reset-password', 'verify-email', 'confirm-password', 'two-factor', 'recovery-code'];
+        for (const [locale, width, height, colorScheme] of [['id', 390, 844, 'dark'], ['en', 1440, 900, 'light']]) {
+            const context = await browser.newContext({ viewport: { width, height }, colorScheme });
+            const origin = 'http://127.0.0.1:' + ports[locale];
+            await context.route('**/*', (route) => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());
+            const page = await context.newPage();
+            const base = origin + '/__dev/auth/';
+            const query = '?lang=' + locale + '&theme=' + colorScheme;
+
+            for (const screen of authScreens) {
+                const response = await page.goto(base + screen + query);
+                assert.equal(response.status(), 200);
+                assert.equal(await page.locator('html').getAttribute('lang'), locale);
+                assert(await page.getByRole('heading', { level: 1 }).isVisible());
+                assert.equal(await page.locator('form').count(), 0, 'Preview never posts credentials');
+                assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), screen + ' overflow');
+                assert.equal(await page.locator('.auth-brand').isVisible(), width > 672);
+                if (output) await page.screenshot({ path: path.join(output, `auth-${screen}-${locale}-${width}-${colorScheme}.png`), fullPage: true });
+            }
+
+            await page.goto(base + 'login' + query);
+            await page.locator('[data-ui-password-toggle]').waitFor();
+            await page.locator('[data-ui-password-toggle]').click();
+            assert.equal(await page.locator('#auth-password').getAttribute('type'), 'text');
+
+            await Promise.all([
+                page.waitForURL('**/login?**state=google'),
+                page.getByRole('link', { name: locale === 'id' ? 'Lanjutkan dengan Google' : 'Continue with Google' }).click(),
+            ]);
+            assert.equal(new URL(page.url()).origin, origin);
+            assert(await page.getByRole('status').isVisible(), 'Google dummy reports unavailability locally');
+            await page.goto(base + 'two-factor' + query);
+            await Promise.all([
+                page.waitForURL('**/recovery-code?**'),
+                page.getByRole('link', { name: locale === 'id' ? 'Gunakan kode pemulihan' : 'Use a recovery code' }).click(),
+            ]);
+            assert.equal(await page.locator('#auth-recovery_code').count(), 1);
+            await context.close();
+        }
+        console.log('Nine auth screens checked in both locales and viewport variants; preview does not submit credentials.');
+
         if (process.env.DESIGN_MAIL_RENDER) {
             const html = fs.readFileSync(process.env.DESIGN_MAIL_RENDER, 'utf8');
 

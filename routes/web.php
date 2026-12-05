@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DevAuthController;
 use App\Http\Controllers\DevDesignSystemController;
 use App\Http\Middleware\ResolvePreviewLocale;
 use Illuminate\Support\Facades\Route;
@@ -14,6 +15,8 @@ Route::name('public.')->group(function (): void {
 
 if (app()->environment(['local', 'testing'])) {
     Route::middleware(ResolvePreviewLocale::class)->group(function (): void {
+        Route::get('/__dev/auth/{screen?}', DevAuthController::class)->name('dev.auth');
+
         Route::get('/__dev/workspace', [DevDesignSystemController::class, 'dashboard'])->name('dev.workspace');
         Route::get('/__dev/workspace/listings', [DevDesignSystemController::class, 'index'])->name('dev.workspace.listings');
         Route::post('/__dev/workspace/listings', [DevDesignSystemController::class, 'store'])->name('dev.workspace.listing-action');

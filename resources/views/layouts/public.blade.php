@@ -1,7 +1,7 @@
-@props(['title', 'description' => null, 'showSignIn' => true, 'pageStyles' => []])
+@props(['title', 'description' => null, 'showSignIn' => true, 'pageStyles' => [], 'pageScripts' => [], 'theme' => 'system'])
 
 <!doctype html>
-<html lang="{{ app()->getLocale() }}" data-theme="system" data-palette="sand" data-accent="zinc">
+<html lang="{{ app()->getLocale() }}" data-theme="{{ $theme }}" data-palette="sand" data-accent="zinc">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,7 +13,7 @@
     @endif
     @include('partials.head.appearance')
     @include('partials.head.fonts')
-    @vite(['resources/css/app.css', 'resources/css/layouts/public.css', ...$pageStyles])
+    @vite(['resources/css/app.css', 'resources/css/layouts/public.css', ...$pageStyles, ...$pageScripts])
 </head>
 <body class="public-page">
     <a class="public-skip" href="#public-content">{{ __('ui.shell.skip_to_content') }}</a>
@@ -35,6 +35,7 @@
                 </x-ui.button>
             </nav>
         @endif
+        {{ $headerActions ?? '' }}
     </header>
     <main class="public-frame public-main" id="public-content" tabindex="-1">
         {{ $slot }}
