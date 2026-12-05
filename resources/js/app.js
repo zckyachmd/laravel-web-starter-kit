@@ -39,6 +39,9 @@ async function initializePage() {
     if (document.querySelector('[data-listing-overlay]')) {
         controls.push(import('./components/dialog.js').then(({ init }) => init()));
     }
+    if (document.querySelector('[data-auth-preview-action], [data-auth-otp]')) {
+        controls.push(import('./pages/auth/preview.js').then(({ init }) => init()));
+    }
     await Promise.all(controls);
 }
 

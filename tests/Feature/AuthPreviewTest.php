@@ -8,7 +8,7 @@ class AuthPreviewTest extends TestCase
 {
     public function test_all_auth_screens_render_in_both_languages_without_a_credential_form(): void
     {
-        $screens = ['login', 'register', 'forgot-password', 'forgot-sent', 'reset-password', 'verify-email', 'confirm-password', 'two-factor', 'recovery-code'];
+        $screens = ['login', 'register', 'forgot-password', 'forgot-sent', 'reset-password', 'verify-email', 'confirm-password', 'passkey', 'two-factor', 'recovery-code'];
 
         foreach (['id', 'en'] as $locale) {
             $this->get('/__dev/auth/index?lang='.$locale)->assertOk();
@@ -19,11 +19,14 @@ class AuthPreviewTest extends TestCase
                     ->assertHeader('Content-Language', $locale)
                     ->assertSee(__('auth-screens.screens.'.$screen.'.title', [], $locale))
                     ->assertDontSee('<form', false)
-                    ->assertDontSee('name="password"', false);
+                    ->assertDontSee('name="password"', false)
+                    ->assertDontSee('name="code"', false);
             }
         }
 
-        $this->post('/__dev/auth/login')->assertStatus(405);
+        foreach (['login', 'reset-password', 'confirm-password', 'passkey', 'two-factor', 'recovery-code'] as $screen) {
+            $this->post('/__dev/auth/'.$screen)->assertStatus(405);
+        }
     }
 
     public function test_social_options_show_local_unavailability_without_oauth(): void
@@ -46,5 +49,7 @@ class AuthPreviewTest extends TestCase
         $this->app->detectEnvironment(fn (): string => 'production');
 
         $this->get('/__dev/auth/login')->assertNotFound();
+        $this->get('/__dev/auth/passkey')->assertNotFound();
+        $this->get('/__dev/auth/two-factor')->assertNotFound();
     }
 }

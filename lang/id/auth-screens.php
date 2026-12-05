@@ -57,6 +57,11 @@ return [
             'description' => 'Masukkan kata sandi sekali lagi untuk melanjutkan ke tindakan sensitif ini.',
             'action' => 'Konfirmasi',
         ],
+        'passkey' => [
+            'title' => 'Masuk dengan passkey',
+            'description' => 'Verifikasi identitasmu dengan perangkat yang menyimpan passkey akunmu.',
+            'action' => 'Lanjutkan dengan passkey',
+        ],
         'two-factor' => [
             'title' => 'Verifikasi dua langkah',
             'description' => 'Masukkan kode dari aplikasi autentikator untuk melanjutkan.',
@@ -84,11 +89,13 @@ return [
         'recovery_code' => 'Setiap kode hanya bisa digunakan sekali.',
     ],
     'prompts' => [
+        'no_passkey' => 'Tidak bisa memakai passkey?',
         'new_account' => 'Belum punya akun?',
         'existing_account' => 'Sudah punya akun?',
         'no_authenticator' => 'Tidak bisa membuka autentikator?',
     ],
     'links' => [
+        'use_password' => 'Gunakan kata sandi',
         'change_email' => 'Gunakan email lain',
         'register' => 'Daftar',
         'forgot' => 'Lupa kata sandi?',
@@ -99,6 +106,7 @@ return [
         'authenticator' => 'Kembali ke kode autentikator',
     ],
     'messages' => [
+        'passkey_device' => 'Saat memakai passkey, ikuti petunjuk browser atau perangkat untuk verifikasi.',
         'check_spam' => 'Kalau pesannya belum terlihat, periksa folder spam sebelum meminta tautan baru.',
     ],
     'providers' => [
@@ -106,6 +114,9 @@ return [
         'apple' => 'Lanjutkan dengan Apple',
     ],
     'feedback' => [
+        'preview_javascript' => 'Aktifkan JavaScript untuk mencoba tindakan ini di preview.',
+        'preview_only' => 'Preview ini tidak mengirim isian atau memverifikasi akunmu.',
+        'otp_incomplete' => 'Masukkan semua enam digit dari aplikasi autentikator.',
         'google' => 'Masuk dengan Google belum tersedia. Gunakan email atau nama pengguna.',
         'apple' => 'Masuk dengan Apple belum tersedia. Gunakan email atau nama pengguna.',
         'unavailable' => 'Tindakan ini belum tersedia saat ini.',
