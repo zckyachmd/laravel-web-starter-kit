@@ -76,7 +76,6 @@
         padding-block: clamp(2rem, 6vw, 6rem);
     }
 
-    .public-hero,
     .public-auth {
         display: grid;
         grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
@@ -88,7 +87,6 @@
         background: var(--surface);
     }
 
-    .public-hero__body,
     .public-auth__body {
         display: grid;
         justify-items: start;
@@ -97,7 +95,6 @@
         padding: clamp(1.5rem, 6vw, 5rem);
     }
 
-    .public-hero h1,
     .public-auth h1 {
         font-size: clamp(1.75rem, 5.25vw, 3.5rem);
         font-weight: 780;
@@ -107,7 +104,6 @@
         text-wrap: balance;
     }
 
-    .public-hero p,
     .public-auth__body p {
         max-inline-size: 44ch;
         color: var(--muted-foreground);
@@ -115,7 +111,6 @@
         overflow-wrap: anywhere;
     }
 
-    .public-hero__mark,
     .public-auth__brand {
         display: grid;
         place-content: center;
@@ -130,30 +125,22 @@
     .public-auth__brand svg { inline-size: 2rem; block-size: 2rem; }
     .public-auth__brand p { font-weight: 750; text-align: center; overflow-wrap: anywhere; }
 
-    .public-hero__mark { border-inline-start: 1px solid var(--border); }
     .public-auth { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); max-inline-size: 54rem; }
     .public-auth__brand { border-inline-end: 1px solid var(--border); }
     .public-auth h1 { font-size: clamp(1.75rem, 4vw, 2.375rem); }
 
     @media (max-width: 42rem) {
         .public-main { align-content: start; padding-block: clamp(2.25rem, 14vw, 4.5rem); }
-        .public-hero, .public-auth { grid-template-columns: minmax(0, 1fr); }
-        .public-hero__mark, .public-auth__brand { display: none; }
+        .public-auth { grid-template-columns: minmax(0, 1fr); }
+        .public-auth__brand { display: none; }
     }
 
     @media print {
         .public-page { display: block; }
-        .public-topbar nav, .public-skip, .public-main .ui-button, .public-hero__mark, .public-auth__brand { display: none; }
-        .public-hero, .public-auth { grid-template-columns: 1fr; border: 0; }
+        .public-topbar nav, .public-skip, .public-main .ui-button, .public-auth__brand { display: none; }
+        .public-auth { grid-template-columns: 1fr; border: 0; }
         .public-frame { inline-size: 100%; }
-        .public-main, .public-hero__body, .public-auth__body { padding: 0.75rem 0; }
-        .public-page, .public-hero, .public-auth, .public-hero p, .public-auth__body p, .public-footer { color: #000; background: #fff; }
+        .public-main, .public-auth__body { padding: 0.75rem 0; }
+        .public-page, .public-auth, .public-auth__body p, .public-footer { color: #000; background: #fff; }
     }
-}
-
-/* Layout artwork deliberately sizes the shared icon's containing SVG. */
-.public-hero__mark > .public-hero__glyph {
-    width: clamp(5rem, 11vw, 9rem);
-    height: clamp(5rem, 11vw, 9rem);
-    stroke-width: 0.8;
 }

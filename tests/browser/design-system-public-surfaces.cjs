@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
 
     try {
         for (const [locale, port] of Object.entries(ports)) {
-            for (const [width, height, colorScheme] of [[320, 700, 'light'], [390, 844, 'dark'], [1440, 900, 'light']]) {
+            for (const [width, height, colorScheme] of [[320, 700, 'light'], [390, 844, 'dark'], [768, 900, 'light'], [1440, 900, 'light']]) {
                 const context = await browser.newContext({ viewport: { width, height }, colorScheme });
                 const base = 'http://127.0.0.1:' + port;
                 await context.route('**/*', (route) => route.request().url().startsWith(base + '/') ? route.continue() : route.abort());
@@ -26,12 +26,18 @@ const { chromium } = require('playwright');
                 assert.match(await signIn.getAttribute('href'), /\/(sign-in|login)$/);
                 assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), 'Landing overflow');
                 if (output) await page.screenshot({ path: path.join(output, `public-${locale}-${width}-${colorScheme}.png`), fullPage: true });
+                const art = page.locator('.public-hero__artwork');
+                assert(await art.isVisible(), 'Artwork remains visible on small screens');
+                const artBounds = await art.boundingBox();
+                const copyBounds = await page.locator('.public-hero__body').boundingBox();
+                assert(width <= 672 ? artBounds.y >= copyBounds.y + copyBounds.height - 1 : artBounds.x >= copyBounds.x + copyBounds.width - 1, 'Artwork does not overlap landing copy');
                 const firstTab = page.locator('.public-skip');
                 await page.keyboard.press('Tab');
                 assert(await firstTab.evaluate((link) => link === document.activeElement));
 
                 await page.emulateMedia({ media: 'print' });
                 assert(!(await signIn.isVisible()), 'Sign-in navigation is not printed');
+                assert(!(await art.isVisible()), 'Decorative artwork is not printed');
                 assert(await page.getByRole('heading', { level: 1 }).isVisible());
                 await page.emulateMedia({ media: 'screen' });
 
@@ -60,7 +66,7 @@ const { chromium } = require('playwright');
                 await context.close();
             }
         }
-        console.log('Public surface browser matrix passed (6 viewport/locale combinations).');
+        console.log('Public surface browser matrix passed (8 viewport/locale combinations).');
     } finally {
         await browser.close();
     }

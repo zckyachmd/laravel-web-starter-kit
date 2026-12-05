@@ -1,4 +1,4 @@
-@props(['title', 'description' => null, 'showSignIn' => true])
+@props(['title', 'description' => null, 'showSignIn' => true, 'pageStyles' => []])
 
 <!doctype html>
 <html lang="{{ app()->getLocale() }}" data-theme="system" data-palette="sand" data-accent="zinc">
@@ -13,7 +13,7 @@
     @endif
     @include('partials.head.appearance')
     @include('partials.head.fonts')
-    @vite(['resources/css/app.css', 'resources/css/layouts/public.css'])
+    @vite(['resources/css/app.css', 'resources/css/layouts/public.css', ...$pageStyles])
 </head>
 <body class="public-page">
     <a class="public-skip" href="#public-content">{{ __('ui.shell.skip_to_content') }}</a>
