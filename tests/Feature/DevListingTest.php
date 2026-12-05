@@ -37,6 +37,27 @@ class DevListingTest extends TestCase
         $this->get(self::URL.'/listings')->assertNotFound();
     }
 
+    public function test_catalog_validates_its_specimen_parameters_alongside_listing_context(): void
+    {
+        $url = self::URL.'?q=workspace&sort=name&per_page=5&page=2';
+
+        $this->get($url.'&toast_preview=1&overlay=modal&overlay_size=fullscreen')
+            ->assertOk()
+            ->assertViewHas('query', ['q' => 'workspace', 'sort' => 'name', 'per_page' => '5', 'page' => 2])
+            ->assertViewHas('toastPreview', 'bottom-end')
+            ->assertViewHas('overlay', 'modal')
+            ->assertViewHas('overlaySize', 'fullscreen');
+
+        $this->get($url.'&toast_preview=invalid')
+            ->assertRedirect(route('dev.design-system'))
+            ->assertSessionHasErrors('toast_preview');
+
+        $this->get($url.'&toast_preview=1&dir=invalid')
+            ->assertRedirect(route('dev.design-system'))
+            ->assertSessionHasErrors('dir')
+            ->assertSessionDoesntHaveErrors('toast_preview');
+    }
+
     public function test_header_filter_options_include_rows_from_other_pages_and_preserve_sort(): void
     {
         $this->get(self::URL.'?per_page=5')

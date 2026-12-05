@@ -9,7 +9,7 @@
 | Reusable semantic controls or workflow building blocks | `resources/views/components/ui/` and `resources/views/components/composite/`. A primitive must not depend on a page, preview, or layout. Internal includes live in `resources/views/partials/`, mirroring their owner, so they are not mistaken for public components in the registry. |
 | Feature-owned page or widget | `resources/views/pages/<feature>/`. Keep page-only pieces under that page’s `components/`; move them to the feature’s shared `components/` only when another page actually reuses them. |
 
-The workspace adapter supplies navigation and context to the admin layout. The Dashboard page is usable independently of dev fixtures; the local preview supplies sample content through its page-owned preview view. The Workspace listing specimen belongs to Workspace, even when the catalog embeds it. Layout chrome is not an authorization boundary; server routes and policies remain responsible for access.
+The workspace adapter supplies navigation and context to the admin layout. The Dashboard page is usable independently of dev fixtures; the local preview supplies sample content through its page-owned preview view. The Workspace listing specimen belongs to Workspace, even when the catalog embeds it. Only the design-system catalog validates its overlay, date/time, and toast specimen parameters. Directory requests ignore those foreign keys without resetting the shared listing query or forwarding them in follow-up URLs. Layout chrome is not an authorization boundary; server routes and policies remain responsible for access.
 
 ## CSS and JavaScript
 

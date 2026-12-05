@@ -56,17 +56,9 @@ class DevDesignSystemController
             'to' => ['nullable', 'date_format:Y-m-d', Rule::when($request->filled('from'), ['after_or_equal:from'])],
             'per_page' => ['nullable', Rule::in(['5', '10'])],
             'page' => ['nullable', 'integer', 'min:1', 'max:1000'],
-            'overlay_size' => ['nullable', Rule::in(self::OVERLAY_SIZES)],
-            'overlay' => ['nullable', Rule::in(['modal', 'drawer', 'confirm'])],
             'mode' => ['nullable', Rule::in($listingPage ? ['edit', 'detail', 'confirm', 'create'] : ['edit', 'detail', 'confirm'])],
             'row' => ['nullable', 'integer', 'min:1', 'max:1000'],
-            'example_date' => ['nullable', 'date_format:Y-m-d'],
-            'example_date_time' => ['nullable', 'date_format:Y-m-d\TH:i,Y-m-d\TH:i:s'],
-            'example_time' => ['nullable', 'date_format:H:i,H:i:s'],
-            'example_date_time_zone' => ['nullable', Rule::in(self::TIMEZONES)],
-
-            'date_specimen' => ['nullable', Rule::in(['1'])],
-            'toast_preview' => ['nullable', Rule::in(['top-start', 'top-end', 'bottom-start', 'bottom-end', 'stack', '1'])],
+            ...($listingPage ? [] : $this->catalogSpecimenRules()),
         ]);
 
         if ($validator->fails()) {
@@ -209,6 +201,21 @@ class DevDesignSystemController
 
         return redirect()->to(route($listingRoute, $context).'#listing-preview', 303)
             ->with('listing_preview_result', $intent['intent']);
+    }
+
+    /** @return array<string, list<mixed>> */
+    private function catalogSpecimenRules(): array
+    {
+        return [
+            'overlay_size' => ['nullable', Rule::in(self::OVERLAY_SIZES)],
+            'overlay' => ['nullable', Rule::in(['modal', 'drawer', 'confirm'])],
+            'example_date' => ['nullable', 'date_format:Y-m-d'],
+            'example_date_time' => ['nullable', 'date_format:Y-m-d\TH:i,Y-m-d\TH:i:s'],
+            'example_time' => ['nullable', 'date_format:H:i,H:i:s'],
+            'example_date_time_zone' => ['nullable', Rule::in(self::TIMEZONES)],
+            'date_specimen' => ['nullable', Rule::in(['1'])],
+            'toast_preview' => ['nullable', Rule::in(['top-start', 'top-end', 'bottom-start', 'bottom-end', 'stack', '1'])],
+        ];
     }
 
     private function ensurePreview(): void
