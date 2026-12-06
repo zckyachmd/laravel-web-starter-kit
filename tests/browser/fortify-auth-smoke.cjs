@@ -4,10 +4,11 @@ const { chromium, firefox, webkit } = require('playwright');
 const entry = process.env.AUTH_BROWSER_ORIGIN;
 const enabled = process.env.AUTH_BROWSER_ENABLED_ORIGIN;
 const password = process.env.AUTH_BROWSER_PASSWORD;
-const alias = 'browser-audit';
-const email = 'browser-audit@example.test';
+const mailbox = process.env.AUTH_BROWSER_MAIL_ORIGIN;
+const browserAlias = (engine) => 'browser-audit-' + engine;
+const browserEmail = (engine) => browserAlias(engine) + '@example.test';
 
-for (const url of [entry, enabled]) {
+for (const url of [entry, enabled, mailbox]) {
     assert.match(url ?? '', /^http:\/\/127\.0\.0\.1:\d+$/, 'Auth smoke must use a loopback-only isolated app');
 }
 assert.ok(password && password.length >= 12);
@@ -18,7 +19,7 @@ async function open(browser, origin) {
     return { context, page: await context.newPage() };
 }
 
-async function signInAndOut(browser) {
+async function signInAndOut(browser, engine) {
     const { context, page } = await open(browser, entry);
     try {
         const guest = await context.request.get(entry + '/dashboard', { maxRedirects: 0 });
@@ -32,14 +33,14 @@ async function signInAndOut(browser) {
         assert.equal(await page.getByRole('link', { name: 'Daftar', exact: true }).count(), 0);
         assert.equal((await context.request.get(entry + '/register', { maxRedirects: 0 })).status(), 404);
 
-        await login.locator('[name="login"]').fill(alias);
+        await login.locator('[name="login"]').fill(browserAlias(engine));
         await login.locator('[name="password"]').fill('invalid-test-value');
         await login.getByRole('button', { name: 'Masuk', exact: true }).click();
         await page.getByRole('alert').waitFor();
         assert.equal(new URL(page.url()).pathname, '/login');
         assert.equal(await page.locator('[data-app-shell]').count(), 0);
 
-        await login.locator('[name="login"]').fill(alias);
+        await login.locator('[name="login"]').fill(browserAlias(engine));
         await login.locator('[name="password"]').fill(password);
         await login.getByRole('button', { name: 'Masuk', exact: true }).click();
         await page.waitForURL(entry + '/dashboard');
@@ -60,11 +61,43 @@ async function signInAndOut(browser) {
     }
 }
 
-async function requestPasswordReset(browser) {
+async function getCapturedLink(recipient, subject, origin, pathPattern) {
+    for (let attempt = 0; attempt < 20; attempt++) {
+        const list = await fetch(mailbox + '/api/v1/messages', { signal: AbortSignal.timeout(2000) });
+        assert.equal(list.status, 200);
+        const { messages } = await list.json();
+        const summary = messages.find((mail) => mail.Subject === subject && mail.To.some((to) => to.Address === recipient));
+        if (!summary) {
+            await new Promise((resolve) => setTimeout(resolve, 250));
+            continue;
+        }
+        const details = await fetch(mailbox + '/api/v1/message/' + encodeURIComponent(summary.ID), { signal: AbortSignal.timeout(2000) });
+        assert.equal(details.status, 200);
+        const mail = await details.json();
+        assert.ok(mail.Text && mail.HTML, 'SMTP message must contain both text and HTML');
+        const urls = mail.Text.match(/https?:\/\/[^\s<>()]+/g) ?? [];
+        const link = urls.map((candidate) => URL.parse(candidate)).find((url) => url?.origin === origin && pathPattern.test(url.pathname));
+        assert.ok(link, 'Expected a local application link in the plain-text message');
+        assert.ok(mail.HTML.replace(/&amp;/g, '&').includes(link.href), 'HTML and plain-text links must match');
+        // The only links tested are synthetic loopback links, but still mask them if Playwright reports a timeout.
+        if (process.env.GITHUB_ACTIONS === 'true') {
+            console.log('::add-mask::' + link.href);
+            const resetToken = /^\/reset-password\/([^/]+)$/.exec(link.pathname)?.[1];
+            const signature = link.searchParams.get('signature');
+            if (resetToken) console.log('::add-mask::' + resetToken);
+            if (signature) console.log('::add-mask::' + signature);
+        }
+
+        return link.href;
+    }
+    throw new Error('Expected test message did not reach the loopback SMTP sink');
+}
+
+async function requestPasswordReset(browser, engine) {
     const { context, page } = await open(browser, entry);
     try {
         const messages = [];
-        for (const address of [email, 'nonexistent-auth-browser@example.test']) {
+        for (const address of [browserEmail(engine), 'nonexistent-auth-browser@example.test']) {
             await page.goto(entry + '/forgot-password');
             const form = page.locator('form.auth-form[action$="/forgot-password"]');
             await form.locator('[name="email"]').fill(address);
@@ -73,6 +106,23 @@ async function requestPasswordReset(browser) {
             messages.push(await page.locator('.auth-intro p').innerText());
         }
         assert.equal(messages[0], messages[1], 'Reset request feedback must be identical for known and unknown addresses');
+
+        const resetUrl = await getCapturedLink(browserEmail(engine), 'Atur ulang kata sandi Anda', entry, /^\/reset-password\/[^/]+$/);
+        await page.goto(resetUrl);
+        const form = page.locator('form.auth-form[action$="/reset-password"]');
+        assert.equal(await form.locator('[name="email"]').inputValue(), browserEmail(engine));
+        const updatedPassword = 'revised-' + password;
+        await form.locator('[name="password"]').fill(updatedPassword);
+        await form.locator('[name="password_confirmation"]').fill(updatedPassword);
+        await form.getByRole('button', { name: 'Simpan kata sandi', exact: true }).click();
+        await page.waitForURL(entry + '/login');
+        await page.getByText('Kata sandi Anda telah diatur ulang.', { exact: true }).waitFor();
+
+        const login = page.locator('form.auth-form[action$="/login"]');
+        await login.locator('[name="login"]').fill(browserAlias(engine));
+        await login.locator('[name="password"]').fill(updatedPassword);
+        await login.getByRole('button', { name: 'Masuk', exact: true }).click();
+        await page.waitForURL(entry + '/dashboard');
     } finally {
         await context.close();
     }
@@ -100,6 +150,11 @@ async function signupAndVerificationGate(browser, engine) {
         const dashboard = await context.request.get(enabled + '/dashboard', { maxRedirects: 0 });
         assert.equal(dashboard.status(), 302);
         assert.equal(new URL(dashboard.headers().location, enabled).pathname, '/email/verify');
+
+        const verifyUrl = await getCapturedLink('audit-' + engine + '@example.test', 'Verifikasi alamat email Anda', enabled, /^\/email\/verify\/[^/]+\/[^/]+$/);
+        await page.goto(verifyUrl);
+        await page.waitForURL((url) => url.origin === enabled && url.pathname === '/dashboard');
+        await page.locator('[data-app-shell]').waitFor();
     } finally {
         await context.close();
     }
@@ -111,12 +166,12 @@ async function signupAndVerificationGate(browser, engine) {
         try {
             const browser = await type.launch(engine === 'chromium' ? { executablePath: process.env.SELECT_CHROMIUM_PATH || undefined } : {});
             try {
-                await signInAndOut(browser);
+                await signInAndOut(browser, engine);
                 console.log(engine + ' ' + browser.version() + ': guest redirect, invalid login, authenticated dashboard, logout and session gate passed.');
-                await requestPasswordReset(browser);
-                console.log(engine + ': forgot-password form and equivalent feedback passed; no email left the runner.');
+                await requestPasswordReset(browser, engine);
+                console.log(engine + ': equivalent reset feedback, SMTP HTML/plain delivery and reset via captured link passed.');
                 await signupAndVerificationGate(browser, engine);
-                console.log(engine + ': flags, registration form and verification gate passed.');
+                console.log(engine + ': flags, registration, SMTP verification email and verified dashboard access passed.');
             } finally {
                 await browser.close();
             }

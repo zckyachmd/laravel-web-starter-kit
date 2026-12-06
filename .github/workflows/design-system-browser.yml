@@ -115,12 +115,18 @@ jobs:
           SELECT_CHROMIUM_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
           node "$NODE_PATH/playwright/cli.js" install --with-deps firefox webkit
           work="$(mktemp -d "$RUNNER_TEMP/fortify-browser.XXXXXX")"
+          mailpit="$(docker run -d --rm -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit:v1.34.1)"
+          trap 'docker stop "$mailpit" >/dev/null 2>&1 || true' EXIT
+          export AUTH_BROWSER_MAIL_ORIGIN=http://127.0.0.1:8025
+          curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 "$AUTH_BROWSER_MAIL_ORIGIN/api/v1/messages" >/dev/null
           export AUTH_BROWSER_ORIGIN=http://127.0.0.1:8177
           export AUTH_BROWSER_ENABLED_ORIGIN=http://127.0.0.1:8178
           export AUTH_BROWSER_PASSWORD
           AUTH_BROWSER_PASSWORD="$(openssl rand -hex 18)"
           echo "::add-mask::$AUTH_BROWSER_PASSWORD"
-          export APP_ENV=local APP_LOCALE=id APP_DEBUG=false SESSION_DRIVER=file CACHE_STORE=array QUEUE_CONNECTION=sync MAIL_MAILER=array
+          export APP_ENV=local APP_LOCALE=id APP_DEBUG=false SESSION_DRIVER=file CACHE_STORE=array QUEUE_CONNECTION=sync
+          export MAIL_MAILER=smtp MAIL_HOST=127.0.0.1 MAIL_PORT=1025 MAIL_SCHEME=smtp MAIL_URL= MAIL_USERNAME= MAIL_PASSWORD=
+          export MAIL_FROM_ADDRESS=starter-kit@example.test
           export DB_CONNECTION=sqlite DB_DATABASE="$work/fortify.sqlite" DB_URL=
           touch "$DB_DATABASE"
           php artisan migrate --force --no-interaction
@@ -129,12 +135,14 @@ jobs:
           require 'vendor/autoload.php';
           $app = require 'bootstrap/app.php';
           $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-          \App\Models\User::factory()->create([
-              'name' => 'Browser Audit',
-              'username' => 'browser-audit',
-              'email' => 'browser-audit@example.test',
-              'password' => getenv('AUTH_BROWSER_PASSWORD'),
-          ]);
+          foreach (['chromium', 'firefox', 'webkit'] as $engine) {
+              \App\Models\User::factory()->create([
+                  'name' => 'Browser Audit',
+                  'username' => 'browser-audit-'.$engine,
+                  'email' => 'browser-audit-'.$engine.'@example.test',
+                  'password' => getenv('AUTH_BROWSER_PASSWORD'),
+              ]);
+          }
           PHP
           APP_URL="$AUTH_BROWSER_ORIGIN" AUTH_REGISTRATION=false AUTH_EMAIL_VERIFICATION=false AUTH_PASSWORD_RESET=true \
             php artisan serve --no-reload --host=127.0.0.1 --port=8177 >"$work/default.log" 2>&1 &
@@ -142,7 +150,7 @@ jobs:
           APP_URL="$AUTH_BROWSER_ENABLED_ORIGIN" AUTH_REGISTRATION=true AUTH_EMAIL_VERIFICATION=true AUTH_PASSWORD_RESET=false \
             php artisan serve --no-reload --host=127.0.0.1 --port=8178 >"$work/enabled.log" 2>&1 &
           enabled_pid=$!
-          trap 'kill "$default_pid" "$enabled_pid" 2>/dev/null || true' EXIT
+          trap 'kill "$default_pid" "$enabled_pid" 2>/dev/null || true; docker stop "$mailpit" >/dev/null 2>&1 || true' EXIT
           for origin in "$AUTH_BROWSER_ORIGIN" "$AUTH_BROWSER_ENABLED_ORIGIN"; do
             curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 "$origin/login" >/dev/null
           done
