@@ -1,16 +1,21 @@
-@props(['title', 'description' => null, 'context' => 'workspace', 'theme' => 'system', 'backLink' => null])
+@props(['title', 'description' => null, 'context' => 'workspace', 'theme' => 'system', 'backLink' => null, 'passkeyClient' => false])
+
+@php($preferences = \App\Http\Middleware\ApplyBrowserLocale::canSwitchOn(request()))
 
 <x-layouts::public
     :title="$title"
     :description="$description"
     :show-sign-in="false"
     :theme="$theme"
+    :appearance="$preferences"
     :page-styles="['resources/css/layouts/auth.css']"
-    :page-scripts="['resources/js/app.js']"
+    :page-scripts="['resources/js/app.js', ...($preferences ? ['resources/js/layouts/auth.js'] : []), ...($passkeyClient ? ['resources/js/pages/auth/factors.js'] : [])]"
 >
-    @isset($headerActions)
+    @if ($preferences)
+        <x-slot:headerActions><x-layouts::auth.components.preferences /></x-slot:headerActions>
+    @elseif (isset($headerActions))
         <x-slot:headerActions>{{ $headerActions }}</x-slot:headerActions>
-    @endisset
+    @endif
 
     <section @class(['auth-card', 'auth-card--security' => $context === 'security']) aria-labelledby="auth-title">
         @if ($context !== 'security')

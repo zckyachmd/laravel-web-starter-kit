@@ -8,9 +8,11 @@ export default defineConfig({
             input: [
                 'resources/css/app.css',
                 'resources/js/app.js',
+                'resources/js/pages/auth/factors.js',
                 'resources/css/layouts/admin.css',
                 'resources/css/layouts/public.css',
                 'resources/css/layouts/auth.css',
+                'resources/js/layouts/auth.js',
                 'resources/css/pages/public/home.css',
                 'resources/js/layouts/admin.js',
                 'resources/css/pages/workspace/dashboard.css',

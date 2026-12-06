@@ -30,10 +30,13 @@ use Laravel\Fortify\Actions\CompletePasswordReset;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\FailedPasswordResetResponse;
 use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\Http\Controllers\PasswordController;
 use Laravel\Fortify\Http\Controllers\VerifyEmailController;
 use Laravel\Fortify\Http\Responses\FailedPasswordResetResponse as InvalidResetResponse;
+use Laravel\Passkeys\Contracts\PasskeyUser;
+use Laravel\Passkeys\Passkeys;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -106,6 +109,24 @@ class FortifyServiceProvider extends ServiceProvider
                 ->update(['last_login_at' => now()]);
         });
 
+        Passkeys::authorizeLoginUsing(static fn (Request $request, PasskeyUser $user): bool => $user instanceof User && $user->is_active);
+
+        Event::listen(TwoFactorAuthenticationChallenged::class, static function (TwoFactorAuthenticationChallenged $event): void {
+            /** @var User $user */
+            $user = $event->user;
+            request()->session()->regenerate();
+            request()->session()->put('auth.factor_challenge', [
+                'version' => $user->auth_version,
+                'secret' => hash('sha256', (string) $user->two_factor_secret),
+                'expires' => now()->addMinutes(5)->timestamp,
+            ]);
+        });
+
+        RateLimiter::for('auth-factor', static fn (Request $request): array => [
+            Limit::perMinute(24)->by('factor:ip:'.$request->ip()),
+            Limit::perMinute(6)->by('factor:identity:'.($request->session()->get('login.id') ?? $request->user()?->getAuthIdentifier() ?? $request->ip())),
+        ]);
+
         RateLimiter::for('login', function (Request $request): array {
             $login = $request->input('login');
 
@@ -123,6 +144,7 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::resetPasswordView($authView('reset-password'));
         Fortify::confirmPasswordView($authView('confirm-password'));
         Fortify::verifyEmailView($authView('verify-email'));
+        Fortify::twoFactorChallengeView($authView('two-factor'));
 
         ResetPassword::toMailUsing(fn (User $user, string $token): MailMessage => self::accountNotice(
             'reset',

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ApplyBrowserLocale;
 use App\Http\Middleware\CheckAccountSession;
 use App\Http\Middleware\PrepareAuthenticationRequest;
 use App\Http\Middleware\RequestContext;
@@ -21,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [CheckAccountSession::class]);
+        $middleware->web(append: [ApplyBrowserLocale::class, CheckAccountSession::class]);
         $middleware->prependToPriorityList(
             AuthenticatesRequests::class,
             CheckAccountSession::class,
@@ -36,7 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn () => Route::has('login') ? route('login') : null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['token']);
+        $exceptions->dontFlash(['token', 'code', 'recovery_code', 'credential']);
         $shouldRenderJson = fn (Request $request) => $request->is('api/*') || $request->expectsJson();
 
         $exceptions->render(function (AuthenticationException $error, Request $request) use ($shouldRenderJson) {

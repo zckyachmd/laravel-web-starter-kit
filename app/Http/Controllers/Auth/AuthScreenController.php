@@ -54,6 +54,16 @@ class AuthScreenController
                 'context' => 'security',
                 'backLink' => $link('dashboard', 'cancel'),
             ],
+            'two-factor' => [
+                'screen' => $request->query('method') === 'recovery' ? 'recovery-code' : 'two-factor',
+                'action' => route('two-factor.login.store'),
+                'fields' => [$request->query('method') === 'recovery' ? 'recovery_code' : 'code'],
+                'context' => 'security',
+                'navigation' => $request->query('method') === 'recovery'
+                    ? $link('two-factor.login', 'authenticator')
+                    : ['url' => route('two-factor.login', ['method' => 'recovery']), 'label' => __('auth-screens.links.recovery')],
+                'cancelAction' => route('two-factor.cancel'),
+            ],
             'update-password' => [
                 'action' => route('user-password.update'),
                 'method' => 'PUT',

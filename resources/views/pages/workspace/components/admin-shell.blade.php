@@ -38,6 +38,9 @@
     if (! $preview && \Illuminate\Support\Facades\Route::has('account.password.edit')) {
         $accountLinks[] = ['url' => route('account.password.edit'), 'label' => __('auth-screens.screens.update-password.title'), 'icon' => 'shield'];
     }
+    if (! $preview && \Illuminate\Support\Facades\Route::has('account.security')) {
+        $accountLinks[] = ['url' => route('account.security'), 'label' => __('auth-factors.title'), 'icon' => 'shield'];
+    }
     $accountName = $preview ? 'Alya Maulana' : (auth()->user()?->name ?: __('ui.shell.account'));
     $account = [
         'name' => $accountName,

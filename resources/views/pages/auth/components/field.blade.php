@@ -1,4 +1,4 @@
-@props(['field', 'live' => false, 'link' => null, 'initialValue' => null])
+@props(['field', 'live' => false, 'link' => null, 'initialValue' => null, 'errorBag' => 'default'])
 
 @php
     [$name, $type, $autocomplete] = match ($field) {
@@ -16,7 +16,7 @@
     $id = 'auth-'.$field;
     $value = $live && $type !== 'password' ? old($name, $initialValue) : null;
     $hint = in_array($field, ['new_password', 'code', 'recovery_code'], true) ? __('auth-screens.hints.'.$field) : null;
-    $error = $live ? (($errors ?? null)?->first($name) ?: null) : null;
+    $error = $live ? (($errors ?? null)?->getBag($errorBag)->first($name) ?: null) : null;
 @endphp
 
 <div class="auth-field">
@@ -26,6 +26,17 @@
             <a class="auth-text-link" href="{{ $link['url'] }}">{{ $link['label'] }}</a>
         @endif
     </div>
+    @if ($live && $field === 'code')
+        <div class="auth-otp">
+            <div class="auth-otp__slots" aria-hidden="true">
+                @for ($index = 0; $index < 6; $index++)
+                    <span data-auth-otp-slot></span>
+                @endfor
+            </div>
+            <x-ui.input :id="$id" :name="$name" :error="$error" :aria-describedby="$id.'-hint'"
+                autocomplete="one-time-code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required spellcheck="false" data-auth-otp />
+        </div>
+    @else
     <x-ui.input
         :id="$id"
         :name="$live ? $name : null"
@@ -41,6 +52,7 @@
         :required="$live"
         :spellcheck="in_array($field, ['code', 'recovery_code'], true) ? 'false' : null"
     />
+    @endif
     @if ($hint)
         <small id="{{ $id }}-hint">{{ $hint }}</small>
     @endif

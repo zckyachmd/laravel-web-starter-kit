@@ -1,10 +1,12 @@
 <?php
 
+use App\Http\Controllers\Auth\AuthenticationFactorsController;
 use App\Http\Controllers\Auth\AuthScreenController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DevAuthController;
 use App\Http\Controllers\DevDesignSystemController;
 use App\Http\Middleware\ResolvePreviewLocale;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 
@@ -29,6 +31,21 @@ if (app()->environment(['local', 'testing'])) {
     });
 }
 
+if (Features::enabled(Features::passkeys())) {
+    Route::view('/login/passkey', 'pages.auth.passkey')
+        ->middleware('guest')
+        ->name('login.passkey');
+}
+
+if (Features::enabled(Features::twoFactorAuthentication())) {
+    Route::post('/two-factor-challenge/cancel', function (Request $request) {
+        $request->session()->forget(['login.id', 'login.remember', 'auth.factor_challenge', 'url.intended']);
+        $request->session()->regenerate();
+
+        return redirect()->route('login');
+    })->middleware('guest')->name('two-factor.cancel');
+}
+
 $verified = Features::enabled(Features::emailVerification()) ? ['verified'] : [];
 
 Route::middleware(['auth', ...$verified])->group(function (): void {
@@ -42,6 +59,19 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', ...$verified, 'can:a
 
 Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->group(function (): void {
     Route::redirect('/', '/dashboard')->name('index');
+
+    if (Features::enabled(Features::twoFactorAuthentication()) || Features::enabled(Features::passkeys())) {
+        Route::get('/security', AuthenticationFactorsController::class)
+            ->middleware('password.confirm')
+            ->name('security');
+    }
+
+    if (Features::enabled(Features::passkeys())) {
+        Route::patch('/security/passkeys/{passkeyId}', [AuthenticationFactorsController::class, 'renamePasskey'])
+            ->whereNumber('passkeyId')
+            ->middleware(['password.confirm', 'throttle:auth-write'])
+            ->name('security.passkeys.update');
+    }
 
     if (Features::enabled(Features::updatePasswords())) {
         Route::get('/password', AuthScreenController::class)

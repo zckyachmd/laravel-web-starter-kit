@@ -2,7 +2,7 @@
     $live = filled($action ?? null);
     $copy = 'auth-screens.screens.'.$screen;
 @endphp
-<x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'" :back-link="$backLink ?? null">
+<x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'" :back-link="$backLink ?? null" :passkey-client="$live && $screen === 'two-factor'">
     @if (isset($catalogUrl, $themeUrl))
         <x-slot:headerActions>
             <nav class="auth-preview-controls" aria-label="{{ __('auth-screens.catalog') }}">
@@ -67,6 +67,12 @@
         @endif
     @endif
 
+    @if ($live && $screen === 'login' && Route::has('login.passkey'))
+        <x-ui.button :href="route('login.passkey')" variant="outline" leading-icon="shield">
+            {{ __('auth-factors.passkey_login') }}
+        </x-ui.button>
+    @endif
+
     @if (! empty($providers))
         <div class="auth-divider">{{ __('auth-screens.or') }}</div>
         <div class="auth-providers">
@@ -78,6 +84,13 @@
             @endforeach
         </div>
     @endif
+
+    @isset($cancelAction)
+        <form class="auth-footer" method="post" action="{{ $cancelAction }}">
+            @csrf
+            <x-ui.button variant="link" type="submit">{{ __('auth-screens.links.back_to_login') }}</x-ui.button>
+        </form>
+    @endisset
 
     @isset($logoutAction)
         <form class="auth-footer" method="post" action="{{ $logoutAction }}">

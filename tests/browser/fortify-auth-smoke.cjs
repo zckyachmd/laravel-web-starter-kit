@@ -19,6 +19,44 @@ async function open(browser, origin) {
     return { context, page: await context.newPage() };
 }
 
+async function authTopbarPreferences(browser, origin) {
+    const { context, page } = await open(browser, origin);
+    try {
+        await page.setViewportSize({ width: 320, height: 720 });
+        await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+        await page.goto(origin + '/login');
+        const menu = page.locator('[data-auth-language]');
+        const trigger = menu.locator('summary');
+        const theme = page.locator('[data-ui-appearance]');
+        await trigger.click();
+        await menu.getByRole('link', { name: 'English' }).click();
+        await page.waitForURL(origin + '/login?lang=en');
+        await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
+        assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+
+        await trigger.click();
+        await menu.getByRole('link', { name: 'English' }).focus();
+        await page.keyboard.press('Escape');
+        assert.equal(await menu.evaluate((element) => element.open), false);
+        assert.equal(await trigger.evaluate((element) => document.activeElement === element), true);
+
+        await theme.click();
+        assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+        await page.locator('.auth-footer a[href$="/register"]').click();
+        await page.getByRole('heading', { name: 'Create an account', exact: true }).waitFor();
+        assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+        assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+
+        await trigger.click();
+        await menu.getByRole('link', { name: 'Bahasa Indonesia' }).click();
+        await page.getByRole('heading', { name: 'Buat akun', exact: true }).waitFor();
+        assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+    } finally {
+        await context.close();
+    }
+}
+
 async function signInAndOut(browser, engine) {
     const { context, page } = await open(browser, entry);
     try {
@@ -198,6 +236,8 @@ async function signupAndVerificationGate(browser, engine) {
         try {
             const browser = await type.launch(engine === 'chromium' ? { executablePath: process.env.SELECT_CHROMIUM_PATH || undefined } : {});
             try {
+                await authTopbarPreferences(browser, enabled);
+                console.log(engine + ': auth language and theme persist through navigation at 320px.');
                 await signInAndOut(browser, engine);
                 console.log(engine + ' ' + browser.version() + ': guest redirect, invalid login, authenticated dashboard, logout and session gate passed.');
                 await requestPasswordReset(browser, engine);
