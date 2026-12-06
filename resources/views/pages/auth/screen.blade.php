@@ -12,6 +12,21 @@
         </x-slot:headerActions>
     @endif
 
+    @isset($status)
+        <x-ui.alert>{{ $status }}</x-ui.alert>
+    @endisset
+
+    @if ($live && $errors->any())
+        <x-ui.alert variant="danger">
+            <p>{{ __('auth-screens.messages.form_error') }}</p>
+            <ul>
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </x-ui.alert>
+    @endif
+
     @isset($feedback)
         <x-ui.alert>{{ $feedback }}</x-ui.alert>
     @endisset
@@ -23,18 +38,18 @@
         @if ($live)
             <form class="auth-form" method="post" action="{{ $action }}">
                 @csrf
+                @isset($method)
+                    @method($method)
+                @endisset
                 @if (isset($resetToken))
                     <input type="hidden" name="token" value="{{ $resetToken }}">
-                @endif
-                @if (isset($resetEmail))
-                    <input type="hidden" name="email" value="{{ $resetEmail }}">
                 @endif
         @else
             <div class="auth-form">
         @endif
 
         @foreach ($fields ?? [] as $field)
-            <x-pages::auth.components.field :field="$field" :live="$live" :link="$fieldLinks[$field] ?? null" />
+            <x-pages::auth.components.field :field="$field" :live="$live" :link="$fieldLinks[$field] ?? null" :initial-value="$fieldValues[$field] ?? null" />
         @endforeach
         @if ($remember ?? false)
             <label class="auth-remember"><x-ui.checkbox :name="$live ? 'remember' : null" value="1" /> {{ __('auth-screens.remember') }}</label>
@@ -63,6 +78,13 @@
             @endforeach
         </div>
     @endif
+
+    @isset($logoutAction)
+        <form class="auth-footer" method="post" action="{{ $logoutAction }}">
+            @csrf
+            <x-ui.button variant="link" type="submit">{{ __('auth-screens.links.logout') }}</x-ui.button>
+        </form>
+    @endisset
 
     @if (! empty($navigation))
         <div class="auth-footer">

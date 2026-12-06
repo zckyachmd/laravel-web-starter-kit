@@ -30,6 +30,10 @@
 
 {{ $messageText }}
 
+@isset($ignoreText)
+{{ $ignoreText }}
+@endisset
+
 @if (filled($actionUrl ?? null) && filled($actionLabel ?? null))
 <x-mail::button :url="$actionUrl" align="left">
 {{ $actionLabel }}

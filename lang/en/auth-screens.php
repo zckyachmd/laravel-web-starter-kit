@@ -47,6 +47,11 @@ return [
             'description' => 'Choose a new password you have not used before.',
             'action' => 'Save password',
         ],
+        'update-password' => [
+            'title' => 'Change password',
+            'description' => 'Enter your current password, then choose a new one.',
+            'action' => 'Save new password',
+        ],
         'verify-email' => [
             'title' => 'Verify your email address',
             'description' => 'Open the verification link from your email to continue.',
@@ -69,10 +74,12 @@ return [
         ],
     ],
     'fields' => [
+        'username' => 'Username',
         'login' => 'Email or username',
         'name' => 'Full name',
         'email' => 'Email address',
         'password' => 'Password',
+        'current_password' => 'Current password',
         'new_password' => 'New password',
         'password_confirmation' => 'Confirm password',
         'code' => 'Authenticator code',
@@ -89,6 +96,8 @@ return [
         'no_authenticator' => 'Can’t access your authenticator?',
     ],
     'links' => [
+        'back_to_dashboard' => 'Back to dashboard',
+        'logout' => 'Sign out',
         'change_email' => 'Use a different email',
         'register' => 'Create an account',
         'forgot' => 'Forgot your password?',
@@ -99,6 +108,9 @@ return [
         'authenticator' => 'Back to authenticator code',
     ],
     'messages' => [
+        'password_updated' => 'Your password has been changed.',
+        'verification_sent' => 'A new verification link was sent.',
+        'form_error' => 'Check the following fields.',
         'check_spam' => 'If the message is not in your inbox, check spam before requesting a new link.',
     ],
     'providers' => [
