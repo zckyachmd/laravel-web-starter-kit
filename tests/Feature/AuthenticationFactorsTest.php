@@ -49,6 +49,38 @@ class AuthenticationFactorsTest extends TestCase
         $this->get('/account/security')->assertOk()->assertSee(__('auth-factors.passkey_add'))->assertSee(__('auth-factors.totp_enable'));
     }
 
+    public function test_passkey_owner_can_rename_only_the_display_name_after_confirming_password(): void
+    {
+        $owner = User::factory()->create();
+        $another = User::factory()->create();
+        $passkey = $owner->passkeys()->create([
+            'name' => 'Old name',
+            'credential_id' => 'Zml4dHVyZQ',
+            'credential' => ['fixture' => true],
+        ]);
+        $url = route('account.security.passkeys.update', $passkey);
+
+        $this->patch($url, ['name' => 'New name'])->assertRedirect('/login');
+        $this->actingAs($another)->withSession(['auth.password_confirmed_at' => time()])
+            ->patch($url, ['name' => 'New name'])->assertNotFound();
+        $this->actingAs($owner)->withSession(['auth.password_confirmed_at' => 0])
+            ->patch($url, ['name' => 'New name'])->assertRedirect('/user/confirm-password');
+        $this->withSession(['auth.password_confirmed_at' => time()])
+            ->from('/account/security')->patch($url, ['name' => str_repeat('x', 101)])
+            ->assertRedirect('/account/security')
+            ->assertSessionHasErrorsIn('renamePasskey'.$passkey->getKey(), ['name']);
+        $this->assertSame('Old name', $passkey->fresh()->name);
+
+        $this->patch($url, ['name' => '  New name  '])->assertStatus(303)
+            ->assertRedirect('/account/security')->assertSessionHas('status', 'passkey-renamed');
+        $passkey->refresh();
+
+        $this->assertSame('New name', $passkey->name);
+        $this->assertSame('Zml4dHVyZQ', $passkey->credential_id);
+        $this->assertSame(['fixture' => true], $passkey->credential);
+        $this->get('/account/security')->assertOk()->assertSee('New name');
+    }
+
     public function test_recovery_code_is_accepted_once_on_the_live_challenge(): void
     {
         $user = $this->withAuthenticator();

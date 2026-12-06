@@ -66,6 +66,13 @@ Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->
             ->name('security');
     }
 
+    if (Features::enabled(Features::passkeys())) {
+        Route::patch('/security/passkeys/{passkeyId}', [AuthenticationFactorsController::class, 'renamePasskey'])
+            ->whereNumber('passkeyId')
+            ->middleware(['password.confirm', 'throttle:auth-write'])
+            ->name('security.passkeys.update');
+    }
+
     if (Features::enabled(Features::updatePasswords())) {
         Route::get('/password', AuthScreenController::class)
             ->defaults('screen', 'update-password')

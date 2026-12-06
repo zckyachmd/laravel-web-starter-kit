@@ -256,3 +256,7 @@
     :root[data-theme='system'] .auth-preferences .auth-theme-moon { display: none; }
     :root[data-theme='system'] .auth-preferences .auth-theme-sun { display: block; }
 }
+
+.auth-factor-rename { flex-basis: 100%; }
+.auth-factor-rename > summary { inline-size: fit-content; max-inline-size: 100%; min-block-size: 2.75rem; padding-block: .75rem; }
+.auth-factor-rename > form { margin-block-end: .75rem; }

@@ -72,6 +72,26 @@
                                 @method('DELETE')
                                 <x-ui.button type="submit" variant="outline" size="sm" :aria-label="__('auth-factors.passkey_remove_named', ['name' => $passkey->name])">{{ __('auth-factors.passkey_remove') }}</x-ui.button>
                             </form>
+                            @php($renameErrors = $errors->getBag('renamePasskey'.$passkey->id))
+                            <details class="auth-factor-rename" @if ($renameErrors->any()) open @endif>
+                                <summary class="auth-text-link" aria-label="{{ __('auth-factors.passkey_rename_named', ['name' => $passkey->name]) }}">
+                                    {{ __('auth-factors.passkey_rename') }}
+                                </summary>
+                                <form class="auth-form" method="post" action="{{ route('account.security.passkeys.update', $passkey) }}">
+                                    @csrf
+                                    @method('PATCH')
+                                    <div class="auth-field">
+                                        <x-ui.label :for="'passkey-label-'.$passkey->id">{{ __('auth-factors.passkey_name') }}</x-ui.label>
+                                        <x-ui.input :id="'passkey-label-'.$passkey->id" name="name" required maxlength="100"
+                                            :value="$renameErrors->any() && is_string(old('name')) ? old('name') : $passkey->name"
+                                            :error="$renameErrors->first('name')" />
+                                        @if ($renameErrors->any())
+                                            <x-ui.text :id="'passkey-label-error-'.$passkey->id">{{ $renameErrors->first('name') }}</x-ui.text>
+                                        @endif
+                                    </div>
+                                    <x-ui.button type="submit" size="sm">{{ __('auth-factors.passkey_save_name') }}</x-ui.button>
+                                </form>
+                            </details>
                         </li>
                     @endforeach
                 </ul>

@@ -25,6 +25,9 @@ return [
     'sign_in_waiting' => 'Follow the prompt from your device or password manager.',
     'register_waiting' => 'Follow the prompt to save your passkey.',
     'passkey_add' => 'Add a passkey',
+    'passkey_rename' => 'Rename',
+    'passkey_rename_named' => 'Rename passkey :name',
+    'passkey_save_name' => 'Save name',
     'passkey_remove' => 'Remove',
     'passkey_remove_named' => 'Remove passkey :name',
     'unsupported' => 'Passkeys are not available in this browser or connection.',
@@ -32,6 +35,7 @@ return [
     'error' => 'Could not use a passkey. Try again or use your password.',
     'expired' => 'This step expired. Reload the page and try again.',
     'status' => [
+        'passkey-renamed' => 'Passkey name updated.',
         'two-factor-authentication-enabled' => 'Finish setup by verifying a code from your app.',
         'two-factor-authentication-confirmed' => 'Two-factor authentication is on. Save your recovery codes.',
         'two-factor-authentication-disabled' => 'Two-factor authentication is off.',

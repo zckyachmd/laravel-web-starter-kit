@@ -25,6 +25,9 @@ return [
     'sign_in_waiting' => 'Ikuti petunjuk dari perangkat atau pengelola kata sandimu.',
     'register_waiting' => 'Ikuti petunjuk untuk menyimpan passkey.',
     'passkey_add' => 'Tambahkan passkey',
+    'passkey_rename' => 'Ganti nama',
+    'passkey_rename_named' => 'Ganti nama passkey :name',
+    'passkey_save_name' => 'Simpan nama',
     'passkey_remove' => 'Hapus',
     'passkey_remove_named' => 'Hapus passkey :name',
     'unsupported' => 'Passkey tidak tersedia di browser atau koneksi ini.',
@@ -32,6 +35,7 @@ return [
     'error' => 'Passkey tidak bisa digunakan. Coba lagi atau gunakan kata sandi.',
     'expired' => 'Langkah ini kedaluwarsa. Muat ulang halaman dan coba lagi.',
     'status' => [
+        'passkey-renamed' => 'Nama passkey diperbarui.',
         'two-factor-authentication-enabled' => 'Selesaikan pengaturan dengan memverifikasi kode dari aplikasi.',
         'two-factor-authentication-confirmed' => 'Verifikasi dua langkah aktif. Simpan kode pemulihanmu.',
         'two-factor-authentication-disabled' => 'Verifikasi dua langkah nonaktif.',
