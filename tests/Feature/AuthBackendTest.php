@@ -233,6 +233,18 @@ class AuthBackendTest extends TestCase
         $this->get('/login')->assertOk()->assertHeader('Content-Language', 'en');
     }
 
+    public function test_demo_and_live_language_choices_remain_separate_in_one_session(): void
+    {
+        $this->get('/login?lang=id')->assertOk()->assertHeader('Content-Language', 'id');
+        $this->get('/__dev/auth/login')->assertOk()->assertHeader('Content-Language', 'id');
+        $this->get('/__dev/auth/login?lang=en')->assertOk()->assertHeader('Content-Language', 'en');
+        $this->get('/login')->assertOk()->assertHeader('Content-Language', 'id');
+        $this->get('/__dev/auth/login?lang[]=id')->assertOk()->assertHeader('Content-Language', 'en');
+        $this->get('/login?lang=en')->assertOk()->assertHeader('Content-Language', 'en');
+        $this->get('/__dev/auth/login?lang=id')->assertOk()->assertHeader('Content-Language', 'id');
+        $this->get('/login')->assertOk()->assertHeader('Content-Language', 'en');
+    }
+
     public function test_features_default_and_reject_disabled_endpoints(): void
     {
         $this->get('/register')->assertNotFound();

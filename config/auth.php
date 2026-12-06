@@ -26,14 +26,14 @@ return [
     |--------------------------------------------------------------------------
     |
     | Next, you may define every authentication guard for your application.
-    | Of course, a great default configuration has been defined for you
-    | which utilizes session storage plus the Eloquent user provider.
+    | The web guard uses account-session, a Laravel session guard that
+    | rechecks account eligibility and credential changes on sign-in.
     |
     | All authentication guards have a user provider, which defines how the
     | users are actually retrieved out of your database or other storage
     | system used by the application. Typically, Eloquent is utilized.
     |
-    | Supported: "session"
+    | The account-session driver is registered in FortifyServiceProvider.
     |
     */
 
@@ -57,7 +57,8 @@ return [
     | providers to represent the model / table. These providers may then
     | be assigned to any extra authentication guards you have defined.
     |
-    | Supported: "database", "eloquent"
+    | The eligible-account provider uses Eloquent and limits credential
+    | lookups to eligible accounts. AUTH_MODEL must support this contract.
     |
     */
 

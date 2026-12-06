@@ -5,7 +5,6 @@ use App\Http\Controllers\Auth\AuthScreenController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DevAuthController;
 use App\Http\Controllers\DevDesignSystemController;
-use App\Http\Middleware\ResolvePreviewLocale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
@@ -18,17 +17,15 @@ Route::name('public.')->group(function (): void {
 });
 
 if (app()->environment(['local', 'testing'])) {
-    Route::middleware(ResolvePreviewLocale::class)->group(function (): void {
-        Route::get('/__dev/auth/{screen?}', DevAuthController::class)->name('dev.auth');
+    Route::get('/__dev/auth/{screen?}', DevAuthController::class)->name('dev.auth');
 
-        Route::get('/__dev/workspace', [DevDesignSystemController::class, 'dashboard'])->name('dev.workspace');
-        Route::get('/__dev/workspace/listings', [DevDesignSystemController::class, 'index'])->name('dev.workspace.listings');
-        Route::post('/__dev/workspace/listings', [DevDesignSystemController::class, 'store'])->name('dev.workspace.listing-action');
-        Route::get('/__dev/workspace/help', [DevDesignSystemController::class, 'help'])->name('dev.workspace.help');
+    Route::get('/__dev/workspace', [DevDesignSystemController::class, 'dashboard'])->name('dev.workspace');
+    Route::get('/__dev/workspace/listings', [DevDesignSystemController::class, 'index'])->name('dev.workspace.listings');
+    Route::post('/__dev/workspace/listings', [DevDesignSystemController::class, 'store'])->name('dev.workspace.listing-action');
+    Route::get('/__dev/workspace/help', [DevDesignSystemController::class, 'help'])->name('dev.workspace.help');
 
-        Route::get('/__dev/design-system', [DevDesignSystemController::class, 'index'])->name('dev.design-system');
-        Route::post('/__dev/design-system', [DevDesignSystemController::class, 'store'])->name('dev.design-system.listing-action');
-    });
+    Route::get('/__dev/design-system', [DevDesignSystemController::class, 'index'])->name('dev.design-system');
+    Route::post('/__dev/design-system', [DevDesignSystemController::class, 'store'])->name('dev.design-system.listing-action');
 }
 
 if (Features::enabled(Features::passkeys())) {

@@ -24,7 +24,9 @@ return [
     | may even configure multiple disks for the same driver. Examples for
     | most supported storage drivers are configured here for reference.
     |
-    | Supported drivers: "local", "ftp", "sftp", "s3"
+    | The starter kit configures local disks only. Use public_media only
+    | for explicitly published assets. Use an authorized download route for
+    | private_media; temporary and backups stay outside the public link.
     |
     */
 
