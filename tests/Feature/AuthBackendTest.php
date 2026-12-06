@@ -197,7 +197,7 @@ class AuthBackendTest extends TestCase
             'password_confirmation' => $new,
         ])->assertRedirect('/account/password');
         $this->get('/account/password')->assertOk()->assertSee(__('auth-screens.messages.password_updated'));
-        $this->assertTrue(\Illuminate\Support\Facades\Hash::check($new, $user->fresh()->password));
+        $this->assertTrue(Hash::check($new, $user->fresh()->password));
     }
 
     public function test_live_forms_use_fortify_routes_and_render_recovery_feedback(): void
