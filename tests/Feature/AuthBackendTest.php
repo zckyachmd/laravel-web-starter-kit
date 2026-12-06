@@ -219,6 +219,20 @@ class AuthBackendTest extends TestCase
             ->assertSee('value="starter@example.test"', false);
     }
 
+    public function test_auth_language_switch_persists_and_does_not_replace_reset_parameters(): void
+    {
+        $this->get('/login?lang=id')->assertOk()->assertHeader('Content-Language', 'id')
+            ->assertSee('Masuk ke akun')
+            ->assertSee('data-auth-language', false);
+        $this->get('/forgot-password')->assertOk()->assertHeader('Content-Language', 'id');
+        $this->get('/forgot-password?lang[]=en')->assertOk()->assertHeader('Content-Language', 'id');
+
+        $this->get('/reset-password/fixture-token?email=starter%40example.test&lang=en')
+            ->assertOk()->assertHeader('Content-Language', 'en')
+            ->assertSee('fixture-token?email=starter%40example.test&amp;lang=id', false);
+        $this->get('/login')->assertOk()->assertHeader('Content-Language', 'en');
+    }
+
     public function test_features_default_and_reject_disabled_endpoints(): void
     {
         $this->get('/register')->assertNotFound();

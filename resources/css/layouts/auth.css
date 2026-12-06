@@ -231,3 +231,28 @@
     .auth-otp.is-enhanced input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; }
     .auth-otp:focus-within .is-active { outline: 2px solid currentColor; outline-offset: 1px; }
 }
+
+
+.auth-preferences { display: flex; flex: none; align-items: center; gap: .25rem; }
+.auth-preferences > .ui-button, .auth-language > summary { min-inline-size: 2.75rem; min-block-size: 2.75rem; }
+.auth-language { position: relative; }
+.auth-language > summary { display: grid; place-items: center; list-style: none; cursor: pointer; }
+.auth-language > summary::-webkit-details-marker { display: none; }
+.auth-language .app-shell-locale-flag { inline-size: 1.125rem; block-size: .75rem; border-radius: .125rem; flex: none; }
+.auth-language__options {
+    position: absolute; z-index: 3; inset-block-start: calc(100% + .375rem); inset-inline-end: 0;
+    display: grid; gap: .125rem; padding: .25rem; inline-size: min(12rem, 72vw);
+    border: 1px solid var(--border); border-radius: var(--radius-control-token);
+    background: var(--surface); color: var(--foreground);
+    box-shadow: 0 .5rem 1.5rem color-mix(in oklab, var(--foreground) 12%, transparent);
+}
+.auth-language__options a { display: flex; align-items: center; gap: .625rem; min-block-size: 2.75rem; padding: .375rem .5rem; border-radius: calc(var(--radius-control-token) - .125rem); font-size: .875rem; }
+.auth-language__options a span { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+.auth-language__options a:is(:hover, [aria-current]) { background: var(--muted); }
+.auth-language__options a:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.auth-preferences .auth-theme-sun, :root[data-theme='dark'] .auth-preferences .auth-theme-moon { display: none; }
+:root[data-theme='dark'] .auth-preferences .auth-theme-sun { display: block; }
+@media (prefers-color-scheme: dark) {
+    :root[data-theme='system'] .auth-preferences .auth-theme-moon { display: none; }
+    :root[data-theme='system'] .auth-preferences .auth-theme-sun { display: block; }
+}

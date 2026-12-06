@@ -1,7 +1,7 @@
-@props(['title', 'description' => null, 'showSignIn' => true, 'pageStyles' => [], 'pageScripts' => [], 'theme' => 'system'])
+@props(['title', 'description' => null, 'showSignIn' => true, 'pageStyles' => [], 'pageScripts' => [], 'theme' => 'system', 'appearance' => false])
 
 <!doctype html>
-<html lang="{{ app()->getLocale() }}" data-theme="{{ $theme }}" data-palette="sand" data-accent="zinc">
+<html lang="{{ app()->getLocale() }}" data-theme="{{ $theme }}" data-palette="sand" data-accent="zinc" @if ($appearance) data-appearance-options="system light dark" @endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
