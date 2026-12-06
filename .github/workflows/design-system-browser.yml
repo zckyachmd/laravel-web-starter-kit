@@ -154,7 +154,10 @@ jobs:
           for origin in "$AUTH_BROWSER_ORIGIN" "$AUTH_BROWSER_ENABLED_ORIGIN"; do
             curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 "$origin/login" >/dev/null
           done
-          timeout 180s node tests/browser/fortify-auth-smoke.cjs
+          if ! timeout 180s node tests/browser/fortify-auth-smoke.cjs; then
+            grep -h -E 'http\.request\.failed|auth\.reset_mail_failed' storage/logs/*.log 2>/dev/null || true
+            exit 1
+          fi
       - name: Upload local Blade screenshots
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

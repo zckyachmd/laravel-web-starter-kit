@@ -101,8 +101,20 @@ async function requestPasswordReset(browser, engine) {
             await page.goto(entry + '/forgot-password');
             const form = page.locator('form.auth-form[action$="/forgot-password"]');
             await form.locator('[name="email"]').fill(address);
-            await form.getByRole('button', { name: 'Minta tautan reset' }).click();
-            await page.getByRole('heading', { name: 'Periksa emailmu' }).waitFor();
+            const [submitted] = await Promise.all([
+                page.waitForResponse((response) => response.url() === entry + '/forgot-password' && response.request().method() === 'POST'),
+                form.getByRole('button', { name: 'Minta tautan reset' }).click(),
+            ]);
+            assert.equal(submitted.status(), 302, 'Reset request POST must redirect back to localized feedback');
+            await page.waitForLoadState('domcontentloaded');
+            const feedback = page.getByRole('heading', { name: 'Periksa emailmu' });
+            try {
+                await feedback.waitFor({ timeout: 5000 });
+            } catch {
+                const heading = await page.locator('h1').first().textContent({ timeout: 1500 }).catch(() => '(none)');
+                const alert = await page.getByRole('alert').first().textContent({ timeout: 1500 }).catch(() => '(none)');
+                throw new Error('Reset request feedback did not render: ' + heading.trim() + ' / ' + alert.trim());
+            }
             messages.push(await page.locator('.auth-intro p').innerText());
         }
         assert.equal(messages[0], messages[1], 'Reset request feedback must be identical for known and unknown addresses');
