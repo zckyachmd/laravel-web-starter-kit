@@ -125,7 +125,8 @@ jobs:
           AUTH_BROWSER_PASSWORD="$(openssl rand -hex 18)"
           echo "::add-mask::$AUTH_BROWSER_PASSWORD"
           export APP_ENV=local APP_LOCALE=id APP_DEBUG=false SESSION_DRIVER=file CACHE_STORE=array QUEUE_CONNECTION=sync
-          export MAIL_MAILER=smtp MAIL_HOST=127.0.0.1 MAIL_PORT=1025 MAIL_SCHEME=smtp MAIL_URL= MAIL_USERNAME= MAIL_PASSWORD=
+          unset MAIL_URL MAIL_USERNAME MAIL_PASSWORD
+          export MAIL_MAILER=smtp MAIL_HOST=127.0.0.1 MAIL_PORT=1025 MAIL_SCHEME=smtp
           export MAIL_FROM_ADDRESS=starter-kit@example.test
           export DB_CONNECTION=sqlite DB_DATABASE="$work/fortify.sqlite" DB_URL=
           touch "$DB_DATABASE"
