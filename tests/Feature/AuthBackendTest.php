@@ -226,6 +226,10 @@ class AuthBackendTest extends TestCase
         $this->get('/email/verify')->assertNotFound();
         $this->post('/email/verification-notification')->assertNotFound();
         $this->post('/two-factor-challenge')->assertNotFound();
+        $this->get('/passkeys/login/options')->assertNotFound();
+        $this->post('/passkeys/login')->assertNotFound();
+        $this->get('/account/security')->assertNotFound();
+        $this->get('/login')->assertOk()->assertDontSee(__('auth-factors.passkey_login'));
 
         config(['fortify.confirmation' => false]);
         $this->get('/user/confirm-password')->assertNotFound();

@@ -1,4 +1,4 @@
-@props(['title', 'description' => null, 'context' => 'workspace', 'theme' => 'system', 'backLink' => null])
+@props(['title', 'description' => null, 'context' => 'workspace', 'theme' => 'system', 'backLink' => null, 'passkeyClient' => false])
 
 <x-layouts::public
     :title="$title"
@@ -6,7 +6,7 @@
     :show-sign-in="false"
     :theme="$theme"
     :page-styles="['resources/css/layouts/auth.css']"
-    :page-scripts="['resources/js/app.js']"
+    :page-scripts="['resources/js/app.js', ...($passkeyClient ? ['resources/js/pages/auth/factors.js'] : [])]"
 >
     @isset($headerActions)
         <x-slot:headerActions>{{ $headerActions }}</x-slot:headerActions>

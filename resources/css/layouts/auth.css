@@ -212,3 +212,22 @@
     .auth-card { grid-template-columns: 1fr; border: 0; box-shadow: none; }
     .auth-brand, .auth-preview-controls { display: none; }
 }
+
+.auth-factor-section { display: grid; gap: .875rem; min-inline-size: 0; border-block-start: 1px solid var(--border); padding-block-start: 1rem; }
+.auth-factor-feedback:empty { display: none; }
+.auth-factor-feedback { font-size: .875rem; }
+.auth-factor-qr { inline-size: fit-content; max-inline-size: 100%; padding: .75rem; border-radius: .75rem; background: white; }
+.auth-factor-qr svg { display: block; max-inline-size: 100%; block-size: auto; color: black; }
+.auth-factor-section details { overflow-wrap: anywhere; }
+.auth-factor-section summary { cursor: pointer; }
+.auth-factor-codes { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .375rem; margin-block: .75rem; }
+.auth-factor-passkeys { display: grid; gap: .5rem; }
+.auth-factor-passkeys li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; align-items: center; overflow-wrap: anywhere; }
+.auth-otp { position: relative; }
+.auth-otp__slots { display: none; }
+@media (forced-colors: none) {
+    .auth-otp.is-enhanced .auth-otp__slots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .375rem; pointer-events: none; }
+    .auth-otp__slots span { display: grid; place-items: center; min-block-size: 2.875rem; border: 1px solid var(--border); border-radius: .625rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .auth-otp.is-enhanced input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; }
+    .auth-otp:focus-within .is-active { outline: 2px solid currentColor; outline-offset: 1px; }
+}

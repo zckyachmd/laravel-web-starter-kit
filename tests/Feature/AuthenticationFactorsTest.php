@@ -1,0 +1,95 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Fortify\Fortify;
+use PragmaRX\Google2FA\Google2FA;
+use Tests\TestCase;
+
+class AuthenticationFactorsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const PASSWORD = 'native factor fixture password';
+
+    public function createApplication()
+    {
+        $previous = $_ENV;
+        $_ENV = [...$_ENV, 'AUTH_TWO_FACTOR' => 'true', 'AUTH_PASSKEYS' => 'true', 'AUTH_EMAIL_VERIFICATION' => 'false'];
+
+        try {
+            return parent::createApplication();
+        } finally {
+            $_ENV = $previous;
+        }
+    }
+
+    public function test_real_login_links_to_passkeys_and_management_requires_recent_password_confirmation(): void
+    {
+        $this->get('/login')->assertOk()->assertSee(__('auth-factors.passkey_login'))->assertDontSee('/__dev/auth');
+        $this->get('/two-factor-challenge')->assertRedirect('/login');
+        $this->get('/account/security')->assertRedirect('/login');
+
+        $user = User::factory()->create(['password' => self::PASSWORD]);
+        $this->post('/login', ['login' => $user->email, 'password' => self::PASSWORD])->assertRedirect('/account/security');
+        $this->get('/account/security')->assertRedirect('/user/confirm-password');
+        $this->post('/user/confirm-password', ['password' => self::PASSWORD])->assertRedirect('/account/security');
+        $this->get('/account/security')->assertOk()->assertSee(__('auth-factors.passkey_add'))->assertSee(__('auth-factors.totp_enable'));
+    }
+
+    public function test_recovery_code_is_accepted_once_on_the_live_challenge(): void
+    {
+        $user = $this->withAuthenticator();
+        $unused = $user->recoveryCodes()[0];
+
+        $this->post('/login', ['login' => $user->email, 'password' => self::PASSWORD])->assertRedirect('/two-factor-challenge');
+        $this->assertGuest();
+        $this->get('/two-factor-challenge')->assertOk()->assertSee('autocomplete="one-time-code"', false);
+        $this->get('/two-factor-challenge?method=recovery')->assertOk()->assertSee('name="recovery_code"', false);
+        $this->from('/two-factor-challenge?method=recovery')->post('/two-factor-challenge', ['recovery_code' => $unused])->assertRedirect('/account');
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotContains($unused, $user->fresh()->recoveryCodes());
+
+        $this->post('/logout')->assertRedirect();
+        $this->post('/login', ['login' => $user->email, 'password' => self::PASSWORD])->assertRedirect('/two-factor-challenge');
+        $this->from('/two-factor-challenge?method=recovery')->post('/two-factor-challenge', ['recovery_code' => $unused])->assertSessionHasErrors();
+        $this->assertGuest();
+    }
+
+    public function test_authenticator_code_is_accepted_after_the_password_step(): void
+    {
+        $user = $this->withAuthenticator();
+        $this->post('/login', ['login' => $user->email, 'password' => self::PASSWORD])->assertRedirect('/two-factor-challenge');
+
+        $secret = Fortify::currentEncrypter()->decrypt($user->two_factor_secret);
+        $code = app(Google2FA::class)->getCurrentOtp($secret);
+        $this->post('/two-factor-challenge', ['code' => $code])->assertRedirect('/account');
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_pending_challenge_cannot_outlive_account_credentials(): void
+    {
+        $user = $this->withAuthenticator();
+        $this->post('/login', ['login' => $user->email, 'password' => self::PASSWORD])->assertRedirect('/two-factor-challenge');
+        $user->forceFill(['auth_version' => 1])->save();
+
+        $this->post('/two-factor-challenge', ['recovery_code' => $user->recoveryCodes()[0]])->assertRedirect('/login');
+        $this->assertGuest();
+    }
+
+    private function withAuthenticator(): User
+    {
+        $user = User::factory()->create(['password' => self::PASSWORD]);
+        $encrypter = Fortify::currentEncrypter();
+        $user->forceFill([
+            'two_factor_secret' => $encrypter->encrypt(app(Google2FA::class)->generateSecretKey()),
+            'two_factor_recovery_codes' => $encrypter->encrypt(json_encode(['synthetic-recovery-code'])),
+            'two_factor_confirmed_at' => now(),
+        ])->save();
+
+        return $user;
+    }
+}

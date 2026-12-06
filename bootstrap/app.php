@@ -36,7 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn () => Route::has('login') ? route('login') : null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['token']);
+        $exceptions->dontFlash(['token', 'code', 'recovery_code', 'credential']);
         $shouldRenderJson = fn (Request $request) => $request->is('api/*') || $request->expectsJson();
 
         $exceptions->render(function (AuthenticationException $error, Request $request) use ($shouldRenderJson) {
