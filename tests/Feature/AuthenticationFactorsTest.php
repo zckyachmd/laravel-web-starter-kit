@@ -28,7 +28,17 @@ class AuthenticationFactorsTest extends TestCase
 
     public function test_real_login_links_to_passkeys_and_management_requires_recent_password_confirmation(): void
     {
-        $this->get('/login')->assertOk()->assertSee(__('auth-factors.passkey_login'))->assertDontSee('/__dev/auth');
+        $this->get('/login')->assertOk()
+            ->assertSee(route('login.passkey'))
+            ->assertDontSee('data-passkey-form', false)
+            ->assertDontSee('/__dev/auth');
+        $this->get('/login/passkey?lang=id')->assertOk()
+            ->assertSee(__('auth-factors.passkey_login', [], 'id'))
+            ->assertSee(__('auth-factors.use_password', [], 'id'))
+            ->assertSee('data-passkey-form', false)
+            ->assertSee(route('passkey.login-options'))
+            ->assertSee(route('passkey.login'));
+        $this->get('/login/passkey?lang=en')->assertOk()->assertSee(__('auth-factors.sign_in_continue', [], 'en'));
         $this->get('/two-factor-challenge')->assertRedirect('/login');
         $this->get('/account/security')->assertRedirect('/login');
 

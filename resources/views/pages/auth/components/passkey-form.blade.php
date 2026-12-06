@@ -5,6 +5,7 @@
     data-options="{{ route($register ? 'passkey.registration-options' : 'passkey.login-options') }}"
     data-submit="{{ route($register ? 'passkey.store' : 'passkey.login') }}"
     data-mode="{{ $mode }}"
+    data-waiting="{{ __($register ? 'auth-factors.register_waiting' : 'auth-factors.sign_in_waiting') }}"
     data-unsupported="{{ __('auth-factors.unsupported') }}"
     data-cancelled="{{ __('auth-factors.cancelled') }}"
     data-error="{{ __('auth-factors.error') }}"
@@ -16,8 +17,8 @@
             <x-ui.input id="passkey-name" name="name" required maxlength="100" :placeholder="__('auth-factors.passkey_placeholder')" />
         </div>
     @endif
-    <x-ui.button type="submit" variant="outline" leading-icon="shield" disabled>
-        {{ __($register ? 'auth-factors.passkey_add' : 'auth-factors.passkey_login') }}
+    <x-ui.button type="submit" :variant="$register ? 'outline' : 'primary'" :size="$register ? 'md' : 'lg'" leading-icon="shield" disabled>
+        {{ __($register ? 'auth-factors.passkey_add' : 'auth-factors.sign_in_continue') }}
     </x-ui.button>
     <p class="auth-factor-feedback" role="status" aria-live="polite"></p>
     <noscript>{{ __('auth-factors.unsupported') }}</noscript>

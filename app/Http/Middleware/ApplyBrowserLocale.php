@@ -12,7 +12,7 @@ class ApplyBrowserLocale
     public static function canSwitchOn(Request $request): bool
     {
         return $request->isMethodSafe() && $request->routeIs(
-            'login', 'register', 'password.request', 'password.reset',
+            'login', 'login.passkey', 'register', 'password.request', 'password.reset',
             'password.confirm', 'verification.notice', 'two-factor.login',
             'account.password.edit', 'account.security',
         );

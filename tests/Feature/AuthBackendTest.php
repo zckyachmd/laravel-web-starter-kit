@@ -240,6 +240,7 @@ class AuthBackendTest extends TestCase
         $this->get('/email/verify')->assertNotFound();
         $this->post('/email/verification-notification')->assertNotFound();
         $this->post('/two-factor-challenge')->assertNotFound();
+        $this->get('/login/passkey')->assertNotFound();
         $this->get('/passkeys/login/options')->assertNotFound();
         $this->post('/passkeys/login')->assertNotFound();
         $this->get('/account/security')->assertNotFound();

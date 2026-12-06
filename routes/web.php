@@ -31,6 +31,12 @@ if (app()->environment(['local', 'testing'])) {
     });
 }
 
+if (Features::enabled(Features::passkeys())) {
+    Route::view('/login/passkey', 'pages.auth.passkey')
+        ->middleware('guest')
+        ->name('login.passkey');
+}
+
 if (Features::enabled(Features::twoFactorAuthentication())) {
     Route::post('/two-factor-challenge/cancel', function (Request $request) {
         $request->session()->forget(['login.id', 'login.remember', 'auth.factor_challenge', 'url.intended']);

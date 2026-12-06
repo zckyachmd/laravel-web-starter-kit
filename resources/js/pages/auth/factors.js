@@ -1,10 +1,11 @@
 const authenticator = window.PublicKeyCredential;
-const canUsePasskeys = window.isSecureContext
-    && typeof authenticator?.parseCreationOptionsFromJSON === 'function'
-    && typeof authenticator?.parseRequestOptionsFromJSON === 'function'
-    && typeof authenticator?.prototype?.toJSON === 'function';
-
 for (const form of document.querySelectorAll('[data-passkey-form]')) {
+    const registering = form.dataset.mode === 'register';
+    const parseOptions = registering ? 'parseCreationOptionsFromJSON' : 'parseRequestOptionsFromJSON';
+    const canUsePasskeys = window.isSecureContext
+        && typeof authenticator?.[parseOptions] === 'function'
+        && typeof authenticator?.prototype?.toJSON === 'function';
+
     const button = form.querySelector('button[type="submit"]');
     const feedback = form.querySelector('[role="status"]');
     if (!canUsePasskeys) {
@@ -17,8 +18,7 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
         event.preventDefault();
         if (button.disabled) return;
         button.disabled = true;
-        feedback.textContent = '';
-        const registering = form.dataset.mode === 'register';
+        feedback.textContent = form.dataset.waiting;
 
         try {
             const headers = { Accept: 'application/json', 'X-CSRF-TOKEN': form.elements._token.value };
