@@ -51,6 +51,7 @@ return [
     |
     */
 
+    // The stderr channel uses JSON by default. Other channel defaults are unchanged.
     'channels' => [
 
         'stack' => [

@@ -15,6 +15,17 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Starter Kit Version and Branding
+    |--------------------------------------------------------------------------
+    |
+    | APP_VERSION is displayed in the workspace footer. APP_BRAND_LOGO is an
+    | optional public asset path or HTTPS URL; APP_BRAND_ICON names the fallback
+    | icon from the shared icon set.
+    |
+    */
+
     'version' => env('APP_VERSION', 'dev'),
 
     'brand_logo' => env('APP_BRAND_LOGO'),
@@ -41,7 +52,8 @@ return [
     |
     | When your application is in debug mode, detailed error messages with
     | stack traces will be shown on every error that occurs within your
-    | application. If disabled, a simple generic error page is shown.
+    | application. If disabled, a simple generic error page is shown. The
+    | starter kit accepts APP_DEBUG=true only in local and testing.
     |
     */
 

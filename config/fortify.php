@@ -5,12 +5,18 @@ use App\Http\Middleware\ProtectAuthenticationFactors;
 use Laravel\Fortify\Features;
 
 return [
-    // Baseline: config shipped by the locked laravel/fortify package (see composer.lock).
-    // Reconcile with that file when upgrading Fortify; this starter kit adds the
-    // middleware, identifier, redirect, rate limits and opt-in flags noted below.
 
-    // Keep Fortify on the browser session guard. The starter kit middleware
-    // normalizes auth input and protects the lifetime and state of factor challenges.
+    /*
+    |--------------------------------------------------------------------------
+    | Fortify Routes and Authentication
+    |--------------------------------------------------------------------------
+    |
+    | Start with the package config shipped by the version in composer.lock.
+    | The web guard, identity fields, and middleware are starter-kit choices.
+    | The login field accepts a username or email; the broker handles resets.
+    |
+    */
+
     'guard' => 'web',
     'middleware' => ['web', PrepareAuthenticationRequest::class, ProtectAuthenticationFactors::class],
     'auth_middleware' => 'auth',
@@ -19,8 +25,18 @@ return [
     'passwords' => 'users',
     'username' => 'login',
     'email' => 'email',
-    // Serve Blade auth views. /account is the post-auth entry and forwards to
-    // the dashboard; per-flow overrides below take precedence when configured.
+
+    /*
+    |--------------------------------------------------------------------------
+    | Views and Post-Authentication Entry
+    |--------------------------------------------------------------------------
+    |
+    | Fortify renders the app's Blade views. /account forwards to the dashboard.
+    | Empty prefix and domain settings preserve the native authentication URLs.
+    | Identity normalization is performed by the starter kit middleware.
+    |
+    */
+
     'views' => true,
     'home' => '/account',
     'prefix' => '',
@@ -28,15 +44,32 @@ return [
     // Login and identity normalization is handled by the starter kit.
     'lowercase_usernames' => false,
 
-    // Named Laravel rate limiters registered by App\Providers\FortifyServiceProvider.
+    /*
+    |--------------------------------------------------------------------------
+    | Rate Limiting
+    |--------------------------------------------------------------------------
+    |
+    | The application Fortify service provider registers these named limiters.
+    | They apply to password sign-in and the configured authentication factors.
+    |
+    */
+
     'limiters' => [
         'login' => 'login',
         'two-factor' => 'auth-factor',
         'passkeys' => 'auth-factor',
     ],
 
-    // Leave overrides null to keep Fortify's native paths. Recheck form actions,
-    // redirects and browser tests before changing an auth URL.
+    /*
+    |--------------------------------------------------------------------------
+    | Route Paths
+    |--------------------------------------------------------------------------
+    |
+    | Null preserves the native Fortify route path. If you override a path,
+    | recheck signed links, form actions, redirects, and browser tests.
+    |
+    */
+
     'paths' => [
         'login' => null,
         'logout' => null,
@@ -79,7 +112,17 @@ return [
             'destroy' => null,
         ],
     ],
-    // Successful auth flows use Fortify's defaults unless overridden here.
+
+    /*
+    |--------------------------------------------------------------------------
+    | Redirects
+    |--------------------------------------------------------------------------
+    |
+    | Null preserves the default redirect for each Fortify flow.
+    | Use the home setting above for the usual post-authentication destination.
+    |
+    */
+
     'redirects' => [
         'login' => null,
         'logout' => null,
@@ -88,22 +131,48 @@ return [
         'email-verification' => null,
         'password-reset' => null,
     ],
-    // APP_URL must match the browser origin exactly (scheme, hostname and port).
-    // The RP ID normally matches its host. Keep the user-handle secret stable
-    // across APP_KEY rotations. Timeout is Fortify's browser timeout in milliseconds.
+
+    /*
+    |--------------------------------------------------------------------------
+    | Passkey Origin and RP Settings
+    |--------------------------------------------------------------------------
+    |
+    | APP_URL must match the browser origin (scheme, host, and port). The RP ID
+    | normally matches its host. Keep the user-handle secret stable across
+    | APP_KEY rotations. The browser timeout is expressed in milliseconds.
+    |
+    */
+
     'passkeys' => [
         'relying_party_id' => env('AUTH_PASSKEY_RP_ID', parse_url(env('APP_URL', 'http://localhost:8000'), PHP_URL_HOST)),
         'allowed_origins' => [env('APP_URL', 'http://localhost:8000')],
         'user_handle_secret' => env('AUTH_PASSKEY_USER_HANDLE_SECRET', env('APP_KEY')),
         'timeout' => 60000,
     ],
-    // This starter-kit switch controls availability of the password confirmation
-    // routes. AUTH_PASSWORD_TIMEOUT separately sets how long confirmation lasts.
+
+    /*
+    |--------------------------------------------------------------------------
+    | Password Confirmation
+    |--------------------------------------------------------------------------
+    |
+    | AUTH_PASSWORD_CONFIRMATION controls access to the confirmation routes.
+    | AUTH_PASSWORD_TIMEOUT in config/auth.php sets how long confirmation lasts.
+    |
+    */
+
     'confirmation' => env('AUTH_PASSWORD_CONFIRMATION', true),
 
-    // These switches govern availability for the whole app, not a user's settings.
-    // Registration, email verification, 2FA and passkeys are opt-in. Factor setup
-    // requires password confirmation; enrolled users manage factors under /account/security.
+    /*
+    |--------------------------------------------------------------------------
+    | Optional Authentication Features
+    |--------------------------------------------------------------------------
+    |
+    | These .env flags make features available app-wide. Registration, verification,
+    | 2FA, and passkeys are opt-in. Factor setup requires password confirmation.
+    | Users manage enrolled factors in Account → Security, not in .env.
+    |
+    */
+
     'features' => array_keys(array_filter([
         Features::registration() => env('AUTH_REGISTRATION', false),
         Features::emailVerification() => env('AUTH_EMAIL_VERIFICATION', false),
