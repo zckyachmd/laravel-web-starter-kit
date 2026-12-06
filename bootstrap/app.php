@@ -1,10 +1,10 @@
 <?php
 
-use App\Http\Middleware\ApplyBrowserLocale;
 use App\Http\Middleware\CheckAccountSession;
 use App\Http\Middleware\PrepareAuthenticationRequest;
 use App\Http\Middleware\RequestContext;
 use App\Http\Middleware\ResolveLocale;
+use App\Http\Middleware\ResolveWebLocale;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
@@ -22,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [ApplyBrowserLocale::class, CheckAccountSession::class]);
+        $middleware->web(append: [ResolveWebLocale::class, CheckAccountSession::class]);
         $middleware->prependToPriorityList(
             AuthenticatesRequests::class,
             CheckAccountSession::class,
