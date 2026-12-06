@@ -167,6 +167,26 @@ async function signupAndVerificationGate(browser, engine) {
         await page.goto(verifyUrl);
         await page.waitForURL((url) => url.origin === enabled && url.pathname === '/dashboard');
         await page.locator('[data-app-shell]').waitFor();
+        await page.goto(enabled + '/user/confirm-password');
+        const confirm = page.locator('form.auth-form[action$="/user/confirm-password"]');
+        await confirm.locator('[name="password"]').fill(password);
+        await confirm.getByRole('button', { name: 'Konfirmasi', exact: true }).click();
+        await page.waitForURL((url) => url.origin === enabled && url.pathname === '/dashboard');
+
+        await page.locator('.app-shell-account-menu > summary').click();
+        await page.getByRole('link', { name: 'Ganti kata sandi', exact: true }).click();
+        await page.waitForURL(enabled + '/account/password');
+        const update = page.locator('form.auth-form[action$="/user/password"]');
+        const updatedPassword = 'changed-' + password;
+        await update.locator('[name="current_password"]').fill(password);
+        await update.locator('[name="password"]').fill(updatedPassword);
+        await update.locator('[name="password_confirmation"]').fill(updatedPassword);
+        await update.getByRole('button', { name: 'Simpan kata sandi baru', exact: true }).click();
+        await page.getByText('Kata sandi berhasil diganti.', { exact: true }).waitFor();
+        assert.equal(await update.locator('[name="current_password"]').inputValue(), '');
+        assert.equal(await update.locator('[name="password"]').inputValue(), '');
+        const result = await context.request.get(enabled + '/user/confirmed-password-status');
+        assert.deepEqual(await result.json(), { confirmed: false });
     } finally {
         await context.close();
     }
@@ -183,7 +203,7 @@ async function signupAndVerificationGate(browser, engine) {
                 await requestPasswordReset(browser, engine);
                 console.log(engine + ': equivalent reset feedback, SMTP HTML/plain delivery and reset via captured link passed.');
                 await signupAndVerificationGate(browser, engine);
-                console.log(engine + ': flags, registration, SMTP verification email and verified dashboard access passed.');
+                console.log(engine + ': flags, registration, SMTP verification, password confirmation and account-menu password change passed.');
             } finally {
                 await browser.close();
             }

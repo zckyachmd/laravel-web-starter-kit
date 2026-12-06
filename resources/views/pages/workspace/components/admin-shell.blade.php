@@ -35,6 +35,9 @@
     } else {
         $navigation[] = ['label' => __('workspace.resources'), 'links' => $resourceLinks];
     }
+    if (! $preview && \Illuminate\Support\Facades\Route::has('account.password.edit')) {
+        $accountLinks[] = ['url' => route('account.password.edit'), 'label' => __('auth-screens.screens.update-password.title'), 'icon' => 'shield'];
+    }
     $accountName = $preview ? 'Alya Maulana' : (auth()->user()?->name ?: __('ui.shell.account'));
     $account = [
         'name' => $accountName,

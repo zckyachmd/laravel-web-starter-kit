@@ -170,6 +170,36 @@ class AuthBackendTest extends TestCase
             ->getJson('/user/confirmed-password-status')->assertUnauthorized();
     }
 
+    public function test_authenticated_password_screen_submits_to_fortify_and_never_refills_passwords(): void
+    {
+        $user = User::factory()->create(['password' => self::PASSWORD]);
+        $this->get('/account/password')->assertRedirect('/login');
+        $this->post('/login', ['login' => $user->email, 'password' => self::PASSWORD])->assertRedirect();
+
+        $this->get('/dashboard')->assertOk()->assertSee(route('account.password.edit'));
+        $this->get('/account/password')->assertOk()
+            ->assertSee(route('user-password.update'))
+            ->assertSee('name="_method" value="PUT"', false)
+            ->assertSee('name="_token"', false)
+            ->assertSee('name="current_password"', false);
+
+        $new = 'new browser fixture passphrase';
+        $this->from('/account/password')->put('/user/password', [
+            'current_password' => 'incorrect fixture password',
+            'password' => $new,
+            'password_confirmation' => $new,
+        ])->assertRedirect('/account/password')->assertSessionHasErrors('current_password');
+        $this->get('/account/password')->assertOk()->assertDontSee($new)->assertDontSee('incorrect fixture password');
+
+        $this->from('/account/password')->put('/user/password', [
+            'current_password' => self::PASSWORD,
+            'password' => $new,
+            'password_confirmation' => $new,
+        ])->assertRedirect('/account/password');
+        $this->get('/account/password')->assertOk()->assertSee(__('auth-screens.messages.password_updated'));
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check($new, $user->fresh()->password));
+    }
+
     public function test_live_forms_use_fortify_routes_and_render_recovery_feedback(): void
     {
         $this->get('/login')->assertOk()

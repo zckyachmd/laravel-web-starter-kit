@@ -7,6 +7,7 @@
         'name' => ['name', 'text', 'name'],
         'login' => ['login', 'text', 'username'],
         'password' => ['password', 'password', 'current-password'],
+        'current_password' => ['current_password', 'password', 'current-password'],
         'new_password' => ['password', 'password', 'new-password'],
         'password_confirmation' => ['password_confirmation', 'password', 'new-password'],
         'code' => ['code', 'text', 'one-time-code'],

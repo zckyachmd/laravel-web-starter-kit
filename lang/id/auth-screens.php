@@ -47,6 +47,11 @@ return [
             'description' => 'Pilih kata sandi baru yang belum pernah kamu gunakan.',
             'action' => 'Simpan kata sandi',
         ],
+        'update-password' => [
+            'title' => 'Ganti kata sandi',
+            'description' => 'Masukkan kata sandi saat ini, lalu pilih kata sandi baru.',
+            'action' => 'Simpan kata sandi baru',
+        ],
         'verify-email' => [
             'title' => 'Verifikasi alamat email',
             'description' => 'Buka tautan verifikasi dari email untuk melanjutkan.',
@@ -74,6 +79,7 @@ return [
         'name' => 'Nama lengkap',
         'email' => 'Alamat email',
         'password' => 'Kata sandi',
+        'current_password' => 'Kata sandi saat ini',
         'new_password' => 'Kata sandi baru',
         'password_confirmation' => 'Konfirmasi kata sandi',
         'code' => 'Kode autentikator',
@@ -90,6 +96,7 @@ return [
         'no_authenticator' => 'Tidak bisa membuka autentikator?',
     ],
     'links' => [
+        'back_to_dashboard' => 'Kembali ke dasbor',
         'logout' => 'Keluar',
         'change_email' => 'Gunakan email lain',
         'register' => 'Daftar',
@@ -101,6 +108,7 @@ return [
         'authenticator' => 'Kembali ke kode autentikator',
     ],
     'messages' => [
+        'password_updated' => 'Kata sandi berhasil diganti.',
         'verification_sent' => 'Tautan verifikasi baru sudah dikirim.',
         'form_error' => 'Periksa isian berikut.',
         'check_spam' => 'Kalau pesannya belum terlihat, periksa folder spam sebelum meminta tautan baru.',

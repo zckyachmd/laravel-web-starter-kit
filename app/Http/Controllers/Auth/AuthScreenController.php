@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Laravel\Fortify\Fortify;
 
 class AuthScreenController
 {
@@ -53,6 +54,13 @@ class AuthScreenController
                 'context' => 'security',
                 'backLink' => $link('dashboard', 'cancel'),
             ],
+            'update-password' => [
+                'action' => route('user-password.update'),
+                'method' => 'PUT',
+                'fields' => ['current_password', 'new_password', 'password_confirmation'],
+                'context' => 'security',
+                'backLink' => $link('dashboard', 'back_to_dashboard'),
+            ],
             'verify-email' => [
                 'action' => route('verification.send'),
                 'context' => 'security',
@@ -65,6 +73,7 @@ class AuthScreenController
         return view('pages.auth.screen', [
             'screen' => $screen,
             'status' => match ($status) {
+                Fortify::PASSWORD_UPDATED => __('auth-screens.messages.password_updated'),
                 'verification-link-sent' => __('auth-screens.messages.verification_sent'),
                 __('passwords.reset') => __('passwords.reset'),
                 default => null,

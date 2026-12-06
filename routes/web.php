@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\AuthScreenController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DevAuthController;
 use App\Http\Controllers\DevDesignSystemController;
@@ -41,4 +42,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', ...$verified, 'can:a
 
 Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->group(function (): void {
     Route::redirect('/', '/dashboard')->name('index');
+
+    if (Features::enabled(Features::updatePasswords())) {
+        Route::get('/password', AuthScreenController::class)
+            ->defaults('screen', 'update-password')
+            ->name('password.edit');
+    }
 });

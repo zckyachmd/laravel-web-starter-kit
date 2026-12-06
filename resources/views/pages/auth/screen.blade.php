@@ -38,6 +38,9 @@
         @if ($live)
             <form class="auth-form" method="post" action="{{ $action }}">
                 @csrf
+                @isset($method)
+                    @method($method)
+                @endisset
                 @if (isset($resetToken))
                     <input type="hidden" name="token" value="{{ $resetToken }}">
                 @endif
