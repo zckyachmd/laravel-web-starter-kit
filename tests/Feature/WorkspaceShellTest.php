@@ -127,6 +127,28 @@ class WorkspaceShellTest extends TestCase
             ->assertRedirect(route('dev.workspace.listings', ['q' => 'Design Ops']).'#listing-preview');
     }
 
+    public function test_directory_ignores_catalog_parameters_without_losing_listing_context(): void
+    {
+        $url = route('dev.workspace.listings', ['q' => 'workspace', 'sort' => 'name', 'per_page' => 5, 'page' => 2]);
+
+        $this->get($url)
+            ->assertOk()
+            ->assertViewHas('query', ['q' => 'workspace', 'sort' => 'name', 'per_page' => '5', 'page' => 2]);
+
+        $this->get($url.'&toast_preview=invalid&overlay=modal&overlay_size=invalid&date_specimen=1&example_date=invalid')
+            ->assertOk()
+            ->assertViewHas('query', ['q' => 'workspace', 'sort' => 'name', 'per_page' => '5', 'page' => 2])
+            ->assertSee(e(route('dev.workspace.listings', ['q' => 'workspace', 'sort' => 'name', 'per_page' => 5, 'page' => 1]).'#listing-preview'), false)
+            ->assertDontSee('toast_preview=', false)
+            ->assertDontSee('overlay=modal', false)
+            ->assertDontSee('example_date=', false);
+
+        $this->get($url.'&toast_preview=invalid&dir=invalid')
+            ->assertRedirect(route('dev.workspace.listings'))
+            ->assertSessionHasErrors('dir')
+            ->assertSessionDoesntHaveErrors('toast_preview');
+    }
+
     public function test_directory_filters_access_and_creation_remains_a_fixture(): void
     {
         $filtered = route('dev.workspace.listings', ['visibility' => 'public']);
