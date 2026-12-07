@@ -19,6 +19,11 @@ class AuthenticationFactorsController
         return $this->page($this->account($request));
     }
 
+    public function showPasskeySetup(Request $request): Response
+    {
+        return $this->page($this->account($request), overlay: 'passkey-setup');
+    }
+
     public function showRecovery(Request $request): Response
     {
         $user = $this->activeAuthenticator($request);

@@ -48,7 +48,13 @@ class AuthenticationFactorsTest extends TestCase
         $this->get('/account/preferences')->assertOk()->assertSee(route('account.security'));
         $this->get('/account/security')->assertRedirect('/user/confirm-password');
         $this->post('/user/confirm-password', ['password' => self::PASSWORD])->assertRedirect('/account/security');
-        $this->get('/account/security')->assertOk()->assertSee(__('auth-factors.passkey_add'))->assertSee(__('auth-factors.totp_enable'));
+        $this->get('/account/security')->assertOk()->assertSee(__('auth-factors.passkey_add'))->assertSee(__('auth-factors.totp_enable'))
+            ->assertSee(route('account.security.passkeys.create'))->assertDontSee('data-passkey-form', false);
+        $this->get(route('account.security.passkeys.create'))->assertOk()
+            ->assertSee('data-account-passkey-wizard', false)
+            ->assertSee('data-passkey-form', false)
+            ->assertSee(route('passkey.registration-options'))
+            ->assertSee(route('passkey.store'));
     }
 
     public function test_active_recovery_requires_a_deliberate_reveal_and_rotation_invalidates_the_old_set(): void

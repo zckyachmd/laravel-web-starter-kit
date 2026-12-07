@@ -72,12 +72,15 @@
 
     @isset($passkeys)
         <x-composite.card aria-labelledby="passkeys-title">
-            <div class="account-security-feature">
-                <span class="account-security-feature__icon"><x-ui.icon name="key" /></span>
-                <div class="grid min-w-0 gap-field">
-                    <x-ui.heading id="passkeys-title" level="2" size="subsection">{{ __('auth-factors.passkey_title') }}</x-ui.heading>
-                    <x-ui.text tone="muted" size="sm">{{ __('auth-factors.passkey_description') }}</x-ui.text>
+            <div class="flex flex-wrap items-center justify-between gap-group">
+                <div class="account-security-feature">
+                    <span class="account-security-feature__icon"><x-ui.icon name="key" /></span>
+                    <div class="grid min-w-0 gap-field">
+                        <x-ui.heading id="passkeys-title" level="2" size="subsection">{{ __('auth-factors.passkey_title') }}</x-ui.heading>
+                        <x-ui.text tone="muted" size="sm">{{ __('auth-factors.passkey_description') }}</x-ui.text>
+                    </div>
                 </div>
+                <x-ui.button :href="route('account.security.passkeys.create')" size="lg">{{ __('auth-factors.passkey_add') }}</x-ui.button>
             </div>
             @if ($passkeys->isNotEmpty())
                 <ul class="auth-factor-passkeys">
@@ -113,12 +116,28 @@
                     @endforeach
                 </ul>
             @endif
-            <x-pages::auth.components.passkey-form mode="register" />
         </x-composite.card>
     @endisset
 
+    @if (Route::has('account.security.sessions'))
+        <x-composite.card aria-labelledby="account-device-sessions-title">
+            <div class="flex flex-wrap items-center justify-between gap-group">
+                <div class="account-security-feature">
+                    <span class="account-security-feature__icon"><x-ui.icon name="monitor" /></span>
+                    <div class="grid min-w-0 gap-field">
+                        <x-ui.heading id="account-device-sessions-title" level="2" size="subsection">{{ __('account.sessions.title') }}</x-ui.heading>
+                        <x-ui.text tone="muted" size="sm">{{ __('account.sessions.description') }}</x-ui.text>
+                    </div>
+                </div>
+                <x-ui.button :href="route('account.security.sessions')" variant="outline" size="lg">{{ __('account.sessions.manage') }}</x-ui.button>
+            </div>
+        </x-composite.card>
+    @endif
+
     @if ($overlay === 'enrollment' && $wizard)
         <x-pages::account.security.components.authenticator-wizard :$wizard />
+    @elseif ($overlay === 'passkey-setup' && $passkeys !== null)
+        <x-pages::account.security.components.passkey-wizard />
     @elseif ($overlay === 'recovery' || $overlay === 'replace-recovery')
         <x-pages::account.security.components.recovery-dialog :$overlay :$codes :$rotated />
     @endif

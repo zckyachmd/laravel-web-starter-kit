@@ -14,11 +14,11 @@
     @if ($register)
         <div class="auth-field">
             <x-ui.label for="passkey-name">{{ __('auth-factors.passkey_name') }}</x-ui.label>
-            <x-ui.input id="passkey-name" name="name" required maxlength="100" :placeholder="__('auth-factors.passkey_placeholder')" />
+            <x-ui.input id="passkey-name" name="name" required maxlength="100" :data-passkey-name-required="__('account.passkey_setup.name_required')" :placeholder="__('auth-factors.passkey_placeholder')" />
         </div>
     @endif
-    <x-ui.button type="submit" :variant="$register ? 'outline' : 'primary'" :size="$register ? 'md' : 'lg'" leading-icon="shield" disabled>
-        {{ __($register ? 'auth-factors.passkey_add' : 'auth-factors.sign_in_continue') }}
+    <x-ui.button type="submit" variant="primary" size="lg" leading-icon="shield" disabled>
+        {{ __($register ? 'account.passkey_setup.continue' : 'auth-factors.sign_in_continue') }}
     </x-ui.button>
     <p class="auth-factor-feedback" role="status" aria-live="polite"></p>
     <noscript>{{ __('auth-factors.unsupported') }}</noscript>

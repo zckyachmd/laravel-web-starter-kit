@@ -8,6 +8,11 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
 
     const button = form.querySelector('button[type="submit"]');
     const feedback = form.querySelector('[role="status"]');
+    const wizard = registering ? form.closest('[data-account-passkey-wizard]') : null;
+    const guide = wizard?.querySelector('[data-passkey-guide]');
+    const success = wizard?.querySelector('[data-passkey-success]');
+    const name = registering ? form.elements.namedItem('name') : null;
+    name?.addEventListener('input', () => name.setCustomValidity(''));
     if (!canUsePasskeys) {
         feedback.textContent = form.dataset.unsupported;
         continue;
@@ -17,7 +22,13 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
         if (button.disabled) return;
+        if (name && !name.value.trim()) {
+            name.setCustomValidity(name.dataset.passkeyNameRequired || '');
+            name.reportValidity();
+            return;
+        }
         button.disabled = true;
+        form.setAttribute('aria-busy', 'true');
         feedback.textContent = form.dataset.waiting;
 
         try {
@@ -41,7 +52,7 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
             }
 
             const payload = { credential: credential.toJSON() };
-            if (registering) payload.name = form.elements.namedItem('name').value.trim();
+            if (name) payload.name = name.value.trim();
 
             const result = await fetch(form.dataset.submit, {
                 method: 'POST',
@@ -54,7 +65,16 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
             }
             if (!result.ok) throw new Error();
             if (registering) {
-                window.location.reload();
+                const confirmation = await result.json();
+                if (confirmation.status !== 'passkey-registered' || typeof confirmation.id !== 'string') throw new Error();
+                if (!success || !guide) {
+                    window.location.reload();
+                    return;
+                }
+                guide.hidden = true;
+                success.hidden = false;
+                success.querySelector('[data-passkey-success-name]').textContent = confirmation.name ?? payload.name;
+                success.querySelector('[data-passkey-success-heading]').focus();
                 return;
             }
 
@@ -66,6 +86,7 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
                 ? form.dataset.cancelled
                 : form.dataset.error;
         } finally {
+            form.removeAttribute('aria-busy');
             button.disabled = false;
         }
     });

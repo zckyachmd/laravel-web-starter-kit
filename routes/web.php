@@ -4,6 +4,7 @@ use App\Http\Controllers\Account\AuthenticatorEnrollmentController;
 use App\Http\Controllers\Account\AvatarController;
 use App\Http\Controllers\Account\PreferencesController;
 use App\Http\Controllers\Account\ProfileController;
+use App\Http\Controllers\Auth\AccountSessionsController;
 use App\Http\Controllers\Auth\AuthenticationFactorsController;
 use App\Http\Controllers\Auth\AuthScreenController;
 use App\Http\Controllers\DashboardController;
@@ -77,11 +78,21 @@ Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->
 
     $totp = Features::enabled(Features::twoFactorAuthentication());
     $passkeys = Features::enabled(Features::passkeys());
+    $deviceSessions = config('session.driver') === 'database';
 
-    if ($totp || $passkeys || Features::enabled(Features::updatePasswords())) {
+    if ($totp || $passkeys || $deviceSessions || Features::enabled(Features::updatePasswords())) {
         Route::get('/security', AuthenticationFactorsController::class)
             ->middleware($totp || $passkeys ? ['password.confirm'] : [])
             ->name('security');
+    }
+
+    if ($deviceSessions) {
+        Route::get('/security/sessions', [AccountSessionsController::class, 'index'])
+            ->name('security.sessions');
+        Route::get('/security/sessions/confirm', [AccountSessionsController::class, 'confirm'])
+            ->middleware('password.confirm')->name('security.sessions.confirm');
+        Route::delete('/security/sessions', [AccountSessionsController::class, 'destroy'])
+            ->middleware(['password.confirm', 'throttle:auth-write'])->name('security.sessions.destroy');
     }
 
     if ($totp) {
@@ -108,6 +119,9 @@ Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->
     }
 
     if (Features::enabled(Features::passkeys())) {
+        Route::get('/security/passkeys/new', [AuthenticationFactorsController::class, 'showPasskeySetup'])
+            ->middleware('password.confirm')
+            ->name('security.passkeys.create');
         Route::patch('/security/passkeys/{passkeyId}', [AuthenticationFactorsController::class, 'renamePasskey'])
             ->whereNumber('passkeyId')
             ->middleware(['password.confirm', 'throttle:auth-write'])

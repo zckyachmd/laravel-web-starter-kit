@@ -567,6 +567,34 @@ async function accountSecurity(page, engine) {
     await page.goto(enabled + '/account/security');
     assert.equal(await page.locator('[data-recovery-values]').count(), 0);
     await page.setViewportSize({ width: 390, height: 928 });
+    const webauthn = await page.context().newCDPSession(page);
+    await webauthn.send('WebAuthn.enable');
+    const { authenticatorId } = await webauthn.send('WebAuthn.addVirtualAuthenticator', {
+        options: {
+            protocol: 'ctap2',
+            transport: 'internal',
+            hasResidentKey: true,
+            hasUserVerification: true,
+            isUserVerified: true,
+            automaticPresenceSimulation: true,
+        },
+    });
+    try {
+        await page.locator('a[href$="/account/security/passkeys/new"]').click();
+        const wizard = page.getByRole('dialog');
+        await wizard.locator('[data-account-passkey-wizard]').waitFor();
+        await captureProfile(page, engine, 'account-passkey-guide-mobile');
+        await wizard.locator('input[name="name"]').fill('Laptop browser test');
+        await wizard.locator('form[data-mode="register"] button[type="submit"]').click();
+        await wizard.locator('[data-passkey-success-name]').filter({ hasText: /^Laptop browser test$/ }).waitFor({ timeout: 15000 });
+        await captureProfile(page, engine, 'account-passkey-success-mobile');
+        await wizard.locator('footer a').click();
+        await page.waitForURL(enabled + '/account/security');
+        await page.getByText('Laptop browser test', { exact: true }).waitFor();
+    } finally {
+        await webauthn.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId });
+        await webauthn.detach();
+    }
     console.log('chromium: account authenticator staging, acknowledgement, protected recovery reveal/copy/download and replacement passed.');
 }
 
