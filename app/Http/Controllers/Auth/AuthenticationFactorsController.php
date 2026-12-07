@@ -8,21 +8,94 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Laravel\Fortify\Actions\GenerateNewRecoveryCodes;
 
 class AuthenticationFactorsController
 {
+    private const RECOVERY_REVEAL = 'account.recovery.reveal';
+
     public function __invoke(Request $request): Response
     {
-        $user = $request->user();
-        abort_unless($user instanceof User, 403);
+        return $this->page($this->account($request));
+    }
 
-        return response()->view('pages.auth.security', [
+    public function showPasskeySetup(Request $request): Response
+    {
+        return $this->page($this->account($request), overlay: 'passkey-setup');
+    }
+
+    public function showRecovery(Request $request): Response
+    {
+        $user = $this->activeAuthenticator($request);
+        $grant = $request->session()->pull(self::RECOVERY_REVEAL);
+        $revealed = is_array($grant) && ($grant['owner'] ?? null) === $user->uuid;
+
+        return $this->page($user, overlay: 'recovery', codes: $revealed ? array_values($user->recoveryCodes()) : null, rotated: $revealed && ($grant['rotated'] ?? false) === true);
+    }
+
+    public function revealRecovery(Request $request): RedirectResponse
+    {
+        $user = $this->activeAuthenticator($request);
+        $request->session()->flash(self::RECOVERY_REVEAL, ['owner' => $user->uuid]);
+
+        return to_route('account.security.recovery', status: 303);
+    }
+
+    public function confirmRecoveryReplacement(Request $request): Response
+    {
+        return $this->page($this->activeAuthenticator($request), overlay: 'replace-recovery');
+    }
+
+    public function replaceRecovery(Request $request, GenerateNewRecoveryCodes $generate): RedirectResponse
+    {
+        $user = $this->activeAuthenticator($request);
+        $request->validate(['confirmed' => ['accepted']]);
+
+        DB::transaction(function () use ($user, $generate): void {
+            $locked = $user->lockCurrentCredentials();
+            abort_unless($locked instanceof User && $locked->two_factor_secret && $locked->two_factor_confirmed_at !== null, 403);
+
+            $generate($locked);
+        }, 3);
+
+        $request->session()->flash(self::RECOVERY_REVEAL, ['owner' => $user->uuid, 'rotated' => true]);
+
+        return to_route('account.security.recovery', status: 303);
+    }
+
+    /**
+     * @param  list<string>|null  $codes
+     * @param  array{step: string, nonce: string, secret: string|null, qr: string|null, codes: list<string>|null}|null  $wizard
+     */
+    public function page(User $user, ?string $overlay = null, ?array $codes = null, bool $rotated = false, ?array $wizard = null): Response
+    {
+        return response()->view('pages.account.security.index', [
             'user' => $user,
             'totp' => Route::has('two-factor.enable'),
             'passkeys' => Route::has('passkey.store')
                 ? $user->passkeys()->select(['id', 'name', 'user_id', 'last_used_at'])->latest('id')->limit(100)->get()
                 : null,
-        ])->header('Cache-Control', 'private, no-store');
+            'overlay' => $overlay,
+            'codes' => $codes,
+            'rotated' => $rotated,
+            'wizard' => $wizard,
+        ])->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
+    }
+
+    private function account(Request $request): User
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        return $user;
+    }
+
+    private function activeAuthenticator(Request $request): User
+    {
+        $user = $this->account($request)->fresh();
+        abort_unless($user instanceof User && $user->two_factor_secret && $user->two_factor_confirmed_at !== null, 404);
+
+        return $user;
     }
 
     public function renamePasskey(Request $request, string $passkeyId): RedirectResponse

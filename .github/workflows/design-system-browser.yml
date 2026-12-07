@@ -93,8 +93,6 @@ jobs:
       - name: Verify native previews and browser interactions
         run: |
           set -euo pipefail
-          export DESIGN_SCREENSHOT_DIR="$RUNNER_TEMP/m02-preview"
-          mkdir -p "$DESIGN_SCREENSHOT_DIR"
           export SELECT_CHROMIUM_PATH
           SELECT_CHROMIUM_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
           "$SELECT_CHROMIUM_PATH" --version
@@ -136,7 +134,7 @@ jobs:
             DESIGN_BROWSERS=chromium DESIGN_REAL_ZOOM=1 timeout 150s node "tests/browser/design-system-$suite.cjs" || { echo "::error::design-system-$suite failed"; status=1; }
             echo "::endgroup::"
           done
-          SELECT_BROWSERS=chromium SELECT_SCREENSHOT_DIR="$DESIGN_SCREENSHOT_DIR" timeout 90s node tests/browser/select-overflow.cjs || status=1
+          SELECT_BROWSERS=chromium timeout 90s node tests/browser/select-overflow.cjs || status=1
           echo "::group::Laravel pre-rendered maintenance"
           APP_LOCALE=id php artisan down --render="errors::503" --retry=60
           test -f storage/framework/maintenance.php
@@ -172,7 +170,7 @@ jobs:
           export AUTH_BROWSER_MAIL_ORIGIN=http://127.0.0.1:8025
           curl --fail --silent --show-error --max-time 3 --retry 12 --retry-all-errors --retry-delay 1 "$AUTH_BROWSER_MAIL_ORIGIN/api/v1/messages" >/dev/null
           export AUTH_BROWSER_ORIGIN=http://127.0.0.1:8177
-          export AUTH_BROWSER_ENABLED_ORIGIN=http://127.0.0.1:8178
+          export AUTH_BROWSER_ENABLED_ORIGIN=http://localhost:8178 # WebAuthn RP ID must be a domain, not a numeric IP
           export AUTH_BROWSER_PASSWORD
           AUTH_BROWSER_PASSWORD="$(openssl rand -hex 18)"
           echo "::add-mask::$AUTH_BROWSER_PASSWORD"
@@ -200,7 +198,7 @@ jobs:
           APP_URL="$AUTH_BROWSER_ORIGIN" AUTH_REGISTRATION=false AUTH_EMAIL_VERIFICATION=false AUTH_PASSWORD_RESET=true \
             php artisan serve --no-reload --host=127.0.0.1 --port=8177 >"$work/default.log" 2>&1 &
           default_pid=$!
-          APP_URL="$AUTH_BROWSER_ENABLED_ORIGIN" AUTH_REGISTRATION=true AUTH_EMAIL_VERIFICATION=true AUTH_PASSWORD_RESET=false \
+          APP_URL="$AUTH_BROWSER_ENABLED_ORIGIN" AUTH_REGISTRATION=true AUTH_EMAIL_VERIFICATION=true AUTH_PASSWORD_RESET=false AUTH_TWO_FACTOR=true AUTH_PASSKEYS=true \
             php artisan serve --no-reload --host=127.0.0.1 --port=8178 >"$work/enabled.log" 2>&1 &
           enabled_pid=$!
           trap 'kill "$default_pid" "$enabled_pid" 2>/dev/null || true; docker stop "$mailpit" >/dev/null 2>&1 || true' EXIT
@@ -211,11 +209,3 @@ jobs:
             grep -h -E 'http\.request\.failed|auth\.reset_mail_failed' storage/logs/*.log 2>/dev/null || true
             exit 1
           fi
-      - name: Upload local Blade screenshots
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: design-system-preview
-          path: ${{ runner.temp }}/m02-preview/*.png
-          if-no-files-found: warn
-          retention-days: 7

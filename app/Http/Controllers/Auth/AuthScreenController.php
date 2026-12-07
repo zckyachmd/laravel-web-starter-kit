@@ -80,7 +80,7 @@ class AuthScreenController
             default => abort(404),
         };
 
-        return view('pages.auth.screen', [
+        return view($screen === 'update-password' ? 'pages.account.security.password' : 'pages.auth.screen', [
             'screen' => $screen,
             'status' => match ($status) {
                 Fortify::PASSWORD_UPDATED => __('auth-screens.messages.password_updated'),

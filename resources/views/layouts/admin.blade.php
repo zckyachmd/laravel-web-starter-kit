@@ -21,15 +21,20 @@
     $hasContextSwitcher = count($contextSwitcher['options'] ?? []) > 1;
     $brandLogo = $brandLogo ?? config('app.brand_logo');
     $brandIcon = $brandIcon ?? config('app.brand_icon');
+    $accountTheme = $preview ? null : request()->attributes->get('account.theme');
 @endphp
 
 <!doctype html>
-<html lang="{{ app()->getLocale() }}" data-theme="system" data-palette="sand" data-accent="zinc"
+<html lang="{{ app()->getLocale() }}" data-theme="{{ $accountTheme ?? 'system' }}" data-palette="sand" data-accent="zinc"
+    @if ($accountTheme) data-density-options="comfortable compact" data-account-theme="{{ route('account.preferences.appearance.update') }}" @endif
     @if ($appearance) data-appearance-options="system light dark" @endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
+    @if ($accountTheme)
+        <meta name="csrf-token" content="{{ csrf_token() }}">
+    @endif
     @if ($preview)
         <meta name="robots" content="noindex, nofollow">
     @endif
@@ -41,6 +46,9 @@
     @vite(['resources/css/app.css', 'resources/css/layouts/admin.css', 'resources/js/app.js', 'resources/js/layouts/admin.js', ...$pageAssets])
 </head>
 <body class="app-shell-page">
+    @if ($accountTheme)
+        <span class="sr-only" role="status" data-account-theme-status data-failure-text="{{ __('account.preferences.theme_quick_failed') }}"></span>
+    @endif
     <div class="app-shell" data-app-shell @if ($preview) data-app-shell-preview @endif>
         <a class="app-shell-skip" href="#workspace-content">{{ __('ui.shell.skip_to_content') }}</a>
         <aside class="app-shell-sidebar" id="workspace-sidebar">

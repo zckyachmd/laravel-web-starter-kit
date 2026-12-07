@@ -9,6 +9,7 @@
                 palette: 'palette',
                 clock: 'clock',
             })) {
+                if (name === 'appearance' && root.hasAttribute('data-account-theme')) continue;
                 const allowed = root.dataset[`${name}Options`]?.split(' ');
                 const value = localStorage.getItem(`starter-kit:${name}`);
                 if (allowed?.includes(value)) root.dataset[attribute] = value;

@@ -20,10 +20,57 @@ export function init() {
     const supportsDialog = typeof drawer.showModal === 'function';
     root.dataset.shellReady = '';
     collapse.hidden = false;
-    collapse.addEventListener('click', () => {
-        const collapsed = root.toggleAttribute('data-shell-collapsed');
+    const accountTheme = document.documentElement.hasAttribute('data-account-theme');
+    const sidebar = root.querySelector('[data-account-sidebar]');
+    const device = root.querySelector('[data-account-device]');
+
+    function setCollapsed(collapsed) {
+        root.toggleAttribute('data-shell-collapsed', collapsed);
         collapse.setAttribute('aria-expanded', String(!collapsed));
-    });
+        if (sidebar) {
+            sidebar.setAttribute('aria-pressed', String(collapsed));
+            sidebar.querySelector('[data-account-sidebar-label]').textContent = collapsed
+                ? sidebar.dataset.collapsedLabel : sidebar.dataset.expandedLabel;
+        }
+    }
+
+    if (accountTheme) {
+        try {
+            setCollapsed(localStorage.getItem('starter-kit:sidebar') === 'collapsed');
+        } catch {
+            // Sidebar stays expanded if browser storage is disabled.
+        }
+    }
+
+    function toggleSidebar() {
+        const collapsed = !root.hasAttribute('data-shell-collapsed');
+        setCollapsed(collapsed);
+        if (accountTheme) {
+            try {
+                localStorage.setItem('starter-kit:sidebar', collapsed ? 'collapsed' : 'expanded');
+            } catch {
+                // Current document still uses the selected sidebar state.
+            }
+        }
+    }
+
+    collapse.addEventListener('click', toggleSidebar);
+    sidebar?.addEventListener('click', toggleSidebar);
+
+    if (device) {
+        const density = device.querySelector('[data-account-density]');
+        density.value = document.documentElement.dataset.density ?? 'comfortable';
+        density.dispatchEvent(new CustomEvent('ui:select-refresh'));
+        density.addEventListener('change', () => {
+            document.documentElement.dataset.density = density.value;
+            try {
+                localStorage.setItem('starter-kit:density', density.value);
+            } catch {
+                // Current document still uses the selected density.
+            }
+        });
+        device.hidden = false;
+    }
 
     function updateResults() {
         const query = search.value.trim().toLocaleLowerCase();

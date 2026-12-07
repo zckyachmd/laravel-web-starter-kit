@@ -35,15 +35,23 @@
     } else {
         $navigation[] = ['label' => __('workspace.resources'), 'links' => $resourceLinks];
     }
+    if (! $preview) {
+        $accountLinks[] = ['url' => route('account.profile.show'), 'label' => __('account.profile.title'), 'icon' => 'user', 'current' => request()->routeIs('account.profile.*')];
+        $accountLinks[] = ['url' => route('account.preferences.edit'), 'label' => __('account.preferences.title'), 'icon' => 'sliders', 'current' => request()->routeIs('account.preferences.*')];
+    }
     if (! $preview && \Illuminate\Support\Facades\Route::has('account.password.edit')) {
         $accountLinks[] = ['url' => route('account.password.edit'), 'label' => __('auth-screens.screens.update-password.title'), 'icon' => 'shield'];
     }
     if (! $preview && \Illuminate\Support\Facades\Route::has('account.security')) {
         $accountLinks[] = ['url' => route('account.security'), 'label' => __('auth-factors.title'), 'icon' => 'shield'];
     }
-    $accountName = $preview ? 'Alya Maulana' : (auth()->user()?->name ?: __('ui.shell.account'));
+    $signedInAccount = $preview ? null : auth()->user();
+    $accountName = $preview ? 'Alya Maulana' : ($signedInAccount?->name ?: __('ui.shell.account'));
+    $accountAvatar = $signedInAccount instanceof \App\Models\User && $signedInAccount->exists
+        ? $signedInAccount->profile?->avatarUrl() : null;
     $account = [
         'name' => $accountName,
+        'avatar' => $accountAvatar,
         'initials' => \Illuminate\Support\Str::of($accountName)->squish()->explode(' ')->take(2)
             ->map(fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))->implode(''),
         'description' => __($preview ? 'workspace.fixture_account' : 'ui.shell.signed_in'),

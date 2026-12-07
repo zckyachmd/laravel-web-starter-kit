@@ -1,0 +1,27 @@
+@layer components {
+    .account-section-nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-action);
+        border-block-end: 1px solid var(--border);
+    }
+
+    .account-section-nav a {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 44px;
+        gap: var(--space-action);
+        padding-inline: var(--space-action);
+        border-block-end: 2px solid transparent;
+        color: var(--muted-foreground);
+        font-size: var(--type-control-size);
+        text-decoration: none;
+    }
+
+    .account-section-nav a[aria-current='page'] {
+        border-block-end-color: var(--foreground);
+        color: var(--foreground);
+        font-weight: 600;
+    }
+
+}

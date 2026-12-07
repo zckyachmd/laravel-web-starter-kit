@@ -76,9 +76,28 @@ async function insideViewport(panel) {
                     await insideViewport(dialog);
                     assert.ok(await dialog.evaluate(el => el.contains(document.activeElement)));
                     widths.push((await dialog.boundingBox()).width);
+                    assert.equal(await dialog.getAttribute('closedby'), variant === 'confirm' ? 'closerequest' : null);
+                    if (variant === 'confirm') {
+                        const box = await dialog.boundingBox();
+                        assert.ok(box.x > 4 || box.y > 4, 'The confirm backdrop must be reachable');
+                        await page.mouse.click(3, 3);
+                        assert.equal(await dialog.isVisible(), true, 'Outside click must not close the protected confirmation');
+                        if (dark) {
+                            await page.touchscreen.tap(3, 3);
+                            assert.equal(await dialog.isVisible(), true, 'Outside tap must not close the protected confirmation');
+                        }
+                    }
                     await page.keyboard.press('Escape');
                     await dialog.waitFor({ state: 'detached' });
                     assert.ok(await trigger.evaluate(e => e === document.activeElement), variant);
+                }
+                const confirmTrigger = page.locator('#overlay-confirm');
+                for (const action of ['[data-overlay-cancel]', '[data-overlay-close]']) {
+                    await confirmTrigger.click();
+                    const protectedDialog = page.locator('dialog:modal');
+                    await protectedDialog.locator(action).click();
+                    await protectedDialog.waitFor({ state: 'detached' });
+                    assert.ok(await confirmTrigger.evaluate(el => el === document.activeElement), action);
                 }
                 assert.ok(widths.slice(0, 5).every((v, i) => !i || v >= widths[i - 1]));
                 assert.equal(Math.round(widths[4]), width);

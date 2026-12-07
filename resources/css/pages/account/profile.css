@@ -1,0 +1,150 @@
+.account-profile-title.ui-heading {
+    font-size: 2.0625rem;
+}
+
+[data-account-profile-edit-page] {
+    gap: 1.1875rem;
+    padding-block-start: 0.75rem;
+}
+
+[data-profile-heading] {
+    row-gap: 0.75rem;
+}
+
+.account-profile-back.ui-button--link {
+    text-decoration: none;
+}
+
+.account-profile-back.ui-button--link:hover {
+    text-decoration: underline;
+}
+
+.account-profile-edit-card.ds-card {
+    --profile-inline-inset: 1.625rem;
+    padding: 0;
+}
+
+.account-profile-fields {
+    padding: 1.625rem var(--profile-inline-inset) 1.4375rem;
+}
+
+.account-profile-fields > .ui-alert {
+    margin-block-end: var(--space-group);
+}
+
+.account-profile-group {
+    display: grid;
+    grid-template-columns: minmax(0, 30.75%) minmax(0, 1fr);
+}
+
+.account-profile-group-label, .account-profile-group > .ui-heading {
+    align-self: start;
+    padding-inline-end: var(--space-group);
+}
+
+.account-profile-group--sign-in, .account-profile-group--confirm {
+    padding-block-start: 1.25rem;
+    border-block-start: 1px solid var(--border);
+}
+
+.account-profile-group--sign-in {
+    margin-block-start: var(--space-group);
+}
+
+.account-profile-group--confirm {
+    margin-block-start: 1.25rem;
+}
+
+.account-profile-sign-in-fields {
+    row-gap: 1rem;
+}
+
+.account-profile-field {
+    row-gap: 0.25rem;
+}
+
+.account-profile-field .ui-password-input .ui-password-input__control {
+    min-height: calc(2.75rem - 2px);
+}
+
+[data-profile-actions] {
+    column-gap: 0.75rem;
+    padding: 1.25rem var(--profile-inline-inset);
+    border-block-start: 1px solid var(--border);
+}
+
+@media (width >= 40rem) {
+    [data-profile-actions] > a.ui-button {
+        min-inline-size: 6.625rem;
+    }
+
+    [data-profile-actions] > button.ui-button {
+        inline-size: 8.125rem;
+        min-inline-size: 8.125rem;
+        padding-inline: 0.625rem;
+    }
+}
+
+@media (width < 40rem) {
+    .account-profile-title.ui-heading {
+        font-size: 1.75rem;
+    }
+
+    [data-account-profile-edit-page] {
+        inline-size: calc(100% - 0.875rem);
+        gap: 1.25rem;
+        padding-block-start: 0;
+    }
+
+    [data-profile-heading], .account-profile-field {
+        row-gap: var(--space-field);
+    }
+
+    .account-profile-edit-card.ds-card {
+        --profile-inline-inset: 0.875rem;
+    }
+
+    .account-profile-fields {
+        padding-block: 1.375rem 0.9375rem;
+    }
+
+    /* Keep the centered 44px eye target without adding its height to the border box. */
+    .account-profile-field .ui-password-input {
+        grid-template-rows: 2.625rem;
+    }
+
+    .account-profile-group {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: var(--space-field);
+    }
+
+    .account-profile-group-label, .account-profile-group > .ui-heading {
+        padding-inline-end: 0;
+    }
+
+    .account-profile-desktop-hint {
+        display: none;
+    }
+
+    .account-profile-group--sign-in, .account-profile-group--confirm {
+        padding-block-start: 1.375rem;
+    }
+
+    .account-profile-group--sign-in {
+        margin-block-start: 1.1875rem;
+    }
+
+    .account-profile-group--confirm {
+        margin-block-start: 0.6875rem;
+    }
+
+    .account-profile-sign-in-fields {
+        row-gap: 0.8125rem;
+    }
+
+    [data-profile-actions] {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        column-gap: var(--space-action);
+        padding-block: 1rem;
+    }
+}

@@ -1,5 +1,10 @@
 <?php
 
+use App\Http\Controllers\Account\AuthenticatorEnrollmentController;
+use App\Http\Controllers\Account\AvatarController;
+use App\Http\Controllers\Account\PreferencesController;
+use App\Http\Controllers\Account\ProfileController;
+use App\Http\Controllers\Auth\AccountSessionsController;
 use App\Http\Controllers\Auth\AuthenticationFactorsController;
 use App\Http\Controllers\Auth\AuthScreenController;
 use App\Http\Controllers\DashboardController;
@@ -55,15 +60,68 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', ...$verified, 'can:a
 });
 
 Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->group(function (): void {
-    Route::redirect('/', '/dashboard')->name('index');
+    Route::redirect('/', '/account/profile')->name('index');
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::get('/profile/photo/edit', [ProfileController::class, 'show'])->name('avatar.edit');
+    Route::get('/profile/photo/{version}', [AvatarController::class, 'show'])->whereUuid('version')->name('avatar.show');
+    Route::put('/profile/photo', [AvatarController::class, 'update'])->middleware('throttle:auth-write')->name('avatar.update');
+    Route::delete('/profile/photo', [AvatarController::class, 'destroy'])->middleware('throttle:auth-write')->name('avatar.destroy');
+    Route::get('/preferences', [PreferencesController::class, 'edit'])->name('preferences.edit');
+    Route::put('/preferences', [PreferencesController::class, 'update'])->name('preferences.update');
+    Route::delete('/preferences', [PreferencesController::class, 'reset'])->name('preferences.reset');
+    Route::patch('/preferences/appearance', [PreferencesController::class, 'updateAppearance'])
+        ->name('preferences.appearance.update');
 
-    if (Features::enabled(Features::twoFactorAuthentication()) || Features::enabled(Features::passkeys())) {
+    if (Features::enabled(Features::updateProfileInformation())) {
+        Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
+    }
+
+    $totp = Features::enabled(Features::twoFactorAuthentication());
+    $passkeys = Features::enabled(Features::passkeys());
+    $deviceSessions = config('session.driver') === 'database';
+
+    if ($totp || $passkeys || $deviceSessions || Features::enabled(Features::updatePasswords())) {
         Route::get('/security', AuthenticationFactorsController::class)
-            ->middleware('password.confirm')
+            ->middleware($totp || $passkeys ? ['password.confirm'] : [])
             ->name('security');
     }
 
+    if ($deviceSessions) {
+        Route::get('/security/sessions', [AccountSessionsController::class, 'index'])
+            ->name('security.sessions');
+        Route::get('/security/sessions/confirm', [AccountSessionsController::class, 'confirm'])
+            ->middleware('password.confirm')->name('security.sessions.confirm');
+        Route::delete('/security/sessions', [AccountSessionsController::class, 'destroy'])
+            ->middleware(['password.confirm', 'throttle:auth-write'])->name('security.sessions.destroy');
+    }
+
+    if ($totp) {
+        Route::prefix('security')->name('security.')->middleware('password.confirm')->group(function (): void {
+            Route::get('/authenticator/setup', [AuthenticatorEnrollmentController::class, 'show'])
+                ->name('totp.setup');
+            Route::post('/authenticator/setup', [AuthenticatorEnrollmentController::class, 'begin'])
+                ->middleware('throttle:auth-write')->name('totp.begin');
+            Route::post('/authenticator/verify', [AuthenticatorEnrollmentController::class, 'verify'])
+                ->middleware('throttle:auth-write')->name('totp.verify');
+            Route::post('/authenticator/activate', [AuthenticatorEnrollmentController::class, 'activate'])
+                ->middleware('throttle:auth-write')->name('totp.activate');
+            Route::post('/authenticator/cancel', [AuthenticatorEnrollmentController::class, 'cancel'])
+                ->middleware('throttle:auth-write')->name('totp.cancel');
+            Route::get('/recovery-codes', [AuthenticationFactorsController::class, 'showRecovery'])
+                ->name('recovery');
+            Route::post('/recovery-codes/reveal', [AuthenticationFactorsController::class, 'revealRecovery'])
+                ->middleware('throttle:auth-write')->name('recovery.reveal');
+            Route::get('/recovery-codes/replace', [AuthenticationFactorsController::class, 'confirmRecoveryReplacement'])
+                ->name('recovery.confirm');
+            Route::post('/recovery-codes/replace', [AuthenticationFactorsController::class, 'replaceRecovery'])
+                ->middleware('throttle:auth-write')->name('recovery.replace');
+        });
+    }
+
     if (Features::enabled(Features::passkeys())) {
+        Route::get('/security/passkeys/new', [AuthenticationFactorsController::class, 'showPasskeySetup'])
+            ->middleware('password.confirm')
+            ->name('security.passkeys.create');
         Route::patch('/security/passkeys/{passkeyId}', [AuthenticationFactorsController::class, 'renamePasskey'])
             ->whereNumber('passkeyId')
             ->middleware(['password.confirm', 'throttle:auth-write'])

@@ -1,0 +1,165 @@
+.account-preferences-card.ds-card {
+    gap: 0;
+    padding: 0;
+}
+
+@layer components {
+    .account-preferences-fields,
+    .account-preferences-actions,
+    .account-device-settings {
+        padding: var(--space-group) var(--space-panel);
+    }
+
+    .account-preferences-actions,
+    .account-device-settings {
+        border-block-start: 1px solid var(--border);
+        padding-block: 0.8125rem;
+    }
+
+    .account-preferences-actions,
+    .account-device-settings:not([hidden]),
+    .account-device-controls {
+        display: grid;
+        gap: var(--space-action);
+    }
+
+    .account-theme-options {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-action);
+    }
+
+    .account-theme-choice {
+        display: grid;
+        position: relative;
+        min-block-size: 44px;
+        gap: var(--space-action);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-control-token);
+        padding: var(--space-action);
+        cursor: pointer;
+    }
+
+    .account-theme-choice > input {
+        position: absolute;
+    }
+
+    .account-theme-choice:has(input:checked) {
+        border-color: var(--foreground);
+        box-shadow: inset 0 0 0 1px var(--foreground);
+    }
+
+    .account-theme-choice:has(input:focus-visible) {
+        outline: 2px solid var(--ring);
+        outline-offset: 3px;
+    }
+
+    .account-theme-thumbnail {
+        display: grid;
+        position: relative;
+        grid-template-columns: 25% minmax(0, 1fr);
+        gap: 4px;
+        block-size: 3.25rem;
+        padding: 4px;
+        border-radius: 0.375rem;
+        background-color: var(--palette-dark-background);
+    }
+
+    .account-theme-thumbnail > span {
+        border-radius: 0.25rem;
+        background-color: var(--palette-dark-surface);
+    }
+
+    .account-theme-thumbnail > span:first-child {
+        background-color: var(--palette-dark-muted);
+    }
+
+    .account-theme-thumbnail > span:last-child::before,
+    .account-theme-thumbnail > span:last-child::after {
+        content: '';
+        display: block;
+        margin: 4px 5px;
+        inline-size: 38%;
+        block-size: 2px;
+        border-radius: 1px;
+        background: var(--palette-dark-foreground);
+        opacity: 0.6;
+    }
+
+    .account-theme-thumbnail > span:last-child::after {
+        inline-size: 58%;
+        opacity: 0.25;
+    }
+
+    [data-theme-choice='light'] .account-theme-thumbnail {
+        background-color: var(--palette-light-background);
+    }
+
+    [data-theme-choice='light'] .account-theme-thumbnail > span {
+        background-color: var(--palette-light-surface);
+    }
+
+    [data-theme-choice='light'] .account-theme-thumbnail > span:first-child {
+        background-color: var(--palette-light-muted);
+    }
+
+    [data-theme-choice='light'] .account-theme-thumbnail > span:last-child::before,
+    [data-theme-choice='light'] .account-theme-thumbnail > span:last-child::after {
+        background-color: var(--palette-light-foreground);
+    }
+
+    [data-theme-choice='system'] .account-theme-thumbnail::after {
+        content: '';
+        position: absolute;
+        inset: 4px 4px 4px auto;
+        inline-size: 43%;
+        border: 1px solid var(--palette-light-muted);
+        border-radius: 0.25rem;
+        background-color: var(--palette-light-surface);
+    }
+
+    .account-theme-choice__label {
+        display: flex;
+        align-items: center;
+        gap: var(--space-field);
+        font-size: var(--type-support-size);
+        font-weight: 600;
+    }
+
+    .account-theme-choice__check {
+        margin-inline-start: auto;
+        visibility: hidden;
+    }
+
+    .account-theme-choice:has(input:checked) .account-theme-choice__check {
+        visibility: visible;
+    }
+
+    @media (min-width: 40rem) {
+        .account-device-settings:not([hidden]),
+        .account-preferences-actions {
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+        }
+
+        .account-preferences-actions > button:first-child {
+            justify-self: start;
+        }
+
+        .account-device-controls {
+            grid-auto-flow: column;
+        }
+    }
+
+    @media (max-width: 25rem) {
+        .account-preferences-fields,
+        .account-preferences-actions,
+        .account-device-settings {
+            padding-inline: 0.875rem;
+        }
+
+        .account-theme-choice__label > :first-child {
+            display: none;
+        }
+    }
+}

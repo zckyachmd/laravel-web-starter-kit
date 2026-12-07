@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\PendingAuthenticatorEnrollment;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
@@ -33,6 +34,23 @@ class ProtectAuthenticationFactors
                     : redirect()->route('verification.notice');
             }
 
+            // Enrollment must be acknowledged before Fortify's native active columns are written.
+            if ($user instanceof User && $request->routeIs('two-factor.enable', 'two-factor.confirm', 'two-factor.qr-code', 'two-factor.secret-key')) {
+                $response = $request->expectsJson()
+                    ? response()->json(['message' => __('account.authenticator.use_account_enrollment')], 409)
+                    : to_route('account.security', status: 303);
+
+                return $response->header('Cache-Control', 'private, no-store');
+            }
+
+            if ($user instanceof User && $request->routeIs('two-factor.recovery-codes', 'two-factor.regenerate-recovery-codes')) {
+                $response = $request->expectsJson()
+                    ? response()->json(['message' => __('account.security.use_account_recovery')], 409)
+                    : to_route('account.security.recovery', status: 303);
+
+                return $response->header('Cache-Control', 'private, no-store');
+            }
+
             $handle = function () use ($name, $next, $request): Response {
                 return match ($name) {
                     'passkey.registration-options', 'passkey.store' => $this->passkeyCeremony($request, $next, 'registration'),
@@ -46,7 +64,8 @@ class ProtectAuthenticationFactors
                     $account = $user->lockCurrentCredentials();
                     abort_unless($account instanceof User, 403);
                     $response = $handle();
-                    if ($request->routeIs('two-factor.confirm', 'two-factor.disable')) {
+                    if ($request->routeIs('two-factor.disable') && $response->getStatusCode() < 400) {
+                        PendingAuthenticatorEnrollment::query()->where('user_id', $account->id)->delete();
                         $account->setRememberToken(Str::random(60));
                         $account->save();
                     }

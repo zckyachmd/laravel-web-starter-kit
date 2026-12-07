@@ -27,6 +27,12 @@
         @case('log-out')
             <path d="M11 4H5v16h6m3-4 4-4-4-4m-5 4h11" />
             @break
+        @case('lock')
+            <rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3" />
+            @break
+        @case('key')
+            <path d="M21 7a5 5 0 0 1-6.8 4.7L7 19H3v-4l7.3-7.2A5 5 0 1 1 21 7Z" /><path d="M17 7h.01" />
+            @break
         @case('shield')
             <path d="M12 3 5 6v5c0 4 3 8 7 10 4-2 7-6 7-10V6zM9 12l2 2 4-4" />
             @break

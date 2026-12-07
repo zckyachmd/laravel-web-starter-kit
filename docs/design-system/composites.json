@@ -80,20 +80,23 @@
           "values": ["sm", "md", "lg", "2lg", "fullscreen"],
           "default": "md"
         },
-        "level": {"type": "integer", "default": 2}
+        "level": {"type": "integer", "default": 2},
+        "titleSize": {"type": "string", "default": "subsection"},
+        "preventBackdropDismiss": {"type": "boolean", "default": false}
       },
       "slots": {
         "default": "Scrollable body content",
+        "eyebrow": "Optional short context or step label above the title",
         "footer": "Optional footer actions kept outside the scrollable body"
       },
       "attributes": "Native attributes forwarded to the reusable root; classes merge.",
-      "semantics": "Server-visible inline region; native modal on supported JS browsers; confirm uses alertdialog. Native close submits a method=dialog form, with a return link for inline fallback. Size applies to modal.",
+      "semantics": "Server-visible inline region; native modal on supported JS browsers; confirm uses alertdialog. Native close submits a method=dialog form, with a return link for inline fallback. Size applies to modal. Set :prevent-backdrop-dismiss=\"true\" to ignore outside clicks/taps while keeping Escape, Cancel and Close available. Omit it to retain the platform default. Without dialog support, the inline form and return link are unchanged.",
       "states": [
         "inline",
         "open",
         "cancelled"
       ],
-      "keyboard": "Focus enters the initial action; Escape or Cancel returns to context.",
+      "keyboard": "Focus enters the initial action; Escape, Cancel or Close returns to context; focus returns to the opener when present.",
       "example": "<x-composite.dialog title=\"Review changes\" label-id=\"review-title\" return-url=\"/items\">\n    <p>No changes have been applied yet.</p>\n    <x-slot:footer><x-ui.button href=\"/items\" variant=\"outline\">Cancel</x-ui.button></x-slot:footer>\n</x-composite.dialog>",
       "rules": [
         "DS-CMP-001",

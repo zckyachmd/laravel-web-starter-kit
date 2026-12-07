@@ -38,7 +38,7 @@ return [
     */
 
     'views' => true,
-    'home' => '/account',
+    'home' => '/dashboard',
     'prefix' => '',
     'domain' => null,
     // Login and identity normalization is handled by the starter kit.

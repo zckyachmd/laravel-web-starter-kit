@@ -31,4 +31,4 @@ and avoid documenting inactive infrastructure as implemented. A documentation-on
 change should preserve effective values, route names and middleware; when changing
 runtime configuration, verify relevant enabled and disabled modes.
 
-See [M03-01 password authentication](M03-01.md) for deployment flags, the account lifecycle contract and verification evidence.
+See [M03-01 password authentication](M03-01.md) for deployment flags, the account lifecycle contract and verification evidence. See [M03-03 account and security](M03-03.md) for profile, preferences, factors, and visual review.

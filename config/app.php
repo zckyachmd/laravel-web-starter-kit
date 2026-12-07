@@ -87,6 +87,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Application Appearance
+    |--------------------------------------------------------------------------
+    |
+    | This is the default for signed-in users who have not selected their own
+    | appearance. Supported values are "light", "dark", and "system". Guests
+    | keep a separate browser setting.
+    |
+    */
+
+    'appearance' => 'system',
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------
     |
