@@ -43,8 +43,10 @@ class AuthenticatorEnrollmentTest extends TestCase
         $oldRememberToken = $owner->getRememberToken();
 
         $this->get(route('account.security'))->assertOk()->assertDontSee($secret);
-        $this->get($setup.'?step=manual')->assertOk()->assertSee($secret);
-        $this->get($setup.'?step=recovery')->assertOk()->assertDontSee('data-recovery-values', false);
+        $this->get($setup)->assertOk()->assertSee($secret)->assertSee('data-recovery-copy', false)
+            ->assertSee('data-authenticator-stage="app"', false);
+        $this->get($setup.'?step=code')->assertOk()->assertDontSee($secret);
+        $this->get($setup.'?step=recovery')->assertOk()->assertDontSee('data-recovery-download-started', false);
         $this->postJson(route('two-factor.enable'))->assertStatus(409);
         $this->postJson(route('two-factor.confirm'), ['code' => $otp])->assertStatus(409);
         $this->postJson($activate, ['setup' => $pending->nonce, 'stored' => '1'])->assertStatus(409);
@@ -55,7 +57,8 @@ class AuthenticatorEnrollmentTest extends TestCase
         $this->assertNotNull($pending->fresh()->verified_at);
         $this->assertNull($owner->fresh()->two_factor_confirmed_at);
         $this->assertNull($owner->fresh()->two_factor_recovery_codes);
-        $this->get($setup.'?step=recovery')->assertOk()->assertSee('data-recovery-values', false)->assertDontSee($secret);
+        $this->get($setup.'?step=recovery')->assertOk()->assertSee('data-recovery-values', false)
+            ->assertSee('data-recovery-download-started', false)->assertDontSee($secret);
 
         $this->postJson($activate, ['setup' => $pending->nonce])->assertUnprocessable()->assertJsonValidationErrors('stored');
         $this->assertNull($owner->fresh()->two_factor_confirmed_at);

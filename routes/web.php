@@ -75,8 +75,9 @@ Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->
     Route::get('/preferences', [PreferencesController::class, 'edit'])->name('preferences.edit');
     Route::put('/preferences', [PreferencesController::class, 'update'])->name('preferences.update');
     Route::delete('/preferences', [PreferencesController::class, 'reset'])->name('preferences.reset');
+    // The verification screen can change appearance, but not read or change general account preferences.
     Route::patch('/preferences/appearance', [PreferencesController::class, 'updateAppearance'])
-        ->name('preferences.appearance.update');
+        ->withoutMiddleware('verified')->name('preferences.appearance.update');
 
     if (Features::enabled(Features::updateProfileInformation())) {
         Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -103,6 +104,8 @@ Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->
 
     if ($totp) {
         Route::prefix('security')->name('security.')->middleware('password.confirm')->group(function (): void {
+            Route::get('/authenticator/disable', [AuthenticationFactorsController::class, 'confirmAuthenticatorDisable'])
+                ->name('totp.disable.confirm');
             Route::get('/authenticator/setup', [AuthenticatorEnrollmentController::class, 'show'])
                 ->name('totp.setup');
             Route::post('/authenticator/setup', [AuthenticatorEnrollmentController::class, 'begin'])
@@ -128,6 +131,9 @@ Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->
         Route::get('/security/passkeys/new', [AuthenticationFactorsController::class, 'showPasskeySetup'])
             ->middleware('password.confirm')
             ->name('security.passkeys.create');
+        Route::get('/security/passkeys/{passkeyId}/remove', [AuthenticationFactorsController::class, 'confirmPasskeyRemoval'])
+            ->whereNumber('passkeyId')->middleware('password.confirm')
+            ->name('security.passkeys.remove.confirm');
         Route::patch('/security/passkeys/{passkeyId}', [AuthenticationFactorsController::class, 'renamePasskey'])
             ->whereNumber('passkeyId')
             ->middleware(['password.confirm', 'throttle:auth-write'])

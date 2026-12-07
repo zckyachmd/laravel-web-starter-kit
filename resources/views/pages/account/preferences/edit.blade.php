@@ -13,9 +13,9 @@
 <x-pages::account.components.layout tab="preferences" :page-assets="['resources/css/pages/account/preferences.css']">
     <div class="grid gap-group" data-account-preferences>
         @if (session('status') === 'account-preferences-updated')
-            <x-ui.alert variant="success">{{ __('account.preferences.updated') }}</x-ui.alert>
+            <x-composite.toast density="compact" variant="success" icon="circle-check" position="bottom-right" :duration="5000" :title="__('account.preferences.updated')" />
         @elseif (session('status') === 'account-preferences-reset')
-            <x-ui.alert variant="success">{{ __('account.preferences.reset_done') }}</x-ui.alert>
+            <x-composite.toast density="compact" variant="success" icon="circle-check" position="bottom-right" :duration="5000" :title="__('account.preferences.reset_done')" />
         @endif
 
         <x-composite.card class="account-preferences-card">

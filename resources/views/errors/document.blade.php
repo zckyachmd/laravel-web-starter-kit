@@ -2,10 +2,12 @@
     $locale = config('app.locale') === 'id' ? 'id' : 'en';
     $brand = config('app.name') ?: 'Laravel';
     $heading = $status === 401 ? __('app.unauthenticated', [], $locale) : __('errors.'.$messageKey.'.title', [], $locale);
+    $theme = request()->attributes->get('account.theme') ?? request()->cookie('starter_kit_appearance');
+    $theme = in_array($theme, ['system', 'light', 'dark'], true) ? $theme : 'system';
     $reference = \Illuminate\Support\Facades\Context::get('request_id');
 @endphp
 <!doctype html>
-<html lang="{{ $locale }}">
+<html lang="{{ $locale }}" data-theme="{{ $theme }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -56,8 +58,18 @@
             .error-main { grid-template-columns: minmax(0, 1fr); }
             .artwork { display: none; }
         }
-        @media (prefers-color-scheme: dark) {
-            body { --canvas: #111111; --surface: #1c1c1b; --muted-surface: #252523; --ink: #f5f5ef; --muted: #bcbcb4; --line: #42423f; --shadow: rgb(0 0 0 / 27%); }
+        /* Keep standalone error pages independent of the application build. */
+        html[data-theme="dark"] { color-scheme: dark; }
+        html[data-theme="light"] { color-scheme: light; }
+        html[data-theme="system"] { color-scheme: light dark; }
+        body {
+            --canvas: light-dark(#f8f7f2, #111111);
+            --surface: light-dark(#fffef9, #1c1c1b);
+            --muted-surface: light-dark(#f1f0ea, #252523);
+            --ink: light-dark(#232323, #f5f5ef);
+            --muted: light-dark(#555550, #bcbcb4);
+            --line: light-dark(#deded6, #42423f);
+            --shadow: light-dark(rgb(35 35 35 / 7%), rgb(0 0 0 / 27%));
         }
         @media (forced-colors: active) {
             .action, .brand-mark { border: 1px solid ButtonText; }

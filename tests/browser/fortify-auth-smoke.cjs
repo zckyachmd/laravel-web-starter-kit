@@ -85,6 +85,9 @@ async function authTopbarPreferences(browser, origin) {
         await menu.getByRole('link', { name: 'Bahasa Indonesia' }).click();
         await page.getByRole('heading', { name: 'Buat akun', exact: true }).waitFor();
         assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+        await page.goto(origin + '/');
+        assert.equal(await page.locator('[data-ui-appearance]').count(), 0);
+        assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
     } finally {
         await context.close();
     }
@@ -209,7 +212,31 @@ async function accountPreferences(browser, page, engine) {
     await page.locator('#preferences-density-listbox').getByRole('option', { name: 'Compact', exact: true }).click();
     const sidebar = device.getByRole('button', { name: 'Sidebar', exact: true });
     await sidebar.click();
-    await page.reload();
+    // Delay the shell module: its rail must already be narrow before initialization.
+    const shellModule = /\/assets\/admin-[^/]+\.js$/;
+    let allowModule;
+    const blocked = new Promise((resolve) => { allowModule = resolve; });
+    await page.route(shellModule, async (route) => {
+        await blocked;
+        await route.continue();
+    });
+    const breadcrumb = page.locator('p.app-shell-topbar__crumb');
+    let breadcrumbBefore;
+    try {
+        await page.reload({ waitUntil: 'commit' });
+        await page.waitForFunction(() => {
+            const rail = document.getElementById('workspace-sidebar');
+            return rail && getComputedStyle(rail).position === 'sticky';
+        });
+        assert.equal(await page.locator('#workspace-sidebar').evaluate((rail) => rail.offsetWidth), 76);
+        breadcrumbBefore = (await breadcrumb.boundingBox()).x;
+        assert.equal(await page.locator('[data-app-shell]').getAttribute('data-shell-ready'), null);
+    } finally {
+        allowModule();
+    }
+    await page.locator('[data-app-shell][data-shell-ready]').waitFor();
+    await page.unroute(shellModule);
+    assert.ok(Math.abs((await breadcrumb.boundingBox()).x - breadcrumbBefore) < 1, 'Breadcrumb must not jump when the toolbar initializes');
     assert.equal(await page.locator('html').getAttribute('data-density'), 'compact');
     assert.equal(await sidebar.getAttribute('aria-pressed'), 'true');
 
@@ -226,7 +253,7 @@ async function accountPreferences(browser, page, engine) {
         const raw = await second.context.request.get(entry + '/account/preferences?lang=id');
         assert.match(await raw.text(), /<html lang="en" data-theme="dark"/);
         assert.notEqual(await second.page.locator('html').getAttribute('data-density'), 'compact');
-        assert.equal(await second.page.locator('[data-app-shell]').getAttribute('data-shell-collapsed'), null);
+        assert.equal(await second.page.locator('html').getAttribute('data-shell-collapsed'), null);
     } finally {
         await second.context.close();
     }
@@ -528,29 +555,71 @@ async function accountSecurity(page, engine) {
     await page.getByRole('button', { name: 'Siapkan autentikator', exact: true }).click();
     await page.waitForURL(enabled + '/account/security/authenticator/setup');
     const dialog = page.getByRole('dialog');
-    const sensitive = dialog.locator('[data-authenticator-sensitive]');
+    const currentStep = dialog.locator('.account-authenticator-steps [aria-current="step"]');
+    assert.equal((await currentStep.innerText()).trim(), 'Pindai');
+    assert.equal(await dialog.locator('.account-authenticator-steps li').count(), 3);
+    assert.equal(await dialog.locator('.account-authenticator-steps').evaluate((el) =>
+        [...el.children].every((item) => getComputedStyle(item, '::before').height === '4px')), true);
+    const sensitive = dialog.locator('.account-authenticator-scan__code');
     await sensitive.waitFor();
     await accountProtectedDialog(page, dialog, { minWidth: 360, touch: true });
     const qr = await sensitive.boundingBox();
     assert.ok(qr && qr.width >= 180 && qr.width <= 250, 'QR stays prominent but fits inside the mobile modal');
-    await captureProfile(page, engine, 'account-authenticator-qr-mobile-redacted', { mask: [sensitive] });
-    await dialog.getByRole('link', { name: 'Pakai kunci manual', exact: true }).click();
-    const manual = sensitive.locator('code');
-    await manual.waitFor();
+    const zoom = dialog.locator('[data-authenticator-zoom]');
+    await zoom.press('Enter');
+    assert.equal(await zoom.getAttribute('aria-pressed'), 'true');
+    await page.waitForFunction((width) => document.getElementById('account-authenticator-qr').offsetWidth > width + 40, qr.width);
+    await zoom.press('Space');
+    await page.waitForFunction((width) => document.getElementById('account-authenticator-qr').offsetWidth === width, qr.width);
+    const apps = dialog.locator('details').filter({ hasText: 'Google Authenticator' });
+    await apps.locator('summary').click();
+    assert.equal(await apps.locator('a[rel="noopener noreferrer"]').count(), 3);
+    await apps.locator('summary').click();
+    const manual = dialog.locator('figcaption code');
     const secretKey = await manual.textContent();
-    await captureProfile(page, engine, 'account-authenticator-manual-mobile-redacted', { mask: [sensitive] });
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await dialog.locator('figcaption [data-recovery-copy]').press('Enter');
+    await dialog.locator('[data-recovery-copied]:not([hidden])').waitFor();
+    assert.ok(await page.evaluate(() => navigator.clipboard.readText()) === secretKey, 'QR caption copies the setup key');
+    await dialog.locator('[data-recovery-copied] [data-ui-toast-close]').click();
+    await captureProfile(page, engine, 'account-authenticator-qr-mobile-redacted', { mask: [sensitive, manual] });
     await dialog.getByRole('link', { name: 'Lanjut ke kode', exact: true }).click();
     await dialog.locator('[name="code"]').waitFor();
+    assert.match(await currentStep.innerText(), /Verifikasi/);
     await captureProfile(page, engine, 'account-authenticator-verify-mobile');
     if (Date.now() % 30000 > 27500) await new Promise((resolve) => setTimeout(resolve, 2700));
     await dialog.locator('[name="code"]').fill(authenticatorCode(secretKey));
     await dialog.getByRole('button', { name: 'Verifikasi kode', exact: true }).click();
     const activate = dialog.getByRole('button', { name: 'Aktifkan 2FA', exact: true });
     await activate.waitFor();
+    assert.match(await currentStep.innerText(), /Simpan/);
+    assert.equal(await dialog.locator('[data-step-complete]').count(), 2);
     assert.equal(await activate.isEnabled(), false);
     const stagedCodes = dialog.locator('[data-recovery-values]');
     await stagedCodes.waitFor();
     await captureProfile(page, engine, 'account-authenticator-ack-mobile-redacted', { mask: [stagedCodes] });
+    const recoveryActions = dialog.locator('.account-recovery-actions');
+    const narrowViewport = page.viewportSize();
+    await page.setViewportSize({ width: 320, height: narrowViewport.height });
+    await recoveryActions.getByRole('button', { name: 'Salin kode', exact: true }).waitFor();
+    const row = await recoveryActions.evaluate((el) => {
+        const [copy, download] = [...el.querySelectorAll('button')].map((button) => button.getBoundingClientRect());
+        return { width: el.offsetWidth, copy: copy.width, download: download.width, aligned: copy.top === download.top, gap: download.left - copy.right };
+    });
+    assert.ok(row.aligned && Math.abs(row.copy - row.download) < 1);
+    assert.ok(Math.abs(row.width - row.copy - row.download - row.gap) < 1);
+    await page.setViewportSize(narrowViewport);
+    await dialog.getByRole('button', { name: 'Salin kode', exact: true }).click();
+    const copyToast = dialog.locator('[data-recovery-copied][data-ui-toast-enhanced]:not([hidden])');
+    await copyToast.waitFor();
+    assert.equal(await copyToast.getAttribute('data-toast-density'), 'compact');
+    assert.equal(await activate.isEnabled(), false, 'Copying does not acknowledge secure storage');
+    const downloadSaved = page.waitForEvent('download');
+    await dialog.getByRole('button', { name: 'Unduh kode', exact: true }).click();
+    assert.equal((await downloadSaved).suggestedFilename(), 'recovery-codes.txt');
+    await dialog.locator('[data-recovery-download-started]:not([hidden])').waitFor();
+    assert.equal(await dialog.locator('[data-recovery-download-started]').getAttribute('data-toast-position'), 'bottom-right');
+    assert.equal(await activate.isEnabled(), false, 'Downloading does not acknowledge secure storage');
     await dialog.locator('[name="stored"]').check();
     assert.equal(await activate.isEnabled(), true);
     await activate.click();
@@ -624,29 +693,44 @@ async function accountSecurity(page, engine) {
         ]);
         await page.locator('a[href$="/account/security/passkeys/new"]').click();
         await wizard.locator('[data-account-passkey-wizard]').waitFor();
+        assert.equal(await wizard.locator('[data-overlay-initial]').evaluate((heading) => document.activeElement === heading), true);
         assert.equal(await wizard.locator('[data-passkey-submit]').evaluate((button) => button.form?.id), 'account-passkey-registration');
-        assert.equal(await wizard.locator('[data-passkey-done]').isVisible(), false);
         await captureProfile(page, engine, 'account-passkey-guide-mobile');
         await wizard.locator('input[name="name"]').fill('Laptop browser test');
         await wizard.locator('[data-passkey-submit]').click();
-        try {
-            await wizard.locator('[data-passkey-success-name]').filter({ hasText: /^Laptop browser test$/ }).waitFor({ timeout: 15000 });
-        } catch (error) {
-            // Log only localized feedback, never a credential, challenge, or form payload.
-            const feedback = await wizard.locator('form[data-mode="register"] [role="status"]').textContent();
-            throw new Error('Passkey setup did not show success: ' + feedback, { cause: error });
-        }
-        assert.equal(await wizard.locator('[data-passkey-submit]').isVisible(), false);
-        assert.equal(await wizard.locator('[data-passkey-cancel]').isVisible(), false);
+        await page.waitForURL(enabled + '/account/security#passkeys-title');
+        await page.locator('[data-ui-toast-enhanced]').getByText('Passkey ditambahkan.', { exact: true }).waitFor();
+        const entry = page.locator('[data-account-passkey]').filter({ hasText: 'Laptop browser test' });
+        await entry.getByText('Belum pernah dipakai', { exact: true }).waitFor();
+        assert.equal(await entry.locator('details').getAttribute('open'), null);
+        await entry.locator('summary').press('Enter');
+        await entry.getByRole('textbox', { name: 'Nama passkey' }).waitFor();
+        assert.equal(await entry.locator('time[datetime]').count(), 1);
         await captureProfile(page, engine, 'account-passkey-success-mobile');
-        await wizard.locator('[data-passkey-done]').click();
-        await page.waitForURL(enabled + '/account/security');
-        await page.getByText('Laptop browser test', { exact: true }).waitFor();
     } finally {
         await webauthn.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId });
         await webauthn.detach();
     }
     console.log('chromium: account authenticator staging, acknowledgement, protected recovery reveal/copy/download and replacement passed.');
+}
+
+async function passkeyOriginFeedback(browser, engine) {
+    if (engine !== 'chromium') return;
+    const alternate = new URL(enabled);
+    alternate.hostname = alternate.hostname === 'localhost' ? '127.0.0.1' : 'localhost';
+    const { context, page } = await open(browser, alternate.origin);
+    try {
+        let started = false;
+        page.on('request', (request) => { if (request.url().endsWith('/passkeys/login/options')) started = true; });
+        await page.goto(alternate.origin + '/login/passkey?lang=id');
+        const form = page.locator('[data-passkey-form]');
+        await form.getByRole('status').filter({ hasText: /^Passkey tidak tersedia di halaman ini\.$/ }).waitFor();
+        assert.equal(await form.getAttribute('data-allowed-origins'), null);
+        assert.equal(await form.locator('button[type="submit"]').isDisabled(), true);
+        assert.equal(started, false);
+    } finally {
+        await context.close();
+    }
 }
 
 async function signupAndVerificationGate(browser, engine) {
@@ -667,6 +751,15 @@ async function signupAndVerificationGate(browser, engine) {
         await page.waitForURL(enabled + '/email/verify');
         await page.getByRole('heading', { name: 'Verifikasi alamat email' }).waitFor();
         assert.equal(await page.locator('form[action$="/email/verification-notification"]').count(), 1);
+        await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+        const changeTheme = page.waitForResponse((response) =>
+            response.url().endsWith('/account/preferences/appearance') && response.status() === 204);
+        await page.locator('button[data-ui-appearance]').click();
+        await changeTheme;
+        await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+        const fullPreferences = await context.request.get(enabled + '/account/preferences', { maxRedirects: 0 });
+        assert.equal(fullPreferences.status(), 302);
+        assert.equal(new URL(fullPreferences.headers().location, enabled).pathname, '/email/verify');
 
         const dashboard = await context.request.get(enabled + '/dashboard', { maxRedirects: 0 });
         assert.equal(dashboard.status(), 302);
@@ -677,6 +770,24 @@ async function signupAndVerificationGate(browser, engine) {
         await page.waitForURL((url) => url.origin === enabled && url.pathname === '/dashboard');
         await page.locator('[data-app-shell]').waitFor();
         await page.goto(enabled + '/user/confirm-password');
+        assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+        assert.equal(await page.locator('[data-auth-preferences] a[href$="/account/preferences"]').count(), 0);
+        await page.locator('button[data-ui-appearance]').click();
+        await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+        const back = page.getByRole('link', { name: 'Batal dan kembali', exact: true });
+        const alignment = await back.evaluate((element) => {
+            const icon = element.querySelector('svg').getBoundingClientRect();
+            const label = element.querySelector('.ui-button__back-label').getBoundingClientRect();
+            return {
+                gap: label.x - icon.right,
+                center: Math.abs(label.y + label.height / 2 - icon.y - icon.height / 2),
+                height: element.getBoundingClientRect().height,
+            };
+        });
+        assert.ok(alignment.center < 1 && alignment.gap >= 5 && alignment.gap <= 7 && alignment.height >= 44);
+        await back.press('Enter');
+        await page.waitForURL(enabled + '/dashboard');
+        await page.goto(enabled + '/user/confirm-password');
         const confirm = page.locator('form.auth-form[action$="/user/confirm-password"]');
         await confirm.locator('[name="password"]').fill(password);
         await confirm.getByRole('button', { name: 'Konfirmasi', exact: true }).click();
@@ -685,7 +796,9 @@ async function signupAndVerificationGate(browser, engine) {
         await accountSecurity(page, engine);
         const accountMenu = page.locator('.app-shell-account-menu');
         await accountMenu.locator('summary').click();
-        await accountMenu.getByRole('link', { name: 'Ganti kata sandi', exact: true }).click();
+        assert.equal(await accountMenu.locator('a[href$="/account/preferences"], a[href$="/account/password"]').count(), 0);
+        await accountMenu.locator('a[href$="/account/security"]').click();
+        await page.getByRole('link', { name: 'Ganti kata sandi', exact: true }).click();
         await page.waitForURL(enabled + '/account/password');
         const update = page.locator('form.auth-form[action$="/user/password"]');
         if (engine === 'chromium') {
@@ -714,6 +827,7 @@ async function signupAndVerificationGate(browser, engine) {
         try {
             const browser = await type.launch(engine === 'chromium' ? { executablePath: process.env.SELECT_CHROMIUM_PATH || undefined } : {});
             try {
+                await passkeyOriginFeedback(browser, engine);
                 await authTopbarPreferences(browser, enabled);
                 console.log(engine + ': auth language and theme persist through navigation at 320px.');
                 await signInAndOut(browser, engine);
@@ -721,7 +835,7 @@ async function signupAndVerificationGate(browser, engine) {
                 await requestPasswordReset(browser, engine);
                 console.log(engine + ': equivalent reset feedback, SMTP HTML/plain delivery and reset via captured link passed.');
                 await signupAndVerificationGate(browser, engine);
-                console.log(engine + ': flags, registration, SMTP verification, password confirmation and account-menu password change passed.');
+                console.log(engine + ': flags, registration, SMTP verification, password confirmation and password change via Account Security passed.');
             } finally {
                 await browser.close();
             }

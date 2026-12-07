@@ -177,7 +177,11 @@ class AuthBackendTest extends TestCase
         $this->get('/account/password')->assertRedirect('/login');
         $this->post('/login', ['login' => $user->email, 'password' => self::PASSWORD])->assertRedirect();
 
-        $this->get('/dashboard')->assertOk()->assertSee(route('account.password.edit'));
+        $this->get('/dashboard')->assertOk()
+            ->assertDontSee(route('account.password.edit'))
+            ->assertSee(route('account.profile.show'));
+        $this->withSession(['auth.password_confirmed_at' => time()])
+            ->get('/account/security')->assertOk()->assertSee(route('account.password.edit'));
         $this->get('/account/password')->assertOk()
             ->assertSee(route('user-password.update'))
             ->assertSee('name="_method" value="PUT"', false)

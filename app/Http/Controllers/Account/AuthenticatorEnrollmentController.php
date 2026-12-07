@@ -27,10 +27,10 @@ class AuthenticatorEnrollmentController
         }
 
         $requested = $request->query->all()['step'] ?? 'app';
-        $step = $pending->verified_at ? 'recovery' : (in_array($requested, ['app', 'manual', 'large', 'code'], true) ? $requested : 'app');
-        $secret = $step === 'manual' ? $enrollment->secret($pending) : null;
+        $step = $pending->verified_at ? 'recovery' : (in_array($requested, ['app', 'code'], true) ? $requested : 'app');
+        $secret = $step === 'app' ? $enrollment->secret($pending) : null;
         $qr = null;
-        if (in_array($step, ['app', 'large'], true)) {
+        if ($step === 'app') {
             // Fortify’s renderer reads the model attribute; this is an unsaved copy.
             $qr = (clone $account)->forceFill(['two_factor_secret' => $pending->encrypted_secret])->twoFactorQrCodeSvg();
         }

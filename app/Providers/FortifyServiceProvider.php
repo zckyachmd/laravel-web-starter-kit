@@ -36,6 +36,7 @@ use Laravel\Fortify\Http\Controllers\PasswordController;
 use Laravel\Fortify\Http\Controllers\VerifyEmailController;
 use Laravel\Fortify\Http\Responses\FailedPasswordResetResponse as InvalidResetResponse;
 use Laravel\Passkeys\Contracts\PasskeyUser;
+use Laravel\Passkeys\Events\PasskeyRegistered;
 use Laravel\Passkeys\Passkeys;
 
 class FortifyServiceProvider extends ServiceProvider
@@ -110,6 +111,14 @@ class FortifyServiceProvider extends ServiceProvider
         });
 
         Passkeys::authorizeLoginUsing(static fn (Request $request, PasskeyUser $user): bool => $user instanceof User && $user->is_active);
+
+        Event::listen(PasskeyRegistered::class, static function (): void {
+            $request = request();
+
+            if ($request->routeIs('passkey.store') && $request->hasSession()) {
+                $request->session()->flash('status', 'passkey-registered');
+            }
+        });
 
         Event::listen(TwoFactorAuthenticationChallenged::class, static function (TwoFactorAuthenticationChallenged $event): void {
             /** @var User $user */

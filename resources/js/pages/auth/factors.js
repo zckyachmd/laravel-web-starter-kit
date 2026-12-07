@@ -2,19 +2,17 @@ const authenticator = window.PublicKeyCredential;
 for (const form of document.querySelectorAll('[data-passkey-form]')) {
     const registering = form.dataset.mode === 'register';
     const parseOptions = registering ? 'parseCreationOptionsFromJSON' : 'parseRequestOptionsFromJSON';
-    const canUsePasskeys = window.isSecureContext
-        && typeof authenticator?.[parseOptions] === 'function'
+    const canUsePasskeys = typeof authenticator?.[parseOptions] === 'function'
         && typeof authenticator?.prototype?.toJSON === 'function';
 
     const wizard = registering ? form.closest('[data-account-passkey-wizard]') : null;
     const button = wizard?.querySelector('[data-passkey-submit]') ?? form.querySelector('button[type="submit"]');
     const feedback = form.querySelector('[role="status"]');
-    const guide = wizard?.querySelector('[data-passkey-guide]');
-    const success = wizard?.querySelector('[data-passkey-success]');
     const name = registering ? form.elements.namedItem('name') : null;
     name?.addEventListener('input', () => name.setCustomValidity(''));
-    if (!canUsePasskeys) {
-        feedback.textContent = form.dataset.unsupported;
+    const validOrigin = window.isSecureContext && form.dataset.originAllowed === 'true';
+    if (!validOrigin || !canUsePasskeys) {
+        feedback.textContent = validOrigin ? form.dataset.unsupported : form.dataset.unavailable;
         continue;
     }
 
@@ -67,17 +65,7 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
             if (registering) {
                 const confirmation = await result.json();
                 if (confirmation.status !== 'passkey-registered' || typeof confirmation.id !== 'string') throw new Error();
-                if (!success || !guide) {
-                    window.location.reload();
-                    return;
-                }
-                guide.hidden = true;
-                success.hidden = false;
-                button.hidden = true;
-                wizard.querySelector('[data-passkey-cancel]').hidden = true;
-                wizard.querySelector('[data-passkey-done]').hidden = false;
-                success.querySelector('[data-passkey-success-name]').textContent = confirmation.name ?? payload.name;
-                success.querySelector('[data-passkey-success-heading]').focus();
+                window.location.assign(form.dataset.return);
                 return;
             }
 
@@ -85,9 +73,9 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
             const destination = new URL(data.redirect ?? '/dashboard', window.location.origin);
             window.location.assign(destination.origin === window.location.origin ? destination.href : '/dashboard');
         } catch (error) {
-            feedback.textContent = error?.name === 'NotAllowedError' || error?.name === 'AbortError'
+            feedback.textContent = ['NotAllowedError', 'AbortError'].includes(error?.name)
                 ? form.dataset.cancelled
-                : form.dataset.error;
+                : error?.name === 'SecurityError' ? form.dataset.unavailable : form.dataset.error;
         } finally {
             form.removeAttribute('aria-busy');
             button.disabled = false;

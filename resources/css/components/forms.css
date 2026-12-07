@@ -42,23 +42,27 @@
 .ui-input[type='search'] { appearance: none; }
 
 .ui-file-input {
-    min-width: 0;
-    max-width: 100%;
-    padding: 0;
-    padding-inline-end: var(--control-padding-x);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    padding: var(--space-field) var(--space-action);
+    color: var(--muted-foreground);
 }
 .ui-file-input::file-selector-button {
-    min-height: calc(var(--control-height) - 2px);
-    margin-inline-end: var(--control-gap);
-    padding-inline: var(--control-padding-x);
-    border: 0;
-    border-inline-end: 1px solid var(--control-boundary);
+    min-block-size: 2rem;
+    max-inline-size: 65%;
+    margin-inline-end: var(--space-action);
+    padding-inline: var(--space-action);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius-control-token) - .25rem);
     background: var(--secondary);
     color: var(--secondary-foreground);
     font: inherit;
-    font-weight: 550;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
     cursor: pointer;
 }
+.ui-file-input:not(:disabled)::file-selector-button:hover { background: var(--muted); }
 .ui-file-input:disabled::file-selector-button { color: var(--muted-foreground); cursor: not-allowed; }
 
 .ui-password-input {

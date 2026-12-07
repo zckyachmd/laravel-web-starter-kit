@@ -19,7 +19,7 @@
         </x-slot:footer>
     </x-composite.dialog>
 @else
-    <x-composite.dialog :title="__('account.avatar.title')" label-id="manage-account-avatar" :return-url="route('account.profile.show')" :prevent-backdrop-dismiss="true" aria-describedby="manage-account-avatar-description">
+    <x-composite.dialog :title="__('account.avatar.title')" label-id="manage-account-avatar" :return-url="route('account.profile.show')" :prevent-backdrop-dismiss="true" :focus-title="true" aria-describedby="manage-account-avatar-description">
         <x-ui.text id="manage-account-avatar-description" tone="muted">{{ __('account.avatar.description') }}</x-ui.text>
         <div class="flex flex-wrap items-center gap-group">
             <x-ui.avatar :name="$account->name" :src="$avatar" size="lg" data-account-avatar-current>{{ $initials }}</x-ui.avatar>
@@ -35,7 +35,7 @@
             @method('PUT')
             <x-ui.label for="account-avatar-photo">{{ __('account.avatar.file') }}</x-ui.label>
             <x-ui.input id="account-avatar-photo" name="photo" type="file" size="lg" accept="image/jpeg,image/png,image/webp"
-                aria-describedby="account-avatar-photo-hint" :error="$photoError ?: null" required data-overlay-initial />
+                aria-describedby="account-avatar-photo-hint" :error="$photoError ?: null" required />
             <x-ui.text id="account-avatar-photo-hint" tone="muted" size="sm">{{ __('account.avatar.file_hint') }}</x-ui.text>
             @if ($photoError)
                 <p id="account-avatar-photo-error" class="text-sm text-danger" role="alert">{{ $photoError }}</p>

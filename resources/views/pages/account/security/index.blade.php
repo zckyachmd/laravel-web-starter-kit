@@ -5,7 +5,10 @@
     ...($codes !== null || $wizard !== null ? ['resources/js/pages/account/recovery-codes.js'] : []),
 ]">
     @php($status = session('status'))
-    @if (is_string($status) && \Illuminate\Support\Facades\Lang::has('auth-factors.status.'.$status))
+    @if (in_array($status, ['passkey-renamed', 'passkey-registered', 'passkey-deleted', 'two-factor-authentication-disabled'], true))
+        <x-composite.toast density="compact" variant="success" icon="circle-check" position="bottom-right" :duration="5000"
+            :title="__('auth-factors.status.'.$status)" />
+    @elseif (is_string($status) && \Illuminate\Support\Facades\Lang::has('auth-factors.status.'.$status))
         <x-ui.alert>{{ __('auth-factors.status.'.$status) }}</x-ui.alert>
     @endif
 
@@ -59,11 +62,7 @@
                     </div>
                     <div class="flex flex-wrap gap-action">
                         <x-ui.button :href="route('account.security.recovery')" variant="outline" size="lg">{{ __('account.security.recovery_open') }}</x-ui.button>
-                        <form method="post" action="{{ route('two-factor.disable') }}">
-                            @csrf
-                            @method('DELETE')
-                            <x-ui.button type="submit" variant="ghost" size="lg">{{ __('auth-factors.totp_disable') }}</x-ui.button>
-                        </form>
+                        <x-ui.button :href="route('account.security.totp.disable.confirm')" variant="ghost" size="lg">{{ __('auth-factors.totp_disable') }}</x-ui.button>
                     </div>
                 </div>
             @endif
@@ -83,38 +82,14 @@
                 <x-ui.button :href="route('account.security.passkeys.create')" size="lg">{{ __('auth-factors.passkey_add') }}</x-ui.button>
             </div>
             @if ($passkeys->isNotEmpty())
-                <ul class="auth-factor-passkeys">
+                <ul class="account-passkey-list" role="list">
                     @foreach ($passkeys as $passkey)
-                        <li>
-                            <span>{{ $passkey->name }}</span>
-                            <form method="post" action="{{ route('passkey.destroy', $passkey) }}">
-                                @csrf
-                                @method('DELETE')
-                                <x-ui.button type="submit" variant="outline" size="sm" :aria-label="__('auth-factors.passkey_remove_named', ['name' => $passkey->name])">{{ __('auth-factors.passkey_remove') }}</x-ui.button>
-                            </form>
-                            @php($renameErrors = $errors->getBag('renamePasskey'.$passkey->id))
-                            <details class="auth-factor-rename" @if ($renameErrors->any()) open @endif>
-                                <summary class="auth-text-link" aria-label="{{ __('auth-factors.passkey_rename_named', ['name' => $passkey->name]) }}">
-                                    {{ __('auth-factors.passkey_rename') }}
-                                </summary>
-                                <form class="auth-form" method="post" action="{{ route('account.security.passkeys.update', $passkey) }}">
-                                    @csrf
-                                    @method('PATCH')
-                                    <div class="auth-field">
-                                        <x-ui.label :for="'passkey-label-'.$passkey->id">{{ __('auth-factors.passkey_name') }}</x-ui.label>
-                                        <x-ui.input :id="'passkey-label-'.$passkey->id" name="name" required maxlength="100"
-                                            :value="$renameErrors->any() && is_string(old('name')) ? old('name') : $passkey->name"
-                                            :error="$renameErrors->first('name')" />
-                                        @if ($renameErrors->any())
-                                            <x-ui.text :id="'passkey-label-error-'.$passkey->id">{{ $renameErrors->first('name') }}</x-ui.text>
-                                        @endif
-                                    </div>
-                                    <x-ui.button type="submit" size="sm">{{ __('auth-factors.passkey_save_name') }}</x-ui.button>
-                                </form>
-                            </details>
-                        </li>
+                        <x-pages::account.security.components.passkey-row :$passkey
+                            :timezone="$user->preferences?->timezone ?? \App\Support\AccountPreferences::defaultTimezone()" />
                     @endforeach
                 </ul>
+            @else
+                <x-ui.text tone="muted" size="sm">{{ __('auth-factors.passkey_empty') }}</x-ui.text>
             @endif
         </x-composite.card>
     @endisset
@@ -138,6 +113,8 @@
         <x-pages::account.security.components.authenticator-wizard :$wizard />
     @elseif ($overlay === 'passkey-setup' && $passkeys !== null)
         <x-pages::account.security.components.passkey-wizard />
+    @elseif ($overlay === 'disable-authenticator' || ($overlay === 'remove-passkey' && $removal))
+        <x-pages::account.security.components.factor-removal :$removal />
     @elseif ($overlay === 'recovery' || $overlay === 'replace-recovery')
         <x-pages::account.security.components.recovery-dialog :$overlay :$codes :$rotated />
     @endif

@@ -101,6 +101,7 @@ return [
         'no_authenticator' => 'Tidak bisa membuka autentikator?',
     ],
     'links' => [
+        'verification_navigation' => 'Opsi verifikasi',
         'back_to_dashboard' => 'Kembali ke dasbor',
         'logout' => 'Keluar',
         'change_email' => 'Gunakan email lain',

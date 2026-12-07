@@ -2,8 +2,9 @@ const states = new WeakMap();
 const notices = new Set();
 const preferences = new Map();
 const decks = new Map();
-const announcementRegions = new Map();
-const announcementQueues = new Map();
+const announcers = new WeakMap();
+const modalLanes = new WeakMap();
+let nextModalLane = 0;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const maxVisible = 3;
 let resizeFrame;
@@ -176,10 +177,13 @@ function layout() {
         }
         const position = positionOf(toast);
         const column = narrow ? 'shared' : position.physical;
-        const key = position.edge + ':' + column;
+        const modal = state.anchor.parentElement?.closest('dialog[open]');
+        if (modal && !modalLanes.has(modal)) modalLanes.set(modal, ++nextModalLane);
+        const scope = modal ? modalLanes.get(modal) + ':' : '';
+        const key = scope + position.edge + ':' + column;
         let group = groups.get(key);
         if (!group) {
-            group = { edge: position.edge, column, entries: [] };
+            group = { edge: position.edge, column, scope, entries: [] };
             groups.set(key, group);
         }
         state.lane = key;
@@ -205,7 +209,7 @@ function layout() {
         const autoOpen = Boolean(focusedDeck || hovered || focused && !focused.state.gestureTouch);
         const expanded = entries.length > 1 && (current.override ?? autoOpen);
         const blocked = document.hidden || expanded || Boolean(focused || hovered);
-        const opposite = (group.edge === 'top' ? 'bottom' : 'top') + ':' + group.column;
+        const opposite = group.scope + (group.edge === 'top' ? 'bottom' : 'top') + ':' + group.column;
         const hasOpposite = groups.has(opposite);
         const gap = rootFont * 0.65;
         const available = Math.max(1, height - rootFont * 2);
@@ -259,21 +263,23 @@ function announce(toast) {
     message.dataset.toastRole = role;
     message.removeAttribute('role');
 
-    let region = announcementRegions.get(role);
-    if (!region) {
-        region = document.createElement('div');
+    const host = toast.closest('dialog[open]') ?? document.body;
+    let channels = announcers.get(host);
+    if (!channels) {
+        channels = new Map();
+        announcers.set(host, channels);
+    }
+    let queue = channels.get(role);
+    if (!queue) {
+        const region = document.createElement('div');
         region.className = 'sr-only';
         region.setAttribute('role', role);
         region.setAttribute('aria-atomic', 'true');
-        document.body.append(region);
-        announcementRegions.set(role, region);
+        host.append(region);
+        queue = { region, pending: [], running: false };
+        channels.set(role, queue);
     }
-
-    let queue = announcementQueues.get(role);
-    if (!queue) {
-        queue = { pending: [], running: false };
-        announcementQueues.set(role, queue);
-    }
+    const { region } = queue;
     queue.pending.push(text);
     if (queue.running) return;
     queue.running = true;

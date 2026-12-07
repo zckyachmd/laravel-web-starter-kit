@@ -16,7 +16,7 @@
 <section id="listing-preview" data-listing-preview class="grid min-w-0 gap-group">
     @if (($mode === 'edit' && $selected) || $mode === 'create')
         <div class="grid gap-field">
-            <a class="ds-text-link" href="{{ $returnUrl }}">{{ __('workspace.listings.back') }}</a>
+            <x-ui.button :href="$returnUrl" variant="back">{{ __('workspace.listings.back') }}</x-ui.button>
             <x-ui.heading level="2" size="title">{{ __($mode === 'create' ? 'workspace.new_workspace' : 'workspace.listings.edit_heading') }}</x-ui.heading>
             <x-ui.text tone="muted">{{ __('workspace.listings.session_only') }}</x-ui.text>
         </div>

@@ -57,6 +57,38 @@ class AuthenticationFactorsTest extends TestCase
             ->assertSee(route('passkey.store'));
     }
 
+    public function test_web_factor_removals_require_confirmation_and_return_with_success_feedback(): void
+    {
+        $account = User::factory()->create(['password' => self::PASSWORD]);
+        app(EnableTwoFactorAuthentication::class)($account);
+        $account->forceFill(['two_factor_confirmed_at' => now()])->save();
+        $key = $account->passkeys()->create(['name' => 'Personal test key', 'credential_id' => 'local-test-key', 'credential' => []]);
+        $foreign = User::factory()->create()->passkeys()->create(['name' => 'Other test key', 'credential_id' => 'other-test-key', 'credential' => []]);
+
+        $this->actingAs($account)->get(route('account.security.totp.disable.confirm'))
+            ->assertRedirect(route('password.confirm'));
+        $this->withSession(['auth.password_confirmed_at' => time()])
+            ->get(route('account.security.totp.disable.confirm'))->assertOk()
+            ->assertSee('data-overlay-prevent-backdrop-dismiss', false);
+        $this->get(route('account.security.passkeys.remove.confirm', $foreign))->assertNotFound();
+        $this->get(route('account.security.passkeys.remove.confirm', $key))->assertOk()
+            ->assertSee('Personal test key')
+            ->assertSee('data-overlay-prevent-backdrop-dismiss', false);
+        $this->delete(route('passkey.destroy', $key))->assertSessionHasErrors('confirmed');
+        $this->assertModelExists($key);
+        $this->delete(route('passkey.destroy', $key), ['confirmed' => '1'])
+            ->assertStatus(303)->assertRedirectToRoute('account.security')->assertSessionHas('status', 'passkey-deleted');
+        $this->assertModelMissing($key);
+        $this->assertModelExists($foreign);
+
+        $this->delete(route('two-factor.disable'))->assertSessionHasErrors('confirmed');
+        $this->assertNotNull($account->fresh()->two_factor_confirmed_at);
+        $this->delete(route('two-factor.disable'), ['confirmed' => '1'])
+            ->assertStatus(303)->assertRedirectToRoute('account.security')->assertSessionHas('status', 'two-factor-authentication-disabled');
+        $this->assertNull($account->fresh()->two_factor_confirmed_at);
+        $this->assertNull($account->fresh()->two_factor_recovery_codes);
+    }
+
     public function test_active_recovery_requires_a_deliberate_reveal_and_rotation_invalidates_the_old_set(): void
     {
         $password = self::PASSWORD;

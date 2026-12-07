@@ -1,6 +1,6 @@
 <x-pages::workspace.components.admin-shell :logout-url="route('logout')" :title="__('admin-users.details')" :locale-query="$query">
     <div class="grid min-w-0 gap-group">
-        <x-ui.button :href="route('admin.users.index', $query)" variant="ghost" leading-icon="chevron-left" class="justify-self-start">
+        <x-ui.button :href="route('admin.users.index', $query)" variant="back">
             {{ __('admin-users.back') }}
         </x-ui.button>
         <header class="app-shell-page-heading">

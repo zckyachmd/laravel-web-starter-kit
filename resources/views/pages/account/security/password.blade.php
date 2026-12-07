@@ -8,7 +8,7 @@
         </header>
 
         @if ($status)
-            <x-ui.alert variant="success">{{ $status }}</x-ui.alert>
+            <x-composite.toast density="compact" variant="success" icon="circle-check" position="bottom-right" :duration="5000" :title="$status" />
         @endif
         @if ($errors->any())
             <x-ui.alert variant="danger">{{ __('auth-screens.messages.form_error') }}</x-ui.alert>

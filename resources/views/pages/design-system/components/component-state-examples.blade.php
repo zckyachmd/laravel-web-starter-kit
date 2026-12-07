@@ -72,6 +72,7 @@
                 <x-composite.toast
                     :id="'toast-preview-'.$position"
                     :position="$position"
+                    :density="$position === 'bottom-end' ? 'compact' : 'comfortable'"
                     :variant="$example['variant']"
                     :duration="$example['duration'] ?? null"
                     :progress="$position === 'top-start'"

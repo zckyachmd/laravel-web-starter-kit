@@ -41,6 +41,17 @@ class PublicSurfaceTest extends TestCase
             ->assertDontSee('<form', false);
     }
 
+    public function test_standalone_error_page_uses_only_allowlisted_browser_appearance(): void
+    {
+        config(['app.debug' => false]);
+
+        $this->withUnencryptedCookie('starter_kit_appearance', 'dark')
+            ->get('/missing-appearance-specimen')->assertNotFound()->assertSee('data-theme="dark"', false)
+            ->assertDontSee('<script', false);
+        $this->withUnencryptedCookie('starter_kit_appearance', 'invalid')
+            ->get('/missing-appearance-specimen')->assertNotFound()->assertSee('data-theme="system"', false);
+    }
+
     #[DataProvider('errorStatuses')]
     public function test_native_error_pages_render_without_replaying_a_submission(int $status, string $message): void
     {

@@ -24,6 +24,19 @@ class AuthenticationFactorsController
         return $this->page($this->account($request), overlay: 'passkey-setup');
     }
 
+    public function confirmAuthenticatorDisable(Request $request): Response
+    {
+        return $this->page($this->activeAuthenticator($request), overlay: 'disable-authenticator');
+    }
+
+    public function confirmPasskeyRemoval(Request $request, string $passkeyId): Response
+    {
+        $user = $this->account($request);
+        $target = $user->passkeys()->select(['id', 'name'])->findOrFail($passkeyId);
+
+        return $this->page($user, overlay: 'remove-passkey', removal: ['id' => $target->id, 'name' => $target->name]);
+    }
+
     public function showRecovery(Request $request): Response
     {
         $user = $this->activeAuthenticator($request);
@@ -64,21 +77,23 @@ class AuthenticationFactorsController
     }
 
     /**
+     * @param  array{id: int, name: string}|null  $removal
      * @param  list<string>|null  $codes
      * @param  array{step: string, nonce: string, secret: string|null, qr: string|null, codes: list<string>|null}|null  $wizard
      */
-    public function page(User $user, ?string $overlay = null, ?array $codes = null, bool $rotated = false, ?array $wizard = null): Response
+    public function page(User $user, ?string $overlay = null, ?array $codes = null, bool $rotated = false, ?array $wizard = null, ?array $removal = null): Response
     {
         return response()->view('pages.account.security.index', [
             'user' => $user,
             'totp' => Route::has('two-factor.enable'),
             'passkeys' => Route::has('passkey.store')
-                ? $user->passkeys()->select(['id', 'name', 'user_id', 'last_used_at'])->latest('id')->limit(100)->get()
+                ? $user->passkeys()->select(['id', 'name', 'user_id', 'created_at', 'last_used_at'])->latest('id')->limit(100)->get()
                 : null,
             'overlay' => $overlay,
             'codes' => $codes,
             'rotated' => $rotated,
             'wizard' => $wizard,
+            'removal' => $removal,
         ])->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
     }
 

@@ -24,17 +24,17 @@ dialog.ds-native-overlay[data-variant='confirm']:has([data-account-security-dial
     background: var(--elevated);
 }
 
-.ds-native-overlay [data-account-security-dialog] .ds-overlay-header {
+:is(.ds-native-overlay [data-account-security-dialog], [data-authenticator-stage]) .ds-overlay-header {
     align-items: flex-start;
     border-block-end: 0;
     padding-block: var(--space-group) var(--space-field);
 }
 
-.ds-native-overlay [data-account-security-dialog] .ds-overlay-body {
+:is(.ds-native-overlay [data-account-security-dialog], [data-authenticator-stage]) .ds-overlay-body {
     padding-block-start: var(--space-field);
 }
 
-.ds-native-overlay [data-account-security-dialog] .ds-overlay-footer {
+:is(.ds-native-overlay [data-account-security-dialog], [data-authenticator-stage]) .ds-overlay-footer {
     align-items: stretch;
 }
 
@@ -45,63 +45,237 @@ dialog.ds-native-overlay[data-variant='confirm']:has([data-account-security-dial
     gap: var(--space-action);
 }
 
+[data-authenticator-stage] .ds-overlay-header {
+    align-items: center;
+    row-gap: var(--space-action);
+}
+
+.account-authenticator-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-field);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--muted-foreground);
+    font-size: var(--type-support-size);
+}
+
+.account-authenticator-steps li {
+    --account-progress-segment: var(--border);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+
+.account-authenticator-steps li::before {
+    content: "";
+    display: block;
+    block-size: .25rem;
+    margin-block-end: var(--space-field);
+    border-radius: 999px;
+    background: var(--account-progress-segment);
+}
+
+.account-authenticator-steps [data-step-complete] {
+    --account-progress-segment: color-mix(in srgb, var(--foreground) 46%, var(--elevated));
+}
+
+.account-authenticator-steps [aria-current='step'] {
+    --account-progress-segment: var(--foreground);
+    color: var(--foreground);
+    font-weight: 650;
+}
+
+@media (forced-colors: active) {
+    .account-authenticator-steps li::before {
+        forced-color-adjust: none;
+        background: GrayText;
+    }
+
+    .account-authenticator-steps [data-step-complete]::before { background: CanvasText; }
+    .account-authenticator-steps [aria-current='step']::before { background: Highlight; }
+}
+
+/* A server-rendered step looks like the native dialog before the module upgrades it.
+   Do not restart the surface/backdrop transition or capture snapshots of credentials. */
+@media (scripting: enabled) {
+    @supports selector(dialog:modal) {
+        body:has([data-authenticator-stage]:not(dialog *))::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: 70;
+            background: color-mix(in srgb, var(--ref-black) 50%, transparent);
+        }
+        [data-authenticator-stage].ds-overlay-panel:not(dialog *) {
+            position: fixed;
+            inset: 0;
+            z-index: 71;
+            inline-size: min(38rem, calc(100% - 2 * max(.75rem, env(safe-area-inset-left), env(safe-area-inset-right))));
+            block-size: fit-content;
+            max-block-size: calc(100dvh - 2 * max(1rem, env(safe-area-inset-top), env(safe-area-inset-bottom)));
+            margin: auto;
+            grid-template-rows: auto minmax(0, 1fr) auto;
+            gap: 0;
+            padding: 0;
+            overflow: hidden;
+            border-radius: var(--radius-panel-token);
+            background: var(--elevated);
+            box-shadow: var(--shadow-overlay);
+        }
+    }
+}
+
+.ds-native-overlay[open]:has([data-authenticator-stage]),
+.ds-native-overlay[open]:has([data-authenticator-stage])::backdrop {
+    opacity: 1;
+    translate: none;
+    transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .ds-native-overlay[open] [data-authenticator-stage] .ds-overlay-body {
+        animation: account-authenticator-step-in var(--motion-fast) var(--ease-enter-token);
+    }
+
+    @keyframes account-authenticator-step-in {
+        from { opacity: .87; }
+        to { opacity: 1; }
+    }
+}
+
 .account-security-code-hint {
     text-align: center;
 }
 
-.account-authenticator-scan {
-    display: grid;
-    align-items: center;
-    gap: var(--space-group);
+.account-authenticator-intro {
+    max-inline-size: 36ch;
+    justify-self: center;
+    text-align: center;
+    text-wrap: pretty;
 }
 
-.account-authenticator-scan__guide,
-.account-authenticator-alternative {
+.account-authenticator-scan,
+.account-authenticator-key {
     display: grid;
-    gap: var(--space-action);
+    justify-items: center;
+    gap: var(--space-field);
     min-inline-size: 0;
+    text-align: center;
+}
+
+.account-authenticator-scan {
+    grid-template-columns: minmax(0, 1fr);
 }
 
 .auth-factor-qr.account-authenticator-scan__code {
-    justify-self: center;
-    inline-size: min(13.5rem, 100%);
-    padding: var(--space-group);
+    inline-size: 12.25rem;
+    max-inline-size: 100%;
+    padding: .75rem; /* A white quiet zone makes the QR scannable in either theme. */
+}
+
+[data-authenticator-enlarged] .auth-factor-qr.account-authenticator-scan__code {
+    inline-size: 20rem;
 }
 
 .account-authenticator-scan__code svg {
     inline-size: 100%;
 }
 
-[data-authenticator-stage='large'] .auth-factor-qr.account-authenticator-scan__code {
-    inline-size: min(18rem, 100%);
+.account-authenticator-key {
+    padding-block-start: var(--space-field);
+}
+
+.account-authenticator-key [data-recovery-values] {
+    max-inline-size: 100%;
+}
+
+.account-authenticator-key .ui-button {
+    max-inline-size: 100%;
+    white-space: normal;
+}
+
+.account-authenticator-key code {
+    letter-spacing: .025em;
+}
+
+.account-authenticator-scan__help {
+    inline-size: min(100%, 27rem);
+    justify-self: center;
+    border-block-start: 1px solid var(--border);
 }
 
 .account-authenticator-scan__help summary {
+    inline-size: fit-content;
     min-block-size: 2.75rem;
+    margin-inline: auto;
     align-content: center;
     cursor: pointer;
     color: var(--muted-foreground);
 }
 
-@media (min-width: 40rem) {
-    [data-authenticator-stage='app'] .account-authenticator-scan {
-        grid-template-columns: minmax(0, 1fr) auto;
-    }
+.account-authenticator-apps {
+    display: grid;
+    gap: var(--space-field);
+}
+
+.account-authenticator-app {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-action);
+    min-block-size: 3rem;
+    padding: var(--space-field) var(--space-action);
+    border-radius: var(--radius-control-token);
+    text-decoration: none;
+}
+
+.account-authenticator-app:hover { background: var(--muted); }
+.account-authenticator-app:focus-visible { outline: 2px solid var(--ring); }
+.account-authenticator-app strong { display: block; font-size: var(--type-control-size); }
+.account-authenticator-app small { display: block; color: var(--muted-foreground); font-size: var(--type-support-size); }
+.account-authenticator-app__icon {
+    display: grid;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control-token);
+    background: var(--surface);
+}
+
+[data-authenticator-stage]:not(dialog *) :is(.ds-overlay-header, .ds-overlay-body, .ds-overlay-footer) {
+    padding-inline: var(--space-panel);
+}
+
+[data-authenticator-stage]:not(dialog *) .ds-overlay-body {
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+[data-authenticator-stage]:not(dialog *) .ds-overlay-footer {
+    padding-block: var(--space-action);
+    border-block-start: 1px solid var(--border);
+}
+
+/* Keep modal feedback in the top layer but anchor it to the viewport, not the scrolling body. */
+.ds-native-overlay:has([data-account-security-dialog] [data-recovery-list]) {
+    translate: none;
 }
 
 @media (max-width: 30rem) {
-    .ds-native-overlay [data-account-security-dialog] :is(.ds-overlay-header, .ds-overlay-body, .ds-overlay-footer) {
+    :is(.ds-native-overlay [data-account-security-dialog], [data-authenticator-stage]) :is(.ds-overlay-header, .ds-overlay-body, .ds-overlay-footer) {
         padding-inline: clamp(.875rem, 4vw, 1.125rem);
     }
 
-    .ds-native-overlay [data-account-security-dialog] .ds-overlay-footer,
+    :is(.ds-native-overlay [data-account-security-dialog], [data-authenticator-stage]) .ds-overlay-footer,
     [data-account-security-dialog] .account-security-inline-actions {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr));
     }
 
-    .ds-native-overlay [data-account-security-dialog] .ds-overlay-footer > form > .ui-button,
-    .ds-native-overlay [data-account-security-dialog] .ds-overlay-footer > .ui-button {
+    :is(.ds-native-overlay [data-account-security-dialog], [data-authenticator-stage]) .ds-overlay-footer > form > .ui-button,
+    :is(.ds-native-overlay [data-account-security-dialog], [data-authenticator-stage]) .ds-overlay-footer > .ui-button {
         inline-size: 100%;
     }
 
@@ -125,6 +299,19 @@ dialog.ds-native-overlay[data-variant='confirm']:has([data-account-security-dial
 .account-security-acknowledgement {
     font-size: var(--type-control-size);
     font-weight: 600;
+}
+
+.account-recovery-actions {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--space-action);
+}
+
+.account-recovery-actions .ui-button {
+    min-inline-size: 0;
+    white-space: normal;
+    text-align: center;
 }
 
 .account-recovery-values {
@@ -161,4 +348,61 @@ dialog.ds-native-overlay[data-variant='confirm']:has([data-account-security-dial
     border: 1px solid var(--border);
     border-radius: var(--radius-control-token);
     background: var(--muted);
+}
+
+.account-passkey-list { display: grid; gap: var(--space-action); }
+
+.account-passkey-entry {
+    min-inline-size: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control-token);
+}
+
+.account-passkey-entry__summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-action);
+    padding: var(--space-action);
+    cursor: pointer;
+    list-style: none;
+    border-radius: inherit;
+}
+
+.account-passkey-entry__summary::-webkit-details-marker { display: none; }
+.account-passkey-entry__summary:hover { background: var(--muted); }
+.account-passkey-entry__summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.account-passkey-entry__identity { min-inline-size: 0; overflow-wrap: anywhere; }
+.account-passkey-entry__name, .account-passkey-entry__meta { display: block; }
+.account-passkey-entry__name { font-size: var(--type-control-size); font-weight: 650; }
+.account-passkey-entry__meta, .account-passkey-entry__manage {
+    color: var(--muted-foreground);
+    font-size: var(--type-support-size);
+}
+.account-passkey-entry__manage { display: flex; align-items: center; gap: var(--space-field); }
+.account-passkey-entry details[open] .account-passkey-entry__manage .ui-icon { rotate: 180deg; }
+.account-passkey-entry__body {
+    display: grid;
+    gap: var(--space-action);
+    padding: var(--space-action);
+    border-block-start: 1px solid var(--border);
+}
+
+.account-session-current,
+.account-session-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-action);
+}
+
+.account-session-current { gap: var(--space-group); }
+.account-session-header { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: var(--space-action); }
+.account-session-row { padding-block: var(--space-action); border-block-start: 1px solid var(--border); }
+
+@media (max-width: 25rem) {
+    .account-session-current { gap: var(--space-action); }
+    .account-session-current .ui-badge { grid-column: 2; justify-self: start; }
+    .account-session-current { grid-template-columns: auto minmax(0, 1fr); }
+    .account-session-header .ui-button { max-inline-size: 100%; white-space: normal; }
 }

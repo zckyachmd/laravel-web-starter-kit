@@ -10,7 +10,7 @@ body.app-shell-page { min-inline-size: 0; }
     color: var(--foreground);
     font-family: var(--font-family);
 }
-@media (min-width: 64rem) { .app-shell[data-shell-collapsed] { grid-template-columns: 4.75rem minmax(0, 1fr); } }
+@media (min-width: 64rem) { :root[data-shell-collapsed] .app-shell { grid-template-columns: 4.75rem minmax(0, 1fr); } }
 .app-shell [hidden] { display: none !important; }
 .app-shell-skip { position: fixed; z-index: 10; inset: 1rem auto auto 1rem; padding: var(--space-action); border-radius: var(--radius-control-token); background: var(--surface); color: var(--foreground); }
 .app-shell-skip:not(:focus) { clip-path: inset(50%); }
@@ -66,7 +66,7 @@ body.app-shell-page { min-inline-size: 0; }
     .app-shell[data-shell-dialog-ready] { grid-template-areas: "content"; }
     .app-shell-panel { margin-inline: 0.75rem; }
     .app-shell-topbar { padding-inline: 0.75rem; }
-    .app-shell [data-shell-collapse] { display: none; }
+    .app-shell-collapse-slot { display: none; }
     .app-shell[data-shell-dialog-ready] [data-shell-open="workspace-navigation"] { display: inline-flex; }
     .app-shell-search-trigger { padding-inline: 0.5rem; }
     .app-shell-search-trigger > :is(span, .ui-kbd) { display: none; }
@@ -109,7 +109,15 @@ body.app-shell-page { min-inline-size: 0; }
 
 @media (width >= 64rem) {
     .app-shell-footer { min-block-size: 3.25rem; }
-    .app-shell-topbar__start > [data-shell-collapse] { margin-inline-start: -.625rem; }
+    /* The breadcrumb keeps its position while the collapse control initializes. */
+    .app-shell-collapse-slot {
+        display: grid;
+        place-items: center;
+        inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+        margin-inline-start: -.625rem;
+        flex: none;
+    }
     .app-shell-topbar__start > p.app-shell-topbar__crumb:first-of-type { border-inline-start: 1px solid var(--border); padding-inline-start: .875rem; }
     .app-shell-topbar .app-shell-search-trigger {
         justify-content: flex-start;
@@ -154,3 +162,6 @@ body.app-shell-page { min-inline-size: 0; }
 .app-shell-page-heading h1 { overflow-wrap: anywhere; }
 .app-shell-page-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-group); }
 .app-shell-page-heading h1 { font-size: clamp(2rem, 3vw, 2.5rem); line-height: 1.13; }
+@media (scripting: none) {
+    .app-shell-collapse-slot { display: none; }
+}

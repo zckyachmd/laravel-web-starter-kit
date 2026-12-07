@@ -12,7 +12,8 @@
 ])
 
 @php
-    $variant = in_array($variant, ['primary', 'secondary', 'outline', 'ghost', 'destructive', 'link'], true) ? $variant : 'primary';
+    $variant = in_array($variant, ['primary', 'secondary', 'outline', 'ghost', 'destructive', 'link', 'back'], true) ? $variant : 'primary';
+    $leadingIcon = $variant === 'back' ? ($leadingIcon ?? 'chevron-left') : $leadingIcon;
     $size = in_array($size, ['sm', 'md', 'lg', 'icon'], true) ? $size : 'md';
     $type = in_array($type, ['button', 'submit', 'reset'], true) ? $type : 'button';
     $ariaDisabled = filter_var($attributes->get('aria-disabled'), FILTER_VALIDATE_BOOLEAN);
@@ -48,7 +49,11 @@
         <x-ui.icon :name="$leadingIcon" class="ui-button__icon" />
     @endif
     @unless ($iconOnly)
-        {{ $slot }}
+        @if ($variant === 'back')
+            <span class="ui-button__back-label">{{ $slot }}</span>
+        @else
+            {{ $slot }}
+        @endif
         @if ($trailingIcon)
             <x-ui.icon :name="$trailingIcon" class="ui-button__icon" />
         @endif

@@ -51,6 +51,11 @@ class ProtectAuthenticationFactors
                 return $response->header('Cache-Control', 'private, no-store');
             }
 
+            $webRemoval = ! $request->expectsJson() && $request->routeIs('two-factor.disable', 'passkey.destroy');
+            if ($webRemoval) {
+                $request->validate(['confirmed' => ['accepted']]);
+            }
+
             $handle = function () use ($name, $next, $request): Response {
                 return match ($name) {
                     'passkey.registration-options', 'passkey.store' => $this->passkeyCeremony($request, $next, 'registration'),
@@ -73,6 +78,10 @@ class ProtectAuthenticationFactors
                     return $response;
                 }, 3)
                 : $handle();
+
+            if ($webRemoval && $response->isRedirection() && in_array($request->session()->get('status'), ['two-factor-authentication-disabled', 'passkey-deleted'], true)) {
+                $response = to_route('account.security', status: 303);
+            }
         }
 
         $response->headers->set('Cache-Control', 'private, no-store');

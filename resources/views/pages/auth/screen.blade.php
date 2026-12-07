@@ -1,6 +1,9 @@
 @php
     $live = filled($action ?? null);
     $copy = 'auth-screens.screens.'.$screen;
+    $fieldNames = array_map(static fn ($field) => $field === 'new_password' ? 'password' : $field, $fields ?? []);
+    $formErrors = $live ? array_diff_key($errors->getMessages(), array_flip($fieldNames)) : [];
+    $challengeNavigation = isset($cancelAction, $navigation) && in_array($screen, ['two-factor', 'recovery-code'], true);
 @endphp
 <x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'" :back-link="$backLink ?? null" :passkey-client="$live && $screen === 'two-factor'">
     @if (isset($catalogUrl, $themeUrl))
@@ -16,11 +19,11 @@
         <x-ui.alert>{{ $status }}</x-ui.alert>
     @endisset
 
-    @if ($live && $errors->any())
+    @if ($formErrors !== [])
         <x-ui.alert variant="danger">
             <p>{{ __('auth-screens.messages.form_error') }}</p>
             <ul>
-                @foreach ($errors->all() as $error)
+                @foreach (array_merge(...array_values($formErrors)) as $error)
                     <li>{{ $error }}</li>
                 @endforeach
             </ul>
@@ -96,12 +99,20 @@
         </div>
     @endif
 
-    @isset($cancelAction)
+    @if ($challengeNavigation)
+        <nav class="auth-challenge-navigation" aria-label="{{ __('auth-screens.links.verification_navigation') }}">
+            <x-ui.button :href="$navigation['url']" variant="outline" leading-icon="key">{{ $navigation['label'] }}</x-ui.button>
+            <form method="post" action="{{ $cancelAction }}">
+                @csrf
+                <x-ui.button variant="ghost" type="submit">{{ __('auth-screens.links.back_to_login') }}</x-ui.button>
+            </form>
+        </nav>
+    @elseif (isset($cancelAction))
         <form class="auth-footer" method="post" action="{{ $cancelAction }}">
             @csrf
             <x-ui.button variant="link" type="submit">{{ __('auth-screens.links.back_to_login') }}</x-ui.button>
         </form>
-    @endisset
+    @endif
 
     @isset($logoutAction)
         <form class="auth-footer" method="post" action="{{ $logoutAction }}">
@@ -110,7 +121,7 @@
         </form>
     @endisset
 
-    @if (! empty($navigation))
+    @if (! $challengeNavigation && ! empty($navigation))
         <div class="auth-footer">
             @isset($prompt)
                 <span>{{ __('auth-screens.prompts.'.$prompt) }}</span>

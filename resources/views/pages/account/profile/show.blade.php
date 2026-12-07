@@ -6,12 +6,12 @@
 <x-pages::account.components.layout tab="profile" :page-assets="['resources/css/pages/account/profile.css']">
     <div class="grid gap-group" data-account-profile>
         @if ($updated)
-            <x-ui.alert variant="success">{{ __('account.profile.updated') }}</x-ui.alert>
+            <x-composite.toast density="compact" variant="success" icon="circle-check" position="bottom-right" :duration="5000" :title="__('account.profile.updated')" />
         @endif
         @if (session('status') === 'account-avatar-updated')
-            <x-ui.alert variant="success">{{ __('account.avatar.updated') }}</x-ui.alert>
+            <x-composite.toast density="compact" variant="success" icon="circle-check" position="bottom-right" :duration="5000" :title="__('account.avatar.updated')" />
         @elseif (session('status') === 'account-avatar-removed')
-            <x-ui.alert variant="success">{{ __('account.avatar.removed') }}</x-ui.alert>
+            <x-composite.toast density="compact" variant="success" icon="circle-check" position="bottom-right" :duration="5000" :title="__('account.avatar.removed')" />
         @endif
 
         <x-composite.card>

@@ -59,6 +59,26 @@
     text-underline-offset: 0.2em;
 }
 
+.ui-button--back {
+    min-block-size: 2.75rem;
+    max-inline-size: 100%;
+    justify-self: start;
+    justify-content: flex-start;
+    gap: var(--space-field);
+    padding-block: 0;
+    padding-inline: 0 var(--space-field);
+    color: var(--muted-foreground);
+    font-size: var(--type-support-size);
+    font-weight: 650;
+    line-height: 1.35;
+    text-align: start;
+}
+
+.ui-button--back > .ui-button__icon { inline-size: 1rem; block-size: 1rem; }
+.ui-button--back:hover { color: var(--foreground); }
+.ui-button--back:hover .ui-button__back-label { text-decoration: underline; text-underline-offset: .2em; }
+.ui-button--back:dir(rtl) > .ui-button__icon { rotate: 180deg; }
+
 .ui-button--sm { min-height: 2rem; padding-inline: 0.625rem; font-size: 0.8125rem; }
 .ui-button--lg { min-height: 2.75rem; padding-inline: 1.125rem; }
 .ui-button--icon { width: var(--control-height); min-width: var(--control-height); padding: 0; }

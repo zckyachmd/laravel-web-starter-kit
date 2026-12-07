@@ -27,7 +27,7 @@
 <!doctype html>
 <html lang="{{ app()->getLocale() }}" data-theme="{{ $accountTheme ?? 'system' }}" data-palette="sand" data-accent="zinc"
     @if ($accountTheme) data-density-options="comfortable compact" data-account-theme="{{ route('account.preferences.appearance.update') }}" @endif
-    @if ($appearance) data-appearance-options="system light dark" @endif>
+    @if ($appearance || ! $preview) data-appearance-options="system light dark" @endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -38,7 +38,7 @@
     @if ($preview)
         <meta name="robots" content="noindex, nofollow">
     @endif
-    @if ($appearance)
+    @if ($appearance || ! $preview)
         @include('partials.head.appearance')
     @endif
     <title>{{ $title }} · {{ $brand }}</title>
@@ -73,7 +73,9 @@
         <div class="app-shell-panel">
             <header class="app-shell-topbar">
                 <div class="app-shell-topbar__start">
-                    <x-ui.button icon="panel-left" variant="ghost" :label="__('ui.shell.toggle_sidebar')" aria-controls="workspace-sidebar" aria-expanded="true" data-shell-collapse hidden />
+                    <span class="app-shell-collapse-slot">
+                        <x-ui.button icon="panel-left" variant="ghost" :label="__('ui.shell.toggle_sidebar')" aria-controls="workspace-sidebar" aria-expanded="true" data-shell-collapse hidden />
+                    </span>
                     <x-ui.button icon="menu" variant="ghost" :label="__('ui.shell.open_navigation')" aria-haspopup="dialog" aria-controls="workspace-navigation" data-shell-open="workspace-navigation" hidden />
                     <a class="app-shell-mobile-brand" href="{{ $homeUrl }}" aria-label="{{ $brand }}">
                         <x-layouts::admin.components.brand-mark :logo="$brandLogo" :icon="$brandIcon" />

@@ -1,18 +1,20 @@
 @props(['codes'])
 
-<section class="grid min-w-0 gap-group" data-recovery-list
-    data-copy-success="{{ __('account.security.copied') }}" data-copy-failure="{{ __('account.security.copy_failed') }}" data-reveal-cleared="{{ __('account.security.reveal_cleared') }}">
+<section class="grid min-w-0 gap-group" data-recovery-list>
     @if ($codes)
         <ul class="account-recovery-values" data-recovery-values aria-label="{{ __('auth-factors.recovery_title') }}">
             @foreach ($codes as $code)
                 <li><code class="block break-all text-sm">{{ $code }}</code></li>
             @endforeach
         </ul>
-        <div class="account-security-inline-actions">
+        <div class="account-recovery-actions">
             <x-ui.button type="button" variant="outline" size="lg" data-recovery-copy hidden>{{ __('account.security.copy') }}</x-ui.button>
             <x-ui.button type="button" variant="outline" size="lg" data-recovery-download hidden>{{ __('account.security.download') }}</x-ui.button>
         </div>
-        <p class="text-sm text-muted-foreground" role="status" data-recovery-status hidden></p>
+        <x-ui.text size="sm" tone="muted" role="status" data-recovery-status hidden>{{ __('account.security.reveal_cleared') }}</x-ui.text>
+        <x-composite.toast density="compact" variant="success" icon="check" position="bottom-right" :duration="5000" data-recovery-copied hidden :title="__('account.security.copied')" />
+        <x-composite.toast density="compact" variant="danger" icon="info" position="bottom-right" :duration="5000" data-recovery-copy-failed hidden>{{ __('account.security.copy_failed') }}</x-composite.toast>
+        <x-composite.toast density="compact" variant="info" icon="info" position="bottom-right" :duration="5000" data-recovery-download-started hidden>{{ __('account.security.download_started') }}</x-composite.toast>
     @else
         <x-ui.text tone="muted">{{ __('account.security.empty_codes') }}</x-ui.text>
     @endif

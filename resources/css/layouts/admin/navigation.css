@@ -63,12 +63,12 @@
         white-space: nowrap;
         text-overflow: ellipsis;
     }
-    .app-shell[data-shell-collapsed] .app-shell-sidebar .app-shell-brand__name { opacity: 0; }
-    .app-shell[data-shell-collapsed] .app-shell-sidebar .app-shell-sidebar__body { padding-inline: 1rem; }
-    .app-shell[data-shell-collapsed] .app-shell-sidebar .app-shell-nav { gap: .125rem; }
-    .app-shell[data-shell-collapsed] .app-shell-sidebar .app-shell-nav ul { margin-block-start: 0; }
-    .app-shell[data-shell-collapsed] .app-shell-sidebar .app-shell-nav__link { justify-content: center; padding-inline: 0; }
-    .app-shell[data-shell-collapsed] .app-shell-sidebar :is(.app-shell-nav__heading, .app-shell-nav__link span) {
+    :root[data-shell-collapsed] .app-shell .app-shell-sidebar .app-shell-brand__name { opacity: 0; }
+    :root[data-shell-collapsed] .app-shell .app-shell-sidebar .app-shell-sidebar__body { padding-inline: 1rem; }
+    :root[data-shell-collapsed] .app-shell .app-shell-sidebar .app-shell-nav { gap: .125rem; }
+    :root[data-shell-collapsed] .app-shell .app-shell-sidebar .app-shell-nav ul { margin-block-start: 0; }
+    :root[data-shell-collapsed] .app-shell .app-shell-sidebar .app-shell-nav__link { justify-content: center; padding-inline: 0; }
+    :root[data-shell-collapsed] .app-shell .app-shell-sidebar :is(.app-shell-nav__heading, .app-shell-nav__link span) {
         position: absolute;
         inline-size: 1px;
         block-size: 1px;
@@ -133,8 +133,8 @@
     max-block-size: min(18rem, max(6rem, calc(100dvh - 8rem - env(safe-area-inset-bottom))));
     overscroll-behavior: contain;
 }
-.app-shell[data-shell-collapsed] .app-shell-sidebar :is(.app-shell-context-switcher__name, .app-shell-context-switcher__chevron) { display: none; }
-.app-shell[data-shell-collapsed] .app-shell-sidebar .app-shell-context-switcher > summary { justify-content: center; }
+:root[data-shell-collapsed] .app-shell .app-shell-sidebar :is(.app-shell-context-switcher__name, .app-shell-context-switcher__chevron) { display: none; }
+:root[data-shell-collapsed] .app-shell .app-shell-sidebar .app-shell-context-switcher > summary { justify-content: center; }
 @media (width < 26rem) {
     .app-shell-mobile-brand .app-shell-brand__name { display: none; }
 }

@@ -52,6 +52,10 @@
             <rect x="3" y="5" width="18" height="14" rx="2" />
             <path d="M9 5v14" />
             @break
+        @case('circle-check')
+            <circle cx="12" cy="12" r="9" />
+            <path d="m8.5 12 2.25 2.25L15.5 9.5" />
+            @break
         @case('check')
             <path d="m5 12 4 4L19 6" />
             @break

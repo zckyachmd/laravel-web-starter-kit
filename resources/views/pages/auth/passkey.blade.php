@@ -3,7 +3,7 @@
     <x-pages::auth.components.passkey-form mode="login" />
 
     <div class="auth-footer">
-        <x-ui.button :href="route('login')" variant="link" leading-icon="chevron-left">
+        <x-ui.button :href="route('login')" variant="back">
             {{ __('auth-factors.use_password') }}
         </x-ui.button>
     </div>

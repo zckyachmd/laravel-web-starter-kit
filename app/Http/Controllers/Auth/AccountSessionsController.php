@@ -38,7 +38,7 @@ class AccountSessionsController
         $request->validate(['confirmed' => ['accepted']]);
         $target = $this->target($request);
 
-        $owner->getConnection()->transaction(function () use ($request, $owner, $target): void {
+        $removed = $owner->getConnection()->transaction(function () use ($request, $owner, $target): int {
             $account = $owner->lockCurrentCredentials();
             abort_unless($account instanceof User, 403);
 
@@ -56,18 +56,18 @@ class AccountSessionsController
                 $account->setRememberToken(Str::random(60));
                 $account->save();
             }
+
+            return $removed;
         }, 3);
 
-        return to_route('account.security.sessions', status: 303)->with('account_sessions_updated', true);
+        return to_route('account.security.sessions', status: 303)->with('account_sessions_removed', $removed);
     }
 
     private function page(Request $request, bool $confirming = false): Response
     {
         $owner = $this->owner($request);
-        $current = $request->session()->getId();
         /** @var Paginator<int, object> $sessions */
-        $sessions = $this->activeSessions($owner)
-            ->orderByRaw('case when id = ? then 0 else 1 end', [$current])
+        $sessions = $this->otherSessions($request, $owner)
             ->orderByDesc('last_activity')
             ->orderBy('id')
             ->simplePaginate(12, ['id', 'user_agent', 'last_activity']);
@@ -75,12 +75,12 @@ class AccountSessionsController
         $sessions->through(fn (object $row): array => [
             'device' => $this->deviceLabel((string) $row->user_agent),
             'active_at' => Carbon::createFromTimestamp((int) $row->last_activity)->diffForHumans(),
-            'current' => $row->id === $current,
-            'reference' => $row->id === $current ? null : Crypt::encryptString('account-session:'.$row->id),
+            'reference' => Crypt::encryptString('account-session:'.$row->id),
         ]);
 
         return response()->view('pages.account.security.sessions', [
             'sessions' => $sessions,
+            'currentDevice' => $this->deviceLabel((string) $request->userAgent()),
             'hasOthers' => $this->otherSessions($request, $owner)->exists(),
             'confirming' => $confirming,
             'target' => $confirming ? $request->query('session') : null,

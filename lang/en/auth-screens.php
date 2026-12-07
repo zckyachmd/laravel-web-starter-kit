@@ -101,6 +101,7 @@ return [
         'no_authenticator' => 'Can’t access your authenticator?',
     ],
     'links' => [
+        'verification_navigation' => 'Verification options',
         'back_to_dashboard' => 'Back to dashboard',
         'logout' => 'Sign out',
         'change_email' => 'Use a different email',

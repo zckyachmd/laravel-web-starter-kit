@@ -13,6 +13,11 @@
     box-shadow: var(--shadow-overlay);
 }
 .ds-overlay-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-field); }
+.ds-overlay-header:has(> .ds-overlay-header__after) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+.ds-overlay-header__after { grid-column: 1 / -1; min-inline-size: 0; }
 .ds-overlay-body { display: grid; align-content: start; min-block-size: 0; gap: var(--space-group); }
 .ds-overlay-footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-action); }
 .ds-native-overlay .ds-overlay-header, .ds-native-overlay .ds-overlay-body, .ds-native-overlay .ds-overlay-footer {

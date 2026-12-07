@@ -569,7 +569,6 @@ async function focused(locator) {
         const motion = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'no-preference' });
         try {
             await motion.goto(path);
-            const shell = motion.locator('[data-app-shell]');
             const sidebar = motion.locator('#workspace-sidebar');
             const collapse = motion.locator('[data-shell-collapse]');
             await collapse.click();
@@ -586,7 +585,7 @@ async function focused(locator) {
             await collapse.click();
             await motion.waitForFunction(() => document.querySelector('#workspace-sidebar').offsetWidth === 236);
             await noDocumentOverflow(motion);
-            assert.equal(await shell.getAttribute('data-shell-collapsed'), null);
+            assert.equal(await motion.locator('html').getAttribute('data-shell-collapsed'), null);
             const switcher = sidebar.locator('.app-shell-context-switcher');
             const switcherButton = switcher.locator('summary');
             const switcherPanel = switcher.locator('.app-shell-utility__surface');

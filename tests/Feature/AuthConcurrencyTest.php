@@ -63,6 +63,22 @@ class AuthConcurrencyTest extends TestCase
         ];
     }
 
+    public function test_unverified_account_can_change_only_appearance_from_the_auth_layout(): void
+    {
+        $account = User::factory()->unverified()->create();
+
+        $this->actingAs($account)->get(route('verification.notice'))
+            ->assertOk()->assertSee('data-ui-appearance', false)
+            ->assertDontSee('href="'.route('account.preferences.edit').'"', false);
+        $this->patchJson(route('account.preferences.appearance.update'), ['appearance' => 'dark'])
+            ->assertNoContent();
+        $this->assertDatabaseHas('user_preferences', ['user_id' => $account->id, 'appearance' => 'dark', 'locale' => null]);
+        $this->get(route('verification.notice'))->assertOk()->assertSee('data-theme="dark"', false);
+        $this->get(route('account.preferences.edit'))->assertRedirectToRoute('verification.notice');
+        $this->put(route('account.preferences.update'), ['appearance' => 'light', 'locale' => 'en', 'timezone' => 'UTC'])
+            ->assertRedirectToRoute('verification.notice');
+    }
+
     #[DataProvider('credentialChanges')]
     public function test_reset_issuance_rejects_a_snapshot_invalidated_on_another_connection(string $change): void
     {

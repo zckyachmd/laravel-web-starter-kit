@@ -23,7 +23,7 @@ export function initAppearance(root, command) {
         function applyTheme(theme) {
             documentRoot.dataset.theme = theme;
             syncAppearance();
-            if (accountTheme !== undefined) return;
+            document.cookie = `starter_kit_appearance=${theme}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
             try {
                 window.localStorage.setItem('starter-kit:appearance', theme);
             } catch {

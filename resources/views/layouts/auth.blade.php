@@ -31,24 +31,23 @@
             </aside>
         @endif
         <div class="auth-card__body">
-            @if ($backLink)
-                <a class="auth-back" href="{{ $backLink['url'] }}">
-                    <x-ui.icon name="chevron-left" size="sm" />
-                    {{ $backLink['label'] }}
-                </a>
-            @endif
-            <header class="auth-intro">
-                @if ($context === 'security')
-                    <div class="auth-security-label">
-                        <span class="auth-security-label__icon"><x-ui.icon name="shield" /></span>
-                        <span>{{ __('auth-screens.security.label') }}</span>
-                    </div>
+            <div class="auth-card__heading">
+                @if ($backLink)
+                    <x-ui.button :href="$backLink['url']" variant="back">{{ $backLink['label'] }}</x-ui.button>
                 @endif
-                <h1 id="auth-title">{{ $title }}</h1>
-                @if ($description)
-                    <p>{{ $description }}</p>
-                @endif
-            </header>
+                <header class="auth-intro">
+                    @if ($context === 'security')
+                        <div class="auth-security-label">
+                            <span class="auth-security-label__icon"><x-ui.icon name="shield" /></span>
+                            <span>{{ __('auth-screens.security.label') }}</span>
+                        </div>
+                    @endif
+                    <h1 id="auth-title">{{ $title }}</h1>
+                    @if ($description)
+                        <p>{{ $description }}</p>
+                    @endif
+                </header>
+            </div>
             {{ $slot }}
         </div>
     </section>

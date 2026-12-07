@@ -18,14 +18,13 @@ export function init() {
     const mobile = window.matchMedia(breakpoint);
     const openers = new WeakMap();
     const supportsDialog = typeof drawer.showModal === 'function';
-    root.dataset.shellReady = '';
-    collapse.hidden = false;
+    const layout = document.documentElement;
     const accountTheme = document.documentElement.hasAttribute('data-account-theme');
     const sidebar = root.querySelector('[data-account-sidebar]');
     const device = root.querySelector('[data-account-device]');
 
     function setCollapsed(collapsed) {
-        root.toggleAttribute('data-shell-collapsed', collapsed);
+        layout.toggleAttribute('data-shell-collapsed', collapsed);
         collapse.setAttribute('aria-expanded', String(!collapsed));
         if (sidebar) {
             sidebar.setAttribute('aria-pressed', String(collapsed));
@@ -34,16 +33,12 @@ export function init() {
         }
     }
 
-    if (accountTheme) {
-        try {
-            setCollapsed(localStorage.getItem('starter-kit:sidebar') === 'collapsed');
-        } catch {
-            // Sidebar stays expanded if browser storage is disabled.
-        }
-    }
+    setCollapsed(layout.hasAttribute('data-shell-collapsed'));
+    collapse.hidden = false;
+    root.dataset.shellReady = '';
 
     function toggleSidebar() {
-        const collapsed = !root.hasAttribute('data-shell-collapsed');
+        const collapsed = !layout.hasAttribute('data-shell-collapsed');
         setCollapsed(collapsed);
         if (accountTheme) {
             try {

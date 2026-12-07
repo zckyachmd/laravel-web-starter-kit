@@ -32,6 +32,8 @@ return Application::configure(basePath: dirname(__DIR__))
             PrepareAuthenticationRequest::class,
         );
         $middleware->trustHosts(subdomains: false);
+        // This allowlisted, client-written cookie only controls error-page colors.
+        $middleware->encryptCookies(except: ['starter_kit_appearance']);
         $middleware->redirectUsersTo('/dashboard');
         $middleware->prepend([RequestContext::class, ResolveLocale::class]);
         $middleware->redirectGuestsTo(fn () => Route::has('login') ? route('login') : null);
