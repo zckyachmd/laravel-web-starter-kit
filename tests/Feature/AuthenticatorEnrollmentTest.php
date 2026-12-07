@@ -36,6 +36,7 @@ class AuthenticatorEnrollmentTest extends TestCase
         $this->actingAs($owner)->post($start)->assertRedirectToRoute('password.confirm');
 
         $this->withSession(['auth.password_confirmed_at' => time()])->post($start)->assertStatus(303);
+        $this->retainEnrollmentSession();
         $pending = PendingAuthenticatorEnrollment::query()->firstOrFail();
         $secret = Fortify::currentEncrypter()->decrypt($pending->encrypted_secret);
         $otp = app(Google2FA::class)->getCurrentOtp($secret);
@@ -77,6 +78,7 @@ class AuthenticatorEnrollmentTest extends TestCase
         $another = User::factory()->create();
         $this->actingAs($owner)->withSession(['auth.password_confirmed_at' => time()])
             ->post(route('account.security.totp.begin'))->assertStatus(303);
+        $this->retainEnrollmentSession();
         $pending = PendingAuthenticatorEnrollment::query()->firstOrFail();
         $this->actingAs($another)->get(route('account.security.totp.setup', ['step' => 'manual']))
             ->assertRedirectToRoute('account.security');
@@ -90,6 +92,7 @@ class AuthenticatorEnrollmentTest extends TestCase
         $owner = User::factory()->create();
         $this->actingAs($owner)->withSession(['auth.password_confirmed_at' => time()]);
         $this->post(route('account.security.totp.begin'))->assertStatus(303);
+        $this->retainEnrollmentSession();
         $pending = PendingAuthenticatorEnrollment::query()->firstOrFail();
         $this->post(route('account.security.totp.cancel'), ['setup' => $pending->nonce])->assertStatus(303);
         $this->assertDatabaseCount('pending_authenticator_enrollments', 0);
@@ -102,5 +105,12 @@ class AuthenticatorEnrollmentTest extends TestCase
         $this->get(route('account.security.totp.setup', ['step' => 'manual']))->assertRedirectToRoute('account.security');
         $this->postJson(route('account.security.totp.activate'), ['setup' => $pending->nonce, 'stored' => '1'])->assertStatus(409);
         $this->assertNull($owner->fresh()->two_factor_confirmed_at);
+    }
+
+    private function retainEnrollmentSession(): void
+    {
+        // The HTTP test client does not carry session cookies into its next request.
+        $session = app('session.store');
+        $this->withCookie($session->getName(), $session->getId())->withCredentials();
     }
 }
