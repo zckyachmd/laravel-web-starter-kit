@@ -3,7 +3,7 @@
     <div data-passkey-guide>
         <div class="grid gap-group">
             <x-ui.text tone="muted">{{ __('account.passkey_setup.description') }}</x-ui.text>
-            <x-pages::auth.components.passkey-form mode="register" />
+            <x-pages::auth.components.passkey-form mode="register" form-id="account-passkey-registration" :footer-submit="true" />
             <x-ui.text size="sm" tone="muted">{{ __('account.passkey_setup.fallback') }}</x-ui.text>
         </div>
     </div>
@@ -15,6 +15,8 @@
         </div>
     </div>
     <x-slot:footer>
-        <x-ui.button :href="route('account.security')" variant="outline" size="lg">{{ __('ui.close_overlay') }}</x-ui.button>
+        <x-ui.button :href="route('account.security')" variant="outline" size="lg" data-passkey-cancel>{{ __('account.profile.cancel') }}</x-ui.button>
+        <x-ui.button form="account-passkey-registration" type="submit" size="lg" data-passkey-submit disabled>{{ __('account.passkey_setup.continue') }}</x-ui.button>
+        <x-ui.button :href="route('account.security')" size="lg" data-passkey-done hidden>{{ __('account.passkey_setup.done') }}</x-ui.button>
     </x-slot:footer>
 </x-composite.dialog>

@@ -1,7 +1,7 @@
-@props(['mode'])
+@props(['mode', 'formId' => null, 'footerSubmit' => false])
 
 @php($register = $mode === 'register')
-<form class="auth-form" method="post" data-passkey-form
+<form class="auth-form" method="post" @if ($formId) id="{{ $formId }}" @endif data-passkey-form
     data-options="{{ route($register ? 'passkey.registration-options' : 'passkey.login-options') }}"
     data-submit="{{ route($register ? 'passkey.store' : 'passkey.login') }}"
     data-mode="{{ $mode }}"
@@ -17,9 +17,11 @@
             <x-ui.input id="passkey-name" name="name" required maxlength="100" :data-passkey-name-required="__('account.passkey_setup.name_required')" :placeholder="__('auth-factors.passkey_placeholder')" />
         </div>
     @endif
-    <x-ui.button type="submit" variant="primary" size="lg" leading-icon="shield" disabled>
-        {{ __($register ? 'account.passkey_setup.continue' : 'auth-factors.sign_in_continue') }}
-    </x-ui.button>
+    @unless ($footerSubmit)
+        <x-ui.button type="submit" variant="primary" size="lg" leading-icon="shield" disabled>
+            {{ __($register ? 'account.passkey_setup.continue' : 'auth-factors.sign_in_continue') }}
+        </x-ui.button>
+    @endunless
     <p class="auth-factor-feedback" role="status" aria-live="polite"></p>
     <noscript>{{ __('auth-factors.unsupported') }}</noscript>
 </form>

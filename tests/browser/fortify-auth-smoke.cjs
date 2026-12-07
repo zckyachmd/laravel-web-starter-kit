@@ -503,6 +503,8 @@ async function accountSecurity(page, engine) {
     const dialog = page.getByRole('dialog');
     const sensitive = dialog.locator('[data-authenticator-sensitive]');
     await sensitive.waitFor();
+    const qr = await sensitive.boundingBox();
+    assert.ok(qr && qr.width >= 180 && qr.width <= 250, 'QR stays prominent but fits inside the mobile modal');
     await captureProfile(page, engine, 'account-authenticator-qr-mobile-redacted', { mask: [sensitive] });
     await dialog.getByRole('link', { name: 'Pakai kunci manual', exact: true }).click();
     const manual = sensitive.locator('code');
@@ -583,9 +585,11 @@ async function accountSecurity(page, engine) {
         await page.locator('a[href$="/account/security/passkeys/new"]').click();
         const wizard = page.getByRole('dialog');
         await wizard.locator('[data-account-passkey-wizard]').waitFor();
+        assert.equal(await wizard.locator('[data-passkey-submit]').evaluate((button) => button.form?.id), 'account-passkey-registration');
+        assert.equal(await wizard.locator('[data-passkey-done]').isVisible(), false);
         await captureProfile(page, engine, 'account-passkey-guide-mobile');
         await wizard.locator('input[name="name"]').fill('Laptop browser test');
-        await wizard.locator('form[data-mode="register"] button[type="submit"]').click();
+        await wizard.locator('[data-passkey-submit]').click();
         try {
             await wizard.locator('[data-passkey-success-name]').filter({ hasText: /^Laptop browser test$/ }).waitFor({ timeout: 15000 });
         } catch (error) {
@@ -593,8 +597,10 @@ async function accountSecurity(page, engine) {
             const feedback = await wizard.locator('form[data-mode="register"] [role="status"]').textContent();
             throw new Error('Passkey setup did not show success: ' + feedback, { cause: error });
         }
+        assert.equal(await wizard.locator('[data-passkey-submit]').isVisible(), false);
+        assert.equal(await wizard.locator('[data-passkey-cancel]').isVisible(), false);
         await captureProfile(page, engine, 'account-passkey-success-mobile');
-        await wizard.locator('footer a').click();
+        await wizard.locator('[data-passkey-done]').click();
         await page.waitForURL(enabled + '/account/security');
         await page.getByText('Laptop browser test', { exact: true }).waitFor();
     } finally {

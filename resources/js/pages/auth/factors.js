@@ -6,9 +6,9 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
         && typeof authenticator?.[parseOptions] === 'function'
         && typeof authenticator?.prototype?.toJSON === 'function';
 
-    const button = form.querySelector('button[type="submit"]');
-    const feedback = form.querySelector('[role="status"]');
     const wizard = registering ? form.closest('[data-account-passkey-wizard]') : null;
+    const button = wizard?.querySelector('[data-passkey-submit]') ?? form.querySelector('button[type="submit"]');
+    const feedback = form.querySelector('[role="status"]');
     const guide = wizard?.querySelector('[data-passkey-guide]');
     const success = wizard?.querySelector('[data-passkey-success]');
     const name = registering ? form.elements.namedItem('name') : null;
@@ -73,6 +73,9 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
                 }
                 guide.hidden = true;
                 success.hidden = false;
+                button.hidden = true;
+                wizard.querySelector('[data-passkey-cancel]').hidden = true;
+                wizard.querySelector('[data-passkey-done]').hidden = false;
                 success.querySelector('[data-passkey-success-name]').textContent = confirmation.name ?? payload.name;
                 success.querySelector('[data-passkey-success-heading]').focus();
                 return;

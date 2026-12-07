@@ -73,6 +73,7 @@ return [
         'remove_error' => 'Foto belum bisa dihapus. Coba lagi.',
     ],
     'passkey_setup' => [
+        'done' => 'Selesai',
         'title' => 'Tambahkan passkey',
         'description' => 'Beri nama yang mudah dikenali. Setelah lanjut, ikuti petunjuk dari browser atau perangkat untuk menyimpan passkey.',
         'continue' => 'Lanjut ke perangkat',
@@ -130,7 +131,8 @@ return [
         'connect_title' => 'Hubungkan autentikator',
         'verify_title' => 'Verifikasi kode',
         'save_title' => 'Simpan kode pemulihan',
-        'scan_instruction' => 'Di aplikasi autentikatormu, pilih Tambah akun lalu pindai kode QR.',
+        'scan_instruction' => 'Buka aplikasi autentikator, pilih Tambah akun, lalu arahkan kameranya ke QR ini.',
+        'same_device' => 'Pakai HP yang sama? Masukkan kunci manual, tanpa memindai.',
         'app_help' => 'Pilih aplikasi autentikator',
         'apple_help' => 'Jika tersedia di iPhone atau Mac, buka Kata Sandi, pilih akunmu, lalu tambahkan kode verifikasi.',
         'other_help' => 'Kamu juga bisa memakai Google Authenticator, Microsoft Authenticator, atau aplikasi kode berbasis waktu lainnya.',

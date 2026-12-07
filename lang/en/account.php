@@ -73,6 +73,7 @@ return [
         'remove_error' => 'The photo could not be removed. Try again.',
     ],
     'passkey_setup' => [
+        'done' => 'Done',
         'title' => 'Add a passkey',
         'description' => 'Choose a name you will recognize. Then follow your browser or device prompts to save the passkey.',
         'continue' => 'Continue on device',
@@ -130,7 +131,8 @@ return [
         'connect_title' => 'Connect your authenticator',
         'verify_title' => 'Verify your code',
         'save_title' => 'Save your recovery codes',
-        'scan_instruction' => 'In your authenticator app, choose Add account and scan the QR code.',
+        'scan_instruction' => 'Open your authenticator, choose Add account, then point its camera at this QR code.',
+        'same_device' => 'Using the same device? Enter a manual key instead of scanning.',
         'app_help' => 'Choose an authenticator app',
         'apple_help' => 'If your iPhone or Mac supports it, use Passwords. Open the account and add a verification code.',
         'other_help' => 'You can also use Google Authenticator, Microsoft Authenticator, or another app that supports time-based codes.',

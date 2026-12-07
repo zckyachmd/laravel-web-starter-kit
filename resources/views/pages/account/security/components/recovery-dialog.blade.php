@@ -27,17 +27,21 @@
                 <x-ui.heading level="3" size="label">{{ __('account.security.hidden_title') }}</x-ui.heading>
                 <x-ui.text tone="muted" size="sm">{{ __('account.security.hidden_description') }}</x-ui.text>
             </div>
-            <form method="post" action="{{ route('account.security.recovery.reveal') }}">
-                @csrf
-                <x-ui.button type="submit" size="lg" data-overlay-initial>{{ __('account.security.reveal') }}</x-ui.button>
-            </form>
         @else
             <x-pages::account.security.components.recovery-list :$codes />
         @endif
 
         <x-slot:footer>
-            <x-ui.button :href="route('account.security.recovery.confirm')" variant="ghost" size="lg">{{ __('account.security.replace_action') }}</x-ui.button>
-            <x-ui.button :href="route('account.security')" variant="outline" size="lg">{{ __('ui.close_overlay') }}</x-ui.button>
+            @if ($codes === null)
+                <x-ui.button :href="route('account.security')" variant="outline" size="lg">{{ __('ui.close_overlay') }}</x-ui.button>
+                <form method="post" action="{{ route('account.security.recovery.reveal') }}">
+                    @csrf
+                    <x-ui.button type="submit" size="lg" data-overlay-initial>{{ __('account.security.reveal') }}</x-ui.button>
+                </form>
+            @else
+                <x-ui.button :href="route('account.security.recovery.confirm')" variant="ghost" size="lg">{{ __('account.security.replace_action') }}</x-ui.button>
+                <x-ui.button :href="route('account.security')" variant="outline" size="lg">{{ __('ui.close_overlay') }}</x-ui.button>
+            @endif
         </x-slot:footer>
     </x-composite.dialog>
 @endif

@@ -15,12 +15,12 @@
     </x-slot:eyebrow>
 
     @if ($step === 'app' || $step === 'large')
-        <div class="grid min-w-0 gap-group {{ $step === 'app' ? 'sm:grid-cols-[minmax(0,1fr)_auto]' : '' }}">
-            <div class="grid content-start gap-field">
+        <div class="account-authenticator-scan">
+            <div class="account-authenticator-scan__guide">
                 <x-ui.text>{{ __('account.authenticator.scan_instruction') }}</x-ui.text>
                 @if ($step === 'app')
-                    <details class="rounded-control border border-border p-action">
-                        <summary class="cursor-pointer">{{ __('account.authenticator.app_help') }}</summary>
+                    <details class="account-authenticator-scan__help">
+                        <summary>{{ __('account.authenticator.app_help') }}</summary>
                         <div class="mt-action grid gap-field">
                             <x-ui.text size="sm">{{ __('account.authenticator.apple_help') }}</x-ui.text>
                             <x-ui.text size="sm">{{ __('account.authenticator.other_help') }}</x-ui.text>
@@ -28,17 +28,20 @@
                     </details>
                 @endif
             </div>
-            <div class="auth-factor-qr justify-self-center" role="img" aria-label="{{ __('auth-factors.qr_label') }}" data-authenticator-sensitive>
+            <div class="auth-factor-qr account-authenticator-scan__code" role="img" aria-label="{{ __('auth-factors.qr_label') }}" data-authenticator-sensitive>
                 {!! $wizard['qr'] !!}
             </div>
         </div>
-        <div class="flex flex-wrap gap-action">
-            <x-ui.button :href="$setupUrl('manual')" variant="outline" size="lg">{{ __('account.authenticator.use_manual') }}</x-ui.button>
-            @if ($step === 'app')
-                <x-ui.button :href="$setupUrl('large')" variant="ghost" size="lg">{{ __('account.authenticator.enlarge') }}</x-ui.button>
-            @else
-                <x-ui.button :href="$setupUrl('app')" variant="ghost" size="lg">{{ __('account.authenticator.show_guide') }}</x-ui.button>
-            @endif
+        <div class="account-authenticator-alternative">
+            <x-ui.text size="sm" tone="muted">{{ __('account.authenticator.same_device') }}</x-ui.text>
+            <div class="account-security-inline-actions">
+                <x-ui.button :href="$setupUrl('manual')" variant="outline" size="lg">{{ __('account.authenticator.use_manual') }}</x-ui.button>
+                @if ($step === 'app')
+                    <x-ui.button :href="$setupUrl('large')" variant="ghost" size="lg">{{ __('account.authenticator.enlarge') }}</x-ui.button>
+                @else
+                    <x-ui.button :href="$setupUrl('app')" variant="ghost" size="lg">{{ __('account.authenticator.show_guide') }}</x-ui.button>
+                @endif
+            </div>
         </div>
     @elseif ($step === 'manual')
         <x-ui.text>{{ __('account.authenticator.manual_instruction') }}</x-ui.text>
@@ -47,20 +50,20 @@
             <div class="rounded-control border border-border p-action" data-recovery-values data-authenticator-sensitive>
                 <code class="block break-all">{{ $wizard['secret'] }}</code>
             </div>
-            <div class="flex flex-wrap gap-action">
+            <div class="account-security-inline-actions">
                 <x-ui.button type="button" variant="outline" size="lg" data-recovery-copy hidden>{{ __('account.authenticator.copy_key') }}</x-ui.button>
                 <x-ui.button :href="$setupUrl('app')" variant="ghost" size="lg">{{ __('account.authenticator.use_qr') }}</x-ui.button>
             </div>
             <p class="text-sm text-muted-foreground" role="status" data-recovery-status hidden></p>
         </section>
     @elseif ($step === 'code')
-        <x-ui.text>{{ __('account.authenticator.verify_instruction') }}</x-ui.text>
+        <x-ui.text class="account-security-code-hint">{{ __('account.authenticator.verify_instruction') }}</x-ui.text>
         <form class="auth-form account-security-code-form" id="verify-account-authenticator" method="post" action="{{ route('account.security.totp.verify') }}">
             @csrf
             <input type="hidden" name="setup" value="{{ $wizard['nonce'] }}">
             <x-pages::auth.components.field field="code" :live="true" error-bag="confirmTwoFactorAuthentication" />
         </form>
-        <x-ui.button :href="$setupUrl('app')" variant="ghost" size="lg">{{ __('account.authenticator.back_to_app') }}</x-ui.button>
+        <x-ui.button :href="$setupUrl('app')" class="justify-self-center" variant="ghost" size="lg">{{ __('account.authenticator.back_to_app') }}</x-ui.button>
     @else
         <x-ui.text>{{ __('account.authenticator.save_instruction') }}</x-ui.text>
         <x-pages::account.security.components.recovery-list :codes="$wizard['codes']" />

@@ -8,7 +8,7 @@
                 <li><code class="block break-all text-sm">{{ $code }}</code></li>
             @endforeach
         </ul>
-        <div class="flex flex-wrap gap-action">
+        <div class="account-security-inline-actions">
             <x-ui.button type="button" variant="outline" size="lg" data-recovery-copy hidden>{{ __('account.security.copy') }}</x-ui.button>
             <x-ui.button type="button" variant="outline" size="lg" data-recovery-download hidden>{{ __('account.security.download') }}</x-ui.button>
         </div>
