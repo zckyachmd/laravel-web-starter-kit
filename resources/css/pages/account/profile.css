@@ -25,7 +25,7 @@
 }
 
 .account-profile-fields {
-    padding: 1.625rem var(--profile-inline-inset) 1.3125rem;
+    padding: 1.625rem var(--profile-inline-inset) 1.4375rem;
 }
 
 .account-profile-fields > .ui-alert {
@@ -34,7 +34,7 @@
 
 .account-profile-group {
     display: grid;
-    grid-template-columns: minmax(0, 31%) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 30.75%) minmax(0, 1fr);
 }
 
 .account-profile-group-label, .account-profile-group > .ui-heading {
@@ -79,7 +79,9 @@
     }
 
     [data-profile-actions] > button.ui-button {
+        inline-size: 8.125rem;
         min-inline-size: 8.125rem;
+        padding-inline: 0.625rem;
     }
 }
 
