@@ -59,8 +59,8 @@ class AuthenticationFactorsController
     }
 
     /**
-     * @param list<string>|null $codes
-     * @param array{step: string, nonce: string, secret: string|null, qr: string|null, codes: list<string>|null}|null $wizard
+     * @param  list<string>|null  $codes
+     * @param  array{step: string, nonce: string, secret: string|null, qr: string|null, codes: list<string>|null}|null  $wizard
      */
     public function page(User $user, ?string $overlay = null, ?array $codes = null, bool $rotated = false, ?array $wizard = null): Response
     {
