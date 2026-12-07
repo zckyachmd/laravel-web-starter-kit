@@ -134,11 +134,11 @@
                     <x-ui.text tone="muted" size="sm">{{ __('account.preferences.device_scope') }}</x-ui.text>
                 </header>
                 <div class="account-device-controls">
-                    <x-ui.select id="preferences-density" aria-label="{{ __('account.preferences.density') }}" data-account-density>
+                    <x-ui.select id="preferences-density" size="lg" aria-label="{{ __('account.preferences.density') }}" data-account-density>
                         <option value="comfortable">{{ __('account.preferences.comfortable') }}</option>
                         <option value="compact">{{ __('account.preferences.compact') }}</option>
                     </x-ui.select>
-                    <x-ui.button type="button" variant="outline" leading-icon="panel-left" :label="__('account.preferences.sidebar')" aria-pressed="false"
+                    <x-ui.button type="button" variant="outline" size="lg" leading-icon="panel-left" :label="__('account.preferences.sidebar')" aria-pressed="false"
                         data-account-sidebar data-expanded-label="{{ __('account.preferences.sidebar_expanded') }}" data-collapsed-label="{{ __('account.preferences.sidebar_collapsed') }}">
                         <span data-account-sidebar-label>{{ __('account.preferences.sidebar_expanded') }}</span>
                     </x-ui.button>

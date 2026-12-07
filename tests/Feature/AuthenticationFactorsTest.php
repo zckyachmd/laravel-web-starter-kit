@@ -44,6 +44,7 @@ class AuthenticationFactorsTest extends TestCase
 
         $user = User::factory()->create(['password' => self::PASSWORD]);
         $this->post('/login', ['login' => $user->email, 'password' => self::PASSWORD])->assertRedirect('/account/security');
+        $this->get('/account/preferences')->assertOk()->assertSee(route('account.security'));
         $this->get('/account/security')->assertRedirect('/user/confirm-password');
         $this->post('/user/confirm-password', ['password' => self::PASSWORD])->assertRedirect('/account/security');
         $this->get('/account/security')->assertOk()->assertSee(__('auth-factors.passkey_add'))->assertSee(__('auth-factors.totp_enable'));

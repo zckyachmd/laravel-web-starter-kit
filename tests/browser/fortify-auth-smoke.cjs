@@ -123,8 +123,23 @@ async function accountPreferences(browser, page, engine) {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.setViewportSize({ width: 1440, height: 958 });
 
-    await captureProfile(page, engine, 'account-preferences-desktop-dark');
     const device = page.locator('[data-account-device]');
+    if (engine === 'chromium') {
+        const layout = await device.evaluate((element) => {
+            const bounds = element.getBoundingClientRect();
+            const tile = document.querySelector('.account-theme-choice');
+            const thumbnail = tile.querySelector('.account-theme-thumbnail');
+            return {
+                viewportHeight: innerHeight,
+                deviceTop: bounds.top,
+                deviceBottom: bounds.bottom,
+                themeTileHeight: tile.getBoundingClientRect().height,
+                thumbnailInset: thumbnail.getBoundingClientRect().top - tile.getBoundingClientRect().top,
+            };
+        });
+        console.log('Account preferences desktop layout: ' + JSON.stringify(layout));
+    }
+    await captureProfile(page, engine, 'account-preferences-desktop-dark');
     await device.getByRole('combobox').click();
     await page.locator('#preferences-density-listbox').getByRole('option', { name: 'Compact', exact: true }).click();
     const sidebar = device.getByRole('button', { name: 'Sidebar', exact: true });

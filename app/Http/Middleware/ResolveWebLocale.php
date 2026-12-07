@@ -47,8 +47,8 @@ class ResolveWebLocale
                 $locale = $previewLocale;
             }
         } elseif ($account instanceof User) {
-            $account->loadMissing('preferences');
-            $preference = $account->preferences;
+            // Preferences are request-scoped, including when a caller reuses the user model.
+            $preference = $account->exists ? $account->load('preferences')->preferences : null;
             $request->attributes->set('account.default_locale', $previous);
             $request->attributes->set('account.theme', in_array($preference?->appearance, AccountPreferences::APPEARANCES, true)
                 ? $preference->appearance : AccountPreferences::defaultAppearance());

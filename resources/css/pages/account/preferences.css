@@ -1,3 +1,8 @@
+.account-preferences-card.ds-card {
+    gap: 0;
+    padding: 0;
+}
+
 @layer components {
     .account-preferences-nav {
         display: flex;
@@ -24,10 +29,6 @@
         font-weight: 600;
     }
 
-    .account-preferences-card.ds-card {
-        padding: 0;
-    }
-
     .account-preferences-fields,
     .account-preferences-actions,
     .account-device-settings {
@@ -37,6 +38,7 @@
     .account-preferences-actions,
     .account-device-settings {
         border-block-start: 1px solid var(--border);
+        padding-block: 0.8125rem;
     }
 
     .account-preferences-actions,
@@ -54,12 +56,17 @@
 
     .account-theme-choice {
         display: grid;
+        position: relative;
         min-block-size: 44px;
         gap: var(--space-action);
         border: 1px solid var(--border);
         border-radius: var(--radius-control-token);
         padding: var(--space-action);
         cursor: pointer;
+    }
+
+    .account-theme-choice > input {
+        position: absolute;
     }
 
     .account-theme-choice:has(input:checked) {

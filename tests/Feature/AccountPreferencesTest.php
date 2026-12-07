@@ -26,7 +26,8 @@ class AccountPreferencesTest extends TestCase
         $other->preferences()->create(['appearance' => 'light', 'locale' => 'en', 'timezone' => 'UTC']);
 
         $this->actingAs($account)->withSession(['ui.locale' => 'en'])
-            ->get($edit.'?lang=en')->assertOk()->assertSee('data-account-preferences-form', false);
+            ->get($edit.'?lang=en')->assertOk()->assertSee('data-account-preferences-form', false)
+            ->assertDontSee('/account/security');
         $this->assertNull($account->preferences()->first());
 
         $input = ['appearance' => 'dark', 'locale' => 'id', 'timezone' => 'Asia/Jakarta'];
