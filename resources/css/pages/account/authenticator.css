@@ -5,3 +5,83 @@
 [data-authenticator-stage='large'] .auth-factor-qr svg {
     inline-size: 100%;
 }
+
+/* Account security follows the approved compact dialog without changing other overlays. */
+.ds-native-overlay[data-variant='modal'][data-size='lg']:has([data-authenticator-stage]) {
+    width: min(38rem, calc(100% - 2rem));
+}
+
+.ds-native-overlay:has([data-account-security-dialog]) {
+    border: 1px solid var(--border);
+    background-color: var(--elevated);
+}
+
+.ds-native-overlay [data-account-security-dialog] {
+    background: var(--elevated);
+}
+
+.ds-native-overlay [data-account-security-dialog] .ds-overlay-header {
+    align-items: flex-start;
+    border-block-end: 0;
+    padding-block: var(--space-group) var(--space-field);
+}
+
+.ds-native-overlay [data-account-security-dialog] .ds-overlay-body {
+    padding-block-start: var(--space-field);
+}
+
+.ds-native-overlay [data-account-recovery-dialog] .ds-overlay-footer {
+    justify-content: space-between;
+}
+
+.account-security-eyebrow {
+    text-transform: uppercase;
+    letter-spacing: .045em;
+    font-weight: 600;
+}
+
+.account-security-code-form {
+    inline-size: min(100%, 20rem);
+    justify-self: center;
+}
+
+.account-security-acknowledgement {
+    font-size: var(--type-control-size);
+    font-weight: 600;
+}
+
+.account-recovery-values {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-action);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel-token);
+    background: var(--muted);
+    padding: var(--space-action);
+}
+
+.account-recovery-values li {
+    display: grid;
+    place-items: center;
+    min-block-size: 2rem;
+    min-inline-size: 0;
+    text-align: center;
+}
+
+.account-security-feature {
+    display: flex;
+    align-items: center;
+    min-inline-size: 0;
+    gap: var(--space-action);
+}
+
+.account-security-feature__icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 2.375rem;
+    block-size: 2.375rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control-token);
+    background: var(--muted);
+}

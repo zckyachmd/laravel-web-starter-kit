@@ -27,7 +27,7 @@ async function captureProfile(page, engine, name, options = {}) {
     if (engine !== 'chromium' || !directory || process.env.CI === 'true') return;
     await mkdir(directory, { recursive: true });
     await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({ path: join(directory, name + '.png'), fullPage: true, ...options });
+    await page.screenshot({ path: join(directory, name + '.png'), fullPage: true, animations: 'disabled', ...options });
 }
 
 async function measureProfileEdit(profile) {

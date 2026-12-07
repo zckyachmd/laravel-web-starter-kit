@@ -3,9 +3,9 @@
 <section class="grid min-w-0 gap-group" data-recovery-list
     data-copy-success="{{ __('account.security.copied') }}" data-copy-failure="{{ __('account.security.copy_failed') }}" data-reveal-cleared="{{ __('account.security.reveal_cleared') }}">
     @if ($codes)
-        <ul class="grid grid-cols-2 gap-action" data-recovery-values aria-label="{{ __('auth-factors.recovery_title') }}">
+        <ul class="account-recovery-values" data-recovery-values aria-label="{{ __('auth-factors.recovery_title') }}">
             @foreach ($codes as $code)
-                <li class="rounded-control border border-border p-action"><code class="block break-all text-sm">{{ $code }}</code></li>
+                <li><code class="block break-all text-sm">{{ $code }}</code></li>
             @endforeach
         </ul>
         <div class="flex flex-wrap gap-action">

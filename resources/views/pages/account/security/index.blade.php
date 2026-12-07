@@ -1,7 +1,7 @@
 <x-pages::account.components.layout tab="security" :page-assets="[
     'resources/css/layouts/auth.css',
     ...($passkeys !== null || $wizard !== null ? ['resources/js/pages/auth/factors.js'] : []),
-    ...($wizard !== null ? ['resources/css/pages/account/authenticator.css'] : []),
+    'resources/css/pages/account/authenticator.css',
     ...($codes !== null || $wizard !== null ? ['resources/js/pages/account/recovery-codes.js'] : []),
 ]">
     @php($status = session('status'))
@@ -20,9 +20,12 @@
     @if (Route::has('account.password.edit'))
         <x-composite.card>
             <div class="flex flex-wrap items-center justify-between gap-group">
-                <div class="grid gap-field">
-                    <x-ui.heading level="2" size="subsection">{{ __('auth-screens.fields.password') }}</x-ui.heading>
-                    <x-ui.text tone="muted" size="sm">{{ __('auth-screens.screens.update-password.description') }}</x-ui.text>
+                <div class="account-security-feature">
+                    <span class="account-security-feature__icon"><x-ui.icon name="lock" /></span>
+                    <div class="grid min-w-0 gap-field">
+                        <x-ui.heading level="2" size="subsection">{{ __('auth-screens.fields.password') }}</x-ui.heading>
+                        <x-ui.text tone="muted" size="sm">{{ __('auth-screens.screens.update-password.description') }}</x-ui.text>
+                    </div>
                 </div>
                 <x-ui.button :href="route('account.password.edit')" variant="outline" size="lg">{{ __('auth-screens.screens.update-password.title') }}</x-ui.button>
             </div>
@@ -32,9 +35,12 @@
     @if ($totp)
         <x-composite.card aria-labelledby="totp-title" data-account-totp>
             <div class="flex flex-wrap items-center justify-between gap-group">
-                <div class="grid gap-field">
-                    <x-ui.heading id="totp-title" level="2" size="subsection">{{ __('auth-factors.totp_title') }}</x-ui.heading>
-                    <x-ui.text tone="muted" size="sm">{{ __('auth-factors.totp_description') }}</x-ui.text>
+                <div class="account-security-feature">
+                    <span class="account-security-feature__icon"><x-ui.icon name="shield" /></span>
+                    <div class="grid min-w-0 gap-field">
+                        <x-ui.heading id="totp-title" level="2" size="subsection">{{ __('auth-factors.totp_title') }}</x-ui.heading>
+                        <x-ui.text tone="muted" size="sm">{{ __('auth-factors.totp_description') }}</x-ui.text>
+                    </div>
                 </div>
                 @if ($user->two_factor_confirmed_at)
                     <x-ui.badge variant="success">{{ __('account.security.active') }}</x-ui.badge>
@@ -66,8 +72,13 @@
 
     @isset($passkeys)
         <x-composite.card aria-labelledby="passkeys-title">
-            <x-ui.heading id="passkeys-title" level="2" size="subsection">{{ __('auth-factors.passkey_title') }}</x-ui.heading>
-            <x-ui.text tone="muted">{{ __('auth-factors.passkey_description') }}</x-ui.text>
+            <div class="account-security-feature">
+                <span class="account-security-feature__icon"><x-ui.icon name="key" /></span>
+                <div class="grid min-w-0 gap-field">
+                    <x-ui.heading id="passkeys-title" level="2" size="subsection">{{ __('auth-factors.passkey_title') }}</x-ui.heading>
+                    <x-ui.text tone="muted" size="sm">{{ __('auth-factors.passkey_description') }}</x-ui.text>
+                </div>
+            </div>
             @if ($passkeys->isNotEmpty())
                 <ul class="auth-factor-passkeys">
                     @foreach ($passkeys as $passkey)

@@ -7,10 +7,12 @@
     $setupUrl = fn (string $mode) => route('account.security.totp.setup', ['step' => $mode]);
 @endphp
 
-<x-composite.dialog :title="__('account.authenticator.'.$part)" label-id="account-authenticator-title"
-    :size="$step === 'recovery' ? 'md' : 'lg'" :return-url="route('account.security')" :prevent-backdrop-dismiss="true"
-    aria-describedby="account-authenticator-step" data-authenticator-stage="{{ $step }}">
-    <x-ui.text size="sm" tone="muted" id="account-authenticator-step">{{ __('account.authenticator.step', ['number' => $number]) }}</x-ui.text>
+<x-composite.dialog :title="__('account.authenticator.'.$part)" label-id="account-authenticator-title" title-size="section"
+    :size="$step === 'code' ? 'md' : 'lg'" :return-url="route('account.security')" :prevent-backdrop-dismiss="true"
+    aria-describedby="account-authenticator-step" data-account-security-dialog data-authenticator-stage="{{ $step }}">
+    <x-slot:eyebrow>
+        <x-ui.text size="sm" tone="muted" class="account-security-eyebrow" id="account-authenticator-step">{{ __('account.authenticator.step', ['number' => $number]) }}</x-ui.text>
+    </x-slot:eyebrow>
 
     @if ($step === 'app' || $step === 'large')
         <div class="grid min-w-0 gap-group {{ $step === 'app' ? 'sm:grid-cols-[minmax(0,1fr)_auto]' : '' }}">
@@ -53,7 +55,7 @@
         </section>
     @elseif ($step === 'code')
         <x-ui.text>{{ __('account.authenticator.verify_instruction') }}</x-ui.text>
-        <form class="auth-form" id="verify-account-authenticator" method="post" action="{{ route('account.security.totp.verify') }}">
+        <form class="auth-form account-security-code-form" id="verify-account-authenticator" method="post" action="{{ route('account.security.totp.verify') }}">
             @csrf
             <input type="hidden" name="setup" value="{{ $wizard['nonce'] }}">
             <x-pages::auth.components.field field="code" :live="true" error-bag="confirmTwoFactorAuthentication" />
@@ -65,9 +67,9 @@
         <form id="activate-account-authenticator" method="post" action="{{ route('account.security.totp.activate') }}" data-authenticator-activation>
             @csrf
             <input type="hidden" name="setup" value="{{ $wizard['nonce'] }}">
-            <label class="flex min-h-11 items-center gap-action rounded-control border border-border p-action">
+            <label class="account-security-acknowledgement flex min-h-11 items-center gap-action">
                 <x-ui.checkbox name="stored" value="1" required />
-                {{ __('account.authenticator.stored') }}
+                <span>{{ __('account.authenticator.stored') }}</span>
             </label>
             @error('stored')
                 <x-ui.text role="alert">{{ $message }}</x-ui.text>
