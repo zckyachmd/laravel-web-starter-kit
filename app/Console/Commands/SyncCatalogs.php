@@ -10,12 +10,18 @@ class SyncCatalogs extends Command
 {
     use ConfirmableTrait;
 
-    protected $signature = 'app:sync-catalogs {--force : Allow catalog changes against a production database}';
+    protected $signature = 'app:sync {catalog : Catalog to synchronize (access)} {--force : Allow catalog changes against a production database}';
 
-    protected $description = 'Reconcile code-owned access entries without provisioning an account';
+    protected $description = 'Reconcile the selected code-owned catalog without changing user accounts';
 
     public function handle(SyncAccessCatalog $catalog): int
     {
+        if ($this->argument('catalog') !== 'access') {
+            $this->error(__('installer.catalog_unknown'));
+
+            return self::INVALID;
+        }
+
         if (! $this->confirmToProceed()) {
             return self::FAILURE;
         }

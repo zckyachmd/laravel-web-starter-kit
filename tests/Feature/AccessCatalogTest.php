@@ -14,9 +14,19 @@ class AccessCatalogTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_unknown_catalog_is_rejected_before_catalog_writes(): void
+    {
+        $this->artisan('app:sync', ['catalog' => 'unknown'])
+            ->expectsOutput(__('installer.catalog_unknown'))
+            ->assertExitCode(2);
+
+        $this->assertDatabaseCount('roles', 0);
+        $this->assertDatabaseCount('users', 0);
+    }
+
     public function test_sync_is_idempotent_and_leaves_custom_permissions_and_users_unchanged(): void
     {
-        $this->artisan('app:sync-catalogs')->assertSuccessful();
+        $this->artisan('app:sync', ['catalog' => 'access'])->assertSuccessful();
         $this->assertDatabaseCount('users', 0);
 
         $custom = Role::create(['name' => 'reviewer', 'guard_name' => SyncAccessCatalog::GUARD]);
@@ -28,7 +38,7 @@ class AccessCatalogTest extends TestCase
         $this->assertTrue($reviewer->can('read-review'));
         $this->assertFalse($reviewer->can(SyncAccessCatalog::ADMIN_ACCESS));
 
-        $this->artisan('app:sync-catalogs')->assertSuccessful();
+        $this->artisan('app:sync', ['catalog' => 'access'])->assertSuccessful();
 
         $this->assertDatabaseCount('users', 1);
         $this->assertDatabaseCount('roles', 4);
@@ -38,7 +48,7 @@ class AccessCatalogTest extends TestCase
 
     public function test_protected_role_names_guards_and_deletion_cannot_be_changed(): void
     {
-        $this->artisan('app:sync-catalogs')->assertSuccessful();
+        $this->artisan('app:sync', ['catalog' => 'access'])->assertSuccessful();
 
         foreach ([SyncAccessCatalog::SUPER_ADMIN, SyncAccessCatalog::ADMIN, SyncAccessCatalog::USER] as $name) {
             foreach (['rename', 'guard', 'delete'] as $operation) {

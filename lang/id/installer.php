@@ -2,6 +2,7 @@
 
 return [
     'protected_role' => 'Role bawaan tidak bisa diganti nama, dipindahkan ke guard lain, atau dihapus.',
+    'catalog_unknown' => 'Katalog tidak dikenal. Pilihan yang tersedia: access.',
     'catalog_synced' => 'Katalog akses sudah disinkronkan. Tidak ada akun pengguna yang diubah.',
     'key_required' => 'Siapkan APP_KEY sebelum menjalankan installer. Jalankan php artisan key:generate hanya di lingkungan baru.',
     'name' => 'Nama lengkap administrator',

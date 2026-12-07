@@ -2,6 +2,7 @@
 
 return [
     'protected_role' => 'Starter roles cannot be renamed, moved to another guard, or deleted.',
+    'catalog_unknown' => 'Unknown catalog. Available: access.',
     'catalog_synced' => 'Access catalog synchronized. No user accounts were changed.',
     'key_required' => 'Configure APP_KEY before running the installer. Run php artisan key:generate only on a fresh environment.',
     'name' => 'Administrator full name',
