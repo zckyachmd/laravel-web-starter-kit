@@ -12,7 +12,7 @@ const browserAlias = (engine) => 'browser-audit-' + engine;
 const browserEmail = (engine) => browserAlias(engine) + '@example.test';
 
 for (const url of [entry, enabled, mailbox]) {
-    assert.match(url ?? '', /^http:\/\/127\.0\.0\.1:\d+$/, 'Auth smoke must use a loopback-only isolated app');
+    assert.match(url ?? '', /^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/, 'Auth smoke must use a loopback-only isolated app');
 }
 assert.ok(password && password.length >= 12);
 
@@ -586,7 +586,13 @@ async function accountSecurity(page, engine) {
         await captureProfile(page, engine, 'account-passkey-guide-mobile');
         await wizard.locator('input[name="name"]').fill('Laptop browser test');
         await wizard.locator('form[data-mode="register"] button[type="submit"]').click();
-        await wizard.locator('[data-passkey-success-name]').filter({ hasText: /^Laptop browser test$/ }).waitFor({ timeout: 15000 });
+        try {
+            await wizard.locator('[data-passkey-success-name]').filter({ hasText: /^Laptop browser test$/ }).waitFor({ timeout: 15000 });
+        } catch (error) {
+            // Log only localized feedback, never a credential, challenge, or form payload.
+            const feedback = await wizard.locator('form[data-mode="register"] [role="status"]').textContent();
+            throw new Error('Passkey setup did not show success: ' + feedback, { cause: error });
+        }
         await captureProfile(page, engine, 'account-passkey-success-mobile');
         await wizard.locator('footer a').click();
         await page.waitForURL(enabled + '/account/security');

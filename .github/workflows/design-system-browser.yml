@@ -170,7 +170,7 @@ jobs:
           export AUTH_BROWSER_MAIL_ORIGIN=http://127.0.0.1:8025
           curl --fail --silent --show-error --max-time 3 --retry 12 --retry-all-errors --retry-delay 1 "$AUTH_BROWSER_MAIL_ORIGIN/api/v1/messages" >/dev/null
           export AUTH_BROWSER_ORIGIN=http://127.0.0.1:8177
-          export AUTH_BROWSER_ENABLED_ORIGIN=http://127.0.0.1:8178
+          export AUTH_BROWSER_ENABLED_ORIGIN=http://localhost:8178 # WebAuthn RP ID must be a domain, not a numeric IP
           export AUTH_BROWSER_PASSWORD
           AUTH_BROWSER_PASSWORD="$(openssl rand -hex 18)"
           echo "::add-mask::$AUTH_BROWSER_PASSWORD"
