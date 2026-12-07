@@ -4,7 +4,8 @@
         <div class="grid gap-group">
             <x-ui.text tone="muted">{{ __('account.passkey_setup.description') }}</x-ui.text>
             <x-pages::auth.components.passkey-form mode="register"
-                form-id="account-passkey-registration" :footer-submit="true" />
+                form-id="account-passkey-registration"
+                :footer-submit="true" />
             <x-ui.text size="sm" tone="muted">{{ __('account.passkey_setup.fallback') }}</x-ui.text>
         </div>
     </div>

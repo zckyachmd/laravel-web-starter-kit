@@ -1,2 +1,3 @@
-# Literal Blade HTML form ID and boolean attribute; no secret. This draft commit is squash-merged.
+# Historic false positives: static Blade HTML form ID adjacent to a boolean attribute.
 9d127bc04acc5a3f68807a36993f411495abb020:resources/views/pages/account/security/components/passkey-wizard.blade.php:generic-api-key:6
+65176270acb2ce99e35332fb3a3b13b490efca14:resources/views/pages/account/security/components/passkey-wizard.blade.php:generic-api-key:7
