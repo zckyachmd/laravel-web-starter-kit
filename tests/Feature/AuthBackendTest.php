@@ -33,7 +33,7 @@ class AuthBackendTest extends TestCase
         $response = $this->withSession(['url.intended' => 'https://example.invalid/outside'])
             ->post('/login', ['login' => '  STARTER-USER ', 'password' => self::PASSWORD, 'remember' => true]);
 
-        $response->assertRedirect('/account')->assertCookie($rememberCookie)->assertSessionHas('auth.version', 0);
+        $response->assertRedirect('/dashboard')->assertCookie($rememberCookie)->assertSessionHas('auth.version', 0);
         $this->assertAuthenticatedAs($user);
         $this->assertNotSame($previousId, $session->getId());
         $this->assertNotNull($user->fresh()->last_login_at);
@@ -42,7 +42,7 @@ class AuthBackendTest extends TestCase
         Auth::forgetGuards();
 
         $this->post('/login', ['login' => strtoupper($user->email), 'password' => self::PASSWORD])
-            ->assertRedirect('/account')->assertCookieMissing($rememberCookie);
+            ->assertRedirect('/dashboard')->assertCookieMissing($rememberCookie);
         $this->assertAuthenticatedAs($user);
     }
 
@@ -95,7 +95,7 @@ class AuthBackendTest extends TestCase
         $this->assertFalse(Password::broker('users')->tokenExists($user, $token));
         unset($this->defaultCookies[$cookieName]);
         $this->post('/login', ['login' => $user->email, 'password' => self::PASSWORD])
-            ->assertRedirect('/account');
+            ->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($user);
     }
 
@@ -256,7 +256,8 @@ class AuthBackendTest extends TestCase
         $this->patch('/account/security/passkeys/1', ['name' => 'New name'])->assertNotFound();
         $this->get('/passkeys/login/options')->assertNotFound();
         $this->post('/passkeys/login')->assertNotFound();
-        $this->get('/account/security')->assertNotFound();
+        $this->get('/account/security')->assertRedirectToRoute('login');
+        $this->get('/account/security/recovery-codes')->assertNotFound();
         $this->get('/login')->assertOk()->assertDontSee(__('auth-factors.passkey_login'));
 
         config(['fortify.confirmation' => false]);
@@ -279,7 +280,7 @@ class AuthBackendTest extends TestCase
         $this->get('/register')->assertOk()->assertSee(route('register.store'))->assertSee('name="username"', false);
         $this->postJson('/register', [...$input, 'username' => 'invalid@example.test'])
             ->assertUnprocessable()->assertJsonValidationErrors('username');
-        $this->post('/register', $input)->assertRedirect('/account');
+        $this->post('/register', $input)->assertRedirect('/dashboard');
 
         $user = User::query()->where('email', 'starter@example.test')->sole();
         $this->assertSame('starter-account', $user->username);
@@ -294,7 +295,7 @@ class AuthBackendTest extends TestCase
         $this->get(URL::temporarySignedRoute('verification.verify', now()->addMinutes(10), ['id' => $user->id, 'hash' => $hash, 'account' => $user->uuid, 'generation' => $user->auth_version]))
             ->assertRedirect();
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
-        $this->get('/account')->assertRedirect('/dashboard');
+        $this->get('/account')->assertRedirectToRoute('account.profile.show');
         $this->get('/dashboard')->assertOk();
         $this->get('/user/confirm-password')->assertOk()->assertSee(route('password.confirm.store'));
     }

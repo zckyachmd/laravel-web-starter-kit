@@ -3,13 +3,8 @@
         ->map(fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))->implode('');
 @endphp
 
-<x-pages::workspace.components.admin-shell :logout-url="route('logout')" :title="__('account.profile.title')" :page-assets="['resources/css/pages/account/profile.css']">
-    <div class="mx-auto grid w-full max-w-[58.25rem] gap-section" data-account-profile>
-        <header class="grid justify-items-start gap-field text-start">
-            <x-ui.heading level="1" size="display" class="account-profile-title">{{ __('account.profile.title') }}</x-ui.heading>
-            <x-ui.text tone="muted">{{ __('account.profile.description') }}</x-ui.text>
-        </header>
-
+<x-pages::account.components.layout tab="profile" :page-assets="['resources/css/pages/account/profile.css']">
+    <div class="grid gap-group" data-account-profile>
         @if ($updated)
             <x-ui.alert variant="success">{{ __('account.profile.updated') }}</x-ui.alert>
         @endif
@@ -70,4 +65,4 @@
             <x-pages::account.profile.components.manage-photo :$account :$avatar :$initials />
         @endif
     </div>
-</x-pages::workspace.components.admin-shell>
+</x-pages::account.components.layout>

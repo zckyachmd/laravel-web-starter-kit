@@ -8,31 +8,10 @@
     $currentLocale = old('locale', $preference?->locale) ?? '';
     $currentTimezone = old('timezone', $preference?->timezone) ?? '';
     $localNow = now($timezone)->locale(app()->getLocale());
-    $tabs = [
-        ['profile.show', 'account.profile.title', 'user'],
-        ['preferences.edit', 'account.preferences.title', 'sliders'],
-        ['security', 'account.preferences.security', 'shield'],
-    ];
 @endphp
 
-<x-pages::workspace.components.admin-shell :logout-url="route('logout')" :title="__('account.preferences.account_title')" :page-assets="['resources/css/pages/account/preferences.css']">
-    <div class="mx-auto grid w-full max-w-[61.75rem] gap-group" data-account-preferences>
-        <header class="grid justify-items-start gap-field text-start">
-            <x-ui.heading level="1" size="display">{{ __('account.preferences.account_title') }}</x-ui.heading>
-            <x-ui.text tone="muted">{{ __('account.preferences.description') }}</x-ui.text>
-        </header>
-
-        <nav aria-label="{{ __('account.preferences.account_title') }}" class="account-preferences-nav">
-            @foreach ($tabs as [$page, $label, $icon])
-                @if (Route::has('account.'.$page))
-                    <a href="{{ route('account.'.$page) }}" @if (request()->routeIs('account.'.$page)) aria-current="page" @endif>
-                        <x-ui.icon :name="$icon" size="sm" />
-                        {{ __($label) }}
-                    </a>
-                @endif
-            @endforeach
-        </nav>
-
+<x-pages::account.components.layout tab="preferences" :page-assets="['resources/css/pages/account/preferences.css']">
+    <div class="grid gap-group" data-account-preferences>
         @if (session('status') === 'account-preferences-updated')
             <x-ui.alert variant="success">{{ __('account.preferences.updated') }}</x-ui.alert>
         @elseif (session('status') === 'account-preferences-reset')
@@ -146,4 +125,4 @@
             </section>
         </x-composite.card>
     </div>
-</x-pages::workspace.components.admin-shell>
+</x-pages::account.components.layout>

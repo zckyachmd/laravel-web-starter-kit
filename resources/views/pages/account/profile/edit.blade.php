@@ -1,4 +1,4 @@
-<x-pages::workspace.components.admin-shell :logout-url="route('logout')" :title="__('account.profile.edit')" :page-assets="['resources/css/pages/account/profile.css']">
+<x-pages::account.components.layout :show-navigation="false" :content-title="__('account.profile.edit')" :page-assets="['resources/css/pages/account/profile.css']">
     <div class="mx-auto grid w-full max-w-[58.25rem]" data-account-profile data-account-profile-edit-page>
         <header class="grid justify-items-start text-start" data-profile-heading>
             <x-ui.button :href="route('account.profile.show')" variant="link" leading-icon="chevron-left" class="account-profile-back">
@@ -71,4 +71,4 @@
             </form>
         </x-composite.card>
     </div>
-</x-pages::workspace.components.admin-shell>
+</x-pages::account.components.layout>

@@ -50,6 +50,43 @@ class AuthenticationFactorsTest extends TestCase
         $this->get('/account/security')->assertOk()->assertSee(__('auth-factors.passkey_add'))->assertSee(__('auth-factors.totp_enable'));
     }
 
+    public function test_active_recovery_requires_a_deliberate_reveal_and_rotation_invalidates_the_old_set(): void
+    {
+        $password = self::PASSWORD;
+        $account = User::factory()->create(['password' => $password]);
+        $generate = app(\Laravel\Fortify\Actions\EnableTwoFactorAuthentication::class);
+        $generate($account);
+        $original = $account->fresh()->recoveryCodes();
+
+        $hub = route('account.security');
+        $dialog = route('account.security.recovery');
+        $reveal = route('account.security.recovery.reveal');
+        $confirm = route('account.security.recovery.confirm');
+        $replace = route('account.security.recovery.replace');
+        $this->post($reveal)->assertRedirectToRoute('login');
+        $this->actingAs($account)->get($dialog)->assertRedirectToRoute('password.confirm');
+
+        $this->withSession(['auth.password_confirmed_at' => time()])->get($dialog)->assertNotFound();
+        $account->forceFill(['two_factor_confirmed_at' => now()])->save();
+        $this->get($hub)->assertOk()->assertDontSee($original[0]);
+        $this->get($dialog)->assertOk()->assertDontSee($original[0]);
+        $this->post($reveal)->assertStatus(303)->assertRedirect($dialog);
+        $revealed = $this->get($dialog)->assertOk()->assertSee('data-recovery-values', false)->assertSee($original[0]);
+        $this->assertStringContainsString('no-store', (string) $revealed->headers->get('Cache-Control'));
+        $this->get($dialog)->assertOk()->assertDontSee($original[0]);
+        $this->get($confirm)->assertOk()->assertDontSee($original[0]);
+        $this->assertSame($original, $account->fresh()->recoveryCodes());
+
+        $this->from($confirm)->post($replace)->assertRedirect($confirm)->assertSessionHasErrors('confirmed');
+        $this->assertSame($original, $account->fresh()->recoveryCodes());
+        $this->post($replace, ['confirmed' => '1'])->assertStatus(303)->assertRedirect($dialog);
+        $new = $account->fresh()->recoveryCodes();
+        $this->assertCount(8, $new);
+        $this->assertSame([], array_values(array_intersect($original, $new)));
+        $this->get($dialog)->assertOk()->assertSee($new[0])->assertDontSee($original[0]);
+        $this->get($hub)->assertOk()->assertDontSee($new[0]);
+    }
+
     public function test_passkey_owner_can_rename_only_the_display_name_after_confirming_password(): void
     {
         $owner = User::factory()->create();
@@ -91,7 +128,7 @@ class AuthenticationFactorsTest extends TestCase
         $this->assertGuest();
         $this->get('/two-factor-challenge')->assertOk()->assertSee('autocomplete="one-time-code"', false);
         $this->get('/two-factor-challenge?method=recovery')->assertOk()->assertSee('name="recovery_code"', false);
-        $this->from('/two-factor-challenge?method=recovery')->post('/two-factor-challenge', ['recovery_code' => $unused])->assertRedirect('/account');
+        $this->from('/two-factor-challenge?method=recovery')->post('/two-factor-challenge', ['recovery_code' => $unused])->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($user);
         $this->assertNotContains($unused, $user->fresh()->recoveryCodes());
 
@@ -108,7 +145,7 @@ class AuthenticationFactorsTest extends TestCase
 
         $secret = Fortify::currentEncrypter()->decrypt($user->two_factor_secret);
         $code = app(Google2FA::class)->getCurrentOtp($secret);
-        $this->post('/two-factor-challenge', ['code' => $code])->assertRedirect('/account');
+        $this->post('/two-factor-challenge', ['code' => $code])->assertRedirect('/dashboard');
 
         $this->assertAuthenticatedAs($user);
     }

@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { createHmac } = require('node:crypto');
 const { mkdir } = require('node:fs/promises');
 const { join } = require('node:path');
 const { chromium, firefox, webkit } = require('playwright');
@@ -21,13 +22,13 @@ async function open(browser, origin) {
     return { context, page: await context.newPage() };
 }
 
-async function captureProfile(page, engine, name) {
+async function captureProfile(page, engine, name, options = {}) {
     if (engine !== 'chromium' || !process.env.RUNNER_TEMP) return;
 
     const directory = join(process.env.RUNNER_TEMP, 'm02-preview');
     await mkdir(directory, { recursive: true });
     await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({ path: join(directory, name + '.png'), fullPage: true });
+    await page.screenshot({ path: join(directory, name + '.png'), fullPage: true, ...options });
 }
 
 async function measureProfileEdit(profile) {
@@ -460,6 +461,95 @@ async function requestPasswordReset(browser, engine) {
     }
 }
 
+function authenticatorCode(secret) {
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    const bytes = [];
+    let buffer = 0;
+    let bits = 0;
+    for (const char of secret.toUpperCase().replace(/=+$/, '')) {
+        const index = alphabet.indexOf(char);
+        assert.ok(index >= 0, 'Synthetic authenticator uses Base32');
+        buffer = (buffer << 5) | index;
+        bits += 5;
+        if (bits >= 8) {
+            bits -= 8;
+            bytes.push((buffer >> bits) & 0xff);
+            buffer &= (1 << bits) - 1;
+        }
+    }
+    const counter = Buffer.alloc(8);
+    counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+    const digest = createHmac('sha1', Buffer.from(bytes)).update(counter).digest();
+    const offset = digest.at(-1) & 15;
+    return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1000000).padStart(6, '0');
+}
+
+async function accountSecurity(page, engine) {
+    if (engine !== 'chromium') return;
+
+    await page.setViewportSize({ width: 1440, height: 958 });
+    await page.goto(enabled + '/account');
+    await page.waitForURL(enabled + '/account/profile');
+    await captureProfile(page, engine, 'account-profile-summary-desktop');
+
+    await page.locator('[data-account-tabs]').getByRole('link', { name: 'Keamanan', exact: true }).click();
+    await page.waitForURL(enabled + '/account/security');
+    await page.locator('[data-account-totp]').waitFor();
+    await captureProfile(page, engine, 'account-security-before-setup-desktop');
+    await page.setViewportSize({ width: 390, height: 928 });
+    await captureProfile(page, engine, 'account-security-before-setup-mobile');
+
+    await page.getByRole('button', { name: 'Siapkan autentikator', exact: true }).click();
+    await page.getByRole('link', { name: 'Lanjutkan penyiapan', exact: true }).click();
+    await page.waitForURL(enabled + '/account/security/authenticator/setup');
+    const secretResponse = await page.request.get(enabled + '/user/two-factor-secret-key');
+    assert.equal(secretResponse.status(), 200);
+    const { secretKey } = await secretResponse.json();
+    const dialog = page.getByRole('dialog');
+    await dialog.locator('[name="code"]').waitFor();
+    if (Date.now() % 30000 > 27500) await new Promise((resolve) => setTimeout(resolve, 2700));
+    await dialog.locator('[name="code"]').fill(authenticatorCode(secretKey));
+    await dialog.getByRole('button', { name: 'Verifikasi dan aktifkan', exact: true }).click();
+    await page.waitForURL(enabled + '/account/security');
+    await page.getByRole('link', { name: 'Lihat kode', exact: true }).waitFor();
+    await captureProfile(page, engine, 'account-security-active-mobile');
+    await page.setViewportSize({ width: 1440, height: 958 });
+    await captureProfile(page, engine, 'account-security-active-desktop');
+
+    await page.getByRole('link', { name: 'Lihat kode', exact: true }).click();
+    const recovery = page.getByRole('dialog');
+    await recovery.getByRole('button', { name: 'Tampilkan kode', exact: true }).waitFor();
+    assert.equal(await recovery.locator('[data-recovery-values]').count(), 0);
+    await captureProfile(page, engine, 'account-recovery-hidden-desktop');
+
+    await recovery.getByRole('button', { name: 'Tampilkan kode', exact: true }).click();
+    const values = recovery.locator('[data-recovery-values]');
+    await values.waitFor();
+    const old = await values.locator('code').allTextContents();
+    assert.equal(old.length, 8);
+    await page.setViewportSize({ width: 320, height: 760 });
+    assert.ok(await recovery.evaluate((element) => element.scrollWidth <= element.clientWidth + 1));
+    await captureProfile(page, engine, 'account-recovery-revealed-320-redacted', { mask: [values] });
+
+    const won = page.waitForEvent('download');
+    await recovery.getByRole('button', { name: 'Unduh kode', exact: true }).click();
+    assert.equal((await won).suggestedFilename(), 'recovery-codes.txt');
+    await recovery.getByRole('link', { name: 'Ganti semua kode', exact: true }).click();
+    const confirmReplacement = page.getByRole('alertdialog');
+    await confirmReplacement.waitFor();
+    assert.equal(await confirmReplacement.locator('[data-recovery-values]').count(), 0);
+    await captureProfile(page, engine, 'account-recovery-confirm-320');
+    await confirmReplacement.getByRole('button', { name: 'Ganti semua kode', exact: true }).click();
+    await recovery.locator('[role="status"]').getByText('Kode baru dibuat. Kode lama tidak lagi berlaku.').waitFor();
+    const current = await values.locator('code').allTextContents();
+    assert.equal(current.length, 8);
+    assert.ok(current.every((code) => !old.includes(code)), 'Replacing recovery codes must invalidate the previous set');
+    await captureProfile(page, engine, 'account-recovery-replaced-320-redacted', { mask: [values] });
+    await page.goto(enabled + '/account/security');
+    assert.equal(await page.locator('[data-recovery-values]').count(), 0);
+    await page.setViewportSize({ width: 390, height: 928 });
+}
+
 async function signupAndVerificationGate(browser, engine) {
     const { context, page } = await open(browser, enabled);
     try {
@@ -493,10 +583,16 @@ async function signupAndVerificationGate(browser, engine) {
         await confirm.getByRole('button', { name: 'Konfirmasi', exact: true }).click();
         await page.waitForURL((url) => url.origin === enabled && url.pathname === '/dashboard');
 
+        await accountSecurity(page, engine);
         await page.locator('.app-shell-account-menu > summary').click();
         await page.getByRole('link', { name: 'Ganti kata sandi', exact: true }).click();
         await page.waitForURL(enabled + '/account/password');
         const update = page.locator('form.auth-form[action$="/user/password"]');
+        if (engine === 'chromium') {
+            await captureProfile(page, engine, 'account-password-mobile');
+            await page.setViewportSize({ width: 1440, height: 958 });
+            await captureProfile(page, engine, 'account-password-desktop');
+        }
         const updatedPassword = 'changed-' + password;
         await update.locator('[name="current_password"]').fill(password);
         await update.locator('[name="password"]').fill(updatedPassword);

@@ -32,7 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
             PrepareAuthenticationRequest::class,
         );
         $middleware->trustHosts(subdomains: false);
-        $middleware->redirectUsersTo('/account');
+        $middleware->redirectUsersTo('/dashboard');
         $middleware->prepend([RequestContext::class, ResolveLocale::class]);
         $middleware->redirectGuestsTo(fn () => Route::has('login') ? route('login') : null);
     })

@@ -58,7 +58,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', ...$verified, 'can:a
 });
 
 Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->group(function (): void {
-    Route::redirect('/', '/dashboard')->name('index');
+    Route::redirect('/', '/account/profile')->name('index');
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::get('/profile/photo/edit', [ProfileController::class, 'show'])->name('avatar.edit');
     Route::get('/profile/photo/{version}', [AvatarController::class, 'show'])->whereUuid('version')->name('avatar.show');
@@ -74,10 +74,28 @@ Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->
         Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
     }
 
-    if (Features::enabled(Features::twoFactorAuthentication()) || Features::enabled(Features::passkeys())) {
+    $totp = Features::enabled(Features::twoFactorAuthentication());
+    $passkeys = Features::enabled(Features::passkeys());
+
+    if ($totp || $passkeys || Features::enabled(Features::updatePasswords())) {
         Route::get('/security', AuthenticationFactorsController::class)
-            ->middleware('password.confirm')
+            ->middleware($totp || $passkeys ? ['password.confirm'] : [])
             ->name('security');
+    }
+
+    if ($totp) {
+        Route::prefix('security')->name('security.')->middleware('password.confirm')->group(function (): void {
+            Route::get('/authenticator/setup', [AuthenticationFactorsController::class, 'showNativeSetup'])
+                ->name('totp.setup');
+            Route::get('/recovery-codes', [AuthenticationFactorsController::class, 'showRecovery'])
+                ->name('recovery');
+            Route::post('/recovery-codes/reveal', [AuthenticationFactorsController::class, 'revealRecovery'])
+                ->middleware('throttle:auth-write')->name('recovery.reveal');
+            Route::get('/recovery-codes/replace', [AuthenticationFactorsController::class, 'confirmRecoveryReplacement'])
+                ->name('recovery.confirm');
+            Route::post('/recovery-codes/replace', [AuthenticationFactorsController::class, 'replaceRecovery'])
+                ->middleware('throttle:auth-write')->name('recovery.replace');
+        });
     }
 
     if (Features::enabled(Features::passkeys())) {

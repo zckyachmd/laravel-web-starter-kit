@@ -200,7 +200,7 @@ jobs:
           APP_URL="$AUTH_BROWSER_ORIGIN" AUTH_REGISTRATION=false AUTH_EMAIL_VERIFICATION=false AUTH_PASSWORD_RESET=true \
             php artisan serve --no-reload --host=127.0.0.1 --port=8177 >"$work/default.log" 2>&1 &
           default_pid=$!
-          APP_URL="$AUTH_BROWSER_ENABLED_ORIGIN" AUTH_REGISTRATION=true AUTH_EMAIL_VERIFICATION=true AUTH_PASSWORD_RESET=false \
+          APP_URL="$AUTH_BROWSER_ENABLED_ORIGIN" AUTH_REGISTRATION=true AUTH_EMAIL_VERIFICATION=true AUTH_PASSWORD_RESET=false AUTH_TWO_FACTOR=true AUTH_PASSKEYS=true \
             php artisan serve --no-reload --host=127.0.0.1 --port=8178 >"$work/enabled.log" 2>&1 &
           enabled_pid=$!
           trap 'kill "$default_pid" "$enabled_pid" 2>/dev/null || true; docker stop "$mailpit" >/dev/null 2>&1 || true' EXIT

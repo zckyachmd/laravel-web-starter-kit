@@ -269,7 +269,7 @@ class AuthConcurrencyTest extends TestCase
             'login' => $current->email,
             'password' => $change === 'password' ? self::REPLACEMENT : self::PASSWORD,
             'remember' => true,
-        ])->assertRedirect('/account')->assertCookie($guard->getRecallerName())
+        ])->assertRedirect('/dashboard')->assertCookie($guard->getRecallerName())
             ->assertSessionHas('auth.version', $current->auth_version);
         $this->assertAuthenticatedAs($current);
     }
@@ -294,7 +294,7 @@ class AuthConcurrencyTest extends TestCase
         $guard = Auth::guard('web');
         $name = $guard->getRecallerName();
         $response = $this->post('/login', ['login' => $user->email, 'password' => self::PASSWORD, 'remember' => true]);
-        $response->assertRedirect('/account')->assertCookie($name);
+        $response->assertRedirect('/dashboard')->assertCookie($name);
         $this->assertNotNull($user->fresh()->getRememberToken());
 
         $this->app['session.store']->flush();

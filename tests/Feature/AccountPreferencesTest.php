@@ -27,7 +27,9 @@ class AccountPreferencesTest extends TestCase
 
         $this->actingAs($account)->withSession(['ui.locale' => 'en'])
             ->get($edit.'?lang=en')->assertOk()->assertSee('data-account-preferences-form', false)
-            ->assertDontSee('/account/security');
+            ->assertSee(route('account.security'));
+        $this->get(route('account.security'))->assertOk()->assertSee(route('account.password.edit'))
+            ->assertDontSee('data-account-totp', false);
         $this->assertNull($account->preferences()->first());
 
         $input = ['appearance' => 'dark', 'locale' => 'id', 'timezone' => 'Asia/Jakarta'];
