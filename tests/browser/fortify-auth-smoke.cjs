@@ -23,9 +23,8 @@ async function open(browser, origin) {
 }
 
 async function captureProfile(page, engine, name, options = {}) {
-    if (engine !== 'chromium' || !process.env.RUNNER_TEMP) return;
-
-    const directory = join(process.env.RUNNER_TEMP, 'm02-preview');
+    const directory = process.env.ACCOUNT_SCREENSHOT_DIR;
+    if (engine !== 'chromium' || !directory || process.env.CI === 'true') return;
     await mkdir(directory, { recursive: true });
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: join(directory, name + '.png'), fullPage: true, ...options });

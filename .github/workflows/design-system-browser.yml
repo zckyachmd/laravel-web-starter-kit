@@ -93,8 +93,6 @@ jobs:
       - name: Verify native previews and browser interactions
         run: |
           set -euo pipefail
-          export DESIGN_SCREENSHOT_DIR="$RUNNER_TEMP/m02-preview"
-          mkdir -p "$DESIGN_SCREENSHOT_DIR"
           export SELECT_CHROMIUM_PATH
           SELECT_CHROMIUM_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
           "$SELECT_CHROMIUM_PATH" --version
@@ -136,7 +134,7 @@ jobs:
             DESIGN_BROWSERS=chromium DESIGN_REAL_ZOOM=1 timeout 150s node "tests/browser/design-system-$suite.cjs" || { echo "::error::design-system-$suite failed"; status=1; }
             echo "::endgroup::"
           done
-          SELECT_BROWSERS=chromium SELECT_SCREENSHOT_DIR="$DESIGN_SCREENSHOT_DIR" timeout 90s node tests/browser/select-overflow.cjs || status=1
+          SELECT_BROWSERS=chromium timeout 90s node tests/browser/select-overflow.cjs || status=1
           echo "::group::Laravel pre-rendered maintenance"
           APP_LOCALE=id php artisan down --render="errors::503" --retry=60
           test -f storage/framework/maintenance.php
@@ -211,11 +209,3 @@ jobs:
             grep -h -E 'http\.request\.failed|auth\.reset_mail_failed' storage/logs/*.log 2>/dev/null || true
             exit 1
           fi
-      - name: Upload local Blade screenshots
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: design-system-preview
-          path: ${{ runner.temp }}/m02-preview/*.png
-          if-no-files-found: warn
-          retention-days: 7
