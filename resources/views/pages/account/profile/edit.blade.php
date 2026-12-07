@@ -65,8 +65,8 @@
                 </div>
 
                 <div class="grid gap-action sm:flex sm:justify-end" data-profile-actions>
-                    <x-ui.button :href="route('account.profile.show')" variant="outline">{{ __('account.profile.cancel') }}</x-ui.button>
-                    <x-ui.button type="submit">{{ __('account.profile.save') }}</x-ui.button>
+                    <x-ui.button :href="route('account.profile.show')" variant="outline" size="lg">{{ __('account.profile.cancel') }}</x-ui.button>
+                    <x-ui.button type="submit" size="lg">{{ __('account.profile.save') }}</x-ui.button>
                 </div>
             </form>
         </x-composite.card>

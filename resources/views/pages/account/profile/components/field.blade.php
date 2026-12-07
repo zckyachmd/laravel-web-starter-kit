@@ -13,7 +13,7 @@
 
 <div class="account-profile-field grid min-w-0 gap-field">
     <x-ui.label :for="$id">{{ __('auth-screens.fields.'.$name) }}</x-ui.label>
-    <x-ui.input :id="$id" :$name :$type :$autocomplete :maxlength="$limit"
+    <x-ui.input size="lg" :id="$id" :$name :$type :$autocomplete :maxlength="$limit"
         :value="is_string($value) ? $value : null" :$error :reveal="$type === 'password'"
         :aria-describedby="$hint ? $id.'-hint' : null" required />
     @if ($hint)

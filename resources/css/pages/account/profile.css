@@ -20,7 +20,6 @@
 }
 
 .account-profile-edit-card.ds-card {
-    --control-height: 2.75rem;
     --profile-inline-inset: 1.625rem;
     padding: 0;
 }
@@ -62,6 +61,10 @@
 
 .account-profile-field {
     row-gap: 0.25rem;
+}
+
+.account-profile-field .ui-password-input .ui-password-input__control {
+    min-height: calc(2.75rem - 2px);
 }
 
 [data-profile-actions] {
