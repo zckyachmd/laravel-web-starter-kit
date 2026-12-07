@@ -43,7 +43,12 @@ jobs:
                (.files | length == $count) and
                all(.files[];
                  (.filename | markdown_doc) and
-                 ((.previous_filename // .filename) | markdown_doc))
+                 (if (.status | IN("renamed", "copied")) then
+                    (.previous_filename | markdown_doc)
+                  else
+                    (.status | IN("added", "modified", "removed")) and
+                    (.previous_filename == null)
+                  end))
              ' <<< "$comparison" >/dev/null; then
             echo "docs_only=true" >> "$GITHUB_OUTPUT"
             echo "Markdown documentation only; browser suite is not needed."
