@@ -105,7 +105,12 @@
     }
 
     .account-profile-fields {
-        padding-block: 1.375rem 0.8125rem;
+        padding-block: 1.375rem 0.9375rem;
+    }
+
+    /* Keep the centered 44px eye target without adding its height to the border box. */
+    .account-profile-field .ui-password-input {
+        grid-template-rows: 2.625rem;
     }
 
     .account-profile-group {
