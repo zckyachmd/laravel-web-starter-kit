@@ -1,7 +1,9 @@
 @props(['title', 'description' => null, 'showSignIn' => true, 'pageStyles' => [], 'pageScripts' => [], 'theme' => 'system', 'appearance' => false])
 
+@php($accountTheme = request()->attributes->get('account.theme'))
+
 <!doctype html>
-<html lang="{{ app()->getLocale() }}" data-theme="{{ $theme }}" data-palette="sand" data-accent="zinc" @if ($appearance) data-appearance-options="system light dark" @endif>
+<html lang="{{ app()->getLocale() }}" data-theme="{{ $accountTheme ?? $theme }}" @if ($accountTheme) data-account-theme @endif data-palette="sand" data-accent="zinc" @if ($appearance) data-appearance-options="system light dark" @endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

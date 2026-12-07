@@ -17,6 +17,7 @@ export default defineConfig({
                 'resources/js/layouts/admin.js',
                 'resources/css/pages/workspace/dashboard.css',
                 'resources/css/pages/account/profile.css',
+                'resources/css/pages/account/preferences.css',
                 'resources/css/pages/workspace/listings.css',
                 'resources/js/pages/workspace/listings.js',
                 'resources/js/pages/workspace/shell-preview.js',

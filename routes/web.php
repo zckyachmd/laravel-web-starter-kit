@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Account\PreferencesController;
 use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Auth\AuthenticationFactorsController;
 use App\Http\Controllers\Auth\AuthScreenController;
@@ -58,6 +59,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', ...$verified, 'can:a
 Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->group(function (): void {
     Route::redirect('/', '/dashboard')->name('index');
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::get('/preferences', [PreferencesController::class, 'edit'])->name('preferences.edit');
+    Route::put('/preferences', [PreferencesController::class, 'update'])->name('preferences.update');
+    Route::delete('/preferences', [PreferencesController::class, 'reset'])->name('preferences.reset');
+    Route::patch('/preferences/appearance', [PreferencesController::class, 'updateAppearance'])
+        ->name('preferences.appearance.update');
 
     if (Features::enabled(Features::updateProfileInformation())) {
         Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');

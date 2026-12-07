@@ -16,9 +16,14 @@ export function initAppearance(root, command) {
         let ripple = null;
         let requestedTheme;
         let revision = 0;
+        const accountTheme = documentRoot.dataset.accountTheme;
+        const status = document.querySelector('[data-account-theme-status]');
+        let pending = false;
+
         function applyTheme(theme) {
             documentRoot.dataset.theme = theme;
             syncAppearance();
+            if (accountTheme !== undefined) return;
             try {
                 window.localStorage.setItem('starter-kit:appearance', theme);
             } catch {
@@ -28,7 +33,8 @@ export function initAppearance(root, command) {
 
         for (const button of appearanceButtons) {
             button.hidden = false;
-            button.addEventListener('click', (event) => {
+            button.addEventListener('click', async (event) => {
+                if (pending) return;
                 const current = ripple ? requestedTheme : (isDark() ? 'dark' : 'light');
                 const theme = current === 'dark' ? 'light' : 'dark';
                 const version = ++revision;
@@ -37,6 +43,31 @@ export function initAppearance(root, command) {
                 const x = event.detail ? event.clientX : bounds.left + bounds.width / 2;
                 const y = event.detail ? event.clientY : bounds.top + bounds.height / 2;
                 if (command?.contains(button)) command.close();
+
+                if (accountTheme) {
+                    pending = true;
+                    appearanceButtons.forEach((control) => control.setAttribute('aria-disabled', 'true'));
+                    if (status) status.textContent = '';
+                    try {
+                        const response = await fetch(accountTheme, {
+                            method: 'PATCH',
+                            credentials: 'same-origin',
+                            headers: {
+                                Accept: 'application/json',
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '',
+                            },
+                            body: JSON.stringify({ appearance: theme }),
+                        });
+                        if (response.status !== 204) throw new Error('Appearance was not saved.');
+                    } catch {
+                        if (status) status.textContent = status.dataset.failureText;
+                        return;
+                    } finally {
+                        pending = false;
+                        appearanceButtons.forEach((control) => control.removeAttribute('aria-disabled'));
+                    }
+                }
                 if (ripple || motion.matches || typeof document.startViewTransition !== 'function') {
                     ripple?.skipTransition();
                     applyTheme(theme);

@@ -85,6 +85,9 @@ return [
 
     'timezone' => 'UTC',
 
+    // Default appearance of a signed-in account that has no override.
+    'appearance' => 'system',
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

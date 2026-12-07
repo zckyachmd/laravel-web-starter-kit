@@ -36,7 +36,8 @@
         $navigation[] = ['label' => __('workspace.resources'), 'links' => $resourceLinks];
     }
     if (! $preview) {
-        $accountLinks[] = ['url' => route('account.profile.show'), 'label' => __('account.profile.title'), 'icon' => 'user', 'current' => request()->routeIs('account.profile.show')];
+        $accountLinks[] = ['url' => route('account.profile.show'), 'label' => __('account.profile.title'), 'icon' => 'user', 'current' => request()->routeIs('account.profile.*')];
+        $accountLinks[] = ['url' => route('account.preferences.edit'), 'label' => __('account.preferences.title'), 'icon' => 'sliders', 'current' => request()->routeIs('account.preferences.*')];
     }
     if (! $preview && \Illuminate\Support\Facades\Route::has('account.password.edit')) {
         $accountLinks[] = ['url' => route('account.password.edit'), 'label' => __('auth-screens.screens.update-password.title'), 'icon' => 'shield'];

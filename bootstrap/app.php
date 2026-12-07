@@ -22,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [ResolveWebLocale::class, CheckAccountSession::class]);
+        $middleware->web(append: [CheckAccountSession::class, ResolveWebLocale::class]);
         $middleware->prependToPriorityList(
             AuthenticatesRequests::class,
             CheckAccountSession::class,
