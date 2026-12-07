@@ -109,7 +109,8 @@ class AccountSessionsTest extends TestCase
 
     private function useDatabaseSession(User $owner, bool $confirmed = true): string
     {
-        config(['session.driver' => 'database']);
+        // Session GC is independent of account revocation and must not delete the expired fixture.
+        config(['session.driver' => 'database', 'session.lottery' => [0, 100]]);
         $this->actingAs($owner)->withSession($confirmed ? ['auth.password_confirmed_at' => time()] : []);
         $session = app('session.store');
         $session->save();
