@@ -103,6 +103,9 @@ async function accountAvatar(page, engine) {
     await page.getByRole('link', { name: 'Kelola foto', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Kelola foto', exact: true });
     await dialog.waitFor();
+    assert.equal(await dialog.getAttribute('closedby'), 'closerequest');
+    await page.mouse.click(3, 3);
+    assert.equal(await dialog.isVisible(), true);
     assert.ok(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth + 1));
     await page.setViewportSize({ width: 390, height: 928 });
     await captureProfile(page, engine, 'account-avatar-manage-mobile-dark');

@@ -7,7 +7,7 @@
 
 @if ($confirmRemoval)
     <x-composite.dialog :title="__('account.avatar.confirm_title')" label-id="confirm-remove-avatar" variant="confirm" size="sm"
-        :return-url="route('account.avatar.edit')" aria-describedby="confirm-remove-avatar-description">
+        :return-url="route('account.avatar.edit')" :prevent-backdrop-dismiss="true" aria-describedby="confirm-remove-avatar-description">
         <x-ui.text id="confirm-remove-avatar-description" tone="muted">{{ __('account.avatar.confirm_note') }}</x-ui.text>
         <x-slot:footer>
             <x-ui.button :href="route('account.avatar.edit')" variant="outline" size="lg" data-overlay-cancel data-overlay-initial>{{ __('account.avatar.cancel') }}</x-ui.button>
@@ -19,7 +19,7 @@
         </x-slot:footer>
     </x-composite.dialog>
 @else
-    <x-composite.dialog :title="__('account.avatar.title')" label-id="manage-account-avatar" :return-url="route('account.profile.show')" aria-describedby="manage-account-avatar-description">
+    <x-composite.dialog :title="__('account.avatar.title')" label-id="manage-account-avatar" :return-url="route('account.profile.show')" :prevent-backdrop-dismiss="true" aria-describedby="manage-account-avatar-description">
         <x-ui.text id="manage-account-avatar-description" tone="muted">{{ __('account.avatar.description') }}</x-ui.text>
         <div class="flex flex-wrap items-center gap-group">
             <x-ui.avatar :name="$account->name" :src="$avatar" size="lg" data-account-avatar-current>{{ $initials }}</x-ui.avatar>

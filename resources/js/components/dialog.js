@@ -1,6 +1,25 @@
+function preserveBackdrop(dialog) {
+    // Keep platform close requests (including Escape), but never light-dismiss.
+    dialog.setAttribute('closedby', 'closerequest');
+    if ('closedBy' in dialog) return;
+
+    // Older native and polyfilled dialogs retarget backdrop mouse events here.
+    const ignoreBackdrop = (event) => {
+        if (event.target !== dialog) return;
+        const { left, right, top, bottom } = dialog.getBoundingClientRect();
+        if (event.clientX >= left && event.clientX <= right && event.clientY >= top && event.clientY <= bottom) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    };
+    for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) {
+        dialog.addEventListener(type, ignoreBackdrop, { capture: true });
+    }
+}
+
 export function enhanceOverlay(panel, opener = null) {
     const dialog = document.createElement('dialog');
     if (typeof dialog.showModal !== 'function') return;
+    if (panel.hasAttribute('data-overlay-prevent-backdrop-dismiss')) preserveBackdrop(dialog);
 
     const variant = panel.dataset.overlayVariant;
     dialog.className = 'ds-native-overlay';

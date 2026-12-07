@@ -35,7 +35,7 @@
             <template id="preview-overlay-{{ $previewVariant }}">
         @endif
         @php($overlayReturnUrl = route('dev.design-system', $query).'#overlay-'.$previewVariant.($previewVariant === 'modal' ? '-'.$overlaySize : ''))
-        <x-composite.dialog :title="__('design-system.overlay_'.$previewVariant.'_title')" :variant="$previewVariant" :size="$overlaySize" :level="3" :label-id="$overlay === $previewVariant ? 'overlay-example-title' : 'overlay-example-'.$previewVariant" :return-url="$overlayReturnUrl" :aria-describedby="$previewVariant === 'confirm' ? 'preview-confirm-description' : null">
+        <x-composite.dialog :title="__('design-system.overlay_'.$previewVariant.'_title')" :variant="$previewVariant" :size="$overlaySize" :level="3" :label-id="$overlay === $previewVariant ? 'overlay-example-title' : 'overlay-example-'.$previewVariant" :return-url="$overlayReturnUrl" :prevent-backdrop-dismiss="$previewVariant === 'confirm'" :aria-describedby="$previewVariant === 'confirm' ? 'preview-confirm-description' : null">
             @if ($previewVariant === 'modal')
                 <x-ui.text tone="muted">{{ __('workspace.listings.session_only') }}</x-ui.text>
                 <form method="post" action="{{ route('dev.design-system.listing-action', $query) }}" class="ds-edit-form" id="overlay-name-form">
