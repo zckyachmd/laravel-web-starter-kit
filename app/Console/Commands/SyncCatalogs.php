@@ -19,7 +19,7 @@ class SyncCatalogs extends Command
         $available = ['access' => $catalog];
         $names = $this->argument('catalog');
 
-        if (! is_array($names) || $names === [] || array_diff($names, array_keys($available)) !== []) {
+        if ($names === [] || array_diff($names, array_keys($available)) !== []) {
             $this->error(__('installer.catalog_unknown'));
 
             return self::INVALID;
