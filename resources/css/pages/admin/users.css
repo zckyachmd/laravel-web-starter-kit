@@ -1,0 +1,35 @@
+.user-directory .ds-table {
+    min-inline-size: 35rem;
+}
+
+.user-directory .ds-table th:first-child { inline-size: 34%; }
+.user-directory .ds-table th:nth-child(2) { inline-size: 17%; }
+.user-directory .ds-table th:nth-child(3) { inline-size: 21%; }
+
+.user-directory .ui-badge {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 40rem) {
+    .user-directory .ds-table :is(thead, tbody) th:first-child {
+        position: sticky;
+        inset-inline-start: 0;
+        z-index: 1;
+    }
+
+    .user-directory .ds-table thead th:first-child {
+        background: color-mix(in srgb, var(--muted) 55%, var(--surface));
+    }
+
+    .user-directory .ds-table tbody th:first-child { background: var(--surface); }
+    .user-directory .ds-table tbody tr:focus-within th:first-child { background: var(--muted); }
+}
+
+@media (min-width: 64rem) {
+    .user-directory .ds-table-toolbar:not([data-table-filters-mobile]) .ds-table-toolbar__controls {
+        grid-template-columns: minmax(9rem, 1fr) minmax(16rem, 1.25fr) auto;
+    }
+
+    .user-directory .ds-table-toolbar__actions { margin-inline-start: 0; }
+}

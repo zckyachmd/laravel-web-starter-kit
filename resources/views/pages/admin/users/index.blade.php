@@ -1,4 +1,5 @@
-<x-pages::workspace.components.admin-shell :logout-url="route('logout')" :title="__('admin-users.title')" :locale-query="$filters">
+<x-pages::workspace.components.admin-shell :logout-url="route('logout')" :title="__('admin-users.title')" :locale-query="$filters"
+    :page-assets="['resources/css/pages/admin/users.css']">
     <header class="app-shell-page-heading">
         <div class="grid gap-field">
             <x-ui.heading level="1" size="display">{{ __('admin-users.title') }}</x-ui.heading>
@@ -7,7 +8,7 @@
     </header>
 
     <x-composite.card class="min-w-0">
-        <x-composite.tables.table id="user-directory" :label="__('admin-users.title')" :filter-action="route('admin.users.index')"
+        <x-composite.tables.table id="user-directory" class="user-directory" :label="__('admin-users.title')" :filter-action="route('admin.users.index')"
             :reset-url="filled($filters['q'] ?? null) || isset($filters['role']) || isset($filters['status']) ? route('admin.users.index') : null"
             :paginator="$users" :page-sizes="\App\Http\Requests\Admin\UserDirectoryRequest::SIZES" :$query compact-filters compact-pager>
             <x-slot:search>
@@ -50,8 +51,8 @@
                         :direction="$sort === 'name' ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none'">
                         {{ __('admin-users.identity') }}
                     </x-composite.tables.sort-header>
-                    <th scope="col">{{ __('admin-users.role') }}</th>
                     <th scope="col">{{ __('admin-users.status') }}</th>
+                    <th scope="col">{{ __('admin-users.role') }}</th>
                     <x-composite.tables.sort-header
                         :href="route('admin.users.index', [...$query, 'sort' => 'last_login', 'dir' => $sort === 'last_login' && $direction === 'desc' ? 'asc' : 'desc'])"
                         :direction="$sort === 'last_login' ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none'">
@@ -64,11 +65,11 @@
                     <th scope="row">
                         <div class="grid gap-field">
                             <a class="ds-text-link font-semibold" href="{{ route('admin.users.show', ['user' => $member->uuid, ...$filters]) }}">{{ $member->name }}</a>
-                            <x-ui.text size="sm" tone="muted" class="break-all">{{ $member->email }}</x-ui.text>
+                            <x-ui.text size="sm" tone="muted" class="break-words">{{ $member->email }}</x-ui.text>
                         </div>
                     </th>
-                    <td>@include('pages.admin.users.components.roles', ['member' => $member])</td>
                     <td><x-ui.badge :variant="$member->is_active ? 'success' : 'outline'">{{ __($member->is_active ? 'admin-users.active' : 'admin-users.inactive') }}</x-ui.badge></td>
+                    <td>@include('pages.admin.users.components.roles', ['member' => $member])</td>
                     <td>@include('pages.admin.users.components.last-login', ['member' => $member, 'timeZone' => $timeZone])</td>
                 </tr>
             @endforeach
