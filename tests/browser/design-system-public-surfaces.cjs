@@ -68,7 +68,7 @@ const { chromium } = require('playwright');
             }
         }
         const publicAuthScreens = ['login', 'register', 'forgot-password', 'forgot-sent', 'reset-password'];
-        const securityAuthScreens = ['verify-email', 'confirm-password', 'two-factor', 'recovery-code'];
+        const securityAuthScreens = ['verify-email', 'confirm-password', 'two-factor', 'recovery-code', 'passkey'];
         const authScreens = [...publicAuthScreens, ...securityAuthScreens];
         for (const [locale, width, height, colorScheme] of [['id', 320, 700, 'light'], ['id', 390, 844, 'dark'], ['en', 390, 844, 'light'], ['en', 1440, 900, 'light']]) {
             const context = await browser.newContext({ viewport: { width, height }, colorScheme });
@@ -129,6 +129,28 @@ const { chromium } = require('playwright');
             await page.locator('.auth-back').click();
             await page.waitForURL(base + 'forgot-password' + query);
 
+            await page.goto(base + 'confirm-password' + query);
+            const previewPassword = page.locator('#auth-password');
+            await previewPassword.fill('local-preview-only');
+            await page.locator('[data-auth-preview-ready]').click();
+            assert.equal(page.url(), base + 'confirm-password' + query);
+            assert.equal(await previewPassword.inputValue(), 'local-preview-only');
+            assert(await page.locator('[data-auth-preview-feedback]').isVisible());
+
+            await page.goto(base + 'passkey' + query);
+            await page.locator('[data-auth-preview-ready]').click();
+            assert.equal(page.url(), base + 'passkey' + query);
+            assert(await page.locator('[data-auth-preview-feedback]').isVisible());
+            await page.locator('.auth-back').click();
+            await page.waitForURL(base + 'login' + query);
+
+            if (width === 320) {
+                const forgot = page.locator('.auth-field__heading .auth-text-link');
+                assert((await forgot.boundingBox()).height >= 44, 'Forgot password has a 44px touch target');
+                await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+                assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), 'Auth preview reflows at 320px / 200% text');
+            }
+
             await page.goto(base + 'two-factor' + query);
             await Promise.all([
                 page.waitForURL('**/recovery-code?**'),
@@ -140,7 +162,7 @@ const { chromium } = require('playwright');
             await page.waitForURL(base + 'two-factor' + query);
             await context.close();
         }
-        console.log('Nine auth screens checked in both locales and viewport variants; preview does not submit credentials.');
+        console.log('Ten auth screens checked in both locales and viewport variants; preview does not submit credentials.');
 
         if (process.env.DESIGN_MAIL_RENDER) {
             const html = fs.readFileSync(process.env.DESIGN_MAIL_RENDER, 'utf8');
