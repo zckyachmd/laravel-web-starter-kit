@@ -30,6 +30,28 @@ async function captureProfile(page, engine, name) {
     await page.screenshot({ path: join(directory, name + '.png'), fullPage: true });
 }
 
+async function measureProfileEdit(profile) {
+    return profile.evaluate((form) => {
+        const rect = (element) => {
+            const { left, top, right, width, height } = element.getBoundingClientRect();
+            return { left, top, right, width, height };
+        };
+        const footer = form.querySelector('[data-profile-actions]');
+        const headings = [...form.closest('[data-account-profile]').querySelector('[data-profile-heading]').children];
+        const inputs = ['name', 'username', 'email', 'current_password'].map((name) => {
+            const input = form.querySelector('[name="' + name + '"]');
+            return rect(input.closest('.ui-password-input') ?? input);
+        });
+        return {
+            headings: headings.map(rect),
+            panel: rect(form.closest('.account-profile-edit-card')),
+            inputs,
+            footer: rect(footer),
+            actions: Array.from(footer.children, rect),
+        };
+    });
+}
+
 async function authTopbarPreferences(browser, origin) {
     const { context, page } = await open(browser, origin);
     try {
@@ -101,7 +123,7 @@ async function signInAndOut(browser, engine) {
         await page.waitForURL(entry + '/account/profile');
         assert.equal(await page.locator('[data-account-profile-edit]').count(), 0);
         await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
-        await page.setViewportSize({ width: 1440, height: 1000 });
+        await page.setViewportSize({ width: 1440, height: 958 });
         await page.getByRole('link', { name: 'Edit profil', exact: true }).click();
         await page.waitForURL(entry + '/account/profile/edit');
         assert.equal(await page.getByRole('link', { name: 'Kembali ke profil', exact: true }).getAttribute('href'), entry + '/account/profile');
@@ -125,6 +147,7 @@ async function signInAndOut(browser, engine) {
                 stacked: back.bottom <= title.top && title.bottom <= subtitle.top,
             };
         });
+        const desktopForm = await measureProfileEdit(profile);
         if (engine === 'chromium') {
             const typography = await page.evaluate(() => ({
                 family: getComputedStyle(document.body).fontFamily,
@@ -132,20 +155,31 @@ async function signInAndOut(browser, engine) {
                 profileStylesheet: Array.from(document.styleSheets).some((sheet) => /\/profile(?:-[^/]+)?\.css(?:$|\?)/.test(sheet.href ?? '')),
                 plusJakartaLoaded: Array.from(document.fonts).some((face) => face.family.includes('Plus Jakarta Sans') && face.status === 'loaded'),
             }));
-            console.log('Account profile desktop layout: ' + JSON.stringify({ ...geometry, ...typography }));
+            console.log('Account profile desktop layout: ' + JSON.stringify({ ...geometry, ...typography, form: desktopForm }));
         }
         await captureProfile(page, engine, 'account-profile-edit-desktop');
         assert.equal(geometry.viewportWidth, 1440);
-        assert.equal(geometry.viewportHeight, 1000);
+        assert.equal(geometry.viewportHeight, 958);
         assert.equal(geometry.desktopTypography, true);
         assert.ok(geometry.aligned && geometry.stacked, 'Profile heading and back link must share the leading edge on separate rows');
         assert.ok(geometry.centerGap <= 2 && geometry.width >= 930 && geometry.width <= 934, 'Profile column must center at the approved desktop measure: ' + JSON.stringify(geometry));
         assert.ok(geometry.titleSize >= 31 && geometry.titleSize <= 34, 'Profile title should stay within the approved type scale: ' + geometry.titleSize);
+        const [cancel, save] = desktopForm.actions;
+        assert.ok(desktopForm.inputs.every((input) => Math.abs(input.left - 663) <= 3 && Math.abs(input.right - 1270) <= 3 && Math.abs(input.height - 44) <= 1), 'Desktop inputs must share the approved edge, measure and height');
+        assert.ok(Math.abs(desktopForm.footer.left - desktopForm.panel.left - 1) <= 1 && Math.abs(desktopForm.panel.right - desktopForm.footer.right - 1) <= 1, 'The footer divider must reach both panel edges');
+        assert.ok(Math.abs(cancel.width - 106) <= 1 && Math.abs(save.width - 130) <= 1 && Math.abs(save.left - cancel.right - 12) <= 1 && Math.abs(save.right - desktopForm.inputs[0].right) <= 1, 'Desktop buttons must align to the input edge at approved widths and gap');
 
 
         await page.setViewportSize({ width: 390, height: 928 });
         await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+        await page.reload();
+        const mobileForm = await measureProfileEdit(profile);
+        if (engine === 'chromium') {
+            console.log('Account profile mobile layout: ' + JSON.stringify(mobileForm));
+        }
         await captureProfile(page, engine, 'account-profile-edit-mobile');
+        assert.ok(Math.abs(mobileForm.panel.left - 23) <= 2 && Math.abs(mobileForm.panel.width - 344) <= 4, 'Mobile panel must match the approved inset');
+        assert.ok(mobileForm.inputs.every((input) => Math.abs(input.left - 38) <= 2 && Math.abs(input.width - 314) <= 4 && Math.abs(input.height - 44) <= 1), 'Mobile inputs must retain the approved inset, width and height');
         await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
         await page.setViewportSize({ width: 320, height: 720 });
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
