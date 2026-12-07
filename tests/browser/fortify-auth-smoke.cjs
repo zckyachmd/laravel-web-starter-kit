@@ -490,7 +490,7 @@ async function accountProtectedDialog(page, dialog, { minWidth, maxWidth, touch 
     const viewport = page.viewportSize();
     assert.ok(box && box.x >= 8 && box.x + box.width <= viewport.width - 8, 'Keep comfortable viewport gutters');
     assert.ok(box && box.y >= 8 && box.y + box.height <= viewport.height - 8, 'Dialog and its footer fit the viewport');
-    if (minWidth) assert.ok(box.width >= minWidth, 'This workflow needs the roomier size');
+    if (minWidth) assert.ok(box.width >= minWidth, 'Dialog width: ' + box.width + 'px; minimum: ' + minWidth + 'px');
     if (maxWidth) assert.ok(box.width <= maxWidth, 'Short confirmations stay compact');
     assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'No horizontal scroll in the dialog');
     const location = page.url();
