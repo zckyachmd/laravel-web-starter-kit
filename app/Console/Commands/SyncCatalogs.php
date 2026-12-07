@@ -10,13 +10,16 @@ class SyncCatalogs extends Command
 {
     use ConfirmableTrait;
 
-    protected $signature = 'app:sync {catalog : Catalog to synchronize (access)} {--force : Allow catalog changes against a production database}';
+    protected $signature = 'app:sync {catalog* : One or more catalogs to synchronize (access)} {--force : Allow catalog changes against a production database}';
 
     protected $description = 'Reconcile the selected code-owned catalog without changing user accounts';
 
     public function handle(SyncAccessCatalog $catalog): int
     {
-        if ($this->argument('catalog') !== 'access') {
+        $available = ['access' => $catalog];
+        $names = $this->argument('catalog');
+
+        if (! is_array($names) || $names === [] || array_diff($names, array_keys($available)) !== []) {
             $this->error(__('installer.catalog_unknown'));
 
             return self::INVALID;
@@ -26,7 +29,9 @@ class SyncCatalogs extends Command
             return self::FAILURE;
         }
 
-        $catalog();
+        foreach (array_unique($names) as $name) {
+            $available[$name]();
+        }
 
         $this->info(__('installer.catalog_synced'));
 
