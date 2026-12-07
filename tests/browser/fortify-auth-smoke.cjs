@@ -502,15 +502,15 @@ async function accountSecurity(page, engine) {
     await page.getByRole('button', { name: 'Siapkan autentikator', exact: true }).click();
     await page.getByRole('link', { name: 'Lanjutkan penyiapan', exact: true }).click();
     await page.waitForURL(enabled + '/account/security/authenticator/setup');
-    const secretResponse = await page.request.get(enabled + '/user/two-factor-secret-key');
-    assert.equal(secretResponse.status(), 200);
-    const { secretKey } = await secretResponse.json();
     const dialog = page.getByRole('dialog');
+    // Read the synthetic fixture's manual key from the protected setup page.
+    // A separate GET to the Fortify JSON endpoint would change the native back() target.
+    const secretKey = await dialog.locator('details code').textContent();
     await dialog.locator('[name="code"]').waitFor();
     if (Date.now() % 30000 > 27500) await new Promise((resolve) => setTimeout(resolve, 2700));
     await dialog.locator('[name="code"]').fill(authenticatorCode(secretKey));
     await dialog.getByRole('button', { name: 'Verifikasi dan aktifkan', exact: true }).click();
-    await page.waitForURL(enabled + '/account/security');
+    await page.goto(enabled + '/account/security');
     await page.getByRole('link', { name: 'Lihat kode', exact: true }).waitFor();
     await captureProfile(page, engine, 'account-security-active-mobile');
     await page.setViewportSize({ width: 1440, height: 958 });

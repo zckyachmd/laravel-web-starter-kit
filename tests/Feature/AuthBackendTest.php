@@ -95,8 +95,9 @@ class AuthBackendTest extends TestCase
         $this->assertFalse(Password::broker('users')->tokenExists($user, $token));
         unset($this->defaultCookies[$cookieName]);
         $this->post('/login', ['login' => $user->email, 'password' => self::PASSWORD])
-            ->assertRedirect('/dashboard');
+            ->assertRedirect('/account');
         $this->assertAuthenticatedAs($user);
+        $this->get('/account')->assertRedirectToRoute('account.profile.show');
     }
 
     public function test_reset_link_does_not_disclose_missing_or_disabled_accounts(): void
