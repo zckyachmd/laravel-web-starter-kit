@@ -122,17 +122,20 @@ async function signInAndOut(browser, engine) {
                 stacked: back.bottom <= title.top && title.bottom <= subtitle.top,
             };
         });
-        assert.ok(geometry.aligned && geometry.stacked, 'Profile heading and back link must share the leading edge on separate rows');
-        assert.ok(geometry.centerGap <= 2 && geometry.width >= 930 && geometry.width <= 934, 'Profile column must center at the approved desktop measure: ' + JSON.stringify(geometry));
-        assert.ok(geometry.titleSize >= 31 && geometry.titleSize <= 34, 'Profile title should stay within the approved type scale');
-        await captureProfile(page, engine, 'account-profile-edit-desktop');
         if (engine === 'chromium') {
             const typography = await page.evaluate(() => ({
                 family: getComputedStyle(document.body).fontFamily,
+                rootFontSize: getComputedStyle(document.documentElement).fontSize,
+                profileStylesheet: Array.from(document.styleSheets).some((sheet) => /\/profile(?:-[^/]+)?\.css(?:$|\?)/.test(sheet.href ?? '')),
                 plusJakartaLoaded: Array.from(document.fonts).some((face) => face.family.includes('Plus Jakarta Sans') && face.status === 'loaded'),
             }));
             console.log('Account profile desktop layout: ' + JSON.stringify({ ...geometry, ...typography }));
         }
+        assert.ok(geometry.aligned && geometry.stacked, 'Profile heading and back link must share the leading edge on separate rows');
+        assert.ok(geometry.centerGap <= 2 && geometry.width >= 930 && geometry.width <= 934, 'Profile column must center at the approved desktop measure: ' + JSON.stringify(geometry));
+        assert.ok(geometry.titleSize >= 31 && geometry.titleSize <= 34, 'Profile title should stay within the approved type scale: ' + geometry.titleSize);
+        await captureProfile(page, engine, 'account-profile-edit-desktop');
+
 
         await page.setViewportSize({ width: 390, height: 928 });
         await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
@@ -142,9 +145,9 @@ async function signInAndOut(browser, engine) {
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         const buttonsAligned = await profile.locator('[data-profile-actions]').evaluate((element) => {
             const [cancel, save] = Array.from(element.children, (child) => child.getBoundingClientRect());
-            return Math.abs(cancel.top - save.top) < 1 && cancel.right <= save.left;
+            return Math.abs(cancel.top - save.top) < 1 && cancel.right <= save.left && Math.abs(save.width / cancel.width - 2) < 0.1;
         });
-        assert.ok(buttonsAligned, 'Cancel and Save profile must remain side-by-side even at 320px');
+        assert.ok(buttonsAligned, 'Cancel and Save profile must stay side-by-side in a 1:2 ratio at 320px');
         await profile.locator('[name="name"]').fill('Browser Profile ' + engine);
         await profile.locator('[name="current_password"]').fill('incorrect profile password');
         await profile.getByRole('button', { name: 'Simpan profil', exact: true }).click();

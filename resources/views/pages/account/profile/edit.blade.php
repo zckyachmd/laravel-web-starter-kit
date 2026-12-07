@@ -1,10 +1,10 @@
-<x-pages::workspace.components.admin-shell :logout-url="route('logout')" :title="__('account.profile.edit')">
+<x-pages::workspace.components.admin-shell :logout-url="route('logout')" :title="__('account.profile.edit')" :page-assets="['resources/css/pages/account/profile.css']">
     <div class="mx-auto grid w-full max-w-[58.25rem] gap-section" data-account-profile>
         <header class="grid justify-items-start gap-field text-start" data-profile-heading>
             <x-ui.button :href="route('account.profile.show')" variant="link" leading-icon="chevron-left">
                 {{ __('account.profile.back') }}
             </x-ui.button>
-            <x-ui.heading level="1" size="display" class="[--type-display-size:clamp(1.75rem,3vw,2.0625rem)]">{{ __('account.profile.edit') }}</x-ui.heading>
+            <x-ui.heading level="1" size="display" class="account-profile-title">{{ __('account.profile.edit') }}</x-ui.heading>
             <x-ui.text tone="muted">{{ __('account.profile.edit_description') }}</x-ui.text>
         </header>
 
@@ -57,7 +57,7 @@
                     </div>
                 </section>
 
-                <div class="grid grid-cols-2 gap-action border-t border-border pt-group sm:flex sm:justify-end" data-profile-actions>
+                <div class="grid gap-action border-t border-border pt-group sm:flex sm:justify-end" data-profile-actions>
                     <x-ui.button :href="route('account.profile.show')" variant="outline">{{ __('account.profile.cancel') }}</x-ui.button>
                     <x-ui.button type="submit">{{ __('account.profile.save') }}</x-ui.button>
                 </div>
