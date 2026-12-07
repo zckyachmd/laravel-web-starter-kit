@@ -45,9 +45,13 @@
     if (! $preview && \Illuminate\Support\Facades\Route::has('account.security')) {
         $accountLinks[] = ['url' => route('account.security'), 'label' => __('auth-factors.title'), 'icon' => 'shield'];
     }
-    $accountName = $preview ? 'Alya Maulana' : (auth()->user()?->name ?: __('ui.shell.account'));
+    $signedInAccount = $preview ? null : auth()->user();
+    $accountName = $preview ? 'Alya Maulana' : ($signedInAccount?->name ?: __('ui.shell.account'));
+    $accountAvatar = $signedInAccount instanceof \App\Models\User && $signedInAccount->exists
+        ? $signedInAccount->profile?->avatarUrl() : null;
     $account = [
         'name' => $accountName,
+        'avatar' => $accountAvatar,
         'initials' => \Illuminate\Support\Str::of($accountName)->squish()->explode(' ')->take(2)
             ->map(fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))->implode(''),
         'description' => __($preview ? 'workspace.fixture_account' : 'ui.shell.signed_in'),

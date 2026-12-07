@@ -1,3 +1,8 @@
+@php
+    $initials = \Illuminate\Support\Str::of($account->name)->squish()->explode(' ')->take(2)
+        ->map(fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))->implode('');
+@endphp
+
 <x-pages::workspace.components.admin-shell :logout-url="route('logout')" :title="__('account.profile.title')" :page-assets="['resources/css/pages/account/profile.css']">
     <div class="mx-auto grid w-full max-w-[58.25rem] gap-section" data-account-profile>
         <header class="grid justify-items-start gap-field text-start">
@@ -8,11 +13,16 @@
         @if ($updated)
             <x-ui.alert variant="success">{{ __('account.profile.updated') }}</x-ui.alert>
         @endif
+        @if (session('status') === 'account-avatar-updated')
+            <x-ui.alert variant="success">{{ __('account.avatar.updated') }}</x-ui.alert>
+        @elseif (session('status') === 'account-avatar-removed')
+            <x-ui.alert variant="success">{{ __('account.avatar.removed') }}</x-ui.alert>
+        @endif
 
         <x-composite.card>
             <div class="flex flex-wrap items-start justify-between gap-group">
                 <div class="flex min-w-0 items-center gap-group">
-                    <x-ui.avatar :name="$account->name" size="lg" />
+                    <x-ui.avatar :name="$account->name" :src="$avatar" size="lg" data-account-profile-photo>{{ $initials }}</x-ui.avatar>
                     <div class="grid min-w-0 gap-field wrap-anywhere">
                         <x-ui.heading level="2" size="subsection">{{ $account->name }}</x-ui.heading>
                         @if ($account->username)
@@ -20,11 +30,16 @@
                         @endif
                     </div>
                 </div>
-                @if (\Illuminate\Support\Facades\Route::has('account.profile.edit'))
-                    <x-ui.button :href="route('account.profile.edit')" variant="outline">
-                        {{ __('account.profile.edit') }}
+                <div class="flex flex-wrap items-center gap-action" data-account-profile-actions>
+                    @if (\Illuminate\Support\Facades\Route::has('account.profile.edit'))
+                        <x-ui.button :href="route('account.profile.edit')" size="lg">
+                            {{ __('account.profile.edit') }}
+                        </x-ui.button>
+                    @endif
+                    <x-ui.button :href="route('account.avatar.edit')" variant="outline" size="lg">
+                        {{ __('account.avatar.title') }}
                     </x-ui.button>
-                @endif
+                </div>
             </div>
 
             <dl class="grid gap-group border-t border-border pt-group sm:grid-cols-2">
@@ -51,5 +66,8 @@
                 </div>
             </dl>
         </x-composite.card>
+        @if ($managingAvatar)
+            <x-pages::account.profile.components.manage-photo :$account :$avatar :$initials />
+        @endif
     </div>
 </x-pages::workspace.components.admin-shell>

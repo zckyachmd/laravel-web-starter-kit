@@ -12,8 +12,13 @@ class ProfileController
 {
     public function show(Request $request): View
     {
+        $account = $this->account($request);
+        $managingAvatar = $request->routeIs('account.avatar.edit');
+
         return view('pages.account.profile.show', [
-            'account' => $this->account($request),
+            'account' => $account,
+            'avatar' => $account->load('profile')->profile?->avatarUrl(),
+            'managingAvatar' => $managingAvatar,
             'updated' => $request->session()->get('status') === Fortify::PROFILE_INFORMATION_UPDATED,
         ]);
     }

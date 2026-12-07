@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Account\AvatarController;
 use App\Http\Controllers\Account\PreferencesController;
 use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Auth\AuthenticationFactorsController;
@@ -59,6 +60,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', ...$verified, 'can:a
 Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->group(function (): void {
     Route::redirect('/', '/dashboard')->name('index');
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::get('/profile/photo/edit', [ProfileController::class, 'show'])->name('avatar.edit');
+    Route::get('/profile/photo/{version}', [AvatarController::class, 'show'])->whereUuid('version')->name('avatar.show');
+    Route::put('/profile/photo', [AvatarController::class, 'update'])->middleware('throttle:auth-write')->name('avatar.update');
+    Route::delete('/profile/photo', [AvatarController::class, 'destroy'])->middleware('throttle:auth-write')->name('avatar.destroy');
     Route::get('/preferences', [PreferencesController::class, 'edit'])->name('preferences.edit');
     Route::put('/preferences', [PreferencesController::class, 'update'])->name('preferences.update');
     Route::delete('/preferences', [PreferencesController::class, 'reset'])->name('preferences.reset');

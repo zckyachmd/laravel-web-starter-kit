@@ -90,6 +90,62 @@ async function authTopbarPreferences(browser, origin) {
     }
 }
 
+async function accountAvatar(page, engine) {
+    if (engine !== 'chromium') return;
+
+    await page.setViewportSize({ width: 390, height: 928 });
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+    await page.goto(entry + '/account/profile');
+    await page.getByRole('link', { name: 'Kelola foto', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Kelola foto', exact: true });
+    await dialog.waitFor();
+    await captureProfile(page, engine, 'account-avatar-manage-mobile-dark');
+
+    const sample = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 96;
+        canvas.height = 96;
+        const pen = canvas.getContext('2d');
+        pen.fillStyle = '#263844';
+        pen.fillRect(0, 0, 96, 96);
+        pen.fillStyle = '#ecd2a2';
+        pen.beginPath();
+        pen.arc(52, 43, 26, 0, Math.PI * 2);
+        pen.fill();
+        pen.fillStyle = '#747f67';
+        pen.beginPath();
+        pen.ellipse(39, 81, 48, 20, -.28, 0, Math.PI * 2);
+        pen.fill();
+        return canvas.toDataURL('image/png').split(',')[1];
+    });
+    await dialog.locator('#account-avatar-photo').setInputFiles({ name: 'fixture.png', mimeType: 'image/png', buffer: Buffer.from(sample, 'base64') });
+    await dialog.getByRole('button', { name: 'Simpan foto', exact: true }).click();
+    await page.getByText('Foto profil diperbarui.', { exact: true }).waitFor();
+    const image = page.locator('[data-account-profile-photo] [data-ui-avatar-image]');
+    const source = await image.getAttribute('src');
+    await page.reload();
+    const result = await page.request.get(source);
+    assert.equal(result.status(), 200);
+    assert.match(result.headers()['cache-control'], /no-store/);
+    await page.waitForFunction(() => document.querySelector('[data-account-profile-photo] img')?.naturalWidth === 96);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await captureProfile(page, engine, 'account-avatar-saved-mobile-dark');
+    await page.setViewportSize({ width: 1440, height: 958 });
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    await page.getByRole('link', { name: 'Kelola foto', exact: true }).click();
+    await dialog.waitFor();
+    await captureProfile(page, engine, 'account-avatar-manage-desktop-light');
+    await dialog.getByRole('link', { name: 'Hapus foto', exact: true }).click();
+    const confirm = page.getByRole('alertdialog', { name: 'Hapus foto profil?', exact: true });
+    await confirm.waitFor();
+    await captureProfile(page, engine, 'account-avatar-remove-confirm-desktop');
+    await confirm.getByRole('button', { name: 'Hapus foto', exact: true }).click();
+    await page.getByText('Foto profil dihapus.', { exact: true }).waitFor();
+    assert.equal(await image.count(), 0);
+    assert.equal((await page.request.get(source)).status(), 404);
+    await page.setViewportSize({ width: 390, height: 928 });
+}
+
 async function accountPreferences(browser, page, engine) {
     await page.evaluate(() => localStorage.setItem('starter-kit:appearance', 'light'));
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
@@ -301,6 +357,7 @@ async function signInAndOut(browser, engine) {
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
         await accountPreferences(browser, page, engine);
+        await accountAvatar(page, engine);
         await page.locator('.app-shell-account-menu > summary').click();
         await page.locator('[data-shell-open="workspace-sign-out"]').click();
         const confirmation = page.locator('#workspace-sign-out');
