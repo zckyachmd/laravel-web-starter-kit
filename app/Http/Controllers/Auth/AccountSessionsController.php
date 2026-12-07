@@ -8,6 +8,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -64,17 +65,19 @@ class AccountSessionsController
     {
         $owner = $this->owner($request);
         $current = $request->session()->getId();
+        /** @var Paginator<int, object> $sessions */
         $sessions = $this->activeSessions($owner)
             ->orderByRaw('case when id = ? then 0 else 1 end', [$current])
             ->orderByDesc('last_activity')
             ->orderBy('id')
-            ->simplePaginate(12, ['id', 'user_agent', 'last_activity'])
-            ->through(fn (object $row): array => [
-                'device' => $this->deviceLabel((string) $row->user_agent),
-                'active_at' => Carbon::createFromTimestamp((int) $row->last_activity)->diffForHumans(),
-                'current' => $row->id === $current,
-                'reference' => $row->id === $current ? null : Crypt::encryptString('account-session:'.$row->id),
-            ]);
+            ->simplePaginate(12, ['id', 'user_agent', 'last_activity']);
+
+        $sessions->through(fn (object $row): array => [
+            'device' => $this->deviceLabel((string) $row->user_agent),
+            'active_at' => Carbon::createFromTimestamp((int) $row->last_activity)->diffForHumans(),
+            'current' => $row->id === $current,
+            'reference' => $row->id === $current ? null : Crypt::encryptString('account-session:'.$row->id),
+        ]);
 
         return response()->view('pages.account.security.sessions', [
             'sessions' => $sessions,

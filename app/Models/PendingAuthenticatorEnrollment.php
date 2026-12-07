@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 
+/** @property \Illuminate\Support\Carbon $expires_at */
 #[Fillable(['user_id'])]
 #[Hidden(['encrypted_secret', 'encrypted_recovery_codes', 'session_hash', 'nonce'])]
 class PendingAuthenticatorEnrollment extends Model

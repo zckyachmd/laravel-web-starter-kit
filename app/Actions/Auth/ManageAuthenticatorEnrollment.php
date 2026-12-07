@@ -12,6 +12,7 @@ use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
 use Laravel\Fortify\Events\TwoFactorAuthenticationEnabled;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\RecoveryCode;
+use Laravel\Fortify\TwoFactorAuthenticationProvider as FortifyProvider;
 
 class ManageAuthenticatorEnrollment
 {
@@ -34,7 +35,9 @@ class ManageAuthenticatorEnrollment
             $pending->session_hash = $this->sessionHash($sessionId);
             $pending->auth_version = $account->auth_version;
             $pending->encrypted_secret = Fortify::currentEncrypter()->encrypt(
-                $this->provider->generateSecretKey((int) config('fortify-options.two-factor-authentication.secret-length', 16)),
+                $this->provider instanceof FortifyProvider
+                    ? $this->provider->generateSecretKey((int) config('fortify-options.two-factor-authentication.secret-length', 16))
+                    : $this->provider->generateSecretKey(),
             );
             $pending->encrypted_recovery_codes = null;
             $pending->verified_at = null;
