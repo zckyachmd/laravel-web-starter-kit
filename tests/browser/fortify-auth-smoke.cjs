@@ -707,6 +707,25 @@ async function accountSecurity(page, engine) {
         await entry.getByRole('textbox', { name: 'Nama passkey' }).waitFor();
         assert.equal(await entry.locator('time[datetime]').count(), 1);
         await captureProfile(page, engine, 'account-passkey-success-mobile');
+
+        const logout = page.locator('form[action$="/logout"]').first();
+        const csrf = await logout.locator('[name="_token"]').inputValue();
+        assert.ok((await page.request.post(enabled + '/logout', { headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf } })).ok());
+        await page.goto(enabled + '/login/passkey?lang=id');
+        await page.locator('[data-passkey-form] button[type="submit"]').click();
+        await page.waitForURL(enabled + '/dashboard');
+        await page.goto(enabled + '/account/security');
+        await page.waitForURL(enabled + '/user/confirm-password');
+        await page.getByRole('heading', { name: 'Verifikasi identitas' }).waitFor();
+        const confirmPasskey = page.getByRole('button', { name: 'Gunakan passkey', exact: true });
+        assert.ok(await confirmPasskey.isEnabled());
+        assert.ok(await page.locator('form[action$="/user/confirm-password"] input[name="password"]').isVisible());
+        await captureProfile(page, engine, 'account-identity-confirmation-mobile');
+        await confirmPasskey.press('Enter');
+        await page.waitForURL(enabled + '/account/security');
+        const confirmation = await page.request.get(enabled + '/user/confirmed-password-status');
+        assert.equal(confirmation.status(), 200);
+        assert.deepEqual(await confirmation.json(), { confirmed: true });
     } finally {
         await webauthn.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId });
         await webauthn.detach();

@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 
 class AuthScreenController
@@ -51,6 +53,7 @@ class AuthScreenController
             'confirm-password' => [
                 'action' => route('password.confirm.store'),
                 'fields' => ['password'],
+                'passkeyConfirmation' => $this->canConfirmWithPasskey($request),
                 'context' => 'security',
                 'backLink' => $link('dashboard', 'cancel'),
             ],
@@ -90,5 +93,18 @@ class AuthScreenController
             },
             ...$data,
         ]);
+    }
+
+    private function canConfirmWithPasskey(Request $request): bool
+    {
+        $user = $request->user();
+
+        return Features::enabled(Features::passkeys())
+            && Route::has('passkey.confirm-options')
+            && Route::has('passkey.confirm')
+            && $user instanceof User
+            && (! Features::enabled(Features::emailVerification()) || $user->hasVerifiedEmail())
+            && in_array($request->getSchemeAndHttpHost(), config('passkeys.allowed_origins', []), true)
+            && $user->passkeys()->exists();
     }
 }

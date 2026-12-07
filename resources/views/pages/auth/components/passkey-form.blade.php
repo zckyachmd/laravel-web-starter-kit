@@ -1,9 +1,16 @@
 @props(['mode', 'formId' => null, 'footerSubmit' => false])
 
-@php($register = $mode === 'register')
+@php
+    [$optionsRoute, $submitRoute, $label] = match ($mode) {
+        'register' => ['passkey.registration-options', 'passkey.store', 'account.passkey_setup.continue'],
+        'confirm' => ['passkey.confirm-options', 'passkey.confirm', 'auth-factors.confirm_with_passkey'],
+        'login' => ['passkey.login-options', 'passkey.login', 'auth-factors.sign_in_continue'],
+    };
+    $register = $mode === 'register';
+@endphp
 <form class="auth-form" method="post" @if ($formId) id="{{ $formId }}" @endif data-passkey-form
-    data-options="{{ route($register ? 'passkey.registration-options' : 'passkey.login-options') }}"
-    data-submit="{{ route($register ? 'passkey.store' : 'passkey.login') }}"
+    data-options="{{ route($optionsRoute) }}"
+    data-submit="{{ route($submitRoute) }}"
     data-mode="{{ $mode }}"
     @if ($register) data-return="{{ route('account.security', absolute: false) }}#passkeys-title" @endif
     data-origin-allowed="{{ in_array(request()->getSchemeAndHttpHost(), config('passkeys.allowed_origins', []), true) ? 'true' : 'false' }}"
@@ -22,9 +29,9 @@
     @endif
     @unless ($footerSubmit)
         <x-ui.button type="submit" variant="primary" size="lg" leading-icon="shield" disabled>
-            {{ __($register ? 'account.passkey_setup.continue' : 'auth-factors.sign_in_continue') }}
+            {{ __($label) }}
         </x-ui.button>
     @endunless
-    <p class="auth-factor-feedback" role="status" aria-live="polite"></p>
+    <p @class(['auth-factor-feedback', 'auth-confirm-feedback' => $mode === 'confirm']) role="status" aria-live="polite"></p>
     <noscript>{{ __('auth-factors.unsupported') }}</noscript>
 </form>

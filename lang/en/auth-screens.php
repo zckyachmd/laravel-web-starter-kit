@@ -58,8 +58,8 @@ return [
             'action' => 'Resend verification link',
         ],
         'confirm-password' => [
-            'title' => 'Confirm your password',
-            'description' => 'Enter your password again to continue with this sensitive action.',
+            'title' => 'Verify your identity',
+            'description' => 'Verify that it’s you before continuing with this action.',
             'action' => 'Confirm',
         ],
         'passkey' => [

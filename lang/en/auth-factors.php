@@ -26,6 +26,8 @@ return [
     'passkey_login' => 'Sign in with a passkey',
     'sign_in_description' => 'Use a saved passkey to sign in without typing your password. Your device or password manager will ask you to confirm.',
     'sign_in_continue' => 'Continue with a passkey',
+    'confirm_with_passkey' => 'Use a passkey',
+    'confirm_or_password' => 'Or use your password',
     'use_password' => 'Use your password instead',
     'sign_in_waiting' => 'Follow the prompt from your device or password manager.',
     'register_waiting' => 'Follow the prompt to save your passkey.',

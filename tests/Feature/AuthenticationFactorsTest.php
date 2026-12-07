@@ -57,6 +57,39 @@ class AuthenticationFactorsTest extends TestCase
             ->assertSee(route('passkey.store'));
     }
 
+    public function test_identity_confirmation_offers_only_the_accounts_passkeys_on_an_allowed_origin(): void
+    {
+        config(['passkeys.allowed_origins' => ['http://localhost']]);
+
+        $account = User::factory()->create();
+        $account->preferences()->create(['locale' => 'id']);
+        $other = User::factory()->create();
+        $other->passkeys()->create(['name' => 'Other account', 'credential_id' => 'b3RoZXI', 'credential' => []]);
+
+        $this->getJson(route('passkey.confirm-options'))->assertUnauthorized();
+
+        $confirmation = route('password.confirm', absolute: false);
+        $this->actingAs($account)->get('http://localhost'.$confirmation)->assertOk()
+            ->assertSee('Verifikasi identitas')
+            ->assertDontSee('data-passkey-confirmation', false);
+
+        $account->passkeys()->create(['name' => 'Personal device', 'credential_id' => 'b3du', 'credential' => []]);
+        $this->get('http://localhost'.$confirmation)->assertOk()
+            ->assertSee('Gunakan passkey')
+            ->assertSee('data-mode="confirm"', false)
+            ->assertSee(route('passkey.confirm-options'))
+            ->assertSee(route('password.confirm.store'));
+        $this->get('http://localhost:8277'.$confirmation)->assertOk()
+            ->assertDontSee('data-passkey-confirmation', false)
+            ->assertSee(route('password.confirm.store'));
+
+        $this->getJson('http://localhost'.route('passkey.confirm-options', absolute: false))
+            ->assertOk()
+            ->assertJsonPath('options.userVerification', 'required')
+            ->assertJsonCount(1, 'options.allowCredentials')
+            ->assertJsonPath('options.allowCredentials.0.id', 'b3du');
+    }
+
     public function test_web_factor_removals_require_confirmation_and_return_with_success_feedback(): void
     {
         $account = User::factory()->create(['password' => self::PASSWORD]);

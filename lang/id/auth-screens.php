@@ -58,8 +58,8 @@ return [
             'action' => 'Kirim ulang tautan',
         ],
         'confirm-password' => [
-            'title' => 'Konfirmasi kata sandi',
-            'description' => 'Masukkan kata sandi sekali lagi untuk melanjutkan ke tindakan sensitif ini.',
+            'title' => 'Verifikasi identitas',
+            'description' => 'Pastikan ini benar-benar kamu sebelum melanjutkan.',
             'action' => 'Konfirmasi',
         ],
         'passkey' => [

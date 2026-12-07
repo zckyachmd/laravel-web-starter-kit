@@ -26,6 +26,8 @@ return [
     'passkey_login' => 'Masuk dengan passkey',
     'sign_in_description' => 'Masuk tanpa mengetik kata sandi dengan passkey yang sudah tersimpan. Perangkat atau pengelola kata sandi akan meminta konfirmasi.',
     'sign_in_continue' => 'Lanjut dengan passkey',
+    'confirm_with_passkey' => 'Gunakan passkey',
+    'confirm_or_password' => 'Atau gunakan kata sandi',
     'use_password' => 'Gunakan kata sandi',
     'sign_in_waiting' => 'Ikuti petunjuk dari perangkat atau pengelola kata sandimu.',
     'register_waiting' => 'Ikuti petunjuk untuk menyimpan passkey.',

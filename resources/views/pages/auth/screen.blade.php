@@ -3,9 +3,10 @@
     $copy = 'auth-screens.screens.'.$screen;
     $fieldNames = array_map(static fn ($field) => $field === 'new_password' ? 'password' : $field, $fields ?? []);
     $formErrors = $live ? array_diff_key($errors->getMessages(), array_flip($fieldNames)) : [];
+    $canConfirmWithPasskey = $live && ($passkeyConfirmation ?? false);
     $challengeNavigation = isset($cancelAction, $navigation) && in_array($screen, ['two-factor', 'recovery-code'], true);
 @endphp
-<x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'" :back-link="$backLink ?? null" :passkey-client="$live && $screen === 'two-factor'">
+<x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'" :back-link="$backLink ?? null" :passkey-client="$canConfirmWithPasskey || ($live && $screen === 'two-factor')">
     @if (isset($catalogUrl, $themeUrl))
         <x-slot:headerActions>
             <nav class="auth-preview-controls" aria-label="{{ __('auth-screens.catalog') }}">
@@ -37,6 +38,13 @@
         <x-ui.alert>{{ __('auth-screens.messages.'.$message) }}</x-ui.alert>
     @endisset
 
+    @if ($canConfirmWithPasskey)
+        <div class="space-y-4" data-passkey-confirmation hidden>
+            <x-pages::auth.components.passkey-form mode="confirm" />
+            <div class="auth-divider">{{ __('auth-factors.confirm_or_password') }}</div>
+        </div>
+    @endif
+
     @if ($showAction ?? true)
         @if ($live)
             <form class="auth-form" method="post" action="{{ $action }}">
@@ -58,7 +66,7 @@
             <label class="auth-remember"><x-ui.checkbox :name="$live ? 'remember' : null" value="1" /> {{ __('auth-screens.remember') }}</label>
         @endif
         @if ($live)
-            <x-ui.button type="submit" size="lg">{{ __($copy.'.action') }}</x-ui.button>
+            <x-ui.button type="submit" size="lg" :data-password-fallback="$canConfirmWithPasskey ? '' : null">{{ __($copy.'.action') }}</x-ui.button>
         @elseif (isset($previewNext))
             @if ($previewUnavailable ?? false)
                 <x-ui.button :href="$previewNext" size="lg" data-auth-preview-action>{{ __($copy.'.action') }}</x-ui.button>

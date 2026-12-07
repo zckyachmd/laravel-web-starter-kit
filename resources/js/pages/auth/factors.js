@@ -1,6 +1,7 @@
 const authenticator = window.PublicKeyCredential;
 for (const form of document.querySelectorAll('[data-passkey-form]')) {
     const registering = form.dataset.mode === 'register';
+    const confirmation = form.closest('[data-passkey-confirmation]');
     const parseOptions = registering ? 'parseCreationOptionsFromJSON' : 'parseRequestOptionsFromJSON';
     const canUsePasskeys = typeof authenticator?.[parseOptions] === 'function'
         && typeof authenticator?.prototype?.toJSON === 'function';
@@ -17,16 +18,27 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
     }
 
     button.disabled = false;
+    if (confirmation) {
+        const fallback = confirmation.nextElementSibling?.querySelector('[data-password-fallback]');
+        fallback?.classList.replace('ui-button--primary', 'ui-button--outline');
+        confirmation.hidden = false;
+    }
+    let pending = false;
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
-        if (button.disabled) return;
+        if (pending || button.disabled) return;
         if (name && !name.value.trim()) {
             name.setCustomValidity(name.dataset.passkeyNameRequired || '');
             name.reportValidity();
             return;
         }
-        button.disabled = true;
-        form.setAttribute('aria-busy', 'true');
+        pending = true;
+        if (confirmation) {
+            button.setAttribute('aria-disabled', 'true');
+        } else {
+            button.disabled = true;
+            form.setAttribute('aria-busy', 'true');
+        }
         feedback.textContent = form.dataset.waiting;
 
         try {
@@ -77,6 +89,8 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
                 ? form.dataset.cancelled
                 : error?.name === 'SecurityError' ? form.dataset.unavailable : form.dataset.error;
         } finally {
+            pending = false;
+            button.removeAttribute('aria-disabled');
             form.removeAttribute('aria-busy');
             button.disabled = false;
         }
