@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\User;
 use App\Support\AccountPreferences;
+use App\Support\ApplicationMode;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
@@ -28,7 +29,7 @@ class ResolveWebPreferences
     {
         $preview = app()->environment(['local', 'testing']) && $request->routeIs('dev.*');
         $session = $request->session();
-        $account = $preview ? null : $request->user();
+        $account = $preview || ! ApplicationMode::current()->hasAccountAccess() ? null : $request->user();
         $selected = $request->query->all()['lang'] ?? null;
 
         if (($preview || (! ($account instanceof User) && self::canSwitchOn($request))) && in_array($selected, AccountPreferences::LOCALES, true)) {

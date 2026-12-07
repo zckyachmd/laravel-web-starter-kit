@@ -6,9 +6,11 @@
                 <h1 id="landing-title">{{ __('public.welcome', ['app' => config('app.name')]) }}</h1>
                 <p>{{ __('public.intro') }}</p>
             </div>
-            <x-ui.button :href="Route::has('login') ? route('login') : route('public.sign-in')" size="lg">
-                {{ __('public.sign_in') }}
-            </x-ui.button>
+            @if (Route::has('login') || Route::has('public.sign-in'))
+                <x-ui.button :href="Route::has('login') ? route('login') : route('public.sign-in')" size="lg">
+                    {{ __('public.sign_in') }}
+                </x-ui.button>
+            @endif
         </div>
         <div class="public-hero__artwork" aria-hidden="true">
             <div class="public-hero__emblem">

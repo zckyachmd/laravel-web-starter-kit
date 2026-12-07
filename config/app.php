@@ -45,6 +45,9 @@ return [
 
     'env' => env('APP_ENV', 'production'),
 
+    // Public pages, signed-in application, or both. See docs/M03-04.md.
+    'mode' => env('APP_MODE', 'hybrid'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Debug Mode

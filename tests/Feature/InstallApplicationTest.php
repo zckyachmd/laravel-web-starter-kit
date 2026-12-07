@@ -83,6 +83,18 @@ class InstallApplicationTest extends TestCase
         $this->assertDatabaseCount('users', 1);
     }
 
+    public function test_public_only_install_succeeds_without_creating_an_admin(): void
+    {
+        config(['app.mode' => 'public']);
+
+        $this->artisan('app:install', ['--no-interaction' => true])
+            ->expectsOutput(__('installer.public_only'))
+            ->assertSuccessful();
+
+        $this->assertDatabaseCount('users', 0);
+        $this->assertDatabaseHas('roles', ['name' => SyncAccessCatalog::SUPER_ADMIN, 'guard_name' => 'web']);
+    }
+
     private function install(string $username, string $email, string $password, string $confirmation): PendingCommand
     {
         return $this->artisan('app:install')

@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
+use InvalidArgumentException;
 use Tests\TestCase;
 
 class ApplicationModeTest extends TestCase
@@ -43,6 +45,7 @@ class ApplicationModeTest extends TestCase
         $this->get('/register')->assertNotFound();
         $this->get('/forgot-password')->assertOk();
         $this->get('/admin/users')->assertRedirectToRoute('login');
+        $this->actingAs(User::factory()->make())->get('/')->assertRedirectToRoute('dashboard');
     }
 
     public function test_hybrid_mode_keeps_landing_and_login_without_opening_protected_routes_to_guests(): void
@@ -54,6 +57,13 @@ class ApplicationModeTest extends TestCase
         $this->get('/login')->assertOk();
         $this->get('/dashboard')->assertRedirectToRoute('login');
         $this->get('/admin/users')->assertRedirectToRoute('login');
+    }
+
+    public function test_an_unknown_mode_is_rejected_at_boot(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('APP_MODE must be public, internal, or hybrid.');
+        $this->bootMode('other');
     }
 
     /** @param array<string, string> $features */
