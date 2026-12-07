@@ -1,4 +1,4 @@
-@props(['name', 'initial' => null, 'hint' => null])
+@props(['name', 'initial' => null, 'hint' => null, 'error' => null])
 
 @php
     [$type, $autocomplete, $limit] = match ($name) {
@@ -9,7 +9,6 @@
     };
     $id = 'profile-'.$name;
     $value = $type === 'password' ? null : old($name, $initial);
-    $error = ($errors ?? null)?->first($name) ?: null;
 @endphp
 
 <div class="grid min-w-0 gap-field">

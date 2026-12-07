@@ -1,6 +1,9 @@
 <x-pages::workspace.components.admin-shell :logout-url="route('logout')" :title="__('account.profile.edit')">
     <div class="grid w-full max-w-3xl gap-section" data-account-profile>
         <header class="app-shell-page-heading">
+            <x-ui.button :href="route('account.profile.show')" variant="link" size="sm" leading-icon="chevron-left" class="justify-self-start">
+                {{ __('account.profile.back') }}
+            </x-ui.button>
             <x-ui.heading level="1" size="display">{{ __('account.profile.edit') }}</x-ui.heading>
             <x-ui.text tone="muted">{{ __('account.profile.edit_description') }}</x-ui.text>
         </header>
@@ -23,22 +26,36 @@
                     </x-ui.alert>
                 @endif
 
-                <fieldset class="grid min-w-0 gap-group">
-                    <legend class="mb-field font-semibold">{{ __('account.profile.identity') }}</legend>
-                    <x-pages::account.profile.components.field name="name" :initial="$account->name" />
-                    <div class="grid gap-group sm:grid-cols-2">
-                        <x-pages::account.profile.components.field name="username" :initial="$account->username" />
-                        <x-pages::account.profile.components.field name="email" :initial="$account->email" />
+                <section class="grid gap-field sm:grid-cols-12 sm:gap-group" aria-labelledby="profile-name-group">
+                    <x-ui.heading id="profile-name-group" level="2" size="subsection" class="sm:col-span-4">
+                        {{ __('account.profile.name_group') }}
+                    </x-ui.heading>
+                    <div class="min-w-0 sm:col-span-8">
+                        <x-pages::account.profile.components.field name="name" :error="$errors->first('name') ?: null" :initial="$account->name" />
                     </div>
-                    @if (\Laravel\Fortify\Features::enabled(\Laravel\Fortify\Features::emailVerification()))
-                        <x-ui.text size="sm" tone="muted">{{ __('account.profile.email_verification_hint') }}</x-ui.text>
-                    @endif
-                </fieldset>
+                </section>
 
-                <fieldset class="grid min-w-0 gap-field border-t border-border pt-group">
-                    <legend class="sr-only">{{ __('account.profile.confirm_identity') }}</legend>
-                    <x-pages::account.profile.components.field name="current_password" :hint="__('account.profile.password_hint')" />
-                </fieldset>
+                <section class="grid gap-field border-t border-border pt-group sm:grid-cols-12 sm:gap-group" aria-labelledby="profile-sign-in-group">
+                    <x-ui.heading id="profile-sign-in-group" level="2" size="subsection" class="sm:col-span-4">
+                        {{ __('account.profile.identity') }}
+                    </x-ui.heading>
+                    <div class="grid min-w-0 gap-group sm:col-span-8">
+                        <x-pages::account.profile.components.field name="username" :error="$errors->first('username') ?: null" :initial="$account->username" />
+                        <x-pages::account.profile.components.field name="email" :error="$errors->first('email') ?: null" :initial="$account->email" />
+                        @if (\Laravel\Fortify\Features::enabled(\Laravel\Fortify\Features::emailVerification()))
+                            <x-ui.text size="sm" tone="muted">{{ __('account.profile.email_verification_hint') }}</x-ui.text>
+                        @endif
+                    </div>
+                </section>
+
+                <section class="grid gap-field border-t border-border pt-group sm:grid-cols-12 sm:gap-group" aria-labelledby="profile-confirm-group">
+                    <x-ui.heading id="profile-confirm-group" level="2" size="subsection" class="sm:col-span-4">
+                        {{ __('account.profile.confirm_identity') }}
+                    </x-ui.heading>
+                    <div class="min-w-0 sm:col-span-8">
+                        <x-pages::account.profile.components.field name="current_password" :error="$errors->first('current_password') ?: null" :hint="__('account.profile.password_hint')" />
+                    </div>
+                </section>
 
                 <div class="flex flex-wrap justify-end gap-action border-t border-border pt-group">
                     <x-ui.button :href="route('account.profile.show')" variant="outline">{{ __('account.profile.cancel') }}</x-ui.button>

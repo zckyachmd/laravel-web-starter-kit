@@ -1,4 +1,6 @@
 const assert = require('node:assert/strict');
+const { mkdir } = require('node:fs/promises');
+const { join } = require('node:path');
 const { chromium, firefox, webkit } = require('playwright');
 
 const entry = process.env.AUTH_BROWSER_ORIGIN;
@@ -17,6 +19,15 @@ async function open(browser, origin) {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await context.route('**/*', (route) => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());
     return { context, page: await context.newPage() };
+}
+
+async function captureProfile(page, engine, name) {
+    if (engine !== 'chromium' || !process.env.RUNNER_TEMP) return;
+
+    const directory = join(process.env.RUNNER_TEMP, 'm02-preview');
+    await mkdir(directory, { recursive: true });
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: join(directory, name + '.png'), fullPage: true });
 }
 
 async function authTopbarPreferences(browser, origin) {
@@ -91,17 +102,27 @@ async function signInAndOut(browser, engine) {
         assert.equal(await page.locator('[data-account-profile-edit]').count(), 0);
         await page.getByRole('link', { name: 'Edit profil', exact: true }).click();
         await page.waitForURL(entry + '/account/profile/edit');
+        assert.equal(await page.getByRole('link', { name: 'Kembali ke profil', exact: true }).getAttribute('href'), entry + '/account/profile');
         const profile = page.locator('[data-account-profile-edit]');
         assert.equal(await profile.locator('[name="_token"]').count(), 1);
         assert.equal(await profile.locator('[name="_method"]').getAttribute('value'), 'PUT');
         assert.equal(await profile.locator('[name="current_password"]').inputValue(), '');
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await captureProfile(page, engine, 'account-profile-edit-desktop');
         await page.setViewportSize({ width: 320, height: 720 });
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await captureProfile(page, engine, 'account-profile-edit-mobile');
         await profile.locator('[name="name"]').fill('Browser Profile ' + engine);
+        await profile.locator('[name="current_password"]').fill('incorrect profile password');
+        await profile.getByRole('button', { name: 'Simpan perubahan', exact: true }).click();
+        await profile.locator('#profile-current_password-error').waitFor();
+        assert.equal(await profile.locator('[name="current_password"]').inputValue(), '');
+        assert.equal(await profile.locator('[name="name"]').inputValue(), 'Browser Profile ' + engine);
         await profile.locator('[name="current_password"]').fill(password);
         await profile.getByRole('button', { name: 'Simpan perubahan', exact: true }).click();
         await page.waitForURL(entry + '/account/profile');
         await page.getByText('Profil diperbarui.', { exact: true }).waitFor();
+        await captureProfile(page, engine, 'account-profile-summary-mobile');
         assert.equal(await page.locator('[data-account-profile-edit]').count(), 0);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
