@@ -17,11 +17,12 @@ class PreferencesController
     {
         $preference = $this->account($request)->preferences;
         $defaultTimezone = AccountPreferences::defaultTimezone();
+        $timezones = AccountPreferences::timezones();
 
         return view('pages.account.preferences.edit', [
             'preference' => $preference,
-            'timezones' => AccountPreferences::timezones(),
-            'timezone' => $preference?->timezone ?? $defaultTimezone,
+            'timezones' => $timezones,
+            'timezone' => in_array($preference?->timezone, $timezones, true) ? $preference->timezone : $defaultTimezone,
             'defaultTimezone' => $defaultTimezone,
             'defaultAppearance' => AccountPreferences::defaultAppearance(),
             'defaultLocale' => $request->attributes->get('account.default_locale', 'en'),

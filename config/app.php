@@ -85,7 +85,17 @@ return [
 
     'timezone' => 'UTC',
 
-    // Default appearance of a signed-in account that has no override.
+    /*
+    |--------------------------------------------------------------------------
+    | Application Appearance
+    |--------------------------------------------------------------------------
+    |
+    | This is the default for signed-in users who have not selected their own
+    | appearance. Supported values are "light", "dark", and "system". Guests
+    | keep a separate browser setting.
+    |
+    */
+
     'appearance' => 'system',
 
     /*

@@ -18,7 +18,7 @@
 <x-pages::workspace.components.admin-shell :logout-url="route('logout')" :title="__('account.preferences.account_title')" :page-assets="['resources/css/pages/account/preferences.css']">
     <div class="mx-auto grid w-full max-w-[61.75rem] gap-group" data-account-preferences>
         <header class="grid justify-items-start gap-field text-start">
-            <x-ui.heading level="1" size="title">{{ __('account.preferences.account_title') }}</x-ui.heading>
+            <x-ui.heading level="1" size="display">{{ __('account.preferences.account_title') }}</x-ui.heading>
             <x-ui.text tone="muted">{{ __('account.preferences.description') }}</x-ui.text>
         </header>
 
@@ -68,6 +68,9 @@
                                     <option value="{{ $locale }}" lang="{{ $locale }}" @selected($currentLocale === $locale)>{{ $label }}</option>
                                 @endforeach
                             </x-ui.select>
+                            @if ($localeError)
+                                <p id="preferences-locale-error" class="text-sm text-danger">{{ $localeError }}</p>
+                            @endif
                         </div>
 
                         <div class="grid min-w-0 content-start gap-field">
@@ -78,6 +81,9 @@
                                     <option value="{{ $identifier }}" @selected($currentTimezone === $identifier)>{{ $identifier }}</option>
                                 @endforeach
                             </x-ui.select>
+                            @if ($timezoneError)
+                                <p id="preferences-timezone-error" class="text-sm text-danger">{{ $timezoneError }}</p>
+                            @endif
                             <x-ui.text id="preferences-timezone-clock" size="sm" tone="muted">
                                 {{ __('account.preferences.effective_time', ['timezone' => $timezone]) }}:
                                 <time datetime="{{ $localNow->toAtomString() }}">{{ $localNow->translatedFormat('j M, H:i') }}</time>

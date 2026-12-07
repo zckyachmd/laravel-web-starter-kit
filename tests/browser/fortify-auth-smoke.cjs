@@ -96,17 +96,23 @@ async function accountPreferences(browser, page, engine) {
     await page.setViewportSize({ width: 390, height: 928 });
     await page.goto(entry + '/account/preferences');
     const form = page.locator('[data-account-preferences-form]');
+    await form.waitFor();
+    if (engine === 'chromium') {
+        await page.setViewportSize({ width: 1440, height: 958 });
+        await captureProfile(page, engine, 'account-preferences-desktop-inherited');
+        await page.setViewportSize({ width: 390, height: 928 });
+    }
     const selectLocale = form.locator('[data-ui-select]').filter({ has: page.locator('#preferences-locale') });
     const selectZone = form.locator('[data-ui-select]').filter({ has: page.locator('#preferences-timezone') });
     const zoneInput = selectZone.getByRole('combobox');
     await zoneInput.focus();
     await page.keyboard.press('ArrowDown');
     await zoneInput.fill('Asia/Jakarta');
-    await selectZone.getByRole('option', { name: 'Asia/Jakarta', exact: true }).waitFor();
+    await page.locator('#preferences-timezone-listbox').getByRole('option', { name: 'Asia/Jakarta', exact: true }).waitFor({ timeout: 5000 });
     await page.keyboard.press('Enter');
     assert.equal(await form.locator('#preferences-timezone').inputValue(), 'Asia/Jakarta');
     await selectLocale.getByRole('combobox').click();
-    await selectLocale.getByRole('option', { name: 'English', exact: true }).click();
+    await page.locator('#preferences-locale-listbox').getByRole('option', { name: 'English', exact: true }).click({ timeout: 5000 });
     await form.locator('[data-theme-choice="dark"]').click();
     await form.getByRole('button', { name: 'Simpan preferensi', exact: true }).click();
     await page.getByText('Preferences saved.', { exact: true }).waitFor();
@@ -116,6 +122,16 @@ async function accountPreferences(browser, page, engine) {
     await page.setViewportSize({ width: 320, height: 760 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.setViewportSize({ width: 1440, height: 958 });
+
+    await captureProfile(page, engine, 'account-preferences-desktop-dark');
+    const device = page.locator('[data-account-device]');
+    await device.getByRole('combobox').click();
+    await page.locator('#preferences-density-listbox').getByRole('option', { name: 'Compact', exact: true }).click();
+    const sidebar = device.getByRole('button', { name: 'Sidebar', exact: true });
+    await sidebar.click();
+    await page.reload();
+    assert.equal(await page.locator('html').getAttribute('data-density'), 'compact');
+    assert.equal(await sidebar.getAttribute('aria-pressed'), 'true');
 
     const second = await open(browser, entry);
     try {
@@ -129,6 +145,7 @@ async function accountPreferences(browser, page, engine) {
         assert.equal(await second.page.locator('html').getAttribute('lang'), 'en');
         const raw = await second.context.request.get(entry + '/account/preferences?lang=id');
         assert.match(await raw.text(), /<html lang="en" data-theme="dark"/);
+        assert.notEqual(await second.page.locator('html').getAttribute('data-density'), 'compact');
         assert.equal(await second.page.locator('[data-app-shell]').getAttribute('data-shell-collapsed'), null);
     } finally {
         await second.context.close();
@@ -141,23 +158,17 @@ async function accountPreferences(browser, page, engine) {
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
     assert.equal(await form.locator('#preferences-timezone').inputValue(), 'Asia/Jakarta');
 
-    const device = page.locator('[data-account-device]');
-    await device.getByRole('combobox').click();
-    await device.getByRole('option', { name: 'Compact', exact: true }).click();
-    const sidebar = device.getByRole('button', { name: 'Sidebar', exact: true });
-    await sidebar.click();
-    await page.reload();
-    assert.equal(await page.locator('html').getAttribute('data-density'), 'compact');
-    assert.equal(await sidebar.getAttribute('aria-pressed'), 'true');
-    await sidebar.click();
-    await device.getByRole('combobox').click();
-    await device.getByRole('option', { name: 'Comfortable', exact: true }).click();
     await captureProfile(page, engine, 'account-preferences-desktop-light');
 
     await form.getByRole('button', { name: 'Use app defaults', exact: true }).click();
     await page.getByText('Bawaan aplikasi dipulihkan.', { exact: true }).waitFor();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'system');
     assert.equal(await page.locator('html').getAttribute('lang'), 'id');
+    assert.equal(await page.locator('html').getAttribute('data-density'), 'compact');
+    assert.equal(await sidebar.getAttribute('aria-pressed'), 'true');
+    await sidebar.click();
+    await device.getByRole('combobox').click();
+    await page.locator('#preferences-density-listbox').getByRole('option', { name: 'Nyaman', exact: true }).click();
 }
 
 async function signInAndOut(browser, engine) {
