@@ -7,6 +7,13 @@
         </div>
     </header>
 
+    @if ($errors->getBag('userDirectoryFilters')->any())
+        <x-ui.alert variant="warning" data-user-directory-filter-feedback>
+            <strong>{{ __('admin-users.filters_reset_title') }}</strong>
+            <p>{{ __('admin-users.filters_reset_description') }}</p>
+        </x-ui.alert>
+    @endif
+
     <x-composite.card class="min-w-0">
         <x-composite.tables.table id="user-directory" class="user-directory" :label="__('admin-users.title')" :filter-action="route('admin.users.index')"
             :reset-url="filled($filters['q'] ?? null) || isset($filters['role']) || isset($filters['status']) ? route('admin.users.index') : null"

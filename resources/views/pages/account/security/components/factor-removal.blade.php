@@ -11,8 +11,10 @@
     <x-ui.text id="confirm-factor-description" tone="muted">
         {{ __('auth-factors.'.$prefix.'_confirm_description', $removal ? ['name' => $removal['name']] : []) }}
     </x-ui.text>
+    <x-pages::account.security.components.confirmation-feedback />
+
     <x-slot:footer>
-        <x-ui.button :href="route('account.security')" variant="outline" size="lg" data-overlay-initial>{{ __('account.profile.cancel') }}</x-ui.button>
+        <x-ui.button :href="route('account.security')" variant="outline" size="lg" :data-overlay-initial="$errors->has('confirmed') ? null : 'cancel'">{{ __('account.profile.cancel') }}</x-ui.button>
         <form method="post" action="{{ $action }}">
             @csrf
             @method('DELETE')

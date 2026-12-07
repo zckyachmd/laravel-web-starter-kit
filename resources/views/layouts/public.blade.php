@@ -26,9 +26,6 @@
     @vite(['resources/css/app.css', 'resources/css/layouts/public.css', ...$pageStyles, ...$pageScripts])
 </head>
 <body class="public-page">
-    @if ($accountTheme && $appearance)
-        <span class="sr-only" role="status" data-account-theme-status data-failure-text="{{ __('account.preferences.theme_quick_failed') }}"></span>
-    @endif
     <a class="public-skip" href="#public-content">{{ __('ui.shell.skip_to_content') }}</a>
     <header class="public-frame public-topbar">
         <a class="public-brand" href="{{ route('public.home') }}">
@@ -51,6 +48,9 @@
         {{ $headerActions ?? '' }}
     </header>
     <main class="public-frame public-main" id="public-content" tabindex="-1">
+        @if ($accountTheme && $appearance)
+            <x-layouts::shared.appearance-feedback />
+        @endif
         {{ $slot }}
     </main>
     <footer class="public-frame public-footer">

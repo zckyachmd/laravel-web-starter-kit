@@ -17,6 +17,7 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
         continue;
     }
 
+    feedback.textContent = '';
     button.disabled = false;
     if (confirmation) {
         const fallback = confirmation.nextElementSibling?.querySelector('[data-password-fallback]');
@@ -33,12 +34,7 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
             return;
         }
         pending = true;
-        if (confirmation) {
-            button.setAttribute('aria-disabled', 'true');
-        } else {
-            button.disabled = true;
-            form.setAttribute('aria-busy', 'true');
-        }
+        button.setAttribute('aria-disabled', 'true');
         feedback.textContent = form.dataset.waiting;
 
         try {
@@ -91,8 +87,6 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
         } finally {
             pending = false;
             button.removeAttribute('aria-disabled');
-            form.removeAttribute('aria-busy');
-            button.disabled = false;
         }
     });
 }

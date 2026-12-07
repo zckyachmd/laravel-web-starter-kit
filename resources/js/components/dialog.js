@@ -32,6 +32,13 @@ export function enhanceOverlay(panel, opener = null) {
     const returnUrl = new URL(panel.dataset.returnUrl, location.href);
     if (returnUrl.origin !== location.origin) return;
 
+    const active = document.activeElement;
+    const editing = active instanceof HTMLElement && panel.contains(active) ? active : null;
+    const selection = (editing instanceof HTMLInputElement || editing instanceof HTMLTextAreaElement)
+        && editing.selectionStart !== null
+        ? [editing.selectionStart, editing.selectionEnd, editing.selectionDirection]
+        : null;
+
     panel.before(dialog);
     dialog.append(panel);
     dialog.addEventListener('close', async () => {
@@ -69,7 +76,7 @@ export function enhanceOverlay(panel, opener = null) {
             dialog.close();
         });
     }
-    const initialFocus = panel.querySelector('[data-overlay-initial]');
+    const initialFocus = editing ?? panel.querySelector('[data-overlay-initial]');
     const focusInitialIfNeeded = () => {
         if (dialog.open && !dialog.contains(document.activeElement)) {
             initialFocus?.focus({ preventScroll: true });
@@ -85,11 +92,14 @@ export function enhanceOverlay(panel, opener = null) {
             }
         }, { once: true });
     }
-    initialFocus?.setAttribute('autofocus', '');
+    const temporaryAutofocus = initialFocus && !initialFocus.hasAttribute('autofocus');
+    if (temporaryAutofocus) initialFocus.setAttribute('autofocus', '');
     dialog.showModal();
+    if (temporaryAutofocus) initialFocus.removeAttribute('autofocus');
     panel.querySelector('[data-overlay-close]').hidden = false;
     panel.querySelector('[data-overlay-close-fallback]').hidden = true;
-    initialFocus?.focus({ preventScroll: true });
+    if (document.activeElement !== initialFocus) initialFocus?.focus({ preventScroll: true });
+    if (selection && document.activeElement === editing) editing.setSelectionRange(...selection);
 }
 
 export function init() {

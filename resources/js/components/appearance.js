@@ -18,7 +18,14 @@ export function initAppearance(root, command) {
         let revision = 0;
         const accountTheme = documentRoot.dataset.accountTheme;
         const status = document.querySelector('[data-account-theme-status]');
+        const themeMessage = status?.querySelector('[data-account-theme-message]');
         let pending = false;
+
+        function setFailure(failed) {
+            if (!status || !themeMessage) return;
+            status.classList.toggle('sr-only', !failed);
+            themeMessage.textContent = failed ? status.dataset.failureText : '';
+        }
 
         function applyTheme(theme) {
             documentRoot.dataset.theme = theme;
@@ -47,7 +54,7 @@ export function initAppearance(root, command) {
                 if (accountTheme) {
                     pending = true;
                     appearanceButtons.forEach((control) => control.setAttribute('aria-disabled', 'true'));
-                    if (status) status.textContent = '';
+                    setFailure(false);
                     try {
                         const response = await fetch(accountTheme, {
                             method: 'PATCH',
@@ -61,7 +68,7 @@ export function initAppearance(root, command) {
                         });
                         if (response.status !== 204) throw new Error('Appearance was not saved.');
                     } catch {
-                        if (status) status.textContent = status.dataset.failureText;
+                        setFailure(true);
                         return;
                     } finally {
                         pending = false;

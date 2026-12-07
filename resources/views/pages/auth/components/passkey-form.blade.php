@@ -32,6 +32,5 @@
             {{ __($label) }}
         </x-ui.button>
     @endunless
-    <p @class(['auth-factor-feedback', 'auth-confirm-feedback' => $mode === 'confirm']) role="status" aria-live="polite"></p>
-    <noscript>{{ __('auth-factors.unsupported') }}</noscript>
+    <p class="auth-factor-feedback" role="status">{{ $mode === 'confirm' ? '' : __($register ? 'auth-factors.register_startup' : 'auth-factors.sign_in_startup') }}</p>
 </form>

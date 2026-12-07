@@ -110,6 +110,7 @@ return [
         'next' => 'Next',
     ],
     'security' => [
+        'confirmation_failed' => 'Nothing was changed. Try confirming again, or choose Cancel.',
         'active' => 'Active',
         'continue_setup' => 'Continue setup',
         'recovery_description' => 'Use one code if you can’t open your authenticator. Each code works only once.',

@@ -30,6 +30,8 @@ return [
     'confirm_or_password' => 'Or use your password',
     'use_password' => 'Use your password instead',
     'sign_in_waiting' => 'Follow the prompt from your device or password manager.',
+    'sign_in_startup' => 'If passkeys do not load, sign in with your password instead.',
+    'register_startup' => 'If passkeys do not load, reload this page or cancel setup.',
     'register_waiting' => 'Follow the prompt to save your passkey.',
     'passkey_add' => 'Add a passkey',
     'passkey_rename' => 'Rename',

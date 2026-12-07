@@ -80,11 +80,13 @@
             @csrf
             <input type="hidden" name="setup" value="{{ $wizard['nonce'] }}">
             <label class="account-security-acknowledgement flex min-h-11 items-center gap-action">
-                <x-ui.checkbox name="stored" value="1" required />
+                <x-ui.checkbox name="stored" value="1" required
+                    :aria-invalid="$errors->has('stored') ? 'true' : null"
+                    :aria-describedby="$errors->has('stored') ? 'account-authenticator-stored-error' : null" />
                 <span>{{ __('account.authenticator.stored') }}</span>
             </label>
             @error('stored')
-                <x-ui.text role="alert">{{ $message }}</x-ui.text>
+                <x-ui.text id="account-authenticator-stored-error" role="alert">{{ $message }}</x-ui.text>
             @enderror
         </form>
     @endif

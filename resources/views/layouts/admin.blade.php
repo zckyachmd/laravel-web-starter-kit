@@ -46,9 +46,6 @@
     @vite(['resources/css/app.css', 'resources/css/layouts/admin.css', 'resources/js/app.js', 'resources/js/layouts/admin.js', ...$pageAssets])
 </head>
 <body class="app-shell-page">
-    @if ($accountTheme)
-        <span class="sr-only" role="status" data-account-theme-status data-failure-text="{{ __('account.preferences.theme_quick_failed') }}"></span>
-    @endif
     <div class="app-shell" data-app-shell @if ($preview) data-app-shell-preview @endif>
         <a class="app-shell-skip" href="#workspace-content">{{ __('ui.shell.skip_to_content') }}</a>
         <aside class="app-shell-sidebar" id="workspace-sidebar">
@@ -105,6 +102,9 @@
                 </div>
             </header>
             <main class="app-shell-content" id="workspace-content" tabindex="-1">
+                @if ($accountTheme)
+                    <x-layouts::shared.appearance-feedback />
+                @endif
                 {{ $slot }}
             </main>
             <footer class="app-shell-footer">

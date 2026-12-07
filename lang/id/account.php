@@ -110,6 +110,7 @@ return [
         'next' => 'Berikutnya',
     ],
     'security' => [
+        'confirmation_failed' => 'Belum ada yang berubah. Coba konfirmasi lagi, atau pilih Batal.',
         'active' => 'Aktif',
         'continue_setup' => 'Lanjutkan penyiapan',
         'recovery_description' => 'Pakai satu kode jika tidak bisa membuka autentikator. Setiap kode hanya bisa digunakan sekali.',

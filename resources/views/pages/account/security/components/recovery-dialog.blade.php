@@ -5,8 +5,10 @@
         :return-url="route('account.security.recovery')" :prevent-backdrop-dismiss="true" aria-describedby="replace-recovery-description">
         <x-ui.text id="replace-recovery-description" tone="muted">{{ __('account.security.replace_warning') }}</x-ui.text>
 
+        <x-pages::account.security.components.confirmation-feedback />
+
         <x-slot:footer>
-            <x-ui.button :href="route('account.security.recovery')" variant="outline" size="lg" data-overlay-initial>{{ __('account.profile.cancel') }}</x-ui.button>
+            <x-ui.button :href="route('account.security.recovery')" variant="outline" size="lg" :data-overlay-initial="$errors->has('confirmed') ? null : 'cancel'">{{ __('account.profile.cancel') }}</x-ui.button>
             <form method="post" action="{{ route('account.security.recovery.replace') }}">
                 @csrf
                 <input type="hidden" name="confirmed" value="1">

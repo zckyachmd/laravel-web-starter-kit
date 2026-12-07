@@ -76,8 +76,10 @@
                     {{ __($target === null ? 'account.sessions.confirm_others' : 'account.sessions.confirm_one') }}
                 </x-ui.text>
 
+                <x-pages::account.security.components.confirmation-feedback />
+
                 <x-slot:footer>
-                    <x-ui.button :href="route('account.security.sessions')" variant="outline" size="lg" data-overlay-initial>{{ __('account.profile.cancel') }}</x-ui.button>
+                    <x-ui.button :href="route('account.security.sessions')" variant="outline" size="lg" :data-overlay-initial="$errors->has('confirmed') ? null : 'cancel'">{{ __('account.profile.cancel') }}</x-ui.button>
                     <form method="post" action="{{ route('account.security.sessions.destroy') }}">
                         @csrf
                         @method('DELETE')

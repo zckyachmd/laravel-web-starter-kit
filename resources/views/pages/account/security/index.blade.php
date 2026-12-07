@@ -1,10 +1,17 @@
+@php
+    $status = session('status');
+    $isConfirmation = in_array($overlay, ['remove-passkey', 'disable-authenticator', 'replace-recovery'], true);
+    $pageErrors = $isConfirmation
+        ? array_merge(...array_values(array_diff_key($errors->getMessages(), ['confirmed' => true])))
+        : $errors->all();
+@endphp
+
 <x-pages::account.components.layout tab="security" :page-assets="[
     'resources/css/layouts/auth.css',
     ...($passkeys !== null || $wizard !== null ? ['resources/js/pages/auth/factors.js'] : []),
     'resources/css/pages/account/authenticator.css',
     ...($codes !== null || $wizard !== null ? ['resources/js/pages/account/recovery-codes.js'] : []),
 ]">
-    @php($status = session('status'))
     @if (in_array($status, ['passkey-renamed', 'passkey-registered', 'passkey-deleted', 'two-factor-authentication-disabled'], true))
         <x-composite.toast density="compact" variant="success" icon="circle-check" position="bottom-right" :duration="5000"
             :title="__('auth-factors.status.'.$status)" />
@@ -12,9 +19,9 @@
         <x-ui.alert>{{ __('auth-factors.status.'.$status) }}</x-ui.alert>
     @endif
 
-    @if ($errors->any())
+    @if ($pageErrors !== [])
         <x-ui.alert variant="danger">
-            @foreach ($errors->all() as $error)
+            @foreach ($pageErrors as $error)
                 <p>{{ $error }}</p>
             @endforeach
         </x-ui.alert>

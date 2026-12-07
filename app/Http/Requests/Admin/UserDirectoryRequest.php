@@ -3,11 +3,12 @@
 namespace App\Http\Requests\Admin;
 
 use App\Actions\Access\SyncAccessCatalog;
-use Illuminate\Foundation\Http\Attributes\RedirectToRoute;
+use Illuminate\Foundation\Http\Attributes\ErrorBag;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 
-#[RedirectToRoute('admin.users.index')]
+#[ErrorBag('userDirectoryFilters')]
 class UserDirectoryRequest extends FormRequest
 {
     public const SIZES = [10, 25, 50];
@@ -26,6 +27,13 @@ class UserDirectoryRequest extends FormRequest
             'per_page' => ['nullable', 'integer', Rule::in(self::SIZES)],
             'page' => ['nullable', 'integer', 'min:1', 'max:10000'],
         ];
+    }
+
+    protected function getRedirectUrl(): string
+    {
+        $validKeys = array_diff(array_keys($this->rules()), array_keys($this->validator->failed()), ['page']);
+
+        return route('admin.users.index', Arr::only($this->query(), $validKeys));
     }
 
     /** @return array{q?: string, status?: string, role?: string, sort?: string, dir?: string, per_page?: int, page?: int} */

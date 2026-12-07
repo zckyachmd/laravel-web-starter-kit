@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'filters_reset_title' => 'Some directory settings were reset',
+    'filters_reset_description' => 'The remaining filters still apply. Review the filters, sorting, or rows per page, then try again.',
     'title' => 'Users',
     'description' => 'Find an account and review its status and access.',
     'search' => 'Search users',

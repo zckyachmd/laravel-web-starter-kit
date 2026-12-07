@@ -30,6 +30,8 @@ return [
     'confirm_or_password' => 'Atau gunakan kata sandi',
     'use_password' => 'Gunakan kata sandi',
     'sign_in_waiting' => 'Ikuti petunjuk dari perangkat atau pengelola kata sandimu.',
+    'sign_in_startup' => 'Kalau passkey tidak muncul, masuk dengan kata sandi.',
+    'register_startup' => 'Kalau passkey tidak muncul, muat ulang halaman atau batalkan pengaturan.',
     'register_waiting' => 'Ikuti petunjuk untuk menyimpan passkey.',
     'passkey_add' => 'Tambahkan passkey',
     'passkey_rename' => 'Ganti nama',

@@ -63,6 +63,23 @@ class UserDirectoryTest extends TestCase
         $this->get(route('admin.users.index', ['sort' => ['name']]))->assertRedirectToRoute('admin.users.index');
     }
 
+    public function test_invalid_filter_values_are_removed_without_discarding_the_valid_context(): void
+    {
+        $admin = $this->administrator();
+        $admin->preferences()->create(['locale' => 'id']);
+        $match = User::factory()->create(['name' => 'Active directory match']);
+        $other = User::factory()->create(['name' => 'Unrelated result']);
+        $retained = ['q' => $match->name, 'dir' => 'desc'];
+        $index = route('admin.users.index');
+
+        $this->actingAs($admin)->get(route('admin.users.index', [
+            ...$retained, 'status' => 'paused', 'sort' => 'invalid', 'per_page' => 500, 'page' => 99,
+        ]))->assertRedirect(route('admin.users.index', $retained));
+        $this->get(route('admin.users.index', $retained))->assertOk()
+            ->assertSee('Sebagian setelan direktori direset')->assertSee($match->name)->assertDontSee($other->name);
+        $this->get($index)->assertOk()->assertDontSee('data-user-directory-filter-feedback', false);
+    }
+
     public function test_directory_uses_real_bilingual_navigation_and_an_empty_state(): void
     {
         $admin = $this->administrator();

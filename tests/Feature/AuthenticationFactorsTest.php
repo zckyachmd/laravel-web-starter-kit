@@ -107,14 +107,18 @@ class AuthenticationFactorsTest extends TestCase
         $this->get(route('account.security.passkeys.remove.confirm', $key))->assertOk()
             ->assertSee('Personal test key')
             ->assertSee('data-overlay-prevent-backdrop-dismiss', false);
-        $this->delete(route('passkey.destroy', $key))->assertSessionHasErrors('confirmed');
+        $confirmRemoval = route('account.security.passkeys.remove.confirm', $key);
+        $this->from($confirmRemoval)->delete(route('passkey.destroy', $key))
+            ->assertRedirect($confirmRemoval)->assertSessionHasErrors('confirmed');
         $this->assertModelExists($key);
         $this->delete(route('passkey.destroy', $key), ['confirmed' => '1'])
             ->assertStatus(303)->assertRedirectToRoute('account.security')->assertSessionHas('status', 'passkey-deleted');
         $this->assertModelMissing($key);
         $this->assertModelExists($foreign);
 
-        $this->delete(route('two-factor.disable'))->assertSessionHasErrors('confirmed');
+        $confirmDisable = route('account.security.totp.disable.confirm');
+        $this->from($confirmDisable)->delete(route('two-factor.disable'))
+            ->assertRedirect($confirmDisable)->assertSessionHasErrors('confirmed');
         $this->assertNotNull($account->fresh()->two_factor_confirmed_at);
         $this->delete(route('two-factor.disable'), ['confirmed' => '1'])
             ->assertStatus(303)->assertRedirectToRoute('account.security')->assertSessionHas('status', 'two-factor-authentication-disabled');

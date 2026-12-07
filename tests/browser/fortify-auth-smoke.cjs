@@ -726,6 +726,18 @@ async function accountSecurity(page, engine) {
         const confirmation = await page.request.get(enabled + '/user/confirmed-password-status');
         assert.equal(confirmation.status(), 200);
         assert.deepEqual(await confirmation.json(), { confirmed: true });
+
+        const passkeyRow = page.locator('[data-account-passkey]').filter({ hasText: 'Laptop browser test' });
+        await passkeyRow.locator('summary').press('Enter');
+        await passkeyRow.locator('a[href$="/remove"]').click();
+        const removal = page.getByRole('alertdialog');
+        await removal.locator('input[name="confirmed"]').evaluate((input) => input.remove());
+        await removal.locator('button.ui-button--destructive').press('Enter');
+        const failure = removal.locator('[data-account-confirmation-error]');
+        await failure.getByText('Belum ada yang berubah.', { exact: false }).waitFor();
+        assert.equal(await failure.evaluate((alert) => document.activeElement === alert), true);
+        await removal.getByRole('link', { name: 'Batal', exact: true }).click();
+        await passkeyRow.waitFor();
     } finally {
         await webauthn.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId });
         await webauthn.detach();

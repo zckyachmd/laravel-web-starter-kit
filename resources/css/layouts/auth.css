@@ -87,7 +87,6 @@
 .auth-field small { color: var(--muted-foreground); font-size: 0.75rem; }
 .auth-remember { display: inline-flex; align-items: center; gap: 0.55rem; justify-self: start; font-size: 0.8125rem; font-weight: 680; }
 .auth-form > .ui-button { inline-size: 100%; }
-.auth-confirm-feedback:empty { position: absolute; }
 .auth-text-link { font-size: 0.8125rem; font-weight: 720; text-decoration: underline; text-underline-offset: 0.18em; }
 .auth-footer { padding-block-start: 0.875rem; border-block-start: 1px solid var(--border); color: var(--muted-foreground); font-size: 0.8125rem; }
 .auth-divider { display: flex; align-items: center; gap: 0.625rem; color: var(--muted-foreground); font-size: 0.75rem; }
@@ -100,6 +99,11 @@
 .auth-preview-controls > .ui-button { white-space: normal; }
 .public-page:has(.auth-preview-controls) .auth-text-link { display: inline-flex; align-items: center; min-block-size: 44px; }
 [data-auth-preview-feedback]:empty { position: absolute; }
+.public-main > [data-account-theme-status]:not(.sr-only) {
+    inline-size: min(100%, 29rem);
+    justify-self: center;
+}
+
 .auth-card--security {
     grid-template-columns: minmax(0, 1fr);
     inline-size: min(100%, 29rem);
@@ -219,7 +223,7 @@
 }
 
 .auth-factor-section { display: grid; gap: .875rem; min-inline-size: 0; border-block-start: 1px solid var(--border); padding-block-start: 1rem; }
-.auth-factor-feedback:empty { display: none; }
+.auth-factor-feedback:empty { position: absolute; }
 .auth-factor-feedback { font-size: .875rem; }
 .auth-factor-qr { inline-size: fit-content; max-inline-size: 100%; padding: .75rem; border-radius: .75rem; background: white; }
 .auth-factor-qr svg { display: block; max-inline-size: 100%; block-size: auto; color: black; }

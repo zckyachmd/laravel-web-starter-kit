@@ -54,6 +54,12 @@ class AccountSessionsTest extends TestCase
 
         $this->get($confirm.'?session='.urlencode($this->reference($target)))->assertOk()
             ->assertSee('data-overlay-prevent-backdrop-dismiss', false);
+        $confirmation = $confirm.'?session='.urlencode($this->reference($target));
+        $this->from($confirmation)->delete($destroy, ['session_reference' => $this->reference($target)])
+            ->assertRedirect($confirmation)->assertSessionHasErrors('confirmed');
+        $this->get($confirmation)->assertOk()->assertSeeInOrder([
+            'id="confirm-device-session-description"', 'data-account-confirmation-error', 'name="session_reference"',
+        ], false)->assertSee(__('account.security.confirmation_failed'));
         $this->deleteJson($destroy, ['session_reference' => $this->reference($target)])
             ->assertUnprocessable()->assertJsonValidationErrors('confirmed');
 
