@@ -12,7 +12,7 @@ class PrepareAuthenticationRequest
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->route()?->named('password.confirm', 'password.confirm.store', 'password.confirmation')) {
+        if ($request->routeIs('password.confirm', 'password.confirm.store', 'password.confirmation')) {
             abort_unless(config('fortify.confirmation'), 404);
         }
 
@@ -20,6 +20,27 @@ class PrepareAuthenticationRequest
             return $next($request);
         }
 
+        $this->keepIntendedRedirectLocal($request);
+
+        $field = match ($request->route()?->getName()) {
+            'login.store' => 'login',
+            'password.email', 'password.update' => 'email',
+            default => null,
+        };
+
+        if ($field !== null && is_string($value = $request->input($field))) {
+            $request->merge([$field => Str::lower(trim($value))]);
+        }
+
+        return match ($request->route()?->getName()) {
+            'password.email', 'password.update', 'register.store', 'password.confirm.store',
+            'user-password.update', 'user-profile-information.update' => app(ThrottleRequests::class)->handle($request, $next, 'auth-write'),
+            default => $next($request),
+        };
+    }
+
+    private function keepIntendedRedirectLocal(Request $request): void
+    {
         $intended = $request->session()->get('url.intended');
         if (is_string($intended)) {
             $origin = $request->getSchemeAndHttpHost();
@@ -34,22 +55,5 @@ class PrepareAuthenticationRequest
                 $request->session()->forget('url.intended');
             }
         }
-
-        foreach (['login', 'username', 'email'] as $field) {
-            $value = $request->input($field);
-            if (is_string($value)) {
-                $request->merge([$field => Str::lower(trim($value))]);
-            }
-        }
-
-        if ($request->route()?->named('password.update')) {
-            $request->validate(['token' => ['required', 'string', 'max:255']]);
-        }
-
-        return match ($request->route()?->getName()) {
-            'password.email', 'password.update', 'register.store', 'password.confirm.store',
-            'user-password.update', 'user-profile-information.update' => app(ThrottleRequests::class)->handle($request, $next, 'auth-write'),
-            default => $next($request),
-        };
     }
 }

@@ -3,8 +3,8 @@
 use App\Http\Middleware\CheckAccountSession;
 use App\Http\Middleware\PrepareAuthenticationRequest;
 use App\Http\Middleware\RequestContext;
-use App\Http\Middleware\ResolveLocale;
-use App\Http\Middleware\ResolveWebLocale;
+use App\Http\Middleware\ResolveDefaultLocale;
+use App\Http\Middleware\ResolveWebPreferences;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
@@ -22,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [CheckAccountSession::class, ResolveWebLocale::class]);
+        $middleware->web(append: [CheckAccountSession::class, ResolveWebPreferences::class]);
         $middleware->prependToPriorityList(
             AuthenticatesRequests::class,
             CheckAccountSession::class,
@@ -35,7 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // This allowlisted, client-written cookie only controls error-page colors.
         $middleware->encryptCookies(except: ['starter_kit_appearance']);
         $middleware->redirectUsersTo('/dashboard');
-        $middleware->prepend([RequestContext::class, ResolveLocale::class]);
+        $middleware->prepend([RequestContext::class, ResolveDefaultLocale::class]);
         $middleware->redirectGuestsTo(fn () => Route::has('login') ? route('login') : null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

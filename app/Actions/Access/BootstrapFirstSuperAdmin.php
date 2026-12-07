@@ -8,7 +8,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use SensitiveParameter;
 
-class ProvisionInitialAdmin
+class BootstrapFirstSuperAdmin
 {
     public function __construct(private readonly AccountCredentials $credentials) {}
 

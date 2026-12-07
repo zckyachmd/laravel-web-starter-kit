@@ -1,6 +1,6 @@
 @props(['title', 'description' => null, 'context' => 'workspace', 'theme' => 'system', 'backLink' => null, 'passkeyClient' => false])
 
-@php($preferences = \App\Http\Middleware\ResolveWebLocale::canSwitchOn(request()))
+@php($preferences = \App\Http\Middleware\ResolveWebPreferences::canSwitchOn(request()))
 
 <x-layouts::public
     :title="$title"

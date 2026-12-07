@@ -9,6 +9,7 @@ use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Contracts\Auth\CanResetPassword;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class AccountPasswordBroker extends PasswordBroker
@@ -58,6 +59,8 @@ class AccountPasswordBroker extends PasswordBroker
 
     public function reset(#[\SensitiveParameter] array $credentials, Closure $callback): string
     {
+        Validator::validate($credentials, ['token' => ['required', 'string', 'max:255']]);
+
         return $this->timebox->call(function ($timebox) use ($credentials, $callback): string {
             $snapshot = $this->getUser($credentials);
             if (! $snapshot instanceof User) {

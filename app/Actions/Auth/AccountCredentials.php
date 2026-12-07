@@ -7,6 +7,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -132,6 +133,12 @@ class AccountCredentials implements CreatesNewUsers, ResetsUserPasswords, Update
      */
     private function validateIdentity(array $input, ?User $user = null): array
     {
+        foreach (['username', 'email'] as $field) {
+            if (is_string($input[$field] ?? null)) {
+                $input[$field] = Str::lower(trim($input[$field]));
+            }
+        }
+
         return Validator::make($input, [
             'name' => ['required', 'string', 'max:255'],
             'username' => ['required', 'string', 'min:3', 'max:32', 'regex:/\A[a-z0-9][a-z0-9._-]*\z/', Rule::unique(User::class)->ignore($user?->getKey())],

@@ -2,11 +2,10 @@
 
 namespace App\Console\Commands;
 
-use App\Actions\Access\ProvisionInitialAdmin;
+use App\Actions\Access\BootstrapFirstSuperAdmin;
 use App\Actions\Access\SyncAccessCatalog;
 use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class InstallApplication extends Command
@@ -17,7 +16,7 @@ class InstallApplication extends Command
 
     protected $description = 'Run outstanding migrations and securely provision the first administrator';
 
-    public function handle(SyncAccessCatalog $catalog, ProvisionInitialAdmin $provision): int
+    public function handle(SyncAccessCatalog $catalog, BootstrapFirstSuperAdmin $provision): int
     {
         $key = config('app.key');
         if (! is_string($key) || $key === '') {
@@ -51,8 +50,8 @@ class InstallApplication extends Command
         try {
             $administrator = $provision([
                 'name' => trim((string) $this->ask(__('installer.name'))),
-                'username' => Str::lower(trim((string) $this->ask(__('installer.username')))),
-                'email' => Str::lower(trim((string) $this->ask(__('installer.email')))),
+                'username' => $this->ask(__('installer.username')),
+                'email' => $this->ask(__('installer.email')),
                 'password' => $this->secret(__('installer.password'), false),
                 'password_confirmation' => $this->secret(__('installer.password_confirmation'), false),
             ]);
