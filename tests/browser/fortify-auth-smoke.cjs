@@ -500,17 +500,32 @@ async function accountSecurity(page, engine) {
     await captureProfile(page, engine, 'account-security-before-setup-mobile');
 
     await page.getByRole('button', { name: 'Siapkan autentikator', exact: true }).click();
-    await page.getByRole('link', { name: 'Lanjutkan penyiapan', exact: true }).click();
     await page.waitForURL(enabled + '/account/security/authenticator/setup');
     const dialog = page.getByRole('dialog');
-    // Read the synthetic fixture's manual key from the protected setup page.
-    // A separate GET to the Fortify JSON endpoint would change the native back() target.
-    const secretKey = await dialog.locator('details code').textContent();
+    const sensitive = dialog.locator('[data-authenticator-sensitive]');
+    await sensitive.waitFor();
+    await captureProfile(page, engine, 'account-authenticator-qr-mobile-redacted', { mask: [sensitive] });
+    await dialog.getByRole('link', { name: 'Pakai kunci manual', exact: true }).click();
+    const manual = sensitive.locator('code');
+    await manual.waitFor();
+    const secretKey = await manual.textContent();
+    await captureProfile(page, engine, 'account-authenticator-manual-mobile-redacted', { mask: [sensitive] });
+    await dialog.getByRole('link', { name: 'Lanjut ke kode', exact: true }).click();
     await dialog.locator('[name="code"]').waitFor();
+    await captureProfile(page, engine, 'account-authenticator-verify-mobile');
     if (Date.now() % 30000 > 27500) await new Promise((resolve) => setTimeout(resolve, 2700));
     await dialog.locator('[name="code"]').fill(authenticatorCode(secretKey));
-    await dialog.getByRole('button', { name: 'Verifikasi dan aktifkan', exact: true }).click();
-    await page.goto(enabled + '/account/security');
+    await dialog.getByRole('button', { name: 'Verifikasi kode', exact: true }).click();
+    const activate = dialog.getByRole('button', { name: 'Aktifkan 2FA', exact: true });
+    await activate.waitFor();
+    assert.equal(await activate.isEnabled(), false);
+    const stagedCodes = dialog.locator('[data-recovery-values]');
+    await stagedCodes.waitFor();
+    await captureProfile(page, engine, 'account-authenticator-ack-mobile-redacted', { mask: [stagedCodes] });
+    await dialog.locator('[name="stored"]').check();
+    assert.equal(await activate.isEnabled(), true);
+    await activate.click();
+    await page.waitForURL(enabled + '/account/security');
     await page.getByRole('link', { name: 'Lihat kode', exact: true }).waitFor();
     await captureProfile(page, engine, 'account-security-active-mobile');
     await page.setViewportSize({ width: 1440, height: 958 });
@@ -531,6 +546,11 @@ async function accountSecurity(page, engine) {
     assert.ok(await recovery.evaluate((element) => element.scrollWidth <= element.clientWidth + 1));
     await captureProfile(page, engine, 'account-recovery-revealed-320-redacted', { mask: [values] });
 
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await recovery.getByRole('button', { name: 'Salin kode', exact: true }).click();
+    await recovery.getByText('Kode pemulihan disalin.', { exact: true }).waitFor();
+    const clipboard = await page.evaluate(() => navigator.clipboard.readText());
+    assert.ok(clipboard === old.join('\n'), 'Clipboard must contain the revealed codes, not the hidden placeholder');
     const won = page.waitForEvent('download');
     await recovery.getByRole('button', { name: 'Unduh kode', exact: true }).click();
     assert.equal((await won).suggestedFilename(), 'recovery-codes.txt');
@@ -548,6 +568,7 @@ async function accountSecurity(page, engine) {
     await page.goto(enabled + '/account/security');
     assert.equal(await page.locator('[data-recovery-values]').count(), 0);
     await page.setViewportSize({ width: 390, height: 928 });
+    console.log('chromium: account authenticator staging, acknowledgement, protected recovery reveal/copy/download and replacement passed.');
 }
 
 async function signupAndVerificationGate(browser, engine) {
@@ -584,8 +605,9 @@ async function signupAndVerificationGate(browser, engine) {
         await page.waitForURL((url) => url.origin === enabled && url.pathname === '/dashboard');
 
         await accountSecurity(page, engine);
-        await page.locator('.app-shell-account-menu > summary').click();
-        await page.getByRole('link', { name: 'Ganti kata sandi', exact: true }).click();
+        const accountMenu = page.locator('.app-shell-account-menu');
+        await accountMenu.locator('summary').click();
+        await accountMenu.getByRole('link', { name: 'Ganti kata sandi', exact: true }).click();
         await page.waitForURL(enabled + '/account/password');
         const update = page.locator('form.auth-form[action$="/user/password"]');
         if (engine === 'chromium') {

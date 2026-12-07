@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
 use Laravel\Fortify\Fortify;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
@@ -54,7 +55,7 @@ class AuthenticationFactorsTest extends TestCase
     {
         $password = self::PASSWORD;
         $account = User::factory()->create(['password' => $password]);
-        $generate = app(\Laravel\Fortify\Actions\EnableTwoFactorAuthentication::class);
+        $generate = app(EnableTwoFactorAuthentication::class);
         $generate($account);
         $original = $account->fresh()->recoveryCodes();
 

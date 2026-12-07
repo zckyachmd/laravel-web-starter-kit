@@ -19,17 +19,6 @@ class AuthenticationFactorsController
         return $this->page($this->account($request));
     }
 
-    public function showNativeSetup(Request $request): Response|RedirectResponse
-    {
-        $user = $this->account($request);
-
-        if (! $user->two_factor_secret || $user->two_factor_confirmed_at !== null) {
-            return to_route('account.security');
-        }
-
-        return $this->page($user, overlay: 'native-setup');
-    }
-
     public function showRecovery(Request $request): Response
     {
         $user = $this->activeAuthenticator($request);
@@ -69,8 +58,11 @@ class AuthenticationFactorsController
         return to_route('account.security.recovery', status: 303);
     }
 
-    /** @param list<string>|null $codes */
-    private function page(User $user, ?string $overlay = null, ?array $codes = null, bool $rotated = false): Response
+    /**
+     * @param list<string>|null $codes
+     * @param array{step: string, nonce: string, secret: string|null, qr: string|null, codes: list<string>|null}|null $wizard
+     */
+    public function page(User $user, ?string $overlay = null, ?array $codes = null, bool $rotated = false, ?array $wizard = null): Response
     {
         return response()->view('pages.account.security.index', [
             'user' => $user,
@@ -81,6 +73,7 @@ class AuthenticationFactorsController
             'overlay' => $overlay,
             'codes' => $codes,
             'rotated' => $rotated,
+            'wizard' => $wizard,
         ])->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
     }
 

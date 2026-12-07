@@ -1,7 +1,8 @@
 <x-pages::account.components.layout tab="security" :page-assets="[
     'resources/css/layouts/auth.css',
-    ...($passkeys !== null ? ['resources/js/pages/auth/factors.js'] : []),
-    ...($codes !== null ? ['resources/js/pages/account/recovery-codes.js'] : []),
+    ...($passkeys !== null || $wizard !== null ? ['resources/js/pages/auth/factors.js'] : []),
+    ...($wizard !== null ? ['resources/css/pages/account/authenticator.css'] : []),
+    ...($codes !== null || $wizard !== null ? ['resources/js/pages/account/recovery-codes.js'] : []),
 ]">
     @php($status = session('status'))
     @if (is_string($status) && \Illuminate\Support\Facades\Lang::has('auth-factors.status.'.$status))
@@ -37,10 +38,8 @@
                 </div>
                 @if ($user->two_factor_confirmed_at)
                     <x-ui.badge variant="success">{{ __('account.security.active') }}</x-ui.badge>
-                @elseif ($user->two_factor_secret)
-                    <x-ui.button :href="route('account.security.totp.setup')" variant="outline" size="lg">{{ __('account.security.continue_setup') }}</x-ui.button>
                 @else
-                    <form method="post" action="{{ route('two-factor.enable') }}">
+                    <form method="post" action="{{ route('account.security.totp.begin') }}">
                         @csrf
                         <x-ui.button type="submit" variant="outline" size="lg">{{ __('auth-factors.totp_enable') }}</x-ui.button>
                     </form>
@@ -107,8 +106,8 @@
         </x-composite.card>
     @endisset
 
-    @if ($overlay === 'native-setup')
-        <x-pages::account.security.components.native-setup :$user />
+    @if ($overlay === 'enrollment' && $wizard)
+        <x-pages::account.security.components.authenticator-wizard :$wizard />
     @elseif ($overlay === 'recovery' || $overlay === 'replace-recovery')
         <x-pages::account.security.components.recovery-dialog :$overlay :$codes :$rotated />
     @endif

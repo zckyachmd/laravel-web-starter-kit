@@ -1,0 +1,7 @@
+[data-authenticator-stage='large'] .auth-factor-qr {
+    inline-size: min(19rem, 100%);
+}
+
+[data-authenticator-stage='large'] .auth-factor-qr svg {
+    inline-size: 100%;
+}

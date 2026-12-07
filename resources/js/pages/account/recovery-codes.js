@@ -40,3 +40,20 @@ for (const section of document.querySelectorAll('[data-recovery-list]')) {
         });
     }
 }
+
+const enrollment = document.querySelector('[data-authenticator-activation]');
+const activate = document.querySelector('[data-authenticator-activate]');
+if (enrollment && activate) {
+    const stored = enrollment.elements.namedItem('stored');
+    if (stored instanceof HTMLInputElement) {
+        const sync = () => { activate.disabled = !stored.checked; };
+        stored.addEventListener('change', sync);
+        sync();
+    }
+}
+
+addEventListener('pagehide', () => {
+    for (const content of document.querySelectorAll('[data-authenticator-sensitive]')) {
+        content.replaceChildren();
+    }
+}, { once: true });

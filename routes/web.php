@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Account\AuthenticatorEnrollmentController;
 use App\Http\Controllers\Account\AvatarController;
 use App\Http\Controllers\Account\PreferencesController;
 use App\Http\Controllers\Account\ProfileController;
@@ -85,8 +86,16 @@ Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->
 
     if ($totp) {
         Route::prefix('security')->name('security.')->middleware('password.confirm')->group(function (): void {
-            Route::get('/authenticator/setup', [AuthenticationFactorsController::class, 'showNativeSetup'])
+            Route::get('/authenticator/setup', [AuthenticatorEnrollmentController::class, 'show'])
                 ->name('totp.setup');
+            Route::post('/authenticator/setup', [AuthenticatorEnrollmentController::class, 'begin'])
+                ->middleware('throttle:auth-write')->name('totp.begin');
+            Route::post('/authenticator/verify', [AuthenticatorEnrollmentController::class, 'verify'])
+                ->middleware('throttle:auth-write')->name('totp.verify');
+            Route::post('/authenticator/activate', [AuthenticatorEnrollmentController::class, 'activate'])
+                ->middleware('throttle:auth-write')->name('totp.activate');
+            Route::post('/authenticator/cancel', [AuthenticatorEnrollmentController::class, 'cancel'])
+                ->middleware('throttle:auth-write')->name('totp.cancel');
             Route::get('/recovery-codes', [AuthenticationFactorsController::class, 'showRecovery'])
                 ->name('recovery');
             Route::post('/recovery-codes/reveal', [AuthenticationFactorsController::class, 'revealRecovery'])
