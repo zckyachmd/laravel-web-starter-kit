@@ -1,9 +1,11 @@
 <?php
 
+use App\Actions\Access\SyncAccessCatalog;
 use App\Http\Controllers\Account\AuthenticatorEnrollmentController;
 use App\Http\Controllers\Account\AvatarController;
 use App\Http\Controllers\Account\PreferencesController;
 use App\Http\Controllers\Account\ProfileController;
+use App\Http\Controllers\Admin\UserDirectoryController;
 use App\Http\Controllers\Auth\AccountSessionsController;
 use App\Http\Controllers\Auth\AuthenticationFactorsController;
 use App\Http\Controllers\Auth\AuthScreenController;
@@ -57,6 +59,10 @@ Route::middleware(['auth', ...$verified])->group(function (): void {
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', ...$verified, 'can:access-admin'])->group(function (): void {
     Route::get('/', fn () => abort(404))->name('index');
+    Route::middleware('can:'.SyncAccessCatalog::USER_DIRECTORY)->group(function (): void {
+        Route::get('/users', [UserDirectoryController::class, 'index'])->name('users.index');
+        Route::get('/users/{user}', [UserDirectoryController::class, 'show'])->whereUuid('user')->name('users.show');
+    });
 });
 
 Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->group(function (): void {

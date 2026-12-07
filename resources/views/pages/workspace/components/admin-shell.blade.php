@@ -1,6 +1,7 @@
 @props(['title', 'localeQuery' => [], 'preview' => false, 'contextSwitcher' => null, 'notificationItems' => [], 'accountLinks' => [], 'logoutUrl' => null, 'pageAssets' => []])
 
 @php
+    $signedInAccount = $preview ? null : auth()->user();
     $brand = config('app.name');
     $brandLabel = $brand;
     if ($preview && ($brand === 'Laravel' || $brand === 'Workspace')) {
@@ -33,6 +34,12 @@
             ['url' => $helpUrl, 'label' => __('workspace.guide'), 'icon' => 'book', 'current' => request()->routeIs('dev.workspace.help')],
         ]];
     } else {
+        if ($signedInAccount instanceof \App\Models\User && $signedInAccount->exists
+            && $signedInAccount->can('access-admin') && $signedInAccount->can(\App\Actions\Access\SyncAccessCatalog::USER_DIRECTORY)) {
+            $navigation[] = ['label' => __('workspace.administration'), 'links' => [
+                ['url' => route('admin.users.index'), 'label' => __('workspace.users'), 'icon' => 'users', 'current' => request()->routeIs('admin.users.*')],
+            ]];
+        }
         $navigation[] = ['label' => __('workspace.resources'), 'links' => $resourceLinks];
     }
     if (! $preview) {
@@ -45,7 +52,6 @@
     if (! $preview && \Illuminate\Support\Facades\Route::has('account.security')) {
         $accountLinks[] = ['url' => route('account.security'), 'label' => __('auth-factors.title'), 'icon' => 'shield'];
     }
-    $signedInAccount = $preview ? null : auth()->user();
     $accountName = $preview ? 'Alya Maulana' : ($signedInAccount?->name ?: __('ui.shell.account'));
     $accountAvatar = $signedInAccount instanceof \App\Models\User && $signedInAccount->exists
         ? $signedInAccount->profile?->avatarUrl() : null;

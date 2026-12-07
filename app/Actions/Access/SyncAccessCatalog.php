@@ -19,18 +19,27 @@ class SyncAccessCatalog
 
     public const ADMIN_ACCESS = 'access-admin';
 
+    public const USER_DIRECTORY = 'users.view';
+
     public function __invoke(): void
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         DB::transaction(function (): void {
-            $entry = Permission::findOrCreate(self::ADMIN_ACCESS, self::GUARD);
+            $access = [
+                Permission::findOrCreate(self::ADMIN_ACCESS, self::GUARD),
+                Permission::findOrCreate(self::USER_DIRECTORY, self::GUARD),
+            ];
 
             foreach ([self::SUPER_ADMIN, self::ADMIN, self::USER] as $name) {
                 $role = Role::findOrCreate($name, self::GUARD);
 
-                if ($name !== self::USER && ! $role->hasPermissionTo($entry)) {
-                    $role->givePermissionTo($entry);
+                if ($name !== self::USER) {
+                    foreach ($access as $entry) {
+                        if (! $role->hasPermissionTo($entry)) {
+                            $role->givePermissionTo($entry);
+                        }
+                    }
                 }
             }
         }, 3);

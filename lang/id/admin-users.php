@@ -1,0 +1,31 @@
+<?php
+
+return [
+    'title' => 'Pengguna',
+    'description' => 'Cari akun dan tinjau status serta aksesnya.',
+    'search' => 'Cari pengguna',
+    'search_placeholder' => 'Nama, email, atau nama pengguna',
+    'identity' => 'Akun',
+    'status' => 'Status',
+    'active' => 'Aktif',
+    'inactive' => 'Nonaktif',
+    'all_statuses' => 'Semua status',
+    'role' => 'Peran',
+    'all_roles' => 'Semua peran',
+    'no_role' => 'Belum punya peran',
+    'last_login' => 'Terakhir masuk',
+    'never' => 'Belum pernah masuk',
+    'empty_title' => 'Tidak ada pengguna yang cocok',
+    'empty_description' => 'Coba nama lain atau hapus filter.',
+    'details' => 'Detail pengguna',
+    'account' => 'Informasi akun',
+    'back' => 'Kembali ke pengguna',
+    'email' => 'Email',
+    'username' => 'Nama pengguna',
+    'no_username' => 'Belum diatur',
+    'roles' => [
+        'super-admin' => 'Super admin',
+        'admin' => 'Administrator',
+        'user' => 'Pengguna',
+    ],
+];
