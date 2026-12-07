@@ -93,6 +93,11 @@
 .auth-providers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-action); }
 .auth-provider-icon { inline-size: 1rem; block-size: 1rem; flex: none; }
 .auth-preview-controls { justify-content: flex-end; }
+.public-topbar:has(.auth-preview-controls) { flex-wrap: wrap; }
+.public-topbar > .auth-preview-controls { min-inline-size: 0; max-inline-size: 100%; margin-inline-start: auto; }
+.auth-preview-controls > .ui-button { white-space: normal; }
+.public-page:has(.auth-preview-controls) .auth-text-link { display: inline-flex; align-items: center; min-block-size: 44px; }
+[data-auth-preview-feedback]:empty { position: absolute; }
 .auth-card--security {
     grid-template-columns: minmax(0, 1fr);
     inline-size: min(100%, 29rem);

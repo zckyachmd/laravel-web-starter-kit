@@ -57,7 +57,12 @@
         @if ($live)
             <x-ui.button type="submit" size="lg">{{ __($copy.'.action') }}</x-ui.button>
         @elseif (isset($previewNext))
-            <x-ui.button :href="$previewNext" size="lg">{{ __($copy.'.action') }}</x-ui.button>
+            @if ($previewUnavailable ?? false)
+                <x-ui.button :href="$previewNext" size="lg" data-auth-preview-action>{{ __($copy.'.action') }}</x-ui.button>
+                <p role="status" class="text-sm text-muted-foreground" data-auth-preview-feedback data-message="{{ __('auth-screens.feedback.unavailable') }}"></p>
+            @else
+                <x-ui.button :href="$previewNext" size="lg">{{ __($copy.'.action') }}</x-ui.button>
+            @endif
         @endif
 
         @if ($live)
@@ -69,6 +74,12 @@
 
     @if ($live && $screen === 'login' && Route::has('login.passkey'))
         <x-ui.button :href="route('login.passkey')" variant="outline" leading-icon="shield">
+            {{ __('auth-factors.passkey_login') }}
+        </x-ui.button>
+    @endif
+
+    @if (! $live && isset($previewPasskeyUrl))
+        <x-ui.button :href="$previewPasskeyUrl" variant="outline" leading-icon="shield">
             {{ __('auth-factors.passkey_login') }}
         </x-ui.button>
     @endif

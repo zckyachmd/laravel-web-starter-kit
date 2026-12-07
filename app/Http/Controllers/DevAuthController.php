@@ -56,6 +56,8 @@ class DevAuthController
             'showAction' => $definition['action'] ?? true,
             'remember' => $definition['remember'] ?? false,
             'theme' => $theme,
+            'previewUnavailable' => ! isset($definition['next']),
+            'previewPasskeyUrl' => $screen === 'login' ? $url('passkey') : null,
             'previewNext' => isset($definition['next']) ? $url($definition['next']) : $url($screen, ['state' => 'unavailable']),
             'fieldLinks' => $screen === 'login' ? ['password' => ['label' => __('auth-screens.links.forgot'), 'url' => $url('forgot-password')]] : [],
             'backLink' => isset($definition['back']) ? $link($definition['back']) : null,
@@ -81,6 +83,7 @@ class DevAuthController
             'reset-password' => ['fields' => ['new_password', 'password_confirmation'], 'back' => 'back_to_login'],
             'verify-email' => ['context' => 'security', 'message' => 'check_spam', 'back' => 'back_to_login'],
             'confirm-password' => ['fields' => ['password'], 'context' => 'security', 'back' => 'cancel'],
+            'passkey' => ['context' => 'security', 'back' => 'back_to_login'],
             'two-factor' => ['fields' => ['code'], 'context' => 'security', 'back' => 'back_to_login', 'link' => 'recovery', 'prompt' => 'no_authenticator'],
             'recovery-code' => ['fields' => ['recovery_code'], 'context' => 'security', 'back' => 'authenticator'],
         ];

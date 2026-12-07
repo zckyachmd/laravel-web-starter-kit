@@ -62,6 +62,11 @@ return [
             'description' => 'Enter your password again to continue with this sensitive action.',
             'action' => 'Confirm',
         ],
+        'passkey' => [
+            'title' => 'Sign in with a passkey',
+            'description' => 'Use your device or password manager to confirm your identity.',
+            'action' => 'Continue with passkey',
+        ],
         'two-factor' => [
             'title' => 'Two-factor verification',
             'description' => 'Enter the code from your authenticator app to continue.',

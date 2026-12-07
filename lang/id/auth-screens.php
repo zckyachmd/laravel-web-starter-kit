@@ -62,6 +62,11 @@ return [
             'description' => 'Masukkan kata sandi sekali lagi untuk melanjutkan ke tindakan sensitif ini.',
             'action' => 'Konfirmasi',
         ],
+        'passkey' => [
+            'title' => 'Masuk dengan passkey',
+            'description' => 'Gunakan perangkat atau pengelola kata sandi untuk mengonfirmasi identitasmu.',
+            'action' => 'Lanjutkan dengan passkey',
+        ],
         'two-factor' => [
             'title' => 'Verifikasi dua langkah',
             'description' => 'Masukkan kode dari aplikasi autentikator untuk melanjutkan.',
