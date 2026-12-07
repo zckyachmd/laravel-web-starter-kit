@@ -2,10 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class DisabledPasswordFlowsTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function createApplication()
     {
         $flags = [
@@ -32,5 +36,13 @@ class DisabledPasswordFlowsTest extends TestCase
         $this->put('/user/password')->assertNotFound();
         $this->put('/user/profile-information')->assertNotFound();
         $this->get('/login')->assertOk()->assertDontSee('/forgot-password');
+    }
+
+    public function test_disabling_profile_writes_keeps_the_read_only_summary(): void
+    {
+        $this->actingAs(User::factory()->create())->get('/account/profile')->assertOk()
+            ->assertDontSee('/account/profile/edit');
+        $this->get('/account/profile/edit')->assertNotFound();
+        $this->put('/user/profile-information')->assertNotFound();
     }
 }

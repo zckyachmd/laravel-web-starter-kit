@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Auth\AuthenticationFactorsController;
 use App\Http\Controllers\Auth\AuthScreenController;
 use App\Http\Controllers\DashboardController;
@@ -56,6 +57,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', ...$verified, 'can:a
 
 Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->group(function (): void {
     Route::redirect('/', '/dashboard')->name('index');
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+
+    if (Features::enabled(Features::updateProfileInformation())) {
+        Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
+    }
 
     if (Features::enabled(Features::twoFactorAuthentication()) || Features::enabled(Features::passkeys())) {
         Route::get('/security', AuthenticationFactorsController::class)

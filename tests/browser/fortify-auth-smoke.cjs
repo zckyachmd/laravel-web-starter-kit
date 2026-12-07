@@ -86,6 +86,26 @@ async function signInAndOut(browser, engine) {
         await page.locator('[data-shell-dialog-ready]').waitFor();
 
         await page.locator('.app-shell-account-menu > summary').click();
+        await page.getByRole('link', { name: 'Profil', exact: true }).click();
+        await page.waitForURL(entry + '/account/profile');
+        assert.equal(await page.locator('[data-account-profile-edit]').count(), 0);
+        await page.getByRole('link', { name: 'Edit profil', exact: true }).click();
+        await page.waitForURL(entry + '/account/profile/edit');
+        const profile = page.locator('[data-account-profile-edit]');
+        assert.equal(await profile.locator('[name="_token"]').count(), 1);
+        assert.equal(await profile.locator('[name="_method"]').getAttribute('value'), 'PUT');
+        assert.equal(await profile.locator('[name="current_password"]').inputValue(), '');
+        await page.setViewportSize({ width: 320, height: 720 });
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await profile.locator('[name="name"]').fill('Browser Profile ' + engine);
+        await profile.locator('[name="current_password"]').fill(password);
+        await profile.getByRole('button', { name: 'Simpan perubahan', exact: true }).click();
+        await page.waitForURL(entry + '/account/profile');
+        await page.getByText('Profil diperbarui.', { exact: true }).waitFor();
+        assert.equal(await page.locator('[data-account-profile-edit]').count(), 0);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+
+        await page.locator('.app-shell-account-menu > summary').click();
         await page.locator('[data-shell-open="workspace-sign-out"]').click();
         const confirmation = page.locator('#workspace-sign-out');
         await confirmation.waitFor({ state: 'visible' });
@@ -239,7 +259,7 @@ async function signupAndVerificationGate(browser, engine) {
                 await authTopbarPreferences(browser, enabled);
                 console.log(engine + ': auth language and theme persist through navigation at 320px.');
                 await signInAndOut(browser, engine);
-                console.log(engine + ' ' + browser.version() + ': guest redirect, invalid login, authenticated dashboard, logout and session gate passed.');
+                console.log(engine + ' ' + browser.version() + ': guest redirect, invalid login, authenticated dashboard, profile summary and edit, logout and session gate passed.');
                 await requestPasswordReset(browser, engine);
                 console.log(engine + ': equivalent reset feedback, SMTP HTML/plain delivery and reset via captured link passed.');
                 await signupAndVerificationGate(browser, engine);
