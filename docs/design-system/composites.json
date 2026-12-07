@@ -81,10 +81,12 @@
           "default": "md"
         },
         "level": {"type": "integer", "default": 2},
+        "titleSize": {"type": "string", "default": "subsection"},
         "preventBackdropDismiss": {"type": "boolean", "default": false}
       },
       "slots": {
         "default": "Scrollable body content",
+        "eyebrow": "Optional short context or step label above the title",
         "footer": "Optional footer actions kept outside the scrollable body"
       },
       "attributes": "Native attributes forwarded to the reusable root; classes merge.",
