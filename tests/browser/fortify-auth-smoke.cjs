@@ -100,6 +100,8 @@ async function signInAndOut(browser, engine) {
         await page.getByRole('link', { name: 'Profil', exact: true }).click();
         await page.waitForURL(entry + '/account/profile');
         assert.equal(await page.locator('[data-account-profile-edit]').count(), 0);
+        await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+        await page.setViewportSize({ width: 1440, height: 1000 });
         await page.getByRole('link', { name: 'Edit profil', exact: true }).click();
         await page.waitForURL(entry + '/account/profile/edit');
         assert.equal(await page.getByRole('link', { name: 'Kembali ke profil', exact: true }).getAttribute('href'), entry + '/account/profile');
@@ -107,8 +109,6 @@ async function signInAndOut(browser, engine) {
         assert.equal(await profile.locator('[name="_token"]').count(), 1);
         assert.equal(await profile.locator('[name="_method"]').getAttribute('value'), 'PUT');
         assert.equal(await profile.locator('[name="current_password"]').inputValue(), '');
-        await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
-        await page.setViewportSize({ width: 1440, height: 1000 });
         const geometry = await page.locator('[data-profile-heading]').evaluate((element) => {
             const [back, title, subtitle] = Array.from(element.children, (child) => child.getBoundingClientRect());
             const column = element.closest('[data-account-profile]').getBoundingClientRect();
@@ -116,6 +116,9 @@ async function signInAndOut(browser, engine) {
             const titleSize = parseFloat(getComputedStyle(element.querySelector('h1')).fontSize);
             return {
                 titleSize,
+                viewportWidth: window.innerWidth,
+                viewportHeight: window.innerHeight,
+                desktopTypography: matchMedia('(width >= 40rem)').matches,
                 width: column.width,
                 centerGap: Math.abs((column.left + column.right - area.left - area.right) / 2),
                 aligned: Math.abs(back.left - title.left) < 1 && Math.abs(title.left - subtitle.left) < 1,
@@ -131,10 +134,13 @@ async function signInAndOut(browser, engine) {
             }));
             console.log('Account profile desktop layout: ' + JSON.stringify({ ...geometry, ...typography }));
         }
+        await captureProfile(page, engine, 'account-profile-edit-desktop');
+        assert.equal(geometry.viewportWidth, 1440);
+        assert.equal(geometry.viewportHeight, 1000);
+        assert.equal(geometry.desktopTypography, true);
         assert.ok(geometry.aligned && geometry.stacked, 'Profile heading and back link must share the leading edge on separate rows');
         assert.ok(geometry.centerGap <= 2 && geometry.width >= 930 && geometry.width <= 934, 'Profile column must center at the approved desktop measure: ' + JSON.stringify(geometry));
         assert.ok(geometry.titleSize >= 31 && geometry.titleSize <= 34, 'Profile title should stay within the approved type scale: ' + geometry.titleSize);
-        await captureProfile(page, engine, 'account-profile-edit-desktop');
 
 
         await page.setViewportSize({ width: 390, height: 928 });
