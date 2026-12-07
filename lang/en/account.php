@@ -19,6 +19,6 @@ return [
         'unverified' => 'Not verified',
         'verification_not_required' => 'Verification not required',
         'cancel' => 'Cancel',
-        'save' => 'Save changes',
+        'save' => 'Save profile',
     ],
 ];

@@ -4,8 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\MessageBag;
-use Illuminate\Support\ViewErrorBag;
 use Laravel\Fortify\Fortify;
 use Tests\TestCase;
 
@@ -66,24 +64,6 @@ class AccountProfileTest extends TestCase
         $this->assertSame('updated-profile', $account->fresh()->username);
         $this->assertSame(0, $account->fresh()->auth_version);
         $this->assertAuthenticatedAs($account);
-    }
-
-    public function test_the_edit_view_renders_flashed_errors_and_safe_input_without_a_password_value(): void
-    {
-        $errors = (new ViewErrorBag)->put('default', new MessageBag([
-            'current_password' => [__('auth.password')],
-        ]));
-
-        $this->actingAs(User::factory()->create())->withSession([
-            'errors' => $errors,
-            '_old_input' => ['name' => 'Updated Identity', 'current_password' => 'synthetic-view-secret'],
-        ])->get(route('account.profile.edit'))->assertOk()
-            ->assertSee('Updated Identity')
-            ->assertSee(__('auth.password'))
-            ->assertSee('href="#profile-current_password"', false)
-            ->assertSee('aria-invalid="true"', false)
-            ->assertSee('id="profile-current_password-error"', false)
-            ->assertDontSee('synthetic-view-secret');
     }
 
     public function test_a_success_flash_at_the_edit_route_redirects_to_the_profile_summary(): void

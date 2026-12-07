@@ -107,19 +107,54 @@ async function signInAndOut(browser, engine) {
         assert.equal(await profile.locator('[name="_token"]').count(), 1);
         assert.equal(await profile.locator('[name="_method"]').getAttribute('value'), 'PUT');
         assert.equal(await profile.locator('[name="current_password"]').inputValue(), '');
-        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+        await page.setViewportSize({ width: 1440, height: 1000 });
+        const geometry = await page.locator('[data-profile-heading]').evaluate((element) => {
+            const [back, title, subtitle] = Array.from(element.children, (child) => child.getBoundingClientRect());
+            const column = element.closest('[data-account-profile]').getBoundingClientRect();
+            const area = element.closest('main').getBoundingClientRect();
+            const titleSize = parseFloat(getComputedStyle(element.querySelector('h1')).fontSize);
+            return {
+                titleSize,
+                width: column.width,
+                centerGap: Math.abs((column.left + column.right - area.left - area.right) / 2),
+                aligned: Math.abs(back.left - title.left) < 1 && Math.abs(title.left - subtitle.left) < 1,
+                stacked: back.bottom <= title.top && title.bottom <= subtitle.top,
+            };
+        });
+        assert.ok(geometry.aligned && geometry.stacked, 'Profile heading and back link must share the leading edge on separate rows');
+        assert.ok(geometry.centerGap <= 2 && geometry.width >= 930 && geometry.width <= 934, 'Profile column must center at the approved desktop measure: ' + JSON.stringify(geometry));
+        assert.ok(geometry.titleSize >= 31 && geometry.titleSize <= 34, 'Profile title should stay within the approved type scale');
         await captureProfile(page, engine, 'account-profile-edit-desktop');
+        if (engine === 'chromium') {
+            const typography = await page.evaluate(() => ({
+                family: getComputedStyle(document.body).fontFamily,
+                plusJakartaLoaded: Array.from(document.fonts).some((face) => face.family.includes('Plus Jakarta Sans') && face.status === 'loaded'),
+            }));
+            console.log('Account profile desktop layout: ' + JSON.stringify({ ...geometry, ...typography }));
+        }
+
+        await page.setViewportSize({ width: 390, height: 928 });
+        await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+        await captureProfile(page, engine, 'account-profile-edit-mobile');
+        await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
         await page.setViewportSize({ width: 320, height: 720 });
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-        await captureProfile(page, engine, 'account-profile-edit-mobile');
+        const buttonsAligned = await profile.locator('[data-profile-actions]').evaluate((element) => {
+            const [cancel, save] = Array.from(element.children, (child) => child.getBoundingClientRect());
+            return Math.abs(cancel.top - save.top) < 1 && cancel.right <= save.left;
+        });
+        assert.ok(buttonsAligned, 'Cancel and Save profile must remain side-by-side even at 320px');
         await profile.locator('[name="name"]').fill('Browser Profile ' + engine);
         await profile.locator('[name="current_password"]').fill('incorrect profile password');
-        await profile.getByRole('button', { name: 'Simpan perubahan', exact: true }).click();
+        await profile.getByRole('button', { name: 'Simpan profil', exact: true }).click();
+        await profile.getByRole('alert').locator('a[href="#profile-current_password"]').waitFor();
         await profile.locator('#profile-current_password-error').waitFor();
+        assert.equal(await profile.locator('[name="current_password"]').getAttribute('aria-invalid'), 'true');
         assert.equal(await profile.locator('[name="current_password"]').inputValue(), '');
         assert.equal(await profile.locator('[name="name"]').inputValue(), 'Browser Profile ' + engine);
         await profile.locator('[name="current_password"]').fill(password);
-        await profile.getByRole('button', { name: 'Simpan perubahan', exact: true }).click();
+        await profile.getByRole('button', { name: 'Simpan profil', exact: true }).click();
         await page.waitForURL(entry + '/account/profile');
         await page.getByText('Profil diperbarui.', { exact: true }).waitFor();
         await captureProfile(page, engine, 'account-profile-summary-mobile');

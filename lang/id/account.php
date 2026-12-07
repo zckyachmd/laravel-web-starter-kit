@@ -19,6 +19,6 @@ return [
         'unverified' => 'Belum terverifikasi',
         'verification_not_required' => 'Verifikasi tidak diwajibkan',
         'cancel' => 'Batal',
-        'save' => 'Simpan perubahan',
+        'save' => 'Simpan profil',
     ],
 ];

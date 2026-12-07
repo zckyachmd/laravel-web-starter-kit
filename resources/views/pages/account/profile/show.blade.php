@@ -1,7 +1,7 @@
 <x-pages::workspace.components.admin-shell :logout-url="route('logout')" :title="__('account.profile.title')">
-    <div class="grid w-full max-w-4xl gap-section" data-account-profile>
-        <header class="app-shell-page-heading">
-            <x-ui.heading level="1" size="display">{{ __('account.profile.title') }}</x-ui.heading>
+    <div class="mx-auto grid w-full max-w-[58.25rem] gap-section" data-account-profile>
+        <header class="grid justify-items-start gap-field text-start">
+            <x-ui.heading level="1" size="display" class="[--type-heading-size:clamp(1.75rem,3vw,2.0625rem)]">{{ __('account.profile.title') }}</x-ui.heading>
             <x-ui.text tone="muted">{{ __('account.profile.description') }}</x-ui.text>
         </header>
 

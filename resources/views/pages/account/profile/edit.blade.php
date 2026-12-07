@@ -1,10 +1,10 @@
 <x-pages::workspace.components.admin-shell :logout-url="route('logout')" :title="__('account.profile.edit')">
-    <div class="grid w-full max-w-3xl gap-section" data-account-profile>
-        <header class="app-shell-page-heading">
-            <x-ui.button :href="route('account.profile.show')" variant="link" size="sm" leading-icon="chevron-left" class="justify-self-start">
+    <div class="mx-auto grid w-full max-w-[58.25rem] gap-section" data-account-profile>
+        <header class="grid justify-items-start gap-field text-start" data-profile-heading>
+            <x-ui.button :href="route('account.profile.show')" variant="link" leading-icon="chevron-left">
                 {{ __('account.profile.back') }}
             </x-ui.button>
-            <x-ui.heading level="1" size="display">{{ __('account.profile.edit') }}</x-ui.heading>
+            <x-ui.heading level="1" size="display" class="[--type-heading-size:clamp(1.75rem,3vw,2.0625rem)]">{{ __('account.profile.edit') }}</x-ui.heading>
             <x-ui.text tone="muted">{{ __('account.profile.edit_description') }}</x-ui.text>
         </header>
 
@@ -27,7 +27,7 @@
                 @endif
 
                 <section class="grid gap-field sm:grid-cols-12 sm:gap-group" aria-labelledby="profile-name-group">
-                    <x-ui.heading id="profile-name-group" level="2" size="subsection" class="sm:col-span-4">
+                    <x-ui.heading id="profile-name-group" level="2" size="label" class="sm:col-span-4">
                         {{ __('account.profile.name_group') }}
                     </x-ui.heading>
                     <div class="min-w-0 sm:col-span-8">
@@ -36,7 +36,7 @@
                 </section>
 
                 <section class="grid gap-field border-t border-border pt-group sm:grid-cols-12 sm:gap-group" aria-labelledby="profile-sign-in-group">
-                    <x-ui.heading id="profile-sign-in-group" level="2" size="subsection" class="sm:col-span-4">
+                    <x-ui.heading id="profile-sign-in-group" level="2" size="label" class="sm:col-span-4">
                         {{ __('account.profile.identity') }}
                     </x-ui.heading>
                     <div class="grid min-w-0 gap-group sm:col-span-8">
@@ -49,7 +49,7 @@
                 </section>
 
                 <section class="grid gap-field border-t border-border pt-group sm:grid-cols-12 sm:gap-group" aria-labelledby="profile-confirm-group">
-                    <x-ui.heading id="profile-confirm-group" level="2" size="subsection" class="sm:col-span-4">
+                    <x-ui.heading id="profile-confirm-group" level="2" size="label" class="sm:col-span-4">
                         {{ __('account.profile.confirm_identity') }}
                     </x-ui.heading>
                     <div class="min-w-0 sm:col-span-8">
@@ -57,7 +57,7 @@
                     </div>
                 </section>
 
-                <div class="flex flex-wrap justify-end gap-action border-t border-border pt-group">
+                <div class="grid grid-cols-2 gap-action border-t border-border pt-group sm:flex sm:justify-end" data-profile-actions>
                     <x-ui.button :href="route('account.profile.show')" variant="outline">{{ __('account.profile.cancel') }}</x-ui.button>
                     <x-ui.button type="submit">{{ __('account.profile.save') }}</x-ui.button>
                 </div>
