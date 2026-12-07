@@ -12,6 +12,10 @@ An opinionated, security-first, performance-conscious starter kit for Laravel we
 - Extend `resources/views/errors/<status>.blade.php` and `lang/{en,id}/errors.php` for error copy. Keep error views independent from Vite, browser JS, network fonts, sessions and service-backed settings. Use `php artisan down --render="errors::503"` to pre-render the configured deployment locale before application boot, and `php artisan up` to exit maintenance. The generated HTML does not switch language per request.
 - Use `App\Mail\AccountNotice` for reusable transactional notices. It renders `mail.account-notice` through Laravel Markdown as HTML and plain text. Pass translated subject, heading, body and an optional action label with a trusted application-generated URL. Set the recipient locale using `->locale($recipientLocale)`. The class does not generate login/reset links or register a sending workflow. Email prefers Plus Jakarta Sans only when installed in the rendering client and otherwise uses system fonts; it does not load Google Fonts.
 
+## Frontend pilot (planned)
+
+The application still ships Blade. [M03-04](docs/M03-04.md) defines the opt-in React directory, the `public/` and `protected/` boundary, and the planned `APP_MODE` deployment profiles. These settings and routes are not currently available; follow the existing setup below.
+
 ## Start here
 
 - [Product scope and requirements](docs/PRD.md) — approved V1 scope and exclusions.

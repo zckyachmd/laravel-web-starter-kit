@@ -1,5 +1,9 @@
 # Verification and performance
 
+## React pilot gate (planned)
+
+[M03-04](M03-04.md) defines the deployment-mode matrix, contract tests and visual/behavioral evidence required before any wider React adoption. Do not treat the documentation PR as implementation evidence. Test the same FE build against Laravel and a contract-compatible mock, and retain all current Blade checks. Keep captures local/cloud and record results against the exact reviewed commit.
+
 ## Definition of done (per issue)
 1. Functional correctness: happy/adverse paths, invariants, data integrity, config states; no silent failure or incomplete workflow.
 2. UX: appropriate page patterns, clear feedback, cancellation/recovery, accessible and responsive controls; EN/ID parity.
