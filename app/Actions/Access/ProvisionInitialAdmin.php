@@ -3,10 +3,10 @@
 namespace App\Actions\Access;
 
 use App\Actions\Auth\AccountCredentials;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use SensitiveParameter;
-use Spatie\Permission\Models\Role;
 
 class ProvisionInitialAdmin
 {

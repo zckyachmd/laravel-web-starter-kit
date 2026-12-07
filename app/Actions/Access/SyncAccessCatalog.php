@@ -2,9 +2,9 @@
 
 namespace App\Actions\Access;
 
+use App\Models\Role;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 class SyncAccessCatalog
