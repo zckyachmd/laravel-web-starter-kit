@@ -32,6 +32,11 @@ M02-01 implements the shared design tokens and primitive Blade components; compo
 
 ## Local installation
 
+After configuring the database and application key, run `php artisan app:install` in a trusted terminal. It runs outstanding migrations, registers the starter access catalog, and prompts for the first administrator's name, username, email, and password. The password is read through a hidden prompt and cannot be passed as a command-line option. The installer treats the locally supplied admin email as verified. For a production database, Laravel asks for confirmation unless the operator passed `--force`. This flag confirms migration only; it never replaces the password prompt.
+
+The standard `php artisan db:seed` seeds roles and permissions only, without any user credentials. Re-running the installer does not create another initial administrator, change an existing password, or promote a matching existing account. A noninteractive first run fails without creating an account. Use a disposable database and explicitly chosen test credentials when verifying a new installation.
+
+
 Use PHP 8.4 with Laravel-required extensions including PDO MySQL, Composer 2, Node 26/npm and MySQL 8.4 LTS with InnoDB. See [Laravel deployment requirements](https://laravel.com/docs/13.x/deployment) and [M01-01](docs/M01-01.md). Provision an empty MySQL database `starter_kit` and a dedicated least-privilege account; configure its credentials in `.env`, never in version control. Database creation and grants are operator responsibilities.
 
 ```sh

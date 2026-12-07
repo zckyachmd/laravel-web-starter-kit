@@ -1,0 +1,13 @@
+<?php
+
+return [
+    'key_required' => 'Siapkan APP_KEY sebelum menjalankan installer. Jalankan php artisan key:generate hanya di lingkungan baru.',
+    'name' => 'Nama lengkap administrator',
+    'username' => 'Nama pengguna administrator',
+    'email' => 'Email administrator',
+    'password' => 'Kata sandi administrator',
+    'password_confirmation' => 'Konfirmasi kata sandi administrator',
+    'created' => 'Administrator awal siap. Masuk dengan kredensial yang kamu pilih.',
+    'already_provisioned' => 'Administrator awal sudah ada. Tidak ada akun yang diubah.',
+    'interactive_required' => 'Jalankan php artisan app:install secara interaktif untuk membuat administrator awal.',
+];
