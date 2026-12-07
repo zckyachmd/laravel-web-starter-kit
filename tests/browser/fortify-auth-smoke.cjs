@@ -93,12 +93,18 @@ async function authTopbarPreferences(browser, origin) {
 async function accountAvatar(page, engine) {
     if (engine !== 'chromium') return;
 
-    await page.setViewportSize({ width: 390, height: 928 });
+    await page.setViewportSize({ width: 320, height: 760 });
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
     await page.goto(entry + '/account/profile');
+    const actions = page.locator('[data-account-profile-actions] a');
+    assert.equal(await actions.count(), 2);
+    assert.ok(await actions.evaluateAll((links) => links.every((link) => link.getBoundingClientRect().height >= 44)));
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.getByRole('link', { name: 'Kelola foto', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Kelola foto', exact: true });
     await dialog.waitFor();
+    assert.ok(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth + 1));
+    await page.setViewportSize({ width: 390, height: 928 });
     await captureProfile(page, engine, 'account-avatar-manage-mobile-dark');
 
     const sample = await page.evaluate(() => {

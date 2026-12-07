@@ -109,6 +109,7 @@ class AccountAvatarTest extends TestCase
         Event::listen('eloquent.saving: '.UserProfile::class, function () use ($disk, $old): bool {
             $disk->assertExists($old);
             $this->assertCount(2, $disk->allFiles());
+
             return false;
         });
 

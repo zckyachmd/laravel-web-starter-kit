@@ -18,13 +18,13 @@ class AccountAvatars
     public function replace(User $account, UploadedFile $photo): void
     {
         $image = @getimagesize($photo->getPathname());
-        $extension = match ($image[2] ?? null) {
-            IMAGETYPE_JPEG => 'jpg',
-            IMAGETYPE_PNG => 'png',
-            IMAGETYPE_WEBP => 'webp',
-            default => null,
+        [$extension, $mime] = match ($image[2] ?? null) {
+            IMAGETYPE_JPEG => ['jpg', 'image/jpeg'],
+            IMAGETYPE_PNG => ['png', 'image/png'],
+            IMAGETYPE_WEBP => ['webp', 'image/webp'],
+            default => [null, null],
         };
-        if ($extension === null) {
+        if ($extension === null || $photo->getMimeType() !== $mime) {
             throw new RuntimeException('The validated photo does not have a supported raster header.');
         }
 
