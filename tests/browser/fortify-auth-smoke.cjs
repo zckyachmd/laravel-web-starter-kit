@@ -483,6 +483,33 @@ function authenticatorCode(secret) {
     return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1000000).padStart(6, '0');
 }
 
+async function accountProtectedDialog(page, dialog, { minWidth, maxWidth, touch = false } = {}) {
+    await dialog.waitFor();
+    assert.equal(await dialog.getAttribute('closedby'), 'closerequest');
+    const box = await dialog.boundingBox();
+    const viewport = page.viewportSize();
+    assert.ok(box && box.x >= 8 && box.x + box.width <= viewport.width - 8, 'Keep comfortable viewport gutters');
+    assert.ok(box && box.y >= 8 && box.y + box.height <= viewport.height - 8, 'Dialog and its footer fit the viewport');
+    if (minWidth) assert.ok(box.width >= minWidth, 'This workflow needs the roomier size');
+    if (maxWidth) assert.ok(box.width <= maxWidth, 'Short confirmations stay compact');
+    assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'No horizontal scroll in the dialog');
+    const location = page.url();
+    await page.mouse.click(3, 3);
+    assert.equal(await dialog.evaluate((el) => el.open), true, 'Outside click must not close account security dialogs');
+    assert.equal(page.url(), location);
+    if (touch) {
+        const input = await page.context().newCDPSession(page);
+        try {
+            await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 3, y: 3 }] });
+            await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+            assert.equal(await dialog.evaluate((el) => el.open), true, 'Outside tap must not close the authenticator wizard');
+            assert.equal(page.url(), location);
+        } finally {
+            await input.detach();
+        }
+    }
+}
+
 async function accountSecurity(page, engine) {
     if (engine !== 'chromium') return;
 
@@ -503,6 +530,7 @@ async function accountSecurity(page, engine) {
     const dialog = page.getByRole('dialog');
     const sensitive = dialog.locator('[data-authenticator-sensitive]');
     await sensitive.waitFor();
+    await accountProtectedDialog(page, dialog, { minWidth: 360, touch: true });
     const qr = await sensitive.boundingBox();
     assert.ok(qr && qr.width >= 180 && qr.width <= 250, 'QR stays prominent but fits inside the mobile modal');
     await captureProfile(page, engine, 'account-authenticator-qr-mobile-redacted', { mask: [sensitive] });
@@ -534,6 +562,7 @@ async function accountSecurity(page, engine) {
 
     await page.getByRole('link', { name: 'Lihat kode', exact: true }).click();
     const recovery = page.getByRole('dialog');
+    await accountProtectedDialog(page, recovery, { minWidth: 590 });
     await recovery.getByRole('button', { name: 'Tampilkan kode', exact: true }).waitFor();
     assert.equal(await recovery.locator('[data-recovery-values]').count(), 0);
     await captureProfile(page, engine, 'account-recovery-hidden-desktop');
@@ -557,7 +586,7 @@ async function accountSecurity(page, engine) {
     assert.equal((await won).suggestedFilename(), 'recovery-codes.txt');
     await recovery.getByRole('link', { name: 'Ganti semua kode', exact: true }).click();
     const confirmReplacement = page.getByRole('alertdialog');
-    await confirmReplacement.waitFor();
+    await accountProtectedDialog(page, confirmReplacement, { minWidth: 292, maxWidth: 304 });
     assert.equal(await confirmReplacement.locator('[data-recovery-values]').count(), 0);
     await captureProfile(page, engine, 'account-recovery-confirm-320');
     await confirmReplacement.getByRole('button', { name: 'Ganti semua kode', exact: true }).click();
@@ -584,6 +613,16 @@ async function accountSecurity(page, engine) {
     try {
         await page.locator('a[href$="/account/security/passkeys/new"]').click();
         const wizard = page.getByRole('dialog');
+        await wizard.locator('[data-account-passkey-wizard]').waitFor();
+        await page.setViewportSize({ width: 1440, height: 958 });
+        await accountProtectedDialog(page, wizard, { minWidth: 590 });
+        await page.setViewportSize({ width: 390, height: 928 });
+        await accountProtectedDialog(page, wizard, { minWidth: 360 });
+        await Promise.all([
+            page.waitForURL(enabled + '/account/security'),
+            page.keyboard.press('Escape'),
+        ]);
+        await page.locator('a[href$="/account/security/passkeys/new"]').click();
         await wizard.locator('[data-account-passkey-wizard]').waitFor();
         assert.equal(await wizard.locator('[data-passkey-submit]').evaluate((button) => button.form?.id), 'account-passkey-registration');
         assert.equal(await wizard.locator('[data-passkey-done]').isVisible(), false);

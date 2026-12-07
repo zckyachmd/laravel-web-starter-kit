@@ -1,4 +1,4 @@
-<x-composite.dialog :title="__('account.passkey_setup.title')" title-size="section" label-id="account-passkey-setup-title"
+<x-composite.dialog :title="__('account.passkey_setup.title')" title-size="section" size="lg" label-id="account-passkey-setup-title"
     :return-url="route('account.security')" :prevent-backdrop-dismiss="true" data-account-security-dialog data-account-passkey-wizard>
     <div data-passkey-guide>
         <div class="grid gap-group">

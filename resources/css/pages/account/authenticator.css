@@ -1,14 +1,24 @@
 /* Account security follows the approved compact dialog without changing other overlays. */
-.ds-native-overlay[data-variant='modal'][data-size='lg']:has([data-authenticator-stage]) {
-    width: min(38rem, calc(100% - 2rem));
-}
-
-.ds-native-overlay:has([data-account-security-dialog]) {
+dialog.ds-native-overlay[data-variant]:has([data-account-security-dialog]) {
+    --account-dialog-max-inline: 32rem;
+    --account-dialog-gutter-inline: max(.75rem, env(safe-area-inset-left), env(safe-area-inset-right));
+    --account-dialog-gutter-block: max(1rem, env(safe-area-inset-top), env(safe-area-inset-bottom));
+    inline-size: min(var(--account-dialog-max-inline), calc(100% - 2 * var(--account-dialog-gutter-inline)));
+    max-block-size: calc(100dvh - 2 * var(--account-dialog-gutter-block));
     border: 1px solid var(--border);
     background-color: var(--elevated);
 }
 
+dialog.ds-native-overlay[data-variant='modal'][data-size='lg']:has([data-account-security-dialog]) {
+    --account-dialog-max-inline: 38rem;
+}
+
+dialog.ds-native-overlay[data-variant='confirm']:has([data-account-security-dialog]) {
+    --account-dialog-max-inline: 28rem;
+}
+
 .ds-native-overlay [data-account-security-dialog] {
+    max-block-size: calc(100dvh - 2 * var(--account-dialog-gutter-block) - 2px);
     background: var(--elevated);
 }
 
@@ -78,6 +88,10 @@
 }
 
 @media (max-width: 30rem) {
+    .ds-native-overlay [data-account-security-dialog] :is(.ds-overlay-header, .ds-overlay-body, .ds-overlay-footer) {
+        padding-inline: clamp(.875rem, 4vw, 1.125rem);
+    }
+
     .ds-native-overlay [data-account-security-dialog] .ds-overlay-footer,
     [data-account-security-dialog] .account-security-inline-actions {
         display: grid;

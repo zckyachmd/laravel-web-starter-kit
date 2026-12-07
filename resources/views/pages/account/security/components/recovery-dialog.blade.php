@@ -15,7 +15,7 @@
         </x-slot:footer>
     </x-composite.dialog>
 @else
-    <x-composite.dialog :title="__('auth-factors.recovery_title')" label-id="show-recovery-title" title-size="section" data-account-security-dialog data-account-recovery-dialog
+    <x-composite.dialog :title="__('auth-factors.recovery_title')" label-id="show-recovery-title" title-size="section" size="lg" data-account-security-dialog data-account-recovery-dialog
         :return-url="route('account.security')" :prevent-backdrop-dismiss="true" aria-describedby="show-recovery-description">
         <x-ui.text id="show-recovery-description" tone="muted">{{ __('account.security.recovery_description') }}</x-ui.text>
         @if ($rotated)
