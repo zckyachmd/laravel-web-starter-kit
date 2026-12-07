@@ -16,6 +16,7 @@ export default defineConfig({
                 'resources/css/pages/public/home.css',
                 'resources/js/layouts/admin.js',
                 'resources/css/pages/workspace/dashboard.css',
+                'resources/css/pages/admin/users.css',
                 'resources/css/pages/account/layout.css',
                 'resources/css/pages/account/authenticator.css',
                 'resources/css/pages/account/profile.css',

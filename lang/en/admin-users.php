@@ -1,0 +1,31 @@
+<?php
+
+return [
+    'title' => 'Users',
+    'description' => 'Find an account and review its status and access.',
+    'search' => 'Search users',
+    'search_placeholder' => 'Name, email, or username',
+    'identity' => 'Account',
+    'status' => 'Status',
+    'active' => 'Active',
+    'inactive' => 'Inactive',
+    'all_statuses' => 'All statuses',
+    'role' => 'Role',
+    'all_roles' => 'All roles',
+    'no_role' => 'No assigned role',
+    'last_login' => 'Last sign-in',
+    'never' => 'Never signed in',
+    'empty_title' => 'No users found',
+    'empty_description' => 'Try another name or clear the filters.',
+    'details' => 'User details',
+    'account' => 'Account information',
+    'back' => 'Back to users',
+    'email' => 'Email',
+    'username' => 'Username',
+    'no_username' => 'Not set',
+    'roles' => [
+        'super-admin' => 'Super administrator',
+        'admin' => 'Administrator',
+        'user' => 'User',
+    ],
+];
