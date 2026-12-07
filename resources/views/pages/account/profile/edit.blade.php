@@ -4,7 +4,7 @@
             <x-ui.button :href="route('account.profile.show')" variant="link" leading-icon="chevron-left">
                 {{ __('account.profile.back') }}
             </x-ui.button>
-            <x-ui.heading level="1" size="display" class="[--type-heading-size:clamp(1.75rem,3vw,2.0625rem)]">{{ __('account.profile.edit') }}</x-ui.heading>
+            <x-ui.heading level="1" size="display" class="[--type-display-size:clamp(1.75rem,3vw,2.0625rem)]">{{ __('account.profile.edit') }}</x-ui.heading>
             <x-ui.text tone="muted">{{ __('account.profile.edit_description') }}</x-ui.text>
         </header>
 
