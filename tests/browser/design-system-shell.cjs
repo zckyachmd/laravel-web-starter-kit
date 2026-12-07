@@ -40,9 +40,32 @@ async function focused(locator) {
     try {
         const guest = await browser.newPage();
         try {
-            const response = await guest.goto(base + '/dashboard');
-            assert.equal(response.status(), 401);
-            assert.equal(await guest.locator('[data-app-shell-preview]').count(), 0);
+            const dashboard = base + '/dashboard';
+            const login = base + '/login';
+            const response = await guest.request.get(dashboard, {
+                headers: { Accept: 'text/html' },
+                maxRedirects: 0,
+            });
+            const signIn = await guest.request.get(base + '/sign-in', { maxRedirects: 0 });
+            if (signIn.status() === 302) {
+                assert.equal(new URL(signIn.headers().location, base).href, login);
+                assert.equal(response.status(), 302, 'HTML guests must be redirected when login is available');
+                assert.equal(new URL(response.headers().location, base).href, login);
+                assert.equal((await guest.goto(dashboard)).status(), 200);
+                assert.equal(guest.url(), login);
+                assert.equal(await guest.locator('form[action$="/login"] input[name="login"]').count(), 1);
+            } else {
+                assert.equal(signIn.status(), 503, 'Foundation sign-in is explicitly unavailable');
+                assert.equal(response.status(), 401, 'HTML guests without a login route receive 401');
+                assert.equal((await guest.goto(dashboard)).status(), 401);
+            }
+            assert.equal(await guest.locator('[data-app-shell], [data-app-shell-preview]').count(), 0);
+            const json = await guest.request.get(dashboard, {
+                headers: { Accept: 'application/json' },
+                maxRedirects: 0,
+            });
+            assert.equal(json.status(), 401, 'JSON guests must not be redirected');
+            assert.match(json.headers()['content-type'], /^application\/json(?:;|$)/);
         } finally {
             await guest.close();
         }

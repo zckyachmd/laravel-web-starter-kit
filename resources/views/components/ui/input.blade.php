@@ -45,7 +45,6 @@
             class="ui-icon-button ui-password-input__toggle"
             aria-controls="{{ $id }}"
             aria-pressed="false"
-            tabindex="-1"
             title="{{ __('ui.password_shortcut') }}"
             data-ui-password-toggle
             hidden

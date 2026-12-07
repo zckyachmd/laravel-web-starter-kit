@@ -1,0 +1,258 @@
+const assert = require('node:assert/strict');
+const { chromium, firefox, webkit } = require('playwright');
+
+const entry = process.env.AUTH_BROWSER_ORIGIN;
+const enabled = process.env.AUTH_BROWSER_ENABLED_ORIGIN;
+const password = process.env.AUTH_BROWSER_PASSWORD;
+const mailbox = process.env.AUTH_BROWSER_MAIL_ORIGIN;
+const browserAlias = (engine) => 'browser-audit-' + engine;
+const browserEmail = (engine) => browserAlias(engine) + '@example.test';
+
+for (const url of [entry, enabled, mailbox]) {
+    assert.match(url ?? '', /^http:\/\/127\.0\.0\.1:\d+$/, 'Auth smoke must use a loopback-only isolated app');
+}
+assert.ok(password && password.length >= 12);
+
+async function open(browser, origin) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.route('**/*', (route) => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());
+    return { context, page: await context.newPage() };
+}
+
+async function authTopbarPreferences(browser, origin) {
+    const { context, page } = await open(browser, origin);
+    try {
+        await page.setViewportSize({ width: 320, height: 720 });
+        await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+        await page.goto(origin + '/login');
+        const menu = page.locator('[data-auth-language]');
+        const trigger = menu.locator('summary');
+        const theme = page.locator('[data-ui-appearance]');
+        await trigger.click();
+        await menu.getByRole('link', { name: 'English' }).click();
+        await page.waitForURL(origin + '/login?lang=en');
+        await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
+        assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+
+        await trigger.click();
+        await menu.getByRole('link', { name: 'English' }).focus();
+        await page.keyboard.press('Escape');
+        assert.equal(await menu.evaluate((element) => element.open), false);
+        assert.equal(await trigger.evaluate((element) => document.activeElement === element), true);
+
+        await theme.click();
+        assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+        await page.locator('.auth-footer a[href$="/register"]').click();
+        await page.getByRole('heading', { name: 'Create an account', exact: true }).waitFor();
+        assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+        assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+
+        await trigger.click();
+        await menu.getByRole('link', { name: 'Bahasa Indonesia' }).click();
+        await page.getByRole('heading', { name: 'Buat akun', exact: true }).waitFor();
+        assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+    } finally {
+        await context.close();
+    }
+}
+
+async function signInAndOut(browser, engine) {
+    const { context, page } = await open(browser, entry);
+    try {
+        const guest = await context.request.get(entry + '/dashboard', { maxRedirects: 0 });
+        assert.equal(guest.status(), 302);
+        assert.equal(new URL(guest.headers().location, entry).pathname, '/login');
+
+        await page.goto(entry + '/dashboard');
+        await page.waitForURL(entry + '/login');
+        const login = page.locator('form.auth-form[action$="/login"]');
+        assert.equal(await login.locator('[name="_token"]').count(), 1);
+        assert.equal(await page.getByRole('link', { name: 'Daftar', exact: true }).count(), 0);
+        assert.equal((await context.request.get(entry + '/register', { maxRedirects: 0 })).status(), 404);
+
+        await login.locator('[name="login"]').fill(browserAlias(engine));
+        await login.locator('[name="password"]').fill('invalid-test-value');
+        await login.getByRole('button', { name: 'Masuk', exact: true }).click();
+        await page.getByRole('alert').waitFor();
+        assert.equal(new URL(page.url()).pathname, '/login');
+        assert.equal(await page.locator('[data-app-shell]').count(), 0);
+
+        await login.locator('[name="login"]').fill(browserAlias(engine));
+        await login.locator('[name="password"]').fill(password);
+        await login.getByRole('button', { name: 'Masuk', exact: true }).click();
+        await page.waitForURL(entry + '/dashboard');
+        await page.locator('[data-app-shell]').waitFor();
+        await page.locator('[data-shell-dialog-ready]').waitFor();
+
+        await page.locator('.app-shell-account-menu > summary').click();
+        await page.locator('[data-shell-open="workspace-sign-out"]').click();
+        const confirmation = page.locator('#workspace-sign-out');
+        await confirmation.waitFor({ state: 'visible' });
+        await confirmation.locator('form[action$="/logout"] button[type="submit"]').click();
+        await page.waitForURL(entry + '/');
+        const signedOut = await context.request.get(entry + '/dashboard', { maxRedirects: 0 });
+        assert.equal(signedOut.status(), 302);
+        assert.equal(new URL(signedOut.headers().location, entry).pathname, '/login');
+    } finally {
+        await context.close();
+    }
+}
+
+async function getCapturedLink(recipient, subject, origin, pathPattern) {
+    for (let attempt = 0; attempt < 20; attempt++) {
+        const list = await fetch(mailbox + '/api/v1/messages', { signal: AbortSignal.timeout(2000) });
+        assert.equal(list.status, 200);
+        const { messages } = await list.json();
+        const summary = messages.find((mail) => mail.Subject === subject && mail.To.some((to) => to.Address === recipient));
+        if (!summary) {
+            await new Promise((resolve) => setTimeout(resolve, 250));
+            continue;
+        }
+        const details = await fetch(mailbox + '/api/v1/message/' + encodeURIComponent(summary.ID), { signal: AbortSignal.timeout(2000) });
+        assert.equal(details.status, 200);
+        const mail = await details.json();
+        assert.ok(mail.Text && mail.HTML, 'SMTP message must contain both text and HTML');
+        const urls = mail.Text.match(/https?:\/\/[^\s<>()]+/g) ?? [];
+        const link = urls.map((candidate) => URL.parse(candidate)).find((url) => url?.origin === origin && pathPattern.test(url.pathname));
+        assert.ok(link, 'Expected a local application link in the plain-text message');
+        assert.ok(mail.HTML.replace(/&amp;/g, '&').includes(link.href), 'HTML and plain-text links must match');
+        // The only links tested are synthetic loopback links, but still mask them if Playwright reports a timeout.
+        if (process.env.GITHUB_ACTIONS === 'true') {
+            console.log('::add-mask::' + link.href);
+            const resetToken = /^\/reset-password\/([^/]+)$/.exec(link.pathname)?.[1];
+            const signature = link.searchParams.get('signature');
+            if (resetToken) console.log('::add-mask::' + resetToken);
+            if (signature) console.log('::add-mask::' + signature);
+        }
+
+        return link.href;
+    }
+    throw new Error('Expected test message did not reach the loopback SMTP sink');
+}
+
+async function requestPasswordReset(browser, engine) {
+    const { context, page } = await open(browser, entry);
+    try {
+        const messages = [];
+        for (const address of [browserEmail(engine), 'nonexistent-auth-browser@example.test']) {
+            await page.goto(entry + '/forgot-password');
+            const form = page.locator('form.auth-form[action$="/forgot-password"]');
+            await form.locator('[name="email"]').fill(address);
+            const [submitted] = await Promise.all([
+                page.waitForResponse((response) => response.url() === entry + '/forgot-password' && response.request().method() === 'POST'),
+                form.getByRole('button', { name: 'Minta tautan reset' }).click(),
+            ]);
+            assert.equal(submitted.status(), 302, 'Reset request POST must redirect back to localized feedback');
+            await page.waitForLoadState('domcontentloaded');
+            const feedback = page.getByRole('heading', { name: 'Periksa emailmu' });
+            try {
+                await feedback.waitFor({ timeout: 5000 });
+            } catch {
+                const heading = await page.locator('h1').first().textContent({ timeout: 1500 }).catch(() => '(none)');
+                const alert = await page.getByRole('alert').first().textContent({ timeout: 1500 }).catch(() => '(none)');
+                throw new Error('Reset request feedback did not render: ' + heading.trim() + ' / ' + alert.trim());
+            }
+            messages.push(await page.locator('.auth-intro p').innerText());
+        }
+        assert.equal(messages[0], messages[1], 'Reset request feedback must be identical for known and unknown addresses');
+
+        const resetUrl = await getCapturedLink(browserEmail(engine), 'Atur ulang kata sandi Anda', entry, /^\/reset-password\/[^/]+$/);
+        await page.goto(resetUrl);
+        const form = page.locator('form.auth-form[action$="/reset-password"]');
+        assert.equal(await form.locator('[name="email"]').inputValue(), browserEmail(engine));
+        const updatedPassword = 'revised-' + password;
+        await form.locator('[name="password"]').fill(updatedPassword);
+        await form.locator('[name="password_confirmation"]').fill(updatedPassword);
+        await form.getByRole('button', { name: 'Simpan kata sandi', exact: true }).click();
+        await page.waitForURL(entry + '/login');
+        await page.getByText('Kata sandi Anda telah diatur ulang.', { exact: true }).waitFor();
+
+        const login = page.locator('form.auth-form[action$="/login"]');
+        await login.locator('[name="login"]').fill(browserAlias(engine));
+        await login.locator('[name="password"]').fill(updatedPassword);
+        await login.getByRole('button', { name: 'Masuk', exact: true }).click();
+        await page.waitForURL(entry + '/dashboard');
+    } finally {
+        await context.close();
+    }
+}
+
+async function signupAndVerificationGate(browser, engine) {
+    const { context, page } = await open(browser, enabled);
+    try {
+        await page.goto(enabled + '/login');
+        assert.equal(await page.getByRole('link', { name: 'Lupa kata sandi?' }).count(), 0);
+        assert.equal((await context.request.get(enabled + '/forgot-password', { maxRedirects: 0 })).status(), 404);
+
+        await page.getByRole('link', { name: 'Daftar', exact: true }).click();
+        const form = page.locator('form.auth-form[action$="/register"]');
+        await form.locator('[name="name"]').fill('Browser Audit');
+        await form.locator('[name="username"]').fill('audit-' + engine);
+        await form.locator('[name="email"]').fill('audit-' + engine + '@example.test');
+        await form.locator('[name="password"]').fill(password);
+        await form.locator('[name="password_confirmation"]').fill(password);
+        await form.getByRole('button', { name: 'Buat akun', exact: true }).click();
+        await page.waitForURL(enabled + '/email/verify');
+        await page.getByRole('heading', { name: 'Verifikasi alamat email' }).waitFor();
+        assert.equal(await page.locator('form[action$="/email/verification-notification"]').count(), 1);
+
+        const dashboard = await context.request.get(enabled + '/dashboard', { maxRedirects: 0 });
+        assert.equal(dashboard.status(), 302);
+        assert.equal(new URL(dashboard.headers().location, enabled).pathname, '/email/verify');
+
+        const verifyUrl = await getCapturedLink('audit-' + engine + '@example.test', 'Verifikasi alamat email Anda', enabled, /^\/email\/verify\/[^/]+\/[^/]+$/);
+        await page.goto(verifyUrl);
+        await page.waitForURL((url) => url.origin === enabled && url.pathname === '/dashboard');
+        await page.locator('[data-app-shell]').waitFor();
+        await page.goto(enabled + '/user/confirm-password');
+        const confirm = page.locator('form.auth-form[action$="/user/confirm-password"]');
+        await confirm.locator('[name="password"]').fill(password);
+        await confirm.getByRole('button', { name: 'Konfirmasi', exact: true }).click();
+        await page.waitForURL((url) => url.origin === enabled && url.pathname === '/dashboard');
+
+        await page.locator('.app-shell-account-menu > summary').click();
+        await page.getByRole('link', { name: 'Ganti kata sandi', exact: true }).click();
+        await page.waitForURL(enabled + '/account/password');
+        const update = page.locator('form.auth-form[action$="/user/password"]');
+        const updatedPassword = 'changed-' + password;
+        await update.locator('[name="current_password"]').fill(password);
+        await update.locator('[name="password"]').fill(updatedPassword);
+        await update.locator('[name="password_confirmation"]').fill(updatedPassword);
+        await update.getByRole('button', { name: 'Simpan kata sandi baru', exact: true }).click();
+        await page.getByText('Kata sandi berhasil diganti.', { exact: true }).waitFor();
+        assert.equal(await update.locator('[name="current_password"]').inputValue(), '');
+        assert.equal(await update.locator('[name="password"]').inputValue(), '');
+        const result = await context.request.get(enabled + '/user/confirmed-password-status');
+        assert.deepEqual(await result.json(), { confirmed: false });
+    } finally {
+        await context.close();
+    }
+}
+
+(async () => {
+    const failures = [];
+    for (const [engine, type] of Object.entries({ chromium, firefox, webkit })) {
+        try {
+            const browser = await type.launch(engine === 'chromium' ? { executablePath: process.env.SELECT_CHROMIUM_PATH || undefined } : {});
+            try {
+                await authTopbarPreferences(browser, enabled);
+                console.log(engine + ': auth language and theme persist through navigation at 320px.');
+                await signInAndOut(browser, engine);
+                console.log(engine + ' ' + browser.version() + ': guest redirect, invalid login, authenticated dashboard, logout and session gate passed.');
+                await requestPasswordReset(browser, engine);
+                console.log(engine + ': equivalent reset feedback, SMTP HTML/plain delivery and reset via captured link passed.');
+                await signupAndVerificationGate(browser, engine);
+                console.log(engine + ': flags, registration, SMTP verification, password confirmation and account-menu password change passed.');
+            } finally {
+                await browser.close();
+            }
+        } catch (error) {
+            failures.push(new Error(engine + ': ' + error.message, { cause: error }));
+        }
+    }
+    if (failures.length) throw new AggregateError(failures, 'Fortify browser smoke failed');
+})().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+});

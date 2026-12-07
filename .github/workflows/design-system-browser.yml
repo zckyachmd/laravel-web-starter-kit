@@ -6,8 +6,60 @@ on:
 permissions:
   contents: read
 
+# Leave the workflow visible on every PR so the existing captures check can be
+# skipped at the job level rather than staying pending behind a path filter.
+concurrency:
+  group: design-system-browser-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
+  scope:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      docs_only: ${{ steps.classify.outputs.docs_only }}
+    steps:
+      - name: Classify the exact PR diff
+        id: classify
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+        run: |
+          # Compare is limited to 300 files. Missing or uncertain data must
+          # never skip the browser suite.
+          if [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ &&
+                "$CHANGED_FILES" =~ ^[1-9][0-9]{0,2}$ ]] &&
+             (( CHANGED_FILES < 300 )) &&
+             comparison=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BASE_SHA...${HEAD_SHA}?per_page=1") &&
+             jq -e --argjson count "$CHANGED_FILES" '
+               def markdown_doc:
+                 type == "string" and
+                 (test("^docs/.+[.]md$") or
+                  IN("README.md", "CHANGELOG.md", "CONTRIBUTING.md"));
+               (.files | type == "array") and
+               (.files | length == $count) and
+               all(.files[];
+                 (.filename | markdown_doc) and
+                 (if (.status | IN("renamed", "copied")) then
+                    (.previous_filename | markdown_doc)
+                  else
+                    (.status | IN("added", "modified", "removed")) and
+                    (.previous_filename == null)
+                  end))
+             ' <<< "$comparison" >/dev/null; then
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+            echo "Markdown documentation only; browser suite is not needed."
+          else
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            echo "Browser suite required for this change."
+          fi
+
   captures:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.docs_only != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -21,7 +73,7 @@ jobs:
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: '8.4'
-          extensions: pdo_mysql, mbstring, xml, curl, zip
+          extensions: pdo_mysql, pdo_sqlite, mbstring, xml, curl, zip
           coverage: none
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -107,6 +159,58 @@ jobs:
           trap 'kill "$en_pid" "$id_pid" 2>/dev/null || true' EXIT
           echo "::endgroup::"
           exit "$status"
+      - name: Verify live Fortify flows across Chromium, Firefox and WebKit
+        run: |
+          set -euo pipefail
+          export NODE_PATH="$RUNNER_TEMP/m02-playwright/node_modules"
+          export SELECT_CHROMIUM_PATH
+          SELECT_CHROMIUM_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
+          node "$NODE_PATH/playwright/cli.js" install --with-deps firefox webkit
+          work="$(mktemp -d "$RUNNER_TEMP/fortify-browser.XXXXXX")"
+          mailpit="$(docker run -d --rm -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d)"
+          trap 'docker stop "$mailpit" >/dev/null 2>&1 || true' EXIT
+          export AUTH_BROWSER_MAIL_ORIGIN=http://127.0.0.1:8025
+          curl --fail --silent --show-error --max-time 3 --retry 12 --retry-all-errors --retry-delay 1 "$AUTH_BROWSER_MAIL_ORIGIN/api/v1/messages" >/dev/null
+          export AUTH_BROWSER_ORIGIN=http://127.0.0.1:8177
+          export AUTH_BROWSER_ENABLED_ORIGIN=http://127.0.0.1:8178
+          export AUTH_BROWSER_PASSWORD
+          AUTH_BROWSER_PASSWORD="$(openssl rand -hex 18)"
+          echo "::add-mask::$AUTH_BROWSER_PASSWORD"
+          export APP_ENV=local APP_LOCALE=id APP_DEBUG=false SESSION_DRIVER=file CACHE_STORE=array QUEUE_CONNECTION=sync
+          unset MAIL_URL MAIL_USERNAME MAIL_PASSWORD
+          export MAIL_MAILER=smtp MAIL_HOST=127.0.0.1 MAIL_PORT=1025 MAIL_SCHEME=smtp
+          export MAIL_FROM_ADDRESS=starter-kit@example.test
+          export DB_CONNECTION=sqlite DB_DATABASE="$work/fortify.sqlite" DB_URL=
+          touch "$DB_DATABASE"
+          php artisan migrate --force --no-interaction
+          php <<'PHP'
+          <?php
+          require 'vendor/autoload.php';
+          $app = require 'bootstrap/app.php';
+          $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+          foreach (['chromium', 'firefox', 'webkit'] as $engine) {
+              \App\Models\User::factory()->create([
+                  'name' => 'Browser Audit',
+                  'username' => 'browser-audit-'.$engine,
+                  'email' => 'browser-audit-'.$engine.'@example.test',
+                  'password' => getenv('AUTH_BROWSER_PASSWORD'),
+              ]);
+          }
+          PHP
+          APP_URL="$AUTH_BROWSER_ORIGIN" AUTH_REGISTRATION=false AUTH_EMAIL_VERIFICATION=false AUTH_PASSWORD_RESET=true \
+            php artisan serve --no-reload --host=127.0.0.1 --port=8177 >"$work/default.log" 2>&1 &
+          default_pid=$!
+          APP_URL="$AUTH_BROWSER_ENABLED_ORIGIN" AUTH_REGISTRATION=true AUTH_EMAIL_VERIFICATION=true AUTH_PASSWORD_RESET=false \
+            php artisan serve --no-reload --host=127.0.0.1 --port=8178 >"$work/enabled.log" 2>&1 &
+          enabled_pid=$!
+          trap 'kill "$default_pid" "$enabled_pid" 2>/dev/null || true; docker stop "$mailpit" >/dev/null 2>&1 || true' EXIT
+          for origin in "$AUTH_BROWSER_ORIGIN" "$AUTH_BROWSER_ENABLED_ORIGIN"; do
+            curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 "$origin/login" >/dev/null
+          done
+          if ! timeout 180s node tests/browser/fortify-auth-smoke.cjs; then
+            grep -h -E 'http\.request\.failed|auth\.reset_mail_failed' storage/logs/*.log 2>/dev/null || true
+            exit 1
+          fi
       - name: Upload local Blade screenshots
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

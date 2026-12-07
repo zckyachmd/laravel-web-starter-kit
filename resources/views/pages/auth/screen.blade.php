@@ -2,7 +2,7 @@
     $live = filled($action ?? null);
     $copy = 'auth-screens.screens.'.$screen;
 @endphp
-<x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'" :back-link="$backLink ?? null">
+<x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'" :back-link="$backLink ?? null" :passkey-client="$live && $screen === 'two-factor'">
     @if (isset($catalogUrl, $themeUrl))
         <x-slot:headerActions>
             <nav class="auth-preview-controls" aria-label="{{ __('auth-screens.catalog') }}">
@@ -10,6 +10,21 @@
                 <x-ui.button :href="$themeUrl" variant="outline" size="icon" :icon="$theme === 'dark' ? 'sun' : 'moon'" :label="__('auth-screens.appearance')" />
             </nav>
         </x-slot:headerActions>
+    @endif
+
+    @isset($status)
+        <x-ui.alert>{{ $status }}</x-ui.alert>
+    @endisset
+
+    @if ($live && $errors->any())
+        <x-ui.alert variant="danger">
+            <p>{{ __('auth-screens.messages.form_error') }}</p>
+            <ul>
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </x-ui.alert>
     @endif
 
     @isset($feedback)
@@ -23,18 +38,18 @@
         @if ($live)
             <form class="auth-form" method="post" action="{{ $action }}">
                 @csrf
+                @isset($method)
+                    @method($method)
+                @endisset
                 @if (isset($resetToken))
                     <input type="hidden" name="token" value="{{ $resetToken }}">
-                @endif
-                @if (isset($resetEmail))
-                    <input type="hidden" name="email" value="{{ $resetEmail }}">
                 @endif
         @else
             <div class="auth-form">
         @endif
 
         @foreach ($fields ?? [] as $field)
-            <x-pages::auth.components.field :field="$field" :live="$live" :link="$fieldLinks[$field] ?? null" />
+            <x-pages::auth.components.field :field="$field" :live="$live" :link="$fieldLinks[$field] ?? null" :initial-value="$fieldValues[$field] ?? null" />
         @endforeach
         @if ($remember ?? false)
             <label class="auth-remember"><x-ui.checkbox :name="$live ? 'remember' : null" value="1" /> {{ __('auth-screens.remember') }}</label>
@@ -52,6 +67,12 @@
         @endif
     @endif
 
+    @if ($live && $screen === 'login' && Route::has('login.passkey'))
+        <x-ui.button :href="route('login.passkey')" variant="outline" leading-icon="shield">
+            {{ __('auth-factors.passkey_login') }}
+        </x-ui.button>
+    @endif
+
     @if (! empty($providers))
         <div class="auth-divider">{{ __('auth-screens.or') }}</div>
         <div class="auth-providers">
@@ -63,6 +84,20 @@
             @endforeach
         </div>
     @endif
+
+    @isset($cancelAction)
+        <form class="auth-footer" method="post" action="{{ $cancelAction }}">
+            @csrf
+            <x-ui.button variant="link" type="submit">{{ __('auth-screens.links.back_to_login') }}</x-ui.button>
+        </form>
+    @endisset
+
+    @isset($logoutAction)
+        <form class="auth-footer" method="post" action="{{ $logoutAction }}">
+            @csrf
+            <x-ui.button variant="link" type="submit">{{ __('auth-screens.links.logout') }}</x-ui.button>
+        </form>
+    @endisset
 
     @if (! empty($navigation))
         <div class="auth-footer">

@@ -1,6 +1,6 @@
 @php($preview ??= false)
 
-<x-pages::workspace.components.admin-shell :title="__('workspace.dashboard')" :$preview :page-assets="['resources/css/pages/workspace/dashboard.css']">
+<x-pages::workspace.components.admin-shell :logout-url="$logoutUrl ?? null" :title="__('workspace.dashboard')" :$preview :page-assets="['resources/css/pages/workspace/dashboard.css']">
     <div class="app-shell-page-heading workspace-dashboard-heading">
         <div class="grid gap-field">
             <x-ui.heading level="1" size="display">{{ __('workspace.dashboard') }}</x-ui.heading>

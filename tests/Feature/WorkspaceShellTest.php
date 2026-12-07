@@ -17,8 +17,9 @@ class WorkspaceShellTest extends TestCase
 
     public function test_dashboard_is_the_authenticated_primary_workspace_and_has_no_fixture_links(): void
     {
-        $this->get('/dashboard')->assertUnauthorized();
-        $this->get('/dashboard/help')->assertUnauthorized();
+        $this->get('/dashboard')->assertRedirectToRoute('login');
+        $this->getJson('/dashboard')->assertUnauthorized();
+        $this->get('/dashboard/help')->assertRedirectToRoute('login');
 
         $user = User::factory()->make(['name' => 'Jamie Reader']);
         $this->actingAs($user)->get('/dashboard')
@@ -30,7 +31,8 @@ class WorkspaceShellTest extends TestCase
             ->assertDontSee('/__dev/')
             ->assertDontSee('Alya Maulana')
             ->assertDontSee('workspace-preview-security', false)
-            ->assertDontSee('workspace-sign-out', false)
+            ->assertSee('workspace-sign-out', false)
+            ->assertSee(route('logout'))
             ->assertDontSee('data-preview-notifications', false)
             ->assertDontSee('app-shell-sidebar__footer', false)
             ->assertDontSee('Design Ops')

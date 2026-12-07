@@ -8,11 +8,11 @@ class DashboardController
 {
     public function index(): View
     {
-        return view('pages.workspace.dashboard.index');
+        return view('pages.workspace.dashboard.index', ['logoutUrl' => route('logout')]);
     }
 
     public function help(): View
     {
-        return view('pages.workspace.help.index');
+        return view('pages.workspace.help.index', ['logoutUrl' => route('logout')]);
     }
 }

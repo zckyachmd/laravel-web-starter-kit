@@ -1,5 +1,5 @@
 import { dismissOnFocusLeave } from '../../components/anchored-panel.js';
-import { initAppearance } from './appearance.js';
+import { initAppearance } from '../../components/appearance.js';
 
 const breakpoint = '(max-width: 63.9375rem)';
 

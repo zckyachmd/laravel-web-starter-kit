@@ -1,0 +1,4 @@
+:root[data-shell-theme-transition]::view-transition { pointer-events: none; }
+:root[data-shell-theme-transition]::view-transition-group(root) { animation: none; }
+:root[data-shell-theme-transition]::view-transition-old(root),
+:root[data-shell-theme-transition]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }

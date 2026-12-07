@@ -30,7 +30,7 @@ class UnifiedPrimitiveTest extends TestCase
             ->assertSee('data-ui-password-control', false)
             ->assertSee('data-ui-password-toggle', false)
             ->assertSee('aria-controls="password"', false)
-            ->assertSee('tabindex="-1"', false)
+            ->assertDontSee('tabindex="-1"', false)
             ->assertSee('aria-describedby="password-hint password-error"', false)
             ->assertSee('hidden', false)
             ->assertDontSee('must-not-render');

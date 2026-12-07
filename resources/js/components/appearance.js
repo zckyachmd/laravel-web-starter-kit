@@ -1,5 +1,5 @@
 export function initAppearance(root, command) {
-    const appearanceButtons = [...root.querySelectorAll('[data-shell-appearance]')];
+    const appearanceButtons = [...root.querySelectorAll('[data-shell-appearance], [data-ui-appearance]')];
     if (appearanceButtons.length) {
         const documentRoot = document.documentElement;
         const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
@@ -36,7 +36,7 @@ export function initAppearance(root, command) {
                 const bounds = button.getBoundingClientRect();
                 const x = event.detail ? event.clientX : bounds.left + bounds.width / 2;
                 const y = event.detail ? event.clientY : bounds.top + bounds.height / 2;
-                if (command.contains(button)) command.close();
+                if (command?.contains(button)) command.close();
                 if (ripple || motion.matches || typeof document.startViewTransition !== 'function') {
                     ripple?.skipTransition();
                     applyTheme(theme);

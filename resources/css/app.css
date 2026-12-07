@@ -1,6 +1,7 @@
 @import './components/toast.css';
 @import 'tailwindcss';
 @import './base/tokens.css';
+@import "./base/appearance.css";
 @import './base/document.css';
 @import './components/kbd.css';
 @import './components/typography.css';

@@ -25,18 +25,20 @@ class PublicSurfaceTest extends TestCase
             ->assertHeader('X-Robots-Tag', 'noindex')
             ->assertHeader('Content-Language', 'id')
             ->assertSee('Selamat datang di Portable Example')
-            ->assertSee(route('public.sign-in'));
+            ->assertSee(route('login'));
 
+        $this->get(route('public.sign-in'))->assertRedirectToRoute('login');
+        $this->get(route('login'))->assertOk()->assertSee('Masuk ke akun')->assertSee('<form', false);
+
+        $login = Route::getRoutes()->getByName('login');
+        $login->setAction([...$login->getAction(), 'as' => 'fixture.login']);
+        Route::getRoutes()->refreshNameLookups();
+
+        $this->get('/')->assertOk()->assertSee(route('public.sign-in'));
         $this->get(route('public.sign-in'))
             ->assertStatus(503)
             ->assertSee('Layanan masuk belum tersedia.')
             ->assertDontSee('<form', false);
-
-        Route::get('/fixture-login', fn () => 'Login')->name('login');
-        Route::getRoutes()->refreshNameLookups();
-
-        $this->get('/')->assertOk()->assertSee(route('login'));
-        $this->get(route('public.sign-in'))->assertRedirectToRoute('login');
     }
 
     #[DataProvider('errorStatuses')]

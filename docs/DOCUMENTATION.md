@@ -16,3 +16,19 @@ This repository starts with consolidated specification files to avoid a forest o
 | Release | SECURITY.md (reporting/security boundary), CONTRIBUTING.md, CHANGELOG.md, release notes and remaining risks |
 
 Use native Laravel commands and minimal custom install/catalog-sync/restore commands if needed. Reproducible `.env.example`, deterministic seeders/factories, code formatting, static analysis, CI and a reference module demonstrate DX. No hardcoded credentials. Avoid redundant agent personas and custom multi-agent orchestration. Keep AGENTS concise and link precise docs rather than duplicate. Record dependency/architecture changes as decisions. No empty placeholder folders. Do not label unimplemented capabilities as available in README or guide. User guide text must remain accessible and understandable, not package jargon.
+
+## Configuration files
+
+Keep `config/` in the style of Laravel's default files: named comment sections,
+concise descriptions, and units or prerequisites where they matter. Preserve
+upstream sections that still apply and explain starter-kit overrides next to
+their values. Use the defaults from the version in `composer.lock` when
+reconciling package config; do not republish over local settings.
+
+Document the relevant environment variable, default and operational effect
+for app-specific settings. Keep `.env.example` usable without real credentials
+and avoid documenting inactive infrastructure as implemented. A documentation-only
+change should preserve effective values, route names and middleware; when changing
+runtime configuration, verify relevant enabled and disabled modes.
+
+See [M03-01 password authentication](M03-01.md) for deployment flags, the account lifecycle contract and verification evidence.

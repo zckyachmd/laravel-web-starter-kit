@@ -235,10 +235,6 @@
 .app-shell-account-dialog { margin: auto; inline-size: 25rem; }
 .app-shell-account-dialog > p { margin-block-start: .5rem; }
 .app-shell-account-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-block-start: 1.25rem; }
-:root[data-shell-theme-transition]::view-transition { pointer-events: none; }
-:root[data-shell-theme-transition]::view-transition-group(root) { animation: none; }
-:root[data-shell-theme-transition]::view-transition-old(root),
-:root[data-shell-theme-transition]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 @media (height <= 360px) {
     .app-shell-drawer__heading, .app-shell-drawer__utilities:not(:empty) {
