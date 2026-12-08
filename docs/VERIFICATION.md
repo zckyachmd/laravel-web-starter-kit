@@ -15,6 +15,8 @@ Each run creates only the application schema `starter_kit_test` in a fresh MySQL
 
 Playwright browser coverage and visual review remain separate gates. CI still verifies the reviewed revision, including platform requirements, dependency audits and secret scanning. Local QA uses installed tools and packages.
 
+GitHub Actions runs CI on pushes to `main` and PRs targeting `main`; browser automation runs on those PRs only. Work branches and PRs targeting other branches use local QA until targeted at `main`. When retargeting an existing PR, Actions starts on the next branch update; changing the PR description or title does not start a run. When the exact diff consists only of approved Markdown documentation or the root `.gitignore`, the build, database and browser jobs are skipped while secret scanning still runs. Uncertain diffs and changes to code, configuration, contracts, lockfiles or workflows keep the full checks.
+
 ## React pilot gate (planned)
 
 [M03-04](M03-04.md) defines the deployment-mode matrix, contract tests and visual/behavioral evidence required before any wider React adoption. Do not treat the documentation PR as implementation evidence. Test the same FE build against Laravel and a contract-compatible mock, and retain all current Blade checks. Keep captures local/cloud and record results against the exact reviewed commit. Runtime API conformance is reproducible with `npm run api:validate:mock`; use `USERS_API_URL=... npm run api:validate:live` for the disposable Laravel endpoint. The live command accepts an optional `USERS_API_COOKIE` environment value and never writes credentials to the repository.
