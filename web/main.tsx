@@ -21,3 +21,11 @@ if (root) {
         </>,
     );
 }
+
+const dashboard = document.getElementById('dashboard-pilot');
+
+if (dashboard) {
+    void import('./protected/dashboard/dashboard-pilot')
+        .then(({ mountDashboardPilot }) => mountDashboardPilot(dashboard))
+        .catch(() => { /* The rendered Blade dashboard remains available. */ });
+}
