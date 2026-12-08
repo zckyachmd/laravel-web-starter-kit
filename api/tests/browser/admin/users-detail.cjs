@@ -56,8 +56,13 @@ async function verify() {
         await fallbackPage.goto(detail.href);
         const fallback = fallbackPage.getByRole('link', { name: 'Detail pengguna', exact: true });
         await fallback.click();
-        assert.equal(new URL(fallbackPage.url()).pathname, detail.pathname.replace('/pilot/', '/'));
+        const bladeDetail = new URL(fallbackPage.url());
+        assert.equal(bladeDetail.pathname, detail.pathname.replace('/pilot/', '/'));
+        assert.equal(bladeDetail.searchParams.get('q'), 'Pilot Detail Fixture');
         await fallbackPage.getByRole('heading', { name: 'Pilot Detail Fixture', level: 1, exact: true }).waitFor();
+        await fallbackPage.getByRole('link', { name: 'Kembali ke pengguna', exact: true }).click();
+        assert.equal(new URL(fallbackPage.url()).pathname, '/admin/users');
+        assert.equal(await fallbackPage.getByRole('searchbox', { name: 'Cari pengguna' }).inputValue(), 'Pilot Detail Fixture');
         await noScript.close();
         await context.close();
         console.log('Chromium Users detail: Fortify, filtered navigation, refresh, 320px reflow and no-JS Blade fallback passed.');
