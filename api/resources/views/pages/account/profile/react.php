@@ -8,7 +8,7 @@
     <title><?= e(__('account.profile.title')) ?></title>
     <?= view('partials.head.appearance')->render() ?>
     <?= view('partials.head.fonts')->render() ?>
-    <?= app(\Illuminate\Foundation\Vite::class)(['resources/css/app.css', 'resources/css/layouts/admin.css', 'resources/css/pages/account/layout.css', 'resources/js/profile-react.js']) ?>
+    <?= app(\Illuminate\Foundation\Vite::class)(['resources/css/app.css', 'resources/css/layouts/admin.css', 'resources/css/pages/account/layout.css', 'resources/css/pages/account/profile.css', 'resources/js/profile-react.js']) ?>
 </head>
 <body class="app-shell-page">
     <div id="profile-app" data-brand="<?= e(config('app.name')) ?>"

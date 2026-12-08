@@ -16,7 +16,7 @@ class RequestContext
     {
         $id = (string) Str::uuid7();
         $start = hrtime(true);
-        $jsonApi = $request->is('api/v1/users', 'api/v1/users/*', 'api/v1/account/profile', 'api/v1/account/profile-shell');
+        $jsonApi = $request->is('api/v1/users', 'api/v1/users/*', 'api/v1/account/profile', 'api/v1/account/profile-shell', 'api/v1/account/avatar');
 
         if ($jsonApi) {
             // Keep verification errors in JSON and API query strings out of session navigation history.

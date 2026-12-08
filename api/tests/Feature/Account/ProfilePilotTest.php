@@ -89,8 +89,16 @@ class ProfilePilotTest extends TestCase
         $this->assertFalse(Route::has('account.profile.pilot.edit'));
         $this->assertFalse(Route::has('api.v1.account.profile.update'));
         $this->patchJson('/api/v1/account/profile')->assertStatus(405);
-        $this->actingAs(User::factory()->make())
+        $owner = User::factory()->make(['email' => 'profile-reviewer@example.test']);
+        $this->actingAs($owner)
             ->getJson('/api/v1/account/profile')->assertOk()->assertJsonPath('data.can_edit_profile', false);
+        $this->patchJson('/api/v1/account/profile', [
+            'name' => $owner->name,
+            'username' => $owner->username,
+            'email' => 'changed@example.test',
+            'current_password' => 'password',
+        ])->assertStatus(405);
+        $this->assertSame('profile-reviewer@example.test', $owner->email);
     }
 
     /** @return array<string, array{string, string, bool}> */

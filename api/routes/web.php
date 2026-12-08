@@ -105,6 +105,10 @@ if (config('app.profile_pilot') === true) {
         ->middleware(['auth', ...$verified])->name('api.v1.account.profile');
     Route::get('/api/v1/account/profile-shell', ProfileShellController::class)
         ->middleware(['auth', ...$verified])->name('api.v1.account.profile-shell');
+    Route::post('/api/v1/account/avatar', [AvatarController::class, 'store'])
+        ->middleware([PrepareAuthenticationRequest::class, 'auth:web', ...$verified, 'throttle:auth-write'])->name('api.v1.account.avatar.store');
+    Route::delete('/api/v1/account/avatar', [AvatarController::class, 'remove'])
+        ->middleware([PrepareAuthenticationRequest::class, 'auth:web', ...$verified, 'throttle:auth-write'])->name('api.v1.account.avatar.remove');
 
     if (Features::enabled(Features::updateProfileInformation())) {
         Route::patch('/api/v1/account/profile', UpdateProfileController::class)

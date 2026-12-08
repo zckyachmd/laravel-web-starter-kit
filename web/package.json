@@ -7,8 +7,8 @@
         "preview": "node preview.mjs",
         "typecheck": "tsc -p tsconfig.json",
         "test": "vitest run",
-        "api:generate": "openapi-typescript ../docs/contracts/users-v1.openapi.yaml -o shared/api/generated/users-v1.d.ts && openapi-typescript ../docs/contracts/account-v1.openapi.yaml -o shared/api/generated/account-v1.d.ts",
-        "api:check": "openapi-typescript ../docs/contracts/users-v1.openapi.yaml -o shared/api/generated/users-v1.d.ts --check && openapi-typescript ../docs/contracts/account-v1.openapi.yaml -o shared/api/generated/account-v1.d.ts --check",
+        "api:generate": "openapi-typescript ../docs/contracts/users-v1.openapi.yaml -o shared/api/generated/users-v1.d.ts && openapi-typescript ../docs/contracts/account-v1.openapi.yaml -o shared/api/generated/account-v1.d.ts && openapi-typescript ../docs/contracts/avatar-v1.openapi.yaml -o shared/api/generated/avatar-v1.d.ts",
+        "api:check": "openapi-typescript ../docs/contracts/users-v1.openapi.yaml -o shared/api/generated/users-v1.d.ts --check && openapi-typescript ../docs/contracts/account-v1.openapi.yaml -o shared/api/generated/account-v1.d.ts --check && openapi-typescript ../docs/contracts/avatar-v1.openapi.yaml -o shared/api/generated/avatar-v1.d.ts --check",
         "api:validate:mock": "node scripts/validate-users-api.mjs --mock",
         "api:validate:live": "node scripts/validate-users-api.mjs --live"
     },

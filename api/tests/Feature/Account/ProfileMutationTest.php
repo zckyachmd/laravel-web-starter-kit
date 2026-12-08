@@ -4,8 +4,10 @@ namespace Tests\Feature\Account;
 
 use App\Models\User;
 use App\Models\UserProfile;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class ProfileMutationTest extends TestCase
@@ -26,7 +28,9 @@ class ProfileMutationTest extends TestCase
             'name' => 'Éka Wijanarko',
             'username' => ' EKA.42 ',
             'current_password' => ' current password ',
-        ])->assertOk()->assertExactJson(['data' => ['name' => 'Éka Wijanarko', 'username' => 'eka.42']])
+        ])->assertOk()->assertExactJson(['data' => [
+            'name' => 'Éka Wijanarko', 'username' => 'eka.42', 'email' => $owner->email,
+        ]])
             ->assertSessionHas('auth.password_confirmed_at', 123);
 
         $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
@@ -39,7 +43,36 @@ class ProfileMutationTest extends TestCase
         );
     }
 
-    public function test_canonical_validation_and_the_json_body_allowlist_fail_without_writing(): void
+    public function test_email_change_uses_fortify_verification_and_rotates_the_current_session(): void
+    {
+        Notification::fake();
+        $owner = User::factory()->create()->refresh();
+        $previousAuthVersion = $owner->auth_version;
+        $session = $this->app['session.store'];
+        $previousSessionId = $session->getId();
+        $this->actingAs($owner)->withSession(['auth.password_confirmed_at' => time()]);
+
+        $this->patchJson(self::URL, [
+            'name' => $owner->name,
+            'username' => $owner->username,
+            'email' => ' NEW@EXAMPLE.TEST ',
+            'current_password' => 'password',
+        ])->assertOk()->assertExactJson(['data' => [
+            'name' => $owner->name, 'username' => $owner->username, 'email' => 'new@example.test',
+            'verification_url' => route('verification.notice', absolute: false),
+        ]])->assertSessionHas('auth.version', $previousAuthVersion + 1)
+            ->assertSessionMissing('auth.password_confirmed_at');
+
+        $this->assertNotSame($previousSessionId, $session->getId());
+        $this->assertAuthenticatedAs($owner);
+        $this->assertSame('new@example.test', $owner->fresh()->email);
+        $this->assertNull($owner->fresh()->email_verified_at);
+        $this->assertSame($previousAuthVersion + 1, $owner->fresh()->auth_version);
+        Notification::assertSentTo($owner, VerifyEmail::class);
+        $this->getJson(self::URL)->assertForbidden();
+    }
+
+    public function test_canonical_validation_fails_without_writing(): void
     {
         $owner = User::factory()->create()->refresh();
         $other = User::factory()->create(['username' => 'someone']);
@@ -53,7 +86,20 @@ class ProfileMutationTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('username');
         $this->patchJson(self::URL, [...$input, 'name' => str_repeat('é', 256), 'username' => '-invalid'])
             ->assertUnprocessable()->assertJsonValidationErrors(['name', 'username']);
+        $this->patchJson(self::URL, $input + ['current_password' => 'password', 'email' => 'not-an-email'])
+            ->assertUnprocessable()->assertJsonValidationErrors('email');
         $this->patchJson(self::URL, $input + ['current_password' => 'password', 'email' => $other->email])
+            ->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->assertSame($owner->getAttributes(), $owner->fresh()->getAttributes());
+    }
+
+    public function test_the_json_body_allowlist_rejects_extra_and_query_fields_without_writing(): void
+    {
+        $owner = User::factory()->create()->refresh();
+        $this->actingAs($owner)->withSession(['auth.password_confirmed_at' => time()]);
+        $input = ['name' => 'Updated Profile', 'username' => 'updated'];
+
+        $this->patchJson(self::URL, $input + ['current_password' => 'password', 'is_active' => false])
             ->assertUnprocessable()->assertJsonValidationErrors('profile');
         $this->patchJson(self::URL.'?name=Query+name&username=query', ['current_password' => 'password'])
             ->assertUnprocessable()->assertJsonValidationErrors(['name', 'username']);

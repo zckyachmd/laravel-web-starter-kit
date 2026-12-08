@@ -24,7 +24,7 @@ test('renders profile solely from API and handles localized labels', async () =>
     expect(screen.getByRole('link', { name: 'Preferensi' }).getAttribute('href')).toBe('/account/preferences');
     expect(screen.getByRole('link', { name: 'Keamanan' }).getAttribute('href')).toBe('/account/security');
     expect(screen.getByRole('button', { name: 'Edit profil' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Kelola foto' }).getAttribute('href')).toBe('/account/profile/photo/edit');
+    expect(screen.getByRole('button', { name: 'Kelola foto' })).toBeTruthy();
     expect(screen.getByRole('img', { name: profile.name }).textContent).toBe('AP');
 });
 
@@ -70,10 +70,9 @@ test('opens the editor without autofocus and returns to the profile with back or
     fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
     const name = screen.getByRole('textbox', { name: 'Full name' });
     expect(document.activeElement).not.toBe(name);
-    expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe(profile.email);
-    expect((screen.getByLabelText('Email') as HTMLInputElement).readOnly).toBe(true);
-    expect(screen.getByRole('img', { name: profile.name }).querySelector('img')?.getAttribute('src'))
-        .toBe('/account/profile/photo/example');
+    expect((screen.getByLabelText('Email address') as HTMLInputElement).value).toBe(profile.email);
+    expect((screen.getByLabelText('Email address') as HTMLInputElement).readOnly).toBe(false);
+    expect(screen.queryByRole('img', { name: profile.name })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Back to profile' }));
     expect(email.textContent).toBe(profile.email);
 
@@ -84,27 +83,39 @@ test('opens the editor without autofocus and returns to the profile with back or
         .toBe('/account/profile/photo/example');
 });
 
-test('updates only visible profile fields and preserves the API email and photo', async () => {
+test('updates the profile email and reloads verification state from the API', async () => {
     document.cookie = 'XSRF-TOKEN=fixture%3D; path=/';
-    const fetcher = vi.fn(async (request: Request) => request.method === 'GET'
-        ? response({ data: { ...profile, avatar_url: '/account/profile/photo/example' } })
-        : response({ data: { name: 'New Profile Name', username: 'new-name' } }));
+    let reads = 0;
+    const fetcher = vi.fn(async (request: Request) => {
+        if (request.method === 'PATCH') {
+            return response({ data: { name: 'New Profile Name', username: 'new-name', email: 'new@example.test' } });
+        }
+
+        reads++;
+        return response({ data: reads === 1
+            ? { ...profile, avatar_url: '/account/profile/photo/example' }
+            : { ...profile, name: 'New Profile Name', username: 'new-name', email: 'new@example.test',
+                email_verification: 'unverified', avatar_url: '/account/profile/photo/example' } });
+    });
     vi.stubGlobal('fetch', fetcher);
     render(<ProfilePage language="en" />);
     await screen.findByText(profile.email);
     fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
     fireEvent.input(screen.getByRole('textbox', { name: 'Full name' }), { target: { value: 'New Profile Name' } });
     fireEvent.input(screen.getByRole('textbox', { name: 'Username' }), { target: { value: 'new-name' } });
+    fireEvent.input(screen.getByRole('textbox', { name: 'Email address' }), { target: { value: 'new@example.test' } });
     fireEvent.input(screen.getByLabelText('Current password'), { target: { value: 'current password' } });
     fireEvent.submit((screen.getByLabelText('Current password') as HTMLInputElement).form!);
 
     expect(await screen.findByRole('heading', { name: 'New Profile Name', level: 2 })).toBeTruthy();
     expect(screen.getByText('@new-name')).toBeTruthy();
-    expect(screen.getByText(profile.email)).toBeTruthy();
+    expect(screen.getByText('new@example.test')).toBeTruthy();
+    expect(screen.getByText('Not verified')).toBeTruthy();
     expect(screen.getByRole('img', { name: 'New Profile Name' }).querySelector('img')?.getAttribute('src'))
         .toBe('/account/profile/photo/example');
     const patch = fetcher.mock.calls.find(([request]) => request.method === 'PATCH')?.[0];
     expect(await patch?.json()).toEqual({
-        name: 'New Profile Name', username: 'new-name', current_password: 'current password',
+        name: 'New Profile Name', username: 'new-name', email: 'new@example.test', current_password: 'current password',
     });
+    expect(reads).toBe(2);
 });

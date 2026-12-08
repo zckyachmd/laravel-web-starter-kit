@@ -22,8 +22,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Update the signed-in account's name and username
-         * @description Available in hybrid and internal modes when the profile pilot and Fortify profile updates are enabled. Requires the same-origin Fortify session and, when configured, a verified email. Send the session's CSRF proof using Laravel's web middleware protocol. Browser clients can copy the fresh XSRF-TOKEN cookie, URL-decoded, into X-XSRF-TOKEN. The current password is required on every request. This operation shares the Fortify profile-update limit of six attempts per minute per account. Responses are private and not stored by caches.
+         * Update the signed-in account's name, username, and optionally email
+         * @description Available in hybrid and internal modes when the profile pilot and Fortify profile updates are enabled. Email is optional to keep existing name/username clients compatible. Requires the same-origin Fortify session and, when configured, a verified email. Send the session's CSRF proof using Laravel's web middleware protocol. Browser clients can copy the fresh XSRF-TOKEN cookie, URL-decoded, into X-XSRF-TOKEN. The current password is required on every request. This operation shares the Fortify profile-update limit of six attempts per minute per account. Responses are private and not stored by caches.
          */
         patch: operations["updateOwnProfile"];
         trace?: never;
@@ -177,6 +177,11 @@ export interface operations {
                     /** @description Trimmed and lowercased before validation. The normalized value is 3–32 characters and matches ^[a-z0-9][a-z0-9._-]*$. */
                     username: string;
                     /**
+                     * Format: email
+                     * @description Optional. Trimmed and lowercased before validation. A changed email follows Fortify verification and session revocation behavior.
+                     */
+                    email?: string;
+                    /**
                      * Format: password
                      * @description Current password, at most 72 bytes, with no NUL character.
                      */
@@ -185,7 +190,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Saved name and normalized username */
+            /** @description Saved name, normalized username, and current email */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -195,6 +200,10 @@ export interface operations {
                         data: {
                             name: string;
                             username: string;
+                            /** Format: email */
+                            email: string;
+                            /** @description Relative verification notice URL, only after an email change that requires verification. */
+                            verification_url?: string;
                         };
                     };
                 };
@@ -274,6 +283,7 @@ export interface operations {
                         errors: {
                             name?: components["schemas"]["FieldErrors"];
                             username?: components["schemas"]["FieldErrors"];
+                            email?: components["schemas"]["FieldErrors"];
                             current_password?: components["schemas"]["FieldErrors"];
                             profile?: components["schemas"]["FieldErrors"];
                         };
