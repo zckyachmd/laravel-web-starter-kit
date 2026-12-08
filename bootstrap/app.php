@@ -10,10 +10,12 @@ use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -34,6 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustHosts(subdomains: false);
         // This allowlisted, client-written cookie only controls error-page colors.
         $middleware->encryptCookies(except: ['starter_kit_appearance']);
+        $middleware->trimStrings(except: [fn (Request $request): bool => $request->is('api/v1/users')]);
         $middleware->redirectUsersTo('/dashboard');
         $middleware->prepend([RequestContext::class, ResolveDefaultLocale::class]);
         $middleware->redirectGuestsTo(fn () => Route::has('login') ? route('login') : null);
@@ -42,10 +45,30 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->dontFlash(['token', 'code', 'recovery_code', 'credential']);
         $shouldRenderJson = fn (Request $request) => $request->is('api/*') || $request->expectsJson();
 
+        $exceptions->render(function (Throwable $error, Request $request) {
+            if (! $request->is('api/v1/users') || $error instanceof HttpResponseException) {
+                return null;
+            }
+
+            $status = match (true) {
+                $error instanceof AuthenticationException => 401,
+                $error instanceof HttpExceptionInterface => $error->getStatusCode(),
+                default => 500,
+            };
+            $code = match ($status) {
+                401 => 'unauthenticated',
+                403 => 'forbidden',
+                404 => 'not_found',
+                default => $status >= 500 ? 'server_error' : 'http_error',
+            };
+
+            return response()->json(['code' => $code], $status, $error instanceof HttpExceptionInterface ? $error->getHeaders() : []);
+        });
+
         $exceptions->render(function (AuthenticationException $error, Request $request) use ($shouldRenderJson) {
             if (! Route::has('login')) {
                 return $shouldRenderJson($request)
-                    ? response()->json(['message' => __('app.unauthenticated')], 401)
+                    ? response()->json(['message' => __('auth.unauthenticated')], 401)
                     : response()->view('errors.401', [], 401);
             }
 

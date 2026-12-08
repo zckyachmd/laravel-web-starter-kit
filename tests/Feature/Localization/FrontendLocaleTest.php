@@ -7,6 +7,21 @@ use Tests\TestCase;
 
 class FrontendLocaleTest extends TestCase
 {
+    public function test_shared_component_labels_do_not_depend_on_preview_dictionaries(): void
+    {
+        foreach (['en', 'id'] as $locale) {
+            app()->setLocale($locale);
+            $label = __('ui.toast.dismiss');
+            $this->assertNotSame('ui.toast.dismiss', $label);
+            $this->blade('<x-composite.toast title="Notice" />')->assertSee($label);
+
+            $shared = require lang_path($locale.'/ui.php');
+            $productionWorkspace = require lang_path($locale.'/workspace.php');
+            $this->assertArrayNotHasKey('preview_context', $shared['shell']);
+            $this->assertArrayNotHasKey('listings', $productionWorkspace);
+        }
+    }
+
     public function test_english_and_indonesian_frontend_translation_ownership_matches(): void
     {
         $english = glob(lang_path('en/*.php')) ?: [];

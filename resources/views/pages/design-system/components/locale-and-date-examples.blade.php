@@ -1,18 +1,18 @@
 <section aria-labelledby="locale-heading" class="grid gap-4">
     <div class="grid gap-field">
-        <x-ui.heading id="locale-heading" level="2" size="title">{{ __('design-system.locale_examples') }}</x-ui.heading>
-        <x-ui.text tone="muted">{{ __('design-system.locale_description') }}</x-ui.text>
+        <x-ui.heading id="locale-heading" level="2" size="title">{{ __('design-system.locale.locale_examples') }}</x-ui.heading>
+        <x-ui.text tone="muted">{{ __('design-system.locale.locale_description') }}</x-ui.text>
     </div>
     <div class="grid gap-5 sm:grid-cols-2 sm:gap-7">
         <div lang="en" class="grid content-start gap-2">
             <x-ui.badge variant="outline" class="w-fit">English</x-ui.badge>
-            <x-ui.label>{{ __('design-system.long_label', [], 'en') }}</x-ui.label>
-            <x-ui.text size="sm" tone="muted">{{ __('design-system.long_translation', [], 'en') }}</x-ui.text>
+            <x-ui.label>{{ __('design-system.locale.long_label', [], 'en') }}</x-ui.label>
+            <x-ui.text size="sm" tone="muted">{{ __('design-system.locale.long_translation', [], 'en') }}</x-ui.text>
         </div>
         <div lang="id" class="grid content-start gap-2">
             <x-ui.badge variant="outline" class="w-fit">Bahasa Indonesia</x-ui.badge>
-            <x-ui.label>{{ __('design-system.long_label', [], 'id') }}</x-ui.label>
-            <x-ui.text size="sm" tone="muted">{{ __('design-system.long_translation', [], 'id') }}</x-ui.text>
+            <x-ui.label>{{ __('design-system.locale.long_label', [], 'id') }}</x-ui.label>
+            <x-ui.text size="sm" tone="muted">{{ __('design-system.locale.long_translation', [], 'id') }}</x-ui.text>
         </div>
     </div>
 </section>

@@ -13,7 +13,7 @@
             <summary class="ds-sort-control" @if ($filtered) data-column-filter-active @endif>
                 {{ $slot }}
                 <x-ui.icon :name="$direction !== 'none' ? $icon : ($filtered || ! $href ? 'filter' : 'chevron-down')" size="sm" />
-                @if ($filtered)<span class="sr-only">{{ __('ui.table_filter_active') }}</span>@endif
+                @if ($filtered)<span class="sr-only">{{ __('ui.table.filter_active') }}</span>@endif
             </summary>
             {{ $filter }}
         </details>

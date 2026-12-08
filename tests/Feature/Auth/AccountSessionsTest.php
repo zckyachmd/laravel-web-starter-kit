@@ -59,7 +59,7 @@ class AccountSessionsTest extends TestCase
             ->assertRedirect($confirmation)->assertSessionHasErrors('confirmed');
         $this->get($confirmation)->assertOk()->assertSeeInOrder([
             'id="confirm-device-session-description"', 'data-account-confirmation-error', 'name="session_reference"',
-        ], false)->assertSee(__('account.security.confirmation_failed'));
+        ], false)->assertSee(__('account-security.confirmation_failed'));
         $this->deleteJson($destroy, ['session_reference' => $this->reference($target)])
             ->assertUnprocessable()->assertJsonValidationErrors('confirmed');
 

@@ -44,11 +44,11 @@ class DesignSystemTest extends TestCase
             ->assertSee('data-preview-brand', false)
             ->assertSee('popovertarget="preview-preferences"', false)
             ->assertSee('popovertarget="preview-language"', false)
-            ->assertSee(__('design-system.long_label', [], 'en'))
-            ->assertSee(__('design-system.long_label', [], 'id'))
+            ->assertSee(__('design-system.locale.long_label', [], 'en'))
+            ->assertSee(__('design-system.locale.long_label', [], 'id'))
             ->assertSee(__('ui.required'))
             ->assertDontSee('design-system.')
-            ->assertDontSee('workspace.listings.')
+            ->assertDontSee('workspace-preview.listings.')
             ->assertDontSee('ui.date.')
             ->assertSee('role="switch"', false)
             ->assertSee('data-ui-select', false)
@@ -96,7 +96,7 @@ class DesignSystemTest extends TestCase
         $this->get('/__dev/design-system?category=two')
             ->assertOk()
             ->assertSee('<option value="two" selected>', false)
-            ->assertSee(__('design-system.preview_result', ['workspace' => __('design-system.option_two')]));
+            ->assertSee(__('design-system.specimen.preview_result', ['workspace' => __('design-system.forms.option_two')]));
 
         $this->get('/__dev/design-system?category=%3Cscript%3E')
             ->assertOk()

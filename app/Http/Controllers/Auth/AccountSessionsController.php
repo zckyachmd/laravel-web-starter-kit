@@ -163,10 +163,10 @@ class AccountSessionsController
         };
 
         return match (true) {
-            $browser !== null && $platform !== null => __('account.sessions.device', ['browser' => $browser, 'platform' => $platform]),
+            $browser !== null && $platform !== null => __('account-security.sessions.device', ['browser' => $browser, 'platform' => $platform]),
             $browser !== null => $browser,
             $platform !== null => $platform,
-            default => __('account.sessions.unknown'),
+            default => __('account-security.sessions.unknown'),
         };
     }
 }

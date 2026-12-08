@@ -34,12 +34,12 @@ class AuthenticationFactorsTest extends TestCase
             ->assertDontSee('data-passkey-form', false)
             ->assertDontSee('/__dev/auth');
         $this->get('/login/passkey?lang=id')->assertOk()
-            ->assertSee(__('auth-factors.passkey_login', [], 'id'))
-            ->assertSee(__('auth-factors.use_password', [], 'id'))
+            ->assertSee(__('auth-screens.passkey.title', [], 'id'))
+            ->assertSee(__('auth-screens.passkey.use_password', [], 'id'))
             ->assertSee('data-passkey-form', false)
             ->assertSee(route('passkey.login-options'))
             ->assertSee(route('passkey.login'));
-        $this->get('/login/passkey?lang=en')->assertOk()->assertSee(__('auth-factors.sign_in_continue', [], 'en'));
+        $this->get('/login/passkey?lang=en')->assertOk()->assertSee(__('auth-screens.passkey.continue', [], 'en'));
         $this->get('/two-factor-challenge')->assertRedirect('/login');
         $this->get('/account/security')->assertRedirect('/login');
 
@@ -48,7 +48,7 @@ class AuthenticationFactorsTest extends TestCase
         $this->get('/account/preferences')->assertOk()->assertSee(route('account.security'));
         $this->get('/account/security')->assertRedirect('/user/confirm-password');
         $this->post('/user/confirm-password', ['password' => self::PASSWORD])->assertRedirect('/account/security');
-        $this->get('/account/security')->assertOk()->assertSee(__('auth-factors.passkey_add'))->assertSee(__('auth-factors.totp_enable'))
+        $this->get('/account/security')->assertOk()->assertSee(__('account-security.passkeys.add'))->assertSee(__('account-security.authenticator.enable'))
             ->assertSee(route('account.security.passkeys.create'))->assertDontSee('data-passkey-form', false);
         $this->get(route('account.security.passkeys.create'))->assertOk()
             ->assertSee('data-account-passkey-wizard', false)

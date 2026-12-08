@@ -1,0 +1,350 @@
+openapi: 3.1.0
+info:
+  title: Users directory API
+  version: 1.0.0
+  description: Draft HTTP contract for the opt-in protected Users directory (issue #64).
+servers:
+  - url: /
+    description: Same origin as the Users directory page.
+paths:
+  /api/v1/users:
+    get:
+      operationId: listUsers
+      summary: List directory users
+      description: |
+        This read-only endpoint is available in internal and hybrid deployments
+        when the Users pilot is enabled. The server checks availability first.
+        It then requires the application's existing same-origin authenticated
+        session, account eligibility (including email verification when enabled),
+        and both the access-admin and users.view permissions. The deployment
+        owns the existing session cookie name and format. Browser clients use
+        the credentials already attached to same-origin requests.
+
+        The endpoint responds with JSON, including errors. Send filters as
+        optional scalar query parameters. Empty values are treated as omitted;
+        search text is trimmed before validation. Unknown query keys are ignored
+        and excluded from canonical query context. Malformed values for known
+        parameters (including array forms) return 422.
+
+        Filters combine with AND. Search matches a literal substring of name,
+        username, or email. A role filter matches membership in that role.
+        Results use the requested sort and direction, with users who have never
+        signed in appearing last when sorting by last login in either direction.
+        Ties use the internal user ID in ascending order. Page-number pagination
+        applies this order to the current filtered result set.
+
+        The response uses UTC timestamps and language-neutral keys. Clients
+        localize labels and errors and format timestamps using their existing
+        language and time-zone preferences (English or Indonesian for labels).
+
+        Example requests corresponding to the response examples below:
+
+        ```http
+        GET /api/v1/users?status=active&role=user&sort=last_login&per_page=25 HTTP/1.1
+        Accept: application/json
+        ```
+
+        ```http
+        GET /api/v1/users?q=Missing%20sample&page=3 HTTP/1.1
+        Accept: application/json
+        ```
+
+        ```http
+        GET /api/v1/users?q=Rina&status=paused&role=user&per_page=500&page=3 HTTP/1.1
+        Accept: application/json
+        ```
+      parameters:
+        - name: q
+          in: query
+          description: Literal substring search across name, username, and email.
+          schema:
+            $ref: '#/components/schemas/Search'
+        - name: status
+          in: query
+          description: Omit to include both active and inactive users.
+          schema:
+            $ref: '#/components/schemas/StatusFilter'
+        - name: role
+          in: query
+          description: Omit to include users regardless of role membership.
+          schema:
+            $ref: '#/components/schemas/RoleFilter'
+        - name: sort
+          in: query
+          description: Defaults to name.
+          schema:
+            $ref: '#/components/schemas/Sort'
+        - name: dir
+          in: query
+          description: Defaults to desc for last_login and asc for name.
+          schema:
+            $ref: '#/components/schemas/SortDirection'
+        - name: per_page
+          in: query
+          description: Defaults to 10.
+          schema:
+            $ref: '#/components/schemas/PageSize'
+        - name: page
+          in: query
+          description: A valid page past the last page resolves to the last page.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+            default: 1
+      responses:
+        '200':
+          description: The requested page, or the last page if the requested page is past it.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDirectoryPage'
+              examples:
+                filtered:
+                  value:
+                    data:
+                      - uuid: 6b70a873-be0b-4c57-a917-804a8751c744
+                        name: Rina Sample
+                        email: rina@example.test
+                        is_active: true
+                        roles: [user]
+                        last_login_at: '2026-12-02T09:30:00Z'
+                      - uuid: 13117000-a784-4344-9f54-e92d4bdab526
+                        name: Dimas Sample
+                        email: dimas@example.test
+                        is_active: true
+                        roles: [user]
+                        last_login_at: null
+                    pagination:
+                      page: 1
+                      per_page: 25
+                      last_page: 1
+                      total: 2
+                    query:
+                      status: active
+                      role: user
+                      sort: last_login
+                      per_page: 25
+                empty:
+                  summary: A page past the end of an empty result resolves to page one
+                  value:
+                    data: []
+                    pagination:
+                      page: 1
+                      per_page: 10
+                      last_page: 1
+                      total: 0
+                    query:
+                      q: Missing sample
+        '401':
+          description: The session is missing, expired, or invalidated.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unauthenticated'
+              example:
+                code: unauthenticated
+        '403':
+          description: The authenticated account fails an eligibility or permission check.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Forbidden'
+              example:
+                code: forbidden
+        '404':
+          description: The deployment mode or pilot setting makes the endpoint unavailable.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFound'
+              example:
+                code: not_found
+        '422':
+          description: |
+            One or more recognized query parameters are invalid. Use invalid_fields
+            for field-specific feedback. To retry, replace the original query with
+            canonical_query, which preserves independently valid filters, sort,
+            direction, and page size. It omits invalid, empty, and unknown parameters
+            as well as page, so pagination restarts at page one.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvalidQuery'
+              examples:
+                invalidFilters:
+                  value:
+                    code: invalid_query
+                    invalid_fields: [status, per_page]
+                    canonical_query:
+                      q: Rina
+                      role: user
+                invalidPage:
+                  value:
+                    code: invalid_query
+                    invalid_fields: [page]
+                    canonical_query: {}
+components:
+  headers:
+    NoStore:
+      description: The response must carry the no-store cache directive.
+      required: true
+      schema:
+        type: string
+        pattern: '(^|,)\s*no-store\s*(,|$)'
+        example: 'no-store, private'
+  schemas:
+    Search:
+      type: string
+      minLength: 1
+      maxLength: 100
+    StatusFilter:
+      type: string
+      enum: [active, inactive]
+    RoleFilter:
+      type: string
+      enum: [super-admin, admin, user]
+    Sort:
+      type: string
+      enum: [name, last_login]
+    SortDirection:
+      type: string
+      enum: [asc, desc]
+    PageSize:
+      type: integer
+      enum: [10, 25, 50]
+    DirectoryQueryContext:
+      type: object
+      additionalProperties: false
+      description: Explicit valid parameters after normalization, excluding page.
+      properties:
+        q:
+          $ref: '#/components/schemas/Search'
+        status:
+          $ref: '#/components/schemas/StatusFilter'
+        role:
+          $ref: '#/components/schemas/RoleFilter'
+        sort:
+          $ref: '#/components/schemas/Sort'
+        dir:
+          $ref: '#/components/schemas/SortDirection'
+        per_page:
+          $ref: '#/components/schemas/PageSize'
+    UserDirectoryPage:
+      type: object
+      additionalProperties: false
+      required: [data, pagination, query]
+      properties:
+        data:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/UserDirectoryRow'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+        query:
+          description: Combine with pagination.page to reconstruct the canonical query for this page.
+          $ref: '#/components/schemas/DirectoryQueryContext'
+    UserDirectoryRow:
+      type: object
+      additionalProperties: false
+      required: [uuid, name, email, is_active, roles, last_login_at]
+      properties:
+        uuid:
+          type: string
+          format: uuid
+          description: Public identifier used by the existing protected detail page.
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        is_active:
+          type: boolean
+        roles:
+          type: array
+          description: Assigned role keys in name order. Empty when there are no assignments.
+          uniqueItems: true
+          items:
+            type: string
+        last_login_at:
+          type: [string, 'null']
+          format: date-time
+          description: Last login as an RFC 3339 timestamp in UTC, or null if the user has never signed in.
+    Pagination:
+      type: object
+      additionalProperties: false
+      required: [page, per_page, last_page, total]
+      properties:
+        page:
+          type: integer
+          minimum: 1
+          maximum: 10000
+          description: Effective page after resolving requests past the last page.
+        per_page:
+          $ref: '#/components/schemas/PageSize'
+        last_page:
+          type: integer
+          minimum: 1
+          maximum: 10000
+          description: Highest navigable page. The filtered page count has a floor of one and is capped at 10000.
+        total:
+          type: integer
+          minimum: 0
+          description: Number of users matching the filters across the whole result set.
+    Unauthenticated:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code:
+          type: string
+          const: unauthenticated
+    Forbidden:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code:
+          type: string
+          const: forbidden
+    NotFound:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code:
+          type: string
+          const: not_found
+    InvalidQuery:
+      type: object
+      additionalProperties: false
+      required: [code, invalid_fields, canonical_query]
+      properties:
+        code:
+          type: string
+          const: invalid_query
+        invalid_fields:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            enum: [q, status, role, sort, dir, per_page, page]
+        canonical_query:
+          $ref: '#/components/schemas/DirectoryQueryContext'

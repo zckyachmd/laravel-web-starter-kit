@@ -37,7 +37,7 @@ class ProtectAuthenticationFactors
             // Enrollment must be acknowledged before Fortify's native active columns are written.
             if ($user instanceof User && $request->routeIs('two-factor.enable', 'two-factor.confirm', 'two-factor.qr-code', 'two-factor.secret-key')) {
                 $response = $request->expectsJson()
-                    ? response()->json(['message' => __('account.authenticator.use_account_enrollment')], 409)
+                    ? response()->json(['message' => __('account-security.authenticator.use_account_enrollment')], 409)
                     : to_route('account.security', status: 303);
 
                 return $response->header('Cache-Control', 'private, no-store');
@@ -45,7 +45,7 @@ class ProtectAuthenticationFactors
 
             if ($user instanceof User && $request->routeIs('two-factor.recovery-codes', 'two-factor.regenerate-recovery-codes')) {
                 $response = $request->expectsJson()
-                    ? response()->json(['message' => __('account.security.use_account_recovery')], 409)
+                    ? response()->json(['message' => __('account-security.recovery.use_dialog')], 409)
                     : to_route('account.security.recovery', status: 303);
 
                 return $response->header('Cache-Control', 'private, no-store');
@@ -124,7 +124,7 @@ class ProtectAuthenticationFactors
     {
         $key = 'auth.passkey_expires.'.$purpose;
         if ($request->isMethod('POST') && $request->session()->pull($key, 0) < now()->timestamp) {
-            return response()->json(['message' => __('auth-factors.expired')], 422);
+            return response()->json(['message' => __('auth-screens.passkey.expired')], 422);
         }
 
         $response = $next($request);

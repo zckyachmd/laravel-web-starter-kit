@@ -232,7 +232,7 @@ class DevDesignSystemController
             $fixtures[$id] = [
                 'id' => $id,
                 'name' => $name,
-                'description' => __('workspace.listings.fixture_description'),
+                'description' => __('workspace-preview.listings.fixture_description'),
                 'status' => $id % 4 === 0 ? 'archived' : 'active',
                 'updated' => sprintf('2026-11-%02d', $id),
                 'manageable' => $id !== 6,
@@ -245,7 +245,7 @@ class DevDesignSystemController
 
         if ($workspace) {
             $examples = [
-                1 => ['name' => 'Design Ops', 'category' => 'design', 'updated' => '2026-12-04', 'description' => __('workspace.design_detail')],
+                1 => ['name' => 'Design Ops', 'category' => 'design', 'updated' => '2026-12-04', 'description' => __('workspace-preview.directory.design_detail')],
                 2 => ['name' => 'Engineering', 'category' => 'product', 'updated' => '2026-12-04'],
                 3 => ['name' => 'Field Research', 'category' => 'research', 'updated' => '2026-12-03', 'status' => 'archived', 'owner' => 'M. Fikri', 'ownerInitials' => 'MF', 'visibility' => 'internal'],
                 4 => ['name' => 'Document Library', 'category' => 'operations', 'updated' => '2026-12-03', 'status' => 'active', 'owner' => 'Nina Putri', 'ownerInitials' => 'NP'],

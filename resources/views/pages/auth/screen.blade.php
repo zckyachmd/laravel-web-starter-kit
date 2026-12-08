@@ -41,7 +41,7 @@
     @if ($canConfirmWithPasskey)
         <div class="space-y-4" data-passkey-confirmation hidden>
             <x-pages::auth.components.passkey-form mode="confirm" />
-            <div class="auth-divider">{{ __('auth-factors.confirm_or_password') }}</div>
+            <div class="auth-divider">{{ __('auth-screens.passkey.or_password') }}</div>
         </div>
     @endif
 
@@ -85,13 +85,13 @@
 
     @if ($live && $screen === 'login' && Route::has('login.passkey'))
         <x-ui.button :href="route('login.passkey')" variant="outline" leading-icon="shield">
-            {{ __('auth-factors.passkey_login') }}
+            {{ __('auth-screens.passkey.title') }}
         </x-ui.button>
     @endif
 
     @if (! $live && isset($previewPasskeyUrl))
         <x-ui.button :href="$previewPasskeyUrl" variant="outline" leading-icon="shield">
-            {{ __('auth-factors.passkey_login') }}
+            {{ __('auth-screens.passkey.title') }}
         </x-ui.button>
     @endif
 

@@ -25,11 +25,20 @@ The workspace adapter supplies navigation and context to the admin layout. The D
 
 ## Translation ownership
 
-- `lang/{locale}/ui.php`: reusable wording for shared primitives and shell controls. Group related keys such as `keyboard`, `date`, and `shell` inside this file. Do not create a file for every component. Keep a string here only when it describes reusable behavior, not merely because its wording matches another feature.
-- `lang/{locale}/<feature>.php`: one file per feature with nested groups when needed, for example `workspace.listings`. Keep labels, validation, and messages that change with a business feature together. Shared components accept a caller-supplied label for feature wording.
-- `lang/{locale}/design-system.php`: catalog-only copy and specimen explanations. If a string is also used by a real feature or shared control, move it to that owner and reference it there.
-- At about **180 substantive lines, 100 leaf keys, or three separate owners**, review for a split. First use named groups; split only along an independent feature or layout boundary, not into many tiny files. Review new features against the rule rather than moving strings just to meet a line count.
-- Update EN and ID together. Keep the same file/key shape and named placeholders in both locales. Remove old keys after migrating call sites; the parity test guards key drift.
+Name files after the **owner**, not a route, partial, or individual button. Group related copy inside that file using `owner.section.key` (one named section is the default; add another only for a real subfeature). Do not mirror Blade folder nesting in `lang/`.
+
+| Owner | Where it belongs |
+| --- | --- |
+| Laravel/Fortify and shared auth errors | Keep framework key names in `auth.php`, `passwords.php` and any Laravel-owned dictionaries. Account-notice email structure lives at `auth.mail.*`, not public landing copy. |
+| Sign-in and challenge UI | `auth-screens.php` owns login/recovery screens and reusable passkey ceremony wording under `passkey`. Enrollment instructions belong to account security. |
+| Account self-service | `account.php` owns profile, avatar and preferences. `account-security.php` owns device sessions, 2FA enrollment, passkey management and recovery as named groups. |
+| Domain and layout | A stable feature such as `admin-users.php` owns its content; `workspace.php` owns production workspace navigation and headings. Public landing, errors and CLI installation keep their separate lifecycles. |
+| Reusable components | `ui.php` owns neutral component wording grouped by component family, e.g. `ui.table.range`, `ui.select.no_matches`, and `ui.toast.dismiss`. Caller-supplied labels stay with the feature; similar English alone is not a reason to share a key. |
+| Fixtures and catalog | `workspace-preview.php` and `design-system.php` own local sample data and explanations, grouped by example or family. Use these only inside preview paths or guarded preview branches. A shared component must not fall back to a preview dictionary. |
+
+- **Avoid both extremes.** For a new or shrinking file with fewer than roughly 10 leaf keys, first try a named group in its nearest owner. Retain small files when a framework contract, distinct delivery surface, or explicit module boundary warrants it. Do not create a `common.php`, `app.php`, or alternate UI dictionary as a dumping ground.
+- **Review, don't auto-split.** Around 180 substantive lines, 100 leaf keys, or three distinct owners triggers an ownership review, not a hard limit. First add readable groups. Split only at an independent feature or lifecycle boundary, as with account security and workspace fixtures. A large single-owner catalog can stay together with clear groups instead of a file per specimen.
+- **Keep EN and ID paired.** Change both languages, preserving key and placeholder sets, plural alternatives, and translated copy where the intent is unchanged. Update literal and dynamically built keys together, then remove replaced keys. Run `FrontendLocaleTest` plus affected page/component tests; when changing namespace boundaries, compare the resolved text in both locales and smoke-test real and preview surfaces.
 
 ## Font delivery
 

@@ -26,7 +26,7 @@ class ManageAuthenticatorEnrollment
                 ?? new PendingAuthenticatorEnrollment(['user_id' => $account->id]);
 
             if ($pending->exists && $pending->expires_at->isFuture() && $pending->auth_version === $account->auth_version) {
-                abort_unless(hash_equals($pending->session_hash, $this->sessionHash($sessionId)), 409, __('account.authenticator.other_session'));
+                abort_unless(hash_equals($pending->session_hash, $this->sessionHash($sessionId)), 409, __('account-security.authenticator.other_session'));
 
                 return;
             }
@@ -68,7 +68,7 @@ class ManageAuthenticatorEnrollment
             }
 
             if (! $this->provider->verify($this->secret($pending), $code)) {
-                throw ValidationException::withMessages(['code' => __('account.authenticator.invalid_code')])
+                throw ValidationException::withMessages(['code' => __('account-security.authenticator.invalid_code')])
                     ->errorBag('confirmTwoFactorAuthentication');
             }
 
@@ -152,7 +152,7 @@ class ManageAuthenticatorEnrollment
     private function lockedPending(User $account, string $sessionId, string $nonce): PendingAuthenticatorEnrollment
     {
         $pending = $this->query($account, lock: true);
-        abort_unless($pending && $this->belongsToSession($pending, $account, $sessionId) && hash_equals($pending->nonce, $nonce), 409, __('account.authenticator.expired'));
+        abort_unless($pending && $this->belongsToSession($pending, $account, $sessionId) && hash_equals($pending->nonce, $nonce), 409, __('account-security.authenticator.expired'));
 
         return $pending;
     }

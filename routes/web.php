@@ -63,19 +63,28 @@ if (Features::enabled(Features::twoFactorAuthentication())) {
 }
 
 $verified = Features::enabled(Features::emailVerification()) ? ['verified'] : [];
+$adminAccess = ['auth', ...$verified, 'can:'.SyncAccessCatalog::ADMIN_ACCESS];
+$directoryAccess = 'can:'.SyncAccessCatalog::USER_DIRECTORY;
 
 Route::middleware(['auth', ...$verified])->group(function (): void {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/help', [DashboardController::class, 'help'])->name('dashboard.help');
 });
 
-Route::prefix('admin')->name('admin.')->middleware(['auth', ...$verified, 'can:access-admin'])->group(function (): void {
+Route::prefix('admin')->name('admin.')->middleware($adminAccess)->group(function () use ($directoryAccess): void {
     Route::get('/', fn () => abort(404))->name('index');
-    Route::middleware('can:'.SyncAccessCatalog::USER_DIRECTORY)->group(function (): void {
+    Route::middleware($directoryAccess)->group(function (): void {
         Route::get('/users', [UserDirectoryController::class, 'index'])->name('users.index');
         Route::get('/users/{user}', [UserDirectoryController::class, 'show'])->whereUuid('user')->name('users.show');
     });
 });
+
+if (config('app.users_pilot') === true) {
+    Route::middleware([...$adminAccess, $directoryAccess])->group(function (): void {
+        Route::get('/api/v1/users', [UserDirectoryController::class, 'json'])->name('api.v1.users.index');
+        Route::view('/admin/pilot/users', 'pages.admin.users.pilot')->name('admin.pilot.users.index');
+    });
+}
 
 Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->group(function (): void {
     Route::redirect('/', '/account/profile')->name('index');
