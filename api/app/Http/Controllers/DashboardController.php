@@ -11,6 +11,14 @@ class DashboardController
         return view('pages.workspace.dashboard.index', ['logoutUrl' => route('logout')]);
     }
 
+    public function pilot(): View
+    {
+        return view('pages.workspace.dashboard.index', [
+            'logoutUrl' => route('logout'),
+            'dashboardPilot' => true,
+        ]);
+    }
+
     public function help(): View
     {
         return view('pages.workspace.help.index', ['logoutUrl' => route('logout')]);
