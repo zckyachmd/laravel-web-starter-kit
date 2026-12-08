@@ -283,10 +283,16 @@
     text-align: center;
 }
 
-.auth-challenge-navigation > a.ui-button {
+.auth-challenge-navigation:not(.auth-challenge-navigation--recovery) > a.ui-button {
     min-block-size: 3rem;
     padding: 0.625rem 1rem;
     line-height: 1.4;
+}
+
+/* Match the primary verification control while letting enlarged text wrap. */
+.auth-challenge-navigation--recovery > a.ui-button {
+    inline-size: 100%;
+    padding-block: 0.25rem;
 }
 
 @media (max-width: 32rem) {

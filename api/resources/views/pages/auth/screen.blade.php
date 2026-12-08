@@ -116,8 +116,9 @@
     @endif
 
     @if ($challengeNavigation)
-        <nav class="auth-challenge-navigation" aria-label="{{ __('auth-screens.links.verification_navigation') }}">
-            <x-ui.button :href="$navigation['url']" variant="outline" leading-icon="key">{{ $navigation['label'] }}</x-ui.button>
+        <nav @class(['auth-challenge-navigation', 'auth-challenge-navigation--recovery' => $screen === 'recovery-code'])
+            aria-label="{{ __('auth-screens.links.verification_navigation') }}">
+            <x-ui.button :href="$navigation['url']" variant="outline" :size="$screen === 'recovery-code' ? 'lg' : 'md'" leading-icon="key">{{ $navigation['label'] }}</x-ui.button>
             <form method="post" action="{{ $cancelAction }}">
                 @csrf
                 <x-ui.button variant="ghost" type="submit">{{ __('auth-screens.links.back_to_login') }}</x-ui.button>
