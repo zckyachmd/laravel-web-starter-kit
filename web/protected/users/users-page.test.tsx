@@ -91,6 +91,8 @@ test('applies filters and sorting, pages, then restores URL and controls with br
     const filterRequest: Request = requests.mock.calls[requests.mock.calls.length - 1][0];
 
     const next = screen.getByRole('button', { name: 'Next' });
+    // Setting page size starts a navigation; pagination is intentionally disabled until it settles.
+    await waitFor(() => expect(next.getAttribute('aria-disabled')).toBe('false'));
     next.focus();
     fireEvent.click(next);
     await screen.findByText('Dimas Sample');

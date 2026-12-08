@@ -37,6 +37,7 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
     };
 
     function go(query: UsersQuery, replace = false) {
+        focusResult.current = false;
         const search = usersSearch(query);
         setEdits({ key: '', fields: {} });
 
@@ -82,11 +83,15 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
             : copy[result.kind];
 
     useEffect(() => {
-        if (!pending && focusResult.current) {
+        if (pending || result.kind !== 'ready' || !focusResult.current) return;
+
+        const target = document.querySelector<HTMLElement>('.pilot-users .ds-table-region')
+            ?? document.getElementById('pilot-users-results-status');
+        if (target) {
+            target.focus();
             focusResult.current = false;
-            document.querySelector<HTMLElement>('.pilot-users .ds-table-region')?.focus();
         }
-    }, [pending]);
+    }, [pending, result]);
 
     return (
         <section className="ds-card pilot-users user-directory">
@@ -145,7 +150,7 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
                 {result.kind === 'ready' && page?.data.length ? <p className="sr-only" id="pilot-users-results-status" role="status">{pending ? copy.loading : message}</p> : null}
                 {result.kind !== 'ready' || !page || page.data.length === 0 ? (
                     <div className="ds-table-region__empty">
-                        <p className={result.kind === 'ready' ? 'ui-text ui-text--muted' : 'pilot-users__error'} id="pilot-users-results-status" role="status">{pending ? copy.loading : message}</p>
+                        <p className={result.kind === 'ready' ? 'ui-text ui-text--muted' : 'pilot-users__error'} id="pilot-users-results-status" role="status" tabIndex={-1}>{pending ? copy.loading : message}</p>
                         {result.kind === 'expired' && <a className={buttonVariants('outline')} href={location.pathname + location.search}>{copy.signIn}</a>}
                         {['error', 'unavailable'].includes(result.kind) && <Button variant="outline" onClick={() => {
                             focusResult.current = true;
