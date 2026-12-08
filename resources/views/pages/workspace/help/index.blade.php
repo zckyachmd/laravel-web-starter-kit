@@ -6,7 +6,7 @@
         <div class="grid gap-field">
             <x-ui.text>{{ __('workspace.help_description') }}</x-ui.text>
             @if ($preview ?? false)
-                <x-ui.text tone="muted">{{ __('workspace.fixture_note') }}</x-ui.text>
+                <x-ui.text tone="muted">{{ __('workspace-preview.dashboard.fixture_note') }}</x-ui.text>
             @endif
         </div>
     </x-composite.card>

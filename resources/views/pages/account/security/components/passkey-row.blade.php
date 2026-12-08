@@ -14,26 +14,26 @@
                 <strong class="account-passkey-entry__name">{{ $passkey->name }}</strong>
                 <span class="account-passkey-entry__meta">
                     @if ($used)
-                        {{ __('auth-factors.passkey_used') }} · <time datetime="{{ $used->toAtomString() }}">{{ $used->translatedFormat('j M Y, H:i') }}</time>
+                        {{ __('account-security.passkeys.used') }} · <time datetime="{{ $used->toAtomString() }}">{{ $used->translatedFormat('j M Y, H:i') }}</time>
                     @else
-                        {{ __('auth-factors.passkey_unused') }}
+                        {{ __('account-security.passkeys.unused') }}
                     @endif
                 </span>
             </span>
             <span class="account-passkey-entry__manage">
-                {{ __('auth-factors.passkey_manage') }}
+                {{ __('account-security.passkeys.manage') }}
                 <x-ui.icon name="chevron-down" size="sm" />
             </span>
         </summary>
         <div class="account-passkey-entry__body">
             @if ($created)
-                <x-ui.text size="sm" tone="muted">{{ __('auth-factors.passkey_created') }} · <time datetime="{{ $created->toAtomString() }}">{{ $created->translatedFormat('j M Y, H:i') }}</time></x-ui.text>
+                <x-ui.text size="sm" tone="muted">{{ __('account-security.passkeys.created') }} · <time datetime="{{ $created->toAtomString() }}">{{ $created->translatedFormat('j M Y, H:i') }}</time></x-ui.text>
             @endif
             <form class="auth-form" method="post" action="{{ route('account.security.passkeys.update', $passkey) }}">
                 @csrf
                 @method('PATCH')
                 <div class="auth-field">
-                    <x-ui.label :for="'passkey-label-'.$passkey->id">{{ __('auth-factors.passkey_name') }}</x-ui.label>
+                    <x-ui.label :for="'passkey-label-'.$passkey->id">{{ __('account-security.passkeys.name') }}</x-ui.label>
                     <x-ui.input :id="'passkey-label-'.$passkey->id" name="name" required maxlength="100"
                         :value="$renameErrors->any() && is_string(old('name')) ? old('name') : $passkey->name"
                         :error="$renameErrors->first('name')" />
@@ -42,9 +42,9 @@
                     @endif
                 </div>
                 <div class="account-security-inline-actions">
-                    <x-ui.button type="submit" size="sm">{{ __('auth-factors.passkey_save_name') }}</x-ui.button>
+                    <x-ui.button type="submit" size="sm">{{ __('account-security.passkeys.save_name') }}</x-ui.button>
                     <x-ui.button :href="route('account.security.passkeys.remove.confirm', $passkey)" variant="outline" size="sm"
-                        :aria-label="__('auth-factors.passkey_remove_named', ['name' => $passkey->name])">{{ __('auth-factors.passkey_remove') }}</x-ui.button>
+                        :aria-label="__('account-security.passkeys.remove_named', ['name' => $passkey->name])">{{ __('account-security.passkeys.remove') }}</x-ui.button>
                 </div>
             </form>
         </div>

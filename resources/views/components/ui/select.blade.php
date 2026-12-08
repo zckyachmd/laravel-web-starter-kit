@@ -42,7 +42,7 @@
                     autocomplete="off"
                     autocapitalize="none"
                     spellcheck="false"
-                    placeholder="{{ __('ui.select_search_placeholder') }}"
+                    placeholder="{{ __('ui.select.search_placeholder') }}"
                     hidden
                 >
                 <x-ui.icon name="search" class="ui-select__search-mark" size="sm" />
@@ -66,7 +66,7 @@
         <div class="ui-select__popup" data-ui-select-popup hidden>
             <div class="ui-select__listbox" data-ui-select-listbox role="listbox"></div>
             @if ($searchable)
-                <p class="ui-select__empty" data-ui-select-empty data-message="{{ __('ui.select_no_matches') }}" role="status"></p>
+                <p class="ui-select__empty" data-ui-select-empty data-message="{{ __('ui.select.no_matches') }}" role="status"></p>
             @endif
         </div>
     @endunless

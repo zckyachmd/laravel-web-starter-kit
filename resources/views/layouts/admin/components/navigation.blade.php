@@ -13,7 +13,7 @@
                                 <span>{{ $link['label'] }}</span>
                             </a>
                         @else
-                            <span class="app-shell-nav__link" aria-disabled="true" title="{{ __('workspace.preview_only') }}">
+                            <span class="app-shell-nav__link" aria-disabled="true" title="{{ __('workspace-preview.navigation.preview_only') }}">
                                 <x-ui.icon :name="$link['icon']" />
                                 <span>{{ $link['label'] }}</span>
                             </span>

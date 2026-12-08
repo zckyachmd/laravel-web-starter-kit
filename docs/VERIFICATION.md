@@ -1,5 +1,20 @@
 # Verification and performance
 
+## Local QA
+
+From a separate review checkout without `.env` or `.env.testing` (leave both in your active checkout), with PHP, PDO MySQL, MySQL Server 8.4 and the project dependencies already installed, run:
+
+```sh
+bash scripts/qa-local.sh quick --filter DatabaseInfrastructureTest
+bash scripts/qa-local.sh full
+```
+
+Omit `--filter` to run the whole PHP suite in quick mode. Full mode also runs the Vite build (requires Node/npm and installed npm dependencies), Pint in check mode, PHPStan and the design-system contract check. Both modes stop at the first failing step. Set `MYSQL_BIN_DIR` to an absolute MySQL bin directory and `PHP_BIN` to a PHP command name or absolute executable path if the desired versions are off `PATH`.
+
+Each run creates only the application schema `starter_kit_test` in a fresh MySQL instance with a private Unix socket and TCP disabled. The runner overrides the test connection and Laravel's config-cache path for its child processes and leaves `.env` and the existing config cache untouched. It cleans up its instance and temp directory on exit and catchable termination signals. Run in a scratch copy for isolated build output. Without installed dependencies, use `bash -n scripts/qa-local.sh` for syntax validation.
+
+Playwright browser coverage and visual review remain separate gates. CI still verifies the reviewed revision, including platform requirements, dependency audits and secret scanning. Local QA uses installed tools and packages.
+
 ## React pilot gate (planned)
 
 [M03-04](M03-04.md) defines the deployment-mode matrix, contract tests and visual/behavioral evidence required before any wider React adoption. Do not treat the documentation PR as implementation evidence. Test the same FE build against Laravel and a contract-compatible mock, and retain all current Blade checks. Keep captures local/cloud and record results against the exact reviewed commit. Runtime API conformance is reproducible with `npm run api:validate:mock`; use `USERS_API_URL=... npm run api:validate:live` for the disposable Laravel endpoint. The live command accepts an optional `USERS_API_COOKIE` environment value and never writes credentials to the repository.
@@ -20,6 +35,12 @@ The visual baseline gate is separate from CI. Pair actual screenshots of product
 
 ## Test strategy
 Unit tests for domain rules; feature tests for routes, auth, config states, validation, listing URL state and audit; integration tests for DB, Fortify/passkeys, packages, local file access, queue context, cache invalidation, actual backup/restore; browser E2E with Playwright for user journeys including back/forward, cancellation, stale/error states and touch/keyboard; WCAG checks (automated plus manual), visual regression on critical layouts/components, EN/ID translation parity; fresh install and reference module extension. Test supported DB engines only and explicitly name them. Test Chromium/Firefox/WebKit, representative widths from DESIGN.md, real supported devices/browser ceremony for passkeys as necessary. Do not represent browser emulation as real hardware verification. Emails verify HTML/plain text, language, link validity, basic client rendering. For error pages simulate DB/cache/storage unavailable. CI: Pint, static analysis, tests, frontend build, dependency audit, secret scanning; browser and heavier benchmarks can be separate/manual release checks to keep routine CI economical. Actual commands and versions recorded in M01.
+
+### Test file layout
+
+Keep one domain folder immediately below each suite: `tests/Feature/<Module>`, `tests/Unit/<Module>`, or `tests/browser/<module>`. Keep small cross-cutting infrastructure checks in Foundation rather than creating one-off folders. Choose the module that owns the behavior being verified, including when a test exercises several layers. For example, session lifecycle belongs to Auth, profile records belong to Account, and reusable controls belong to DesignSystem. Use PascalCase for PHPUnit module folders and match the namespace to the directory (for example, `Tests\Feature\Account`). Keep PHPUnit filenames ending in `Test.php`. Use kebab-case for browser module folders and spec filenames.
+
+Keep shared PHPUnit setup in `tests/TestCase.php` and `tests/bootstrap.php`, fixture data in `tests/Fixtures`, and tooling checks in `tests/scripts`. When moving a test, update explicit paths in CI, scripts, and docs, and check paths resolved relative to the test file.
 
 ## Performance requirements
 - SQL performs filtering/sorting/pagination; allowlisted bounded params, deterministic tie-breaker, indexes based on actual plans, relevant columns, eager loading, no query per row/component. Measure wildcard search and deep pagination; use cursor only when justified. Short transactions, concurrency constraints, batch log pruning.

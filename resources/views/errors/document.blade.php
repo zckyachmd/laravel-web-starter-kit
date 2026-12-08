@@ -1,7 +1,7 @@
 @php
     $locale = config('app.locale') === 'id' ? 'id' : 'en';
     $brand = config('app.name') ?: 'Laravel';
-    $heading = $status === 401 ? __('app.unauthenticated', [], $locale) : __('errors.'.$messageKey.'.title', [], $locale);
+    $heading = $status === 401 ? __('auth.unauthenticated', [], $locale) : __('errors.'.$messageKey.'.title', [], $locale);
     $theme = request()->attributes->get('account.theme') ?? request()->cookie('starter_kit_appearance');
     $theme = in_array($theme, ['system', 'light', 'dark'], true) ? $theme : 'system';
     $reference = \Illuminate\Support\Facades\Context::get('request_id');

@@ -7,15 +7,15 @@
     $events = [
         ['label' => 'access_updated', 'actor' => 'Alya Maulana', 'time' => '10.24', 'icon' => 'shield'],
         ['label' => 'design_updated', 'actor' => 'Raka Aditya', 'time' => '09.19', 'icon' => 'layers'],
-        ['label' => 'research_archived', 'actor' => 'M. Fikri', 'time' => __('workspace.yesterday'), 'icon' => 'archive'],
+        ['label' => 'research_archived', 'actor' => 'M. Fikri', 'time' => __('workspace-preview.dashboard.yesterday'), 'icon' => 'archive'],
     ];
     $metrics = [
-        ['label' => __('workspace.total'), 'value' => 12, 'description' => __('workspace.total_note'), 'icon' => 'layers'],
-        ['label' => __('workspace.active'), 'value' => 9, 'description' => __('workspace.active_note'), 'icon' => 'activity'],
-        ['label' => __('workspace.archived'), 'value' => 3, 'description' => __('workspace.archived_note'), 'icon' => 'archive'],
-        ['label' => __('workspace.access_changes'), 'value' => $accessTotal, 'description' => __('workspace.week_note'), 'icon' => 'shield'],
+        ['label' => __('workspace-preview.dashboard.total'), 'value' => 12, 'description' => __('workspace-preview.dashboard.total_note'), 'icon' => 'layers'],
+        ['label' => __('workspace-preview.dashboard.active'), 'value' => 9, 'description' => __('workspace-preview.dashboard.active_note'), 'icon' => 'activity'],
+        ['label' => __('workspace-preview.dashboard.archived'), 'value' => 3, 'description' => __('workspace-preview.dashboard.archived_note'), 'icon' => 'archive'],
+        ['label' => __('workspace-preview.dashboard.access_changes'), 'value' => $accessTotal, 'description' => __('workspace-preview.dashboard.week_note'), 'icon' => 'shield'],
     ];
-    $days = [__('workspace.mon'), __('workspace.tue'), __('workspace.wed'), __('workspace.thu'), __('workspace.fri'), __('workspace.sat'), __('workspace.sun')];
+    $days = [__('workspace-preview.dashboard.mon'), __('workspace-preview.dashboard.tue'), __('workspace-preview.dashboard.wed'), __('workspace-preview.dashboard.thu'), __('workspace-preview.dashboard.fri'), __('workspace-preview.dashboard.sat'), __('workspace-preview.dashboard.sun')];
     $chartPath = function (array $series): string {
         $lastX = 8;
         $lastY = 96 - $series[0] * 7;
