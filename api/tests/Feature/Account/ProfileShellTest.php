@@ -32,7 +32,8 @@ class ProfileShellTest extends TestCase
 
     public function test_shell_bootstrap_is_session_authenticated_and_does_not_expose_users_to_non_admins(): void
     {
-        $guest = $this->getJson('/api/v1/account/profile-shell')->assertUnauthorized();
+        $guest = $this->get('/api/v1/account/profile-shell')->assertUnauthorized()
+            ->assertExactJson(['code' => 'unauthenticated']);
         $this->assertTrue($guest->headers->hasCacheControlDirective('no-store'));
 
         $member = User::factory()->create(['name' => 'Private Shell Name'])->assignRole(SyncAccessCatalog::USER);
@@ -43,7 +44,7 @@ class ProfileShellTest extends TestCase
             ->assertJsonPath('data.csrf_token', session()->token());
 
         $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
-        $this->assertEqualsCanonicalizing(['workspace.title', 'workspace.resources'], array_column($response->json('data.navigation'), 'label'));
+        $this->assertEqualsCanonicalizing([__('workspace.title'), __('workspace.resources')], array_column($response->json('data.navigation'), 'label'));
         $this->assertFalse(collect($response->json('data.navigation'))->contains(fn (array $group): bool => collect($group['links'])->contains(fn (array $link): bool => str_contains($link['url'], '/admin/users'))));
     }
 
@@ -51,7 +52,8 @@ class ProfileShellTest extends TestCase
     {
         $limited = User::factory()->create()->givePermissionTo(Permission::findByName(SyncAccessCatalog::ADMIN_ACCESS, 'web'));
         $this->actingAs($limited)->getJson('/api/v1/account/profile-shell')->assertOk()
-            ->assertJsonMissingPath('data.navigation.1');
+            ->assertJsonPath('data.navigation.1.label', __('workspace.resources'))
+            ->assertJsonMissing(['url' => route('admin.users.index', absolute: false)]);
 
         $admin = User::factory()->create()->assignRole(SyncAccessCatalog::ADMIN);
         $this->actingAs($admin)->getJson('/api/v1/account/profile-shell')->assertOk()
@@ -59,6 +61,8 @@ class ProfileShellTest extends TestCase
             ->assertJsonPath('data.navigation.1.links.0.url', route('admin.users.index', absolute: false));
 
         $unverified = User::factory()->unverified()->create()->assignRole(SyncAccessCatalog::ADMIN);
-        $this->actingAs($unverified)->getJson('/api/v1/account/profile-shell')->assertForbidden();
+        $forbidden = $this->actingAs($unverified)->get('/api/v1/account/profile-shell')->assertForbidden()
+            ->assertExactJson(['code' => 'forbidden']);
+        $this->assertTrue($forbidden->headers->hasCacheControlDirective('no-store'));
     }
 }
