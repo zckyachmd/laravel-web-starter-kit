@@ -283,7 +283,18 @@
     text-align: center;
 }
 
-@media (max-width: 26rem) {
-    .auth-challenge-navigation { display: grid; grid-template-columns: minmax(0, 1fr); }
+.auth-challenge-navigation > a.ui-button {
+    min-block-size: 3rem;
+    padding: 0.625rem 1rem;
+    line-height: 1.4;
+}
+
+@media (max-width: 32rem) {
+    .auth-challenge-navigation {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.625rem;
+    }
+
     .auth-challenge-navigation .ui-button { inline-size: 100%; }
 }
