@@ -65,17 +65,22 @@ test('applies filters and sorting, pages, then restores URL and controls with br
     fireEvent.change(search, { target: { value: ' Sample ' } });
     fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'active' } });
     fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'user' } });
-    fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'last_login:desc' } });
-    fireEvent.change(screen.getByLabelText('Rows per page'), { target: { value: '25' } });
 
     const apply = screen.getByRole('button', { name: 'Apply filters' });
     apply.focus();
     fireEvent.click(apply);
     await screen.findByText('Rina Sample');
+    fireEvent.click(screen.getByRole('button', { name: 'Last sign-in' }));
+    await screen.findByText('Rina Sample');
+    const pageSize = screen.getByLabelText('Rows per page');
+    pageSize.focus();
+    fireEvent.change(pageSize, { target: { value: '25' } });
+    await screen.findByText('Rina Sample');
     const filters = '?dir=desc&per_page=25&q=Sample&role=user&sort=last_login&status=active';
     expect(location.search).toBe(filters);
-    expect(document.activeElement).toBe(apply);
+    expect(document.activeElement).toBe(pageSize);
     expect(screen.getByRole('columnheader', { name: 'Last sign-in' }).getAttribute('aria-sort')).toBe('descending');
+    const filterRequest: Request = requests.mock.calls[requests.mock.calls.length - 1][0];
 
     const next = screen.getByRole('button', { name: 'Next' });
     next.focus();
@@ -86,18 +91,21 @@ test('applies filters and sorting, pages, then restores URL and controls with br
     expect(document.activeElement).toBe(next);
 
     window.history.back();
-    await screen.findByText('Rina Sample');
-    expect(location.search).toBe(filters);
+    await waitFor(() => expect(location.search).toBe(filters));
     expect((search as HTMLInputElement).value).toBe('Sample');
     window.history.back();
+    await waitFor(() => expect(location.search).toBe('?dir=desc&q=Sample&role=user&sort=last_login&status=active'));
+    window.history.back();
+    await waitFor(() => expect(location.search).toBe('?q=Sample&role=user&status=active'));
+    window.history.back();
+    await waitFor(() => expect(location.search).toBe('?page=2'));
     await screen.findByText('Dimas Sample');
-    expect(location.search).toBe('?page=2');
     expect((search as HTMLInputElement).value).toBe('');
     window.history.forward();
     await screen.findByText('Rina Sample');
     expect((search as HTMLInputElement).value).toBe('Sample');
 
-    const [request] = requests.mock.calls[1];
+    const request = filterRequest;
     expect(request.method).toBe('GET');
     expect(request.headers.get('Accept')).toBe('application/json');
     expect(new URL(request.url).origin + new URL(request.url).pathname).toBe(mockOrigin + '/api/v1/users');
@@ -136,9 +144,9 @@ test('retries a failed request and offers a full-page sign-in recovery after a 4
     retry.focus();
     fireEvent.click(retry);
     await screen.findByText('Rina Sample');
-    expect(document.activeElement).toBe(retry);
+    expect(document.activeElement?.classList.contains('ds-table-region')).toBe(true);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Muat ulang hasil' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Masuk terakhir' }));
     expect(await screen.findByRole('link', { name: 'Masuk kembali' }))
         .toHaveProperty('pathname', pilotPath);
     expect(screen.queryByText('Rina Sample')).toBeNull();
