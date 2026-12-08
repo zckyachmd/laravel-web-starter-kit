@@ -10,9 +10,10 @@
     }
 
     $homeUrl = route($preview ? 'dev.workspace' : 'dashboard');
+    $onDashboardPilot = request()->routeIs('dashboard.pilot');
     $helpUrl = route($preview ? 'dev.workspace.help' : 'dashboard.help');
     $workspaceLinks = [
-        ['url' => $homeUrl, 'label' => __('workspace.dashboard'), 'icon' => 'grid', 'current' => request()->routeIs('dashboard', 'dev.workspace')],
+        ['url' => $onDashboardPilot ? route('dashboard.pilot') : $homeUrl, 'label' => __('workspace.dashboard'), 'icon' => 'grid', 'current' => $onDashboardPilot || request()->routeIs('dashboard', 'dev.workspace')],
     ];
     $resourceLinks = [];
     if ($preview) {
