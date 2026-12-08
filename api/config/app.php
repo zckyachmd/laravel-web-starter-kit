@@ -49,6 +49,8 @@ return [
     'mode' => env('APP_MODE', 'hybrid'),
 
     // Keep React review routes disabled until explicitly opted in.
+    'auth_presentation_pilot' => env('APP_AUTH_PRESENTATION_PILOT', false),
+    'auth_fields_pilot' => env('APP_AUTH_FIELDS_PILOT', false),
     'landing_pilot' => env('APP_LANDING_PILOT', false),
     'sessions_pilot' => env('APP_SESSIONS_PILOT', false),
     'preferences_pilot' => env('APP_PREFERENCES_PILOT', false),
