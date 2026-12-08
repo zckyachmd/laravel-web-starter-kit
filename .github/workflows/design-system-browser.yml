@@ -129,12 +129,13 @@ jobs:
           PHP
           mkdir -p storage/framework/sessions
           status=0
-          for suite in shell basic-inputs button-press accessibility listing searchable-select date-picker date-usability catalog popups native-select-now visual-polish toast-stack preview public-surfaces; do
+          for spec in workspace/shell design-system/{basic-inputs,button-press,accessibility,listing,searchable-select,date-picker,date-usability,catalog,popups,native-select-now,visual-polish,toast-stack,preview} public-surface/public-surfaces; do
+            suite="${spec##*/}"
             echo "::group::design-system-$suite"
-            DESIGN_BROWSERS=chromium DESIGN_REAL_ZOOM=1 timeout 150s node "tests/browser/design-system-$suite.cjs" || { echo "::error::design-system-$suite failed"; status=1; }
+            DESIGN_BROWSERS=chromium DESIGN_REAL_ZOOM=1 timeout 150s node "tests/browser/${spec%/*}/design-system-$suite.cjs" || { echo "::error::design-system-$suite failed"; status=1; }
             echo "::endgroup::"
           done
-          SELECT_BROWSERS=chromium timeout 90s node tests/browser/select-overflow.cjs || status=1
+          SELECT_BROWSERS=chromium timeout 90s node tests/browser/design-system/select-overflow.cjs || status=1
           echo "::group::Laravel pre-rendered maintenance"
           APP_LOCALE=id php artisan down --render="errors::503" --retry=60
           test -f storage/framework/maintenance.php
@@ -205,7 +206,7 @@ jobs:
           for origin in "$AUTH_BROWSER_ORIGIN" "$AUTH_BROWSER_ENABLED_ORIGIN"; do
             curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 "$origin/login" >/dev/null
           done
-          if ! timeout 180s node tests/browser/fortify-auth-smoke.cjs; then
+          if ! timeout 180s node tests/browser/auth/fortify-auth-smoke.cjs; then
             grep -h -E 'http\.request\.failed|auth\.reset_mail_failed' storage/logs/*.log 2>/dev/null || true
             exit 1
           fi
