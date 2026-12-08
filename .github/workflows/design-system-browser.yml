@@ -68,7 +68,7 @@ jobs:
       - run: npm ci
       - name: Build assets
         id: m02-build
-        run: npm run build
+        run: npm -w api run build
       - name: Verify native previews and browser interactions
         working-directory: api
         run: |

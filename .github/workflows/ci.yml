@@ -85,12 +85,12 @@ jobs:
       - run: composer check-platform-reqs
         working-directory: api
       - run: npm ci
-      - run: npm run api:check
-      - run: npm run api:validate:mock
-      - run: npm run typecheck:frontend
-      - run: npm run test:frontend
-      - run: npm run build:web
-      - run: npm run build
+      - run: npm -w web run api:check
+      - run: npm -w web run api:validate:mock
+      - run: npm -w web run typecheck
+      - run: npm -w web run test
+      - run: npm -w web run build
+      - run: npm -w api run build
       - run: php scripts/design-system-check.php
         working-directory: api
       - name: Prepare empty testing environment

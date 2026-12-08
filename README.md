@@ -6,14 +6,14 @@ An opinionated, security-first, performance-conscious starter kit for Laravel we
 
 ## Run locally: new installation
 
-Laravel lives in `api/`. Run npm from the repository root and Artisan from `api/`. For a clean checkout, start here; you do not need files from the old root layout.
+Laravel lives in `api/`. Install the npm workspaces from the repository root; run Artisan from `api/`. For a clean checkout, start here; you do not need files from the old root layout.
 
 Use PHP 8.4+ with PDO MySQL, Composer 2, Node 26/npm, and MySQL 8.4 LTS. Create an empty database and a dedicated database account; set its credentials in `api/.env`, never in version control.
 
 ```sh
 composer --working-dir=api setup
 npm ci
-npm run build
+npm -w api run build
 
 # Edit api/.env: set DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME and DB_PASSWORD.
 cd api
@@ -46,14 +46,14 @@ The application still ships Blade by default. The opt-in React Users directory a
 
 | Location | Owns |
 | --- | --- |
-| `api/` | Laravel, Blade, PHP/Composer tooling (including Boost), and PHP/browser tests. |
-| `web/` | React source, React tests, and standalone Vite build. |
-| `docs/contracts/`, `fixtures/`, `scripts/` | Shared OpenAPI specs, synthetic fixtures, and contract validation. |
-| Repository root, `.github/`, `tests/scripts/` | The single npm lockfile, integrated Laravel asset build, CI workflows, and CI script tests. |
+| `api/` | Laravel, Blade, the integrated asset build (`api/vite.config.js`), and PHP/browser tests. |
+| `web/` | React source, tests, Vite/TypeScript configuration, and contract tooling. |
+| `docs/`, `docs/contracts/`, `fixtures/` | Project documentation, shared OpenAPI specs, and synthetic fixtures. |
+| Repository root, `.github/`, `tests/scripts/` | Shared npm workspace declaration and single lockfile, plus CI and its script tests. No app scripts or dependencies in the root manifest. |
 
 Laravel still serves the existing browser URLs and loads compiled assets from `api/public/build`.
 
-Run Node-only work from the repository root: `npm ci`, `npm run build:web`, `npm run typecheck:frontend`, `npm run test:frontend`, and `npm run api:validate:mock`. These commands do not import PHP or read Laravel source. Run Laravel work with `composer --working-dir=api setup`, then `cd api` for Artisan, PHPUnit, Pint, PHPStan and Composer checks. The shared Blade build is `npm run build` from the root. For local development, run `npm run dev` at the root and `php artisan serve` inside `api/` in separate terminals. For a standalone React preview with synthetic data, run `npm run build:web && npm run preview:web` at the root.
+For React-only work from the repository root: `npm ci -w web`, `npm -w web run build`, `npm -w web run typecheck`, `npm -w web run test`, and `npm -w web run api:validate:mock`. These commands do not import PHP or read Laravel source. Run Laravel work with `composer --working-dir=api setup`, then `cd api` for Artisan, PHPUnit, Pint, PHPStan and Composer checks. The shared Blade build is `npm -w api run build` from the root. For local development, run `npm -w api run dev` at the root and `php artisan serve` inside `api/` in separate terminals. For a standalone React preview with synthetic data, run `npm -w web run build && npm -w web run preview` at the root.
 
 ## Start here
 
@@ -89,12 +89,12 @@ vendor/bin/phpstan analyse --no-progress
 composer check-platform-reqs
 composer audit --locked
 cd ..
-npm run api:check
-npm run api:validate:mock
-npm run typecheck:frontend
-npm run test:frontend
-npm run build:web
-npm run build
+npm -w web run api:check
+npm -w web run api:validate:mock
+npm -w web run typecheck
+npm -w web run test
+npm -w web run build
+npm -w api run build
 npm audit
 ```
 
