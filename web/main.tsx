@@ -61,3 +61,11 @@ if (authIntro.length) {
         .then(({ hydrateAuthIntro }) => authIntro.forEach(hydrateAuthIntro))
         .catch(() => { /* Server-rendered copy remains readable if the module cannot load. */ });
 }
+
+const authFields = document.querySelectorAll<HTMLElement>('[data-auth-text-field]');
+
+if (authFields.length) {
+    void import('./shared/auth/text-field')
+        .then(({ mountAuthTextField }) => authFields.forEach(mountAuthTextField))
+        .catch(() => { /* The native identity inputs remain available. */ });
+}

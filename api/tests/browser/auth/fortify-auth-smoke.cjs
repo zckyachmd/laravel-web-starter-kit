@@ -304,6 +304,7 @@ async function signInAndOut(browser, engine) {
         await page.locator("#auth-title[data-auth-intro-ready]").first().waitFor({ state: 'visible', timeout: 10000 });
         const login = page.locator('form.auth-form[action$="/login"]');
         assert.equal(await login.locator('[name="_token"]').count(), 1);
+        await login.locator('[data-auth-text-field="login"]:not([hidden]) input').waitFor({ timeout: 10000 });
         assert.equal(await page.getByRole('link', { name: 'Daftar', exact: true }).count(), 0);
         assert.equal((await context.request.get(entry + '/register', { maxRedirects: 0 })).status(), 404);
 
@@ -473,6 +474,7 @@ async function requestPasswordReset(browser, engine) {
             await page.goto(entry + '/forgot-password');
             await page.locator("#auth-title[data-auth-intro-ready]").first().waitFor({ state: 'visible', timeout: 10000 });
             const form = page.locator('form.auth-form[action$="/forgot-password"]');
+            await form.locator('[data-auth-text-field="email"]:not([hidden]) input').waitFor({ timeout: 10000 });
             await form.locator('[name="email"]').fill(address);
             const [submitted] = await Promise.all([
                 page.waitForResponse((response) => response.url() === entry + '/forgot-password' && response.request().method() === 'POST'),
@@ -496,6 +498,7 @@ async function requestPasswordReset(browser, engine) {
         await page.goto(resetUrl);
         await page.locator("#auth-title[data-auth-intro-ready]").first().waitFor({ state: 'visible', timeout: 10000 });
         const form = page.locator('form.auth-form[action$="/reset-password"]');
+        await form.locator('[data-auth-text-field="email"]:not([hidden]) input').waitFor({ timeout: 10000 });
         assert.equal(await form.locator('[name="email"]').inputValue(), browserEmail(engine));
         const updatedPassword = 'revised-' + password;
         await form.locator('[name="password"]').fill(updatedPassword);
@@ -803,6 +806,9 @@ async function signupAndVerificationGate(browser, engine) {
         await page.getByRole('link', { name: 'Daftar', exact: true }).click();
         await page.locator("#auth-title[data-auth-intro-ready]").first().waitFor({ state: 'visible', timeout: 10000 });
         const form = page.locator('form.auth-form[action$="/register"]');
+        for (const field of ['name', 'username', 'email']) {
+            await form.locator('[data-auth-text-field="' + field + '"]:not([hidden]) input').waitFor({ timeout: 10000 });
+        }
         await form.locator('[name="name"]').fill('Browser Audit');
         await form.locator('[name="username"]').fill('audit-' + engine);
         await form.locator('[name="email"]').fill('audit-' + engine + '@example.test');

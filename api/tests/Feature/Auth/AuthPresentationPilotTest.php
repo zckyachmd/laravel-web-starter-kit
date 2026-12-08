@@ -31,4 +31,23 @@ class AuthPresentationPilotTest extends TestCase
             ->assertSee('aria-labelledby="auth-title"', false)
             ->assertSee('name="_token"', false);
     }
+
+    public function test_login_identity_field_has_a_native_fallback_and_does_not_move_password(): void
+    {
+        $this->withoutVite();
+        config(['app.auth_fields_pilot' => false]);
+
+        $this->get('/login')->assertOk()->assertDontSee('data-auth-text-field', false);
+
+        config(['app.auth_fields_pilot' => true]);
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('data-auth-text-field="login"', false)
+            ->assertSee('data-auth-field-fallback', false)
+            ->assertSee('name="login"', false)
+            ->assertSee('name="_token"', false)
+            ->assertSee('data-ui-password-control', false)
+            ->assertDontSee('data-auth-text-field="password"', false);
+    }
 }

@@ -1,4 +1,4 @@
-@props(['title', 'description' => null, 'context' => 'workspace', 'theme' => 'system', 'backLink' => null, 'passkeyClient' => false, 'reactIntro' => false])
+@props(['title', 'description' => null, 'context' => 'workspace', 'theme' => 'system', 'backLink' => null, 'passkeyClient' => false, 'reactIntro' => false, 'reactFields' => false])
 
 @php($preferences = \App\Http\Middleware\ResolveWebPreferences::canSwitchOn(request()))
 
@@ -9,7 +9,7 @@
     :theme="$theme"
     :appearance="$preferences"
     :page-styles="['resources/css/layouts/auth.css']"
-    :page-scripts="['resources/js/app.js', ...($preferences ? ['resources/js/layouts/auth.js'] : []), ...($passkeyClient ? ['resources/js/pages/auth/factors.js'] : []), ...($reactIntro ? ['resources/js/react-users-pilot.js'] : [])]"
+    :page-scripts="['resources/js/app.js', ...($preferences ? ['resources/js/layouts/auth.js'] : []), ...($passkeyClient ? ['resources/js/pages/auth/factors.js'] : []), ...(($reactIntro || $reactFields) ? ['resources/js/react-users-pilot.js'] : [])]"
 >
     @if ($preferences)
         <x-slot:headerActions><x-layouts::auth.components.preferences /></x-slot:headerActions>

@@ -1,12 +1,14 @@
 @php
     $live = filled($action ?? null);
+    $reactFields = $live && ! request()->routeIs('dev.*') && config('app.auth_fields_pilot') === true
+        && array_intersect($fields ?? [], ['login', 'name', 'username', 'email']) !== [];
     $copy = 'auth-screens.screens.'.$screen;
     $fieldNames = array_map(static fn ($field) => $field === 'new_password' ? 'password' : $field, $fields ?? []);
     $formErrors = $live ? array_diff_key($errors->getMessages(), array_flip($fieldNames)) : [];
     $canConfirmWithPasskey = $live && ($passkeyConfirmation ?? false);
     $challengeNavigation = isset($cancelAction, $navigation) && in_array($screen, ['two-factor', 'recovery-code'], true);
 @endphp
-<x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'" :back-link="$backLink ?? null" :passkey-client="$canConfirmWithPasskey || ($live && $screen === 'two-factor')" :react-intro="! request()->routeIs('dev.*') && config('app.auth_presentation_pilot') === true">
+<x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'" :back-link="$backLink ?? null" :passkey-client="$canConfirmWithPasskey || ($live && $screen === 'two-factor')" :react-intro="! request()->routeIs('dev.*') && config('app.auth_presentation_pilot') === true" :react-fields="$reactFields">
     @if (isset($catalogUrl, $themeUrl))
         <x-slot:headerActions>
             <nav class="auth-preview-controls" aria-label="{{ __('auth-screens.catalog') }}">
@@ -60,7 +62,7 @@
         @endif
 
         @foreach ($fields ?? [] as $field)
-            <x-pages::auth.components.field :field="$field" :live="$live" :link="$fieldLinks[$field] ?? null" :initial-value="$fieldValues[$field] ?? null" />
+            <x-pages::auth.components.field :field="$field" :live="$live" :react-field="$reactFields" :link="$fieldLinks[$field] ?? null" :initial-value="$fieldValues[$field] ?? null" />
         @endforeach
         @if ($remember ?? false)
             <label class="auth-remember"><x-ui.checkbox :name="$live ? 'remember' : null" value="1" /> {{ __('auth-screens.remember') }}</label>
