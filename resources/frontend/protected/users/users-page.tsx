@@ -12,6 +12,7 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
     const navigate = useNavigate();
     const navigation = useNavigation();
     const revalidator = useRevalidator();
+    const [filterPanel, setFilterPanel] = useState<{ key: string; open: boolean } | null>(null);
     const [edits, setEdits] = useState({ key: '', fields: {} as Record<string, string> });
     const copy = usersCopy[locale];
     const searchInput = useRef<HTMLInputElement>(null);
@@ -19,6 +20,10 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
     const page = result.kind === 'ready' ? result.data : undefined;
     const pagination = page?.pagination;
     const invalid = result.kind === 'invalid' ? result.fields : [];
+    const advancedKeys = ['status', 'role', 'sort', 'dir', 'per_page'];
+    const filtersOpen = filterPanel?.key === location.key ? filterPanel.open
+        : invalid.some((key) => advancedKeys.includes(key));
+    const hasAdvancedFilters = advancedKeys.some((key) => Object.hasOwn(result.query, key));
     const hasFilters = invalid.length > 0 || Object.keys(result.query).some((key) => key !== 'page');
     const fields = edits.key === location.key ? edits.fields : {};
     const number = new Intl.NumberFormat(locale);
@@ -81,33 +86,45 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
                     <input ref={searchInput} className="ui-input" type="search" maxLength={100} enterKeyHint="search"
                         autoComplete="off" placeholder={copy.searchHint} {...field('q', result.query.q ?? '', invalid.includes('q'))} />
                 </label>
-                <label className="ui-label">
-                    {copy.status}
-                    <select className="ui-select" {...field('status', result.query.status ?? '', invalid.includes('status'))}>
-                        <option value="">{copy.allStatuses}</option>
-                        {statuses.map((status) => <option key={status} value={status}>{copy[status]}</option>)}
-                    </select>
-                </label>
-                <label className="ui-label">
-                    {copy.role}
-                    <select className="ui-select" {...field('role', result.query.role ?? '', invalid.includes('role'))}>
-                        <option value="">{copy.allRoles}</option>
-                        {roles.map((role) => <option key={role} value={role}>{copy.knownRoles[role]}</option>)}
-                    </select>
-                </label>
-                <label className="ui-label">
-                    {copy.sort}
-                    <select className="ui-select" {...field('order', `${result.query.sort ?? 'name'}:${sortDirection(result.query)}`,
-                        invalid.includes('sort') || invalid.includes('dir'))}>
-                        {Object.entries(copy.sorts).map(([sort, label]) => <option key={sort} value={sort}>{label}</option>)}
-                    </select>
-                </label>
-                <label className="ui-label">
-                    {copy.size}
-                    <select className="ui-select" {...field('per_page', String(result.query.per_page ?? 10), invalid.includes('per_page'))}>
-                        {pageSizes.map((size) => <option key={size} value={size}>{number.format(size)}</option>)}
-                    </select>
-                </label>
+                <button className="ui-button ui-button--outline pilot-users__filters-toggle" type="button"
+                    aria-expanded={filtersOpen} aria-controls="pilot-users-filters"
+                    onClick={() => setFilterPanel({ key: location.key, open: !filtersOpen })}>
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                        strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+                        <path d="M4 7h3m4 0h9M4 17h9m4 0h3M8 4v6m8 4v6" />
+                    </svg>
+                    {copy.filters}
+                    {hasAdvancedFilters && <span className="pilot-users__filter-dot" aria-hidden="true" />}
+                </button>
+                <div className="pilot-users__advanced" id="pilot-users-filters" hidden={!filtersOpen}>
+                    <div className="pilot-users__field">
+                        <label className="ui-label" htmlFor="pilot-users-status">{copy.status}</label>
+                        <select className="ui-select" id="pilot-users-status" {...field('status', result.query.status ?? '', invalid.includes('status'))}>
+                            <option value="">{copy.allStatuses}</option>
+                            {statuses.map((status) => <option key={status} value={status}>{copy[status]}</option>)}
+                        </select>
+                    </div>
+                    <div className="pilot-users__field">
+                        <label className="ui-label" htmlFor="pilot-users-role">{copy.role}</label>
+                        <select className="ui-select" id="pilot-users-role" {...field('role', result.query.role ?? '', invalid.includes('role'))}>
+                            <option value="">{copy.allRoles}</option>
+                            {roles.map((role) => <option key={role} value={role}>{copy.knownRoles[role]}</option>)}
+                        </select>
+                    </div>
+                    <div className="pilot-users__field">
+                        <label className="ui-label" htmlFor="pilot-users-order">{copy.sort}</label>
+                        <select className="ui-select" id="pilot-users-order" {...field('order', `${result.query.sort ?? 'name'}:${sortDirection(result.query)}`,
+                            invalid.includes('sort') || invalid.includes('dir'))}>
+                            {Object.entries(copy.sorts).map(([sort, label]) => <option key={sort} value={sort}>{label}</option>)}
+                        </select>
+                    </div>
+                    <div className="pilot-users__field">
+                        <label className="ui-label" htmlFor="pilot-users-per_page">{copy.size}</label>
+                        <select className="ui-select" id="pilot-users-per_page" {...field('per_page', String(result.query.per_page ?? 10), invalid.includes('per_page'))}>
+                            {pageSizes.map((size) => <option key={size} value={size}>{number.format(size)}</option>)}
+                        </select>
+                    </div>
+                </div>
                 <div className="pilot-users__actions">
                     <button className="ui-button ui-button--primary" type="submit">{copy.apply}</button>
                     {hasFilters && (

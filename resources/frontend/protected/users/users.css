@@ -1,18 +1,33 @@
 .pilot-users__filters {
     display: grid;
     gap: var(--space-action);
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: end;
 }
 
-.pilot-users__filters label {
+.pilot-users__search,
+.pilot-users__field {
     display: grid;
     gap: var(--space-field);
     min-inline-size: 0;
 }
 
-.pilot-users__search {
+.pilot-users__advanced {
+    display: grid;
+    gap: var(--space-action);
     grid-column: 1 / -1;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.pilot-users__advanced[hidden] {
+    display: none;
+}
+
+.pilot-users__filter-dot {
+    inline-size: .35rem;
+    block-size: .35rem;
+    border-radius: 50%;
+    background-color: currentColor;
 }
 
 .pilot-users .ui-select {
@@ -55,7 +70,7 @@
 }
 
 @media (360px <= width < 600px) {
-    .pilot-users__filters {
+    .pilot-users__advanced {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }

@@ -57,6 +57,11 @@ test('applies filters and sorting, pages, then restores URL and controls with br
     await screen.findByText('Dimas Sample');
 
     const search = screen.getByRole('searchbox', { name: 'Search users' });
+    const toggle = screen.getByRole('button', { name: /^Filters$/ });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
     fireEvent.change(search, { target: { value: ' Sample ' } });
     fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'active' } });
     fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'user' } });
