@@ -1,15 +1,23 @@
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 import { createUsersRouter } from './router';
+import { ReactToaster } from './shared/ui/sonner';
 
 const root = document.getElementById('users-pilot');
 
 if (root) {
+    const locale = document.documentElement.lang === 'id' ? 'id' : 'en';
     const router = createUsersRouter({
-        locale: document.documentElement.lang === 'id' ? 'id' : 'en',
+        locale,
         timeZone: root.dataset.timeZone || 'UTC',
         apiBaseUrl: root.dataset.apiBaseUrl || undefined,
     });
 
-    createRoot(root).render(<RouterProvider router={router} />);
+    createRoot(root).render(
+        <>
+            <RouterProvider router={router} />
+            <ReactToaster label={locale === 'id' ? 'Notifikasi' : 'Notifications'}
+                closeLabel={locale === 'id' ? 'Tutup notifikasi' : 'Close notification'} />
+        </>,
+    );
 }

@@ -3,6 +3,7 @@ import { useLoaderData, useLocation, useNavigate, useNavigation, useRevalidator 
 import type { UsersResult } from '../../router';
 import { Button, buttonVariants } from '../../shared/ui/button';
 import { Select } from '../../shared/ui/select';
+import { toast } from '../../shared/ui/sonner';
 import { usersCopy, type UsersLocale } from './users-copy';
 import { pageSizes, readUsersQuery, roles, sortDirection, statuses, usersSearch, type UsersQuery } from './users-query';
 import { UsersTable } from './users-table';
@@ -136,6 +137,7 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
                             {hasFilters && <Button variant="ghost" onClick={() => {
                                 go({}, result.kind === 'invalid');
                                 searchInput.current?.focus();
+                                toast.success(copy.filtersCleared, { id: 'users-filters-cleared' });
                             }}>{copy.clear}</Button>}
                         </div>
                     </form>
