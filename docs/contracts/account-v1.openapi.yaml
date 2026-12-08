@@ -1,0 +1,62 @@
+openapi: 3.1.0
+info:
+  title: Account API
+  version: 1.0.0
+servers:
+  - url: /
+paths:
+  /api/v1/account/profile:
+    get:
+      operationId: getOwnProfile
+      summary: Read the signed-in account's profile
+      description: >
+        Send Accept application/json and the existing same-origin session cookie.
+        Available in hybrid and internal modes with the profile pilot enabled.
+        The response is private and not stored by caches.
+      responses:
+        '200':
+          description: Current account profile
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [name, username, email, email_verification]
+                    properties:
+                      name: { type: string }
+                      username: { type: [string, 'null'] }
+                      email: { type: string, format: email }
+                      email_verification:
+                        type: string
+                        enum: [verified, unverified, not_required]
+        '401':
+          description: No authenticated session
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: Account is not eligible to access the profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Profile pilot is unavailable
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500':
+          description: Unexpected server failure
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+components:
+  schemas:
+    Error:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string

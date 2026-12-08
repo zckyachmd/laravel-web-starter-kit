@@ -97,6 +97,11 @@ if (config('app.users_pilot') === true) {
     });
 }
 
+if (config('app.profile_pilot') === true) {
+    Route::get('/api/v1/account/profile', [ProfileController::class, 'json'])
+        ->middleware(['auth', ...$verified])->name('api.v1.account.profile');
+}
+
 Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->group(function (): void {
     Route::redirect('/', '/account/profile')->name('index');
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');

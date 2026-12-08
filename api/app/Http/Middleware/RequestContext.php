@@ -16,15 +16,15 @@ class RequestContext
     {
         $id = (string) Str::uuid7();
         $start = hrtime(true);
-        $usersApi = $request->is('api/v1/users', 'api/v1/users/*');
+        $jsonApi = $request->is('api/v1/users', 'api/v1/users/*', 'api/v1/account/profile');
 
-        if ($usersApi) {
+        if ($jsonApi) {
             // Keep verification errors in JSON and API query strings out of session navigation history.
             $request->headers->set('Accept', 'application/json');
             $request->headers->set('X-Requested-With', 'XMLHttpRequest');
         }
 
-        return Context::scope(function () use ($request, $next, $id, $start, $usersApi): Response {
+        return Context::scope(function () use ($request, $next, $id, $start, $jsonApi): Response {
             $response = $next($request);
             $response->headers->set('X-Request-ID', $id);
 
@@ -37,7 +37,7 @@ class RequestContext
                 $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
             }
 
-            if ($usersApi || $request->is('admin', 'admin/*', 'account', 'account/*') ||
+            if ($jsonApi || $request->is('admin', 'admin/*', 'account', 'account/*') ||
                 str_starts_with($request->route()?->getControllerClass() ?? '', 'Laravel\\Fortify\\')) {
                 $response->headers->set('Cache-Control', 'no-store, private');
             }

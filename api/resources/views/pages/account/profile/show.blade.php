@@ -72,10 +72,13 @@
             @if ($profilePilot)
                 </div>
                 <div id="profile-facts-pilot" hidden
-                    data-name-label="{{ __('auth-screens.fields.name') }}" data-name="{{ $account->name }}"
-                    data-username-label="{{ __('auth-screens.fields.username') }}" data-username="{{ $account->username ?? __('account.profile.not_set') }}"
-                    data-email-label="{{ __('auth-screens.fields.email') }}" data-email="{{ $account->email }}"
-                    data-verification-tone="{{ $verificationTone }}" data-verification-label="{{ __($verificationKey) }}"></div>
+                    data-name-label="{{ __('auth-screens.fields.name') }}"
+                    data-username-label="{{ __('auth-screens.fields.username') }}"
+                    data-username-empty="{{ __('account.profile.not_set') }}"
+                    data-email-label="{{ __('auth-screens.fields.email') }}"
+                    data-verified-label="{{ __('account.profile.verified') }}"
+                    data-unverified-label="{{ __('account.profile.unverified') }}"
+                    data-not-required-label="{{ __('account.profile.verification_not_required') }}"></div>
             @endif
         </x-composite.card>
         @if ($managingAvatar)

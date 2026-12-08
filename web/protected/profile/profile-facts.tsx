@@ -1,5 +1,7 @@
+import createClient from 'openapi-fetch';
 import { useLayoutEffect } from 'react';
 import { mountPilotContent } from '../../shared/pilot-content';
+import type { paths } from '../../shared/api/generated/account-v1';
 import { Badge } from '../../shared/ui/badge';
 
 type VerificationTone = 'success' | 'warning' | 'outline';
@@ -38,14 +40,36 @@ export function ProfileFacts({ copy, onReady }: { copy: ProfileFactsCopy; onRead
     );
 }
 
-export function mountProfileFacts(element: HTMLElement) {
-    const { nameLabel, name, usernameLabel, username, emailLabel, email, verificationLabel, verificationTone } = element.dataset;
-    if (!nameLabel || name === undefined || !usernameLabel || username === undefined
-        || !emailLabel || email === undefined || !verificationLabel
-        || (verificationTone !== 'success' && verificationTone !== 'warning' && verificationTone !== 'outline')) return;
+export async function mountProfileFacts(element: HTMLElement) {
+    const { nameLabel, usernameLabel, usernameEmpty, emailLabel, verifiedLabel, unverifiedLabel, notRequiredLabel } = element.dataset;
+    if (!nameLabel || !usernameLabel || !usernameEmpty || !emailLabel || !verifiedLabel || !unverifiedLabel || !notRequiredLabel) return;
+
+    const client = createClient<paths>({
+        baseUrl: window.location.origin,
+        credentials: 'same-origin',
+        cache: 'no-store',
+        redirect: 'error',
+        headers: { Accept: 'application/json' },
+    });
+
+    const { data } = await client.GET('/api/v1/account/profile');
+    if (!data?.data || !element.isConnected) return;
+
+    const profile = data.data;
+    const states = {
+        verified: [verifiedLabel, 'success'],
+        unverified: [unverifiedLabel, 'warning'],
+        not_required: [notRequiredLabel, 'outline'],
+    } as const;
+    const state = states[profile.email_verification];
+    if (!state) return;
 
     mountPilotContent(element, 'profile-facts-fallback', (onReady) => (
-        <ProfileFacts copy={{ nameLabel, name, usernameLabel, username, emailLabel, email, verificationLabel, verificationTone }}
-            onReady={onReady} />
+        <ProfileFacts copy={{
+            nameLabel, name: profile.name,
+            usernameLabel, username: profile.username ?? usernameEmpty,
+            emailLabel, email: profile.email,
+            verificationLabel: state[0], verificationTone: state[1],
+        }} onReady={onReady} />
     ));
 }

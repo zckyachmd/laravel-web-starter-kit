@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Account;
 
 use App\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 
 class ProfileController
@@ -22,6 +24,22 @@ class ProfileController
             'profilePilot' => $request->routeIs('account.profile.pilot'),
             'updated' => $request->session()->get('status') === Fortify::PROFILE_INFORMATION_UPDATED,
         ]);
+    }
+
+    public function json(Request $request): JsonResponse
+    {
+        $account = $this->account($request);
+
+        return response()->json(['data' => [
+            'name' => $account->name,
+            'username' => $account->username,
+            'email' => $account->email,
+            'email_verification' => match (true) {
+                $account->hasVerifiedEmail() => 'verified',
+                Features::enabled(Features::emailVerification()) => 'unverified',
+                default => 'not_required',
+            },
+        ]]);
     }
 
     public function edit(Request $request): View|RedirectResponse
