@@ -21,6 +21,8 @@ async function verify() {
         await login.locator('[name="password"]').fill(password);
         await login.getByRole('button', { name: 'Masuk', exact: true }).click();
         await page.waitForURL(url);
+        assert.ok(await page.locator('a[aria-current="page"][href="' + url + '"]').count(),
+            'dashboard pilot navigation should be marked as current');
         const heading = page.locator('#dashboard-pilot h1');
         await heading.waitFor();
         const text = await heading.textContent();
