@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Models\User;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -18,21 +19,39 @@ class AccountSessionsController
 {
     public function index(Request $request): Response
     {
-        return $this->page($request);
+        return config('app.react_workspace') && $request->routeIs('account.security.sessions')
+            ? response()->view('pages.workspace-react')
+            : $this->page($request);
     }
 
     public function confirm(Request $request): Response
     {
-        $owner = $this->owner($request);
-        $target = $this->target($request);
-        if ($target !== null) {
-            abort_unless($this->otherSessions($request, $owner)->where('id', $target)->exists(), 404);
-        }
+        $this->confirmTarget($request);
 
-        return $this->page($request, confirming: true);
+        return config('app.react_workspace')
+            ? response()->view('pages.workspace-react')
+            : $this->page($request, confirming: true);
     }
 
-    public function destroy(Request $request): RedirectResponse
+    public function json(Request $request): JsonResponse
+    {
+        if ($request->routeIs('api.v1.account.sessions.confirm')) {
+            $this->confirmTarget($request);
+        }
+
+        $data = $this->listing($request);
+        $sessions = $data['sessions'];
+
+        return response()->json(['data' => [
+            'current_device' => $data['currentDevice'],
+            'has_others' => $data['hasOthers'],
+            'sessions' => array_values($sessions->items()),
+            'previous_page' => $sessions->previousPageUrl() === null ? null : $sessions->currentPage() - 1,
+            'next_page' => $sessions->hasMorePages() ? $sessions->currentPage() + 1 : null,
+        ]]);
+    }
+
+    public function destroy(Request $request): RedirectResponse|JsonResponse
     {
         $owner = $this->owner($request);
         $request->validate(['confirmed' => ['accepted']]);
@@ -60,10 +79,35 @@ class AccountSessionsController
             return $removed;
         }, 3);
 
+        if ($request->routeIs('api.v1.account.sessions.destroy')) {
+            return response()->json(['data' => ['removed' => $removed]]);
+        }
+
         return to_route('account.security.sessions', status: 303)->with('account_sessions_removed', $removed);
     }
 
     private function page(Request $request, bool $confirming = false): Response
+    {
+        return response()->view('pages.account.security.sessions', [
+            ...$this->listing($request),
+            'confirming' => $confirming,
+            'target' => $confirming ? $request->query('session') : null,
+        ])->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
+    }
+
+    private function confirmTarget(Request $request): void
+    {
+        $owner = $this->owner($request);
+        $target = $this->target($request);
+        if ($target !== null) {
+            abort_unless($this->otherSessions($request, $owner)->where('id', $target)->exists(), 404);
+        }
+    }
+
+    /**
+     * @return array{sessions: Paginator<int, array{device: string, active_at: string, reference: string}>, currentDevice: string, hasOthers: bool}
+     */
+    private function listing(Request $request): array
     {
         $owner = $this->owner($request);
         /** @var Paginator<int, object> $sessions */
@@ -72,19 +116,17 @@ class AccountSessionsController
             ->orderBy('id')
             ->simplePaginate(12, ['id', 'user_agent', 'last_activity']);
 
-        $sessions->through(fn (object $row): array => [
+        $listing = $sessions->through(fn (object $row): array => [
             'device' => $this->deviceLabel((string) $row->user_agent),
             'active_at' => Carbon::createFromTimestamp((int) $row->last_activity)->diffForHumans(),
             'reference' => Crypt::encryptString('account-session:'.$row->id),
         ]);
 
-        return response()->view('pages.account.security.sessions', [
-            'sessions' => $sessions,
+        return [
+            'sessions' => $listing,
             'currentDevice' => $this->deviceLabel((string) $request->userAgent()),
-            'hasOthers' => $this->otherSessions($request, $owner)->exists(),
-            'confirming' => $confirming,
-            'target' => $confirming ? $request->query('session') : null,
-        ])->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
+            'hasOthers' => $listing->isNotEmpty() || $this->otherSessions($request, $owner)->exists(),
+        ];
     }
 
     private function activeSessions(User $owner): Builder
@@ -115,7 +157,7 @@ class AccountSessionsController
 
     private function target(Request $request): ?string
     {
-        $field = $request->isMethod('GET') ? 'session' : 'session_reference';
+        $field = $request->isMethodSafe() ? 'session' : 'session_reference';
         $reference = $request->input($field);
         if ($reference === null) {
             // Bulk operations require their own explicit scope instead of falling

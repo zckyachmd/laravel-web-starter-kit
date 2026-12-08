@@ -48,6 +48,105 @@ paths:
                 properties:
                   message: { type: string }
         '500': { description: Unexpected server failure, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /api/v1/account/security/sessions:
+    get:
+      operationId: listOwnSessions
+      summary: List the current user's other active device sessions
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { $ref: '#/components/responses/DeviceSessions' }
+        '401': { description: No authenticated session }
+        '403': { description: Account is not eligible }
+        '404': { description: Database sessions are unavailable }
+    delete:
+      operationId: revokeOwnSessions
+      summary: Sign out one other device or all other devices
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [confirmed, session_reference]
+                  properties:
+                    confirmed: { const: true }
+                    session_reference: { type: string }
+                - type: object
+                  required: [confirmed, scope]
+                  properties:
+                    confirmed: { const: true }
+                    scope: { const: others }
+      responses:
+        '200':
+          description: Count of revoked sessions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [removed]
+                    properties:
+                      removed: { type: integer, minimum: 0 }
+        '401': { description: No authenticated session }
+        '403': { description: Account is not eligible }
+        '404': { description: Target session is unavailable }
+        '419': { description: CSRF token expired }
+        '422': { description: Confirmation acknowledgement missing }
+        '423': { description: Recent identity confirmation required }
+        '429': { description: Rate limit exceeded }
+  /api/v1/account/security/sessions/confirm:
+    get:
+      operationId: confirmOwnSessionsTarget
+      summary: Read device sessions after checking the revocation target and recent identity confirmation
+      parameters:
+        - { name: session, in: query, schema: { type: string } }
+        - { name: scope, in: query, schema: { const: others } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { $ref: '#/components/responses/DeviceSessions' }
+        '401': { description: No authenticated session }
+        '403': { description: Account is not eligible }
+        '404': { description: Target session is unavailable }
+        '423': { description: Recent identity confirmation required }
+  /user/password:
+    put:
+      operationId: updateOwnPassword
+      summary: Update the current user's password through the Fortify session endpoint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, password, password_confirmation]
+              properties:
+                current_password: { type: string, format: password }
+                password: { type: string, format: password }
+                password_confirmation: { type: string, format: password }
+      responses:
+        '200': { description: Password changed and current session retained }
+        '401': { description: No authenticated session }
+        '403': { description: Account is not eligible }
+        '419': { description: CSRF token expired }
+        '422':
+          description: Invalid current password or new password requirements not met
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [errors]
+                properties:
+                  errors:
+                    type: object
+                    additionalProperties:
+                      type: array
+                      items: { type: string }
+        '429': { description: Rate limit exceeded }
   /api/v1/account/preferences:
     get:
       operationId: getOwnPreferences
@@ -361,6 +460,33 @@ paths:
         '403': { description: Account cannot access the workspace }
         '404': { description: Workspace unavailable or shared React shell disabled }
 components:
+  responses:
+    DeviceSessions:
+      description: Private, non-cacheable page of device sessions
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                type: object
+                required: [current_device, has_others, sessions, previous_page, next_page]
+                properties:
+                  current_device: { type: string }
+                  has_others: { type: boolean }
+                  previous_page: { type: [integer, 'null'] }
+                  next_page: { type: [integer, 'null'] }
+                  sessions:
+                    type: array
+                    maxItems: 12
+                    items:
+                      type: object
+                      required: [device, active_at, reference]
+                      properties:
+                        device: { type: string }
+                        active_at: { type: string }
+                        reference: { type: string, description: Opaque, encrypted session reference }
   schemas:
     FieldErrors:
       type: array
