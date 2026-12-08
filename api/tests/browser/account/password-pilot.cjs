@@ -31,6 +31,12 @@ async function verify() {
         assert.equal(await passwordInputs.count(), 3);
         assert.equal(await form.locator('input[name="current_password"]').getAttribute('autocomplete'), 'current-password');
         assert.match(await actions.locator('a').getAttribute('href'), /\/account\/security$/);
+        const cancelBox = await actions.locator('a').boundingBox();
+        const save = actions.locator('button[type="submit"]');
+        const saveBox = await save.boundingBox();
+        assert.equal((await save.innerText()).trim(), 'Simpan');
+        assert.ok(cancelBox && saveBox && Math.abs(cancelBox.y - saveBox.y) < 1);
+        assert.ok(cancelBox.x + cancelBox.width <= saveBox.x && saveBox.height >= 44);
 
         const noScript = await browser.newContext({ javaScriptEnabled: false, storageState: await context.storageState() });
         const fallbackPage = await noScript.newPage();

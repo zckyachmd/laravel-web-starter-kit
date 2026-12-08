@@ -30,7 +30,7 @@
             @foreach ($fields as $field)
                 <x-pages::auth.components.field :$field :live="true" />
             @endforeach
-            <div class="flex flex-wrap gap-action" @if ($passwordPilot) data-password-pilot-fallback="actions" @endif>
+            <div class="account-password-actions" @if ($passwordPilot) data-password-pilot-fallback="actions" @endif>
                 <x-ui.button :href="route('account.security')" variant="outline" size="lg">{{ __('account.profile.cancel') }}</x-ui.button>
                 <x-ui.button type="submit" size="lg">{{ __($copy.'.action') }}</x-ui.button>
             </div>

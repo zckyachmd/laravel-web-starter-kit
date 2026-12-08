@@ -12,7 +12,7 @@ export function PasswordIntro({ title, description }: { title: string; descripti
 
 export function PasswordActions({ cancelHref, cancel, submit }: { cancelHref: string; cancel: string; submit: string }) {
     return (
-        <div className="flex flex-wrap gap-action">
+        <div className="account-password-actions">
             <a href={cancelHref} className="ui-button ui-button--outline ui-button--lg">{cancel}</a>
             <button type="submit" className="ui-button ui-button--primary ui-button--lg">{submit}</button>
         </div>
