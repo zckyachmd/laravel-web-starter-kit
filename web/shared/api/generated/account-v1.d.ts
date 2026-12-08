@@ -61,6 +61,10 @@ export interface operations {
                             username: string | null;
                             /** Format: email */
                             email: string;
+                            /** @description Origin-relative path for the owner-only avatar, or null. */
+                            avatar_url: string | null;
+                            can_edit_profile: boolean;
+                            has_security_page: boolean;
                             /** @enum {string} */
                             email_verification: "verified" | "unverified" | "not_required";
                         };

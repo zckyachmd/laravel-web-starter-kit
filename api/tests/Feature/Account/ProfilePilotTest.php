@@ -40,6 +40,9 @@ class ProfilePilotTest extends TestCase
             'username' => null,
             'email' => 'profile-reviewer@example.test',
             'email_verification' => 'verified',
+            'avatar_url' => null,
+            'can_edit_profile' => true,
+            'has_security_page' => Route::has('account.security'),
         ]]);
         $this->assertTrue($json->headers->hasCacheControlDirective('no-store'));
 
@@ -82,6 +85,8 @@ class ProfilePilotTest extends TestCase
 
         $this->assertTrue(Route::has('account.profile.pilot'));
         $this->assertFalse(Route::has('account.profile.pilot.edit'));
+        $this->actingAs(User::factory()->make())
+            ->getJson('/api/v1/account/profile')->assertOk()->assertJsonPath('data.can_edit_profile', false);
     }
 
     /** @return array<string, array{string, string, bool}> */

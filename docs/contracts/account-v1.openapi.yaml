@@ -24,11 +24,16 @@ paths:
                 properties:
                   data:
                     type: object
-                    required: [name, username, email, email_verification]
+                    required: [name, username, email, email_verification, avatar_url, can_edit_profile, has_security_page]
                     properties:
                       name: { type: string }
                       username: { type: [string, 'null'] }
                       email: { type: string, format: email }
+                      avatar_url:
+                        type: [string, 'null']
+                        description: Origin-relative path for the owner-only avatar, or null.
+                      can_edit_profile: { type: boolean }
+                      has_security_page: { type: boolean }
                       email_verification:
                         type: string
                         enum: [verified, unverified, not_required]

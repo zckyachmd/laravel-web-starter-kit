@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title><?= e(__('account.profile.title')) ?></title>
-    <?= app(\Illuminate\Foundation\Vite::class)(['resources/css/app.css', 'resources/js/profile-react.js']) ?>
+    <?= app(\Illuminate\Foundation\Vite::class)(['resources/css/app.css', 'resources/css/pages/account/layout.css', 'resources/js/profile-react.js']) ?>
 </head>
 <body>
     <div id="profile-app"></div>

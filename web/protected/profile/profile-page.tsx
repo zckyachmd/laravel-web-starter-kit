@@ -1,31 +1,47 @@
 import { useEffect, useState } from 'react';
-import { Button } from '../../shared/ui/button';
+import { Button, buttonVariants } from '../../shared/ui/button';
 import { getOwnProfile, type OwnProfile } from './profile-api';
+import { AccountNavigation } from './account-navigation';
 import { ProfileFacts } from './profile-facts';
 import './profile-page.css';
 
 const labels = {
     id: {
-        account: 'Akun', heading: 'Profil', description: 'Lihat informasi akun dan status verifikasi emailmu.',
+        account: 'Pengaturan akun', heading: 'Profil', description: 'Kelola profil, preferensi, dan keamanan akunmu.',
+        preferences: 'Preferensi', security: 'Keamanan', edit: 'Edit profil', photo: 'Kelola foto',
         name: 'Nama', username: 'Nama pengguna', email: 'Email', missing: 'Belum diatur',
         verified: 'Terverifikasi', unverified: 'Belum terverifikasi', not_required: 'Verifikasi tidak diperlukan',
         loading: 'Memuat profil…', expired: 'Sesi berakhir. Masuk kembali untuk melihat profil.',
         denied: 'Profil tidak tersedia untuk akun ini.', error: 'Profil belum bisa dimuat.',
-        retry: 'Coba lagi', signIn: 'Masuk kembali', manage: 'Kelola profil', dashboard: 'Dasbor',
+        retry: 'Coba lagi', signIn: 'Masuk kembali',
     },
     en: {
-        account: 'Account', heading: 'Profile', description: 'View your account information and email verification status.',
+        account: 'Account settings', heading: 'Profile', description: 'Manage your profile, preferences, and account security.',
+        preferences: 'Preferences', security: 'Security', edit: 'Edit profile', photo: 'Manage photo',
         name: 'Name', username: 'Username', email: 'Email', missing: 'Not set',
         verified: 'Verified', unverified: 'Not verified', not_required: 'Verification not required',
         loading: 'Loading profile…', expired: 'Your session ended. Sign in to view your profile.',
         denied: 'Profile is unavailable for this account.', error: 'Could not load your profile.',
-        retry: 'Try again', signIn: 'Sign in again', manage: 'Manage profile', dashboard: 'Dashboard',
+        retry: 'Try again', signIn: 'Sign in again',
     },
 } as const;
 
 type Result = { kind: 'loading' | 'expired' | 'denied' | 'error' } | { kind: 'ready'; profile: OwnProfile };
 
 const tones = { verified: 'success', unverified: 'warning', not_required: 'outline' } as const;
+
+function ProfileAvatar({ name, path }: { name: string; path: string | null }) {
+    const [failedPath, setFailedPath] = useState<string | null>(null);
+    const initials = name.trim().split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0] ?? '').join('').toUpperCase();
+    const src = path?.startsWith('/') && !path.startsWith('//') && !path.includes('\\') && path !== failedPath ? path : null;
+
+    return (
+        <span role="img" aria-label={name} className="ui-avatar ui-avatar--lg" data-account-profile-photo>
+            <span aria-hidden="true">{initials}</span>
+            {src && <img src={src} alt="" aria-hidden="true" onError={() => setFailedPath(src)} />}
+        </span>
+    );
+}
 
 export function ProfilePage({ language }: { language: 'id' | 'en' }) {
     const copy = labels[language];
@@ -49,18 +65,31 @@ export function ProfilePage({ language }: { language: 'id' | 'en' }) {
 
     return (
         <main className="profile-route" aria-labelledby="profile-title">
-            <nav className="profile-route__nav" aria-label={copy.account}>
-                <a href="/dashboard">{copy.dashboard}</a>
-                <span aria-current="page">{copy.heading}</span>
-            </nav>
-            <header>
-                <h1 id="profile-title">{copy.heading}</h1>
-                <p>{copy.description}</p>
-            </header>
-            <section className="profile-route__card" aria-label={copy.heading}>
+            <div className="profile-route__account mx-auto grid w-full max-w-[61.75rem] gap-group" data-account-layout>
+                <header className="grid justify-items-start gap-field text-start">
+                    <h1 className="ui-heading ui-heading--display" id="profile-title">{copy.account}</h1>
+                    <p className="ui-text ui-text--base ui-text--muted">{copy.description}</p>
+                </header>
+                <AccountNavigation title={copy.account} profile={copy.heading} preferences={copy.preferences}
+                    security={copy.security} showSecurity={result.kind === 'ready' && result.profile.has_security_page} />
+                <section className="ds-card profile-route__card" aria-label={copy.heading} data-account-profile>
                 {result.kind === 'ready' ? (
                     <>
-                        <h2>{result.profile.name}</h2>
+                        <div className="profile-route__summary flex flex-wrap items-start justify-between gap-group">
+                            <div className="flex min-w-0 items-center gap-group">
+                                <ProfileAvatar name={result.profile.name} path={result.profile.avatar_url} />
+                                <div className="grid min-w-0 gap-field wrap-anywhere">
+                                    <h2 className="ui-heading ui-heading--subsection">{result.profile.name}</h2>
+                                    {result.profile.username && <p className="ui-text ui-text--sm ui-text--muted">@{result.profile.username}</p>}
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-action" data-account-profile-actions>
+                                {result.profile.can_edit_profile && (
+                                    <a className={buttonVariants('primary', 'ui-button--lg')} href="/account/profile/edit">{copy.edit}</a>
+                                )}
+                                <a className={buttonVariants('outline', 'ui-button--lg')} href="/account/profile/photo/edit">{copy.photo}</a>
+                            </div>
+                        </div>
                         <ProfileFacts copy={{
                             nameLabel: copy.name, name: result.profile.name,
                             usernameLabel: copy.username, username: result.profile.username ?? copy.missing,
@@ -68,7 +97,6 @@ export function ProfilePage({ language }: { language: 'id' | 'en' }) {
                             verificationLabel: copy[result.profile.email_verification],
                             verificationTone: tones[result.profile.email_verification],
                         }} />
-                        <a className="ui-button ui-button--outline profile-route__action" href="/account/profile">{copy.manage}</a>
                     </>
                 ) : (
                     <>
@@ -82,7 +110,8 @@ export function ProfilePage({ language }: { language: 'id' | 'en' }) {
                         )}
                     </>
                 )}
-            </section>
+                </section>
+            </div>
         </main>
     );
 }

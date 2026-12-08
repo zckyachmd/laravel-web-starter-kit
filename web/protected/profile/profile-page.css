@@ -1,34 +1,54 @@
 .profile-route {
     box-sizing: border-box;
-    display: grid;
-    gap: var(--space-group, 1.5rem);
-    inline-size: min(100%, 61.75rem);
-    margin-inline: auto;
-    padding: clamp(1rem, 5vw, 3rem);
+    inline-size: 100%;
+    margin: 0 auto;
+    padding: clamp(1rem, 4vw, 2rem);
 }
-.profile-route :is(h1, h2, p, dl, dd) { margin: 0; }
-.profile-route h1 { font-size: clamp(1.75rem, 5vw, 2.25rem); font-weight: 650; }
-.profile-route h2 { font-size: 1.25rem; font-weight: 650; }
-.profile-route p { color: var(--muted-foreground, GrayText); }
-.profile-route__nav { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; font-size: .875rem; }
-.profile-route__nav a { text-underline-offset: .2em; text-decoration: underline; }
-.profile-route__nav [aria-current] { font-weight: 600; }
+
+.profile-route__account {
+    margin-inline: auto;
+    max-inline-size: 61.75rem;
+}
+
 .profile-route__card {
-    display: grid;
     min-inline-size: 0;
-    gap: 1rem;
-    padding: clamp(1rem, 4vw, 1.75rem);
-    border: 1px solid var(--border, GrayText);
-    border-radius: var(--radius-lg, 1rem);
-    background: var(--card, Canvas);
     overflow-wrap: anywhere;
 }
-.profile-route__card dl { display: grid; gap: .75rem; padding-block-start: .75rem; border-block-start: 1px solid var(--border, GrayText); }
-.profile-route__card dt { color: var(--muted-foreground, GrayText); font-size: .875rem; }
-.profile-route__card dd { min-inline-size: 0; }
-.profile-route__card :is(a, button) { justify-self: start; }
-.profile-route__action { text-decoration: underline; text-underline-offset: .2em; }
-@media (min-width: 40rem) {
-    .profile-route__card dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .profile-route__card dl > :last-child { grid-column: 1 / -1; }
+
+.profile-route [data-account-profile-actions] { max-inline-size: 100%; }
+
+@media (width <= 26rem) {
+    .profile-route [data-account-profile-actions] {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+        inline-size: 100%;
+    }
 }
+
+/* Only the synthetic standalone preview lacks the integrated design tokens. */
+.profile-preview .profile-route__account,
+.profile-preview .profile-route__card,
+.profile-preview .profile-route__card dl { display: grid; gap: 1rem; }
+
+.profile-preview .profile-route :is(h1, h2, p, dl, dd) { margin: 0; }
+.profile-preview .profile-route__card {
+    padding: 1rem;
+    border: 1px solid GrayText;
+    border-radius: 1rem;
+}
+.profile-preview .profile-route__card dl { padding-block-start: 1rem; border-block-start: 1px solid GrayText; }
+.profile-preview .profile-route__summary,
+.profile-preview [data-account-profile-actions],
+.profile-preview .account-section-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.profile-preview .account-section-nav a { display: inline-flex; align-items: center; gap: .375rem; min-block-size: 44px; }
+.profile-preview .account-section-nav svg { inline-size: 1rem; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.profile-preview .ui-avatar {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 3rem;
+    block-size: 3rem;
+    border: 1px solid GrayText;
+    border-radius: 50%;
+}
+.profile-preview .ui-avatar img { inline-size: 100%; block-size: 100%; border-radius: inherit; }
+.profile-preview .profile-route .ui-button { display: inline-flex; align-items: center; justify-content: center; }

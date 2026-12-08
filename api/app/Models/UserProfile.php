@@ -20,10 +20,10 @@ class UserProfile extends Model
         return $path !== null && preg_match('#^avatars/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$#D', $path) === 1;
     }
 
-    public function avatarUrl(): ?string
+    public function avatarUrl(bool $absolute = true): ?string
     {
         return self::isAvatarPath($this->avatar_path)
-            ? route('account.avatar.show', ['version' => pathinfo($this->avatar_path, PATHINFO_FILENAME)])
+            ? route('account.avatar.show', ['version' => pathinfo($this->avatar_path, PATHINFO_FILENAME)], $absolute)
             : null;
     }
 

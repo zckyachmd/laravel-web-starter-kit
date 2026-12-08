@@ -19,6 +19,7 @@ createServer(async (request, response) => {
         response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
         return response.end(JSON.stringify({ data: {
             name: 'Morgan Sample', username: 'morgan', email: 'morgan@example.test', email_verification: 'verified',
+            avatar_url: null, can_edit_profile: true, has_security_page: true,
         } }));
     }
     if (pathname === '/') return response.writeHead(302, { Location: '/admin/pilot/users' }).end();
