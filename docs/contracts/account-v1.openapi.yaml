@@ -5,6 +5,49 @@ info:
 servers:
   - url: /
 paths:
+  /api/v1/account/security:
+    get:
+      operationId: getOwnSecuritySummary
+      summary: Read the signed-in account's security availability and authenticator status
+      description: >
+        Available in hybrid and internal modes when the security overview pilot and
+        at least one security feature are enabled. Uses the same-origin session and
+        the same verification and identity confirmation gates as the Blade overview.
+        Responses are private and not stored by caches.
+      responses:
+        '200':
+          description: Feature availability and authenticator confirmation status
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [authenticator_confirmed, passkeys_available, device_sessions_available, password_update_available]
+                    properties:
+                      authenticator_confirmed:
+                        type: [boolean, 'null']
+                        description: Null when authenticator setup is unavailable.
+                      passkeys_available: { type: boolean }
+                      device_sessions_available: { type: boolean }
+                      password_update_available: { type: boolean }
+        '401': { description: No authenticated session, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Account is not eligible, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Security overview pilot is unavailable, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '423':
+          description: Recent identity confirmation required
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: { type: string }
+        '500': { description: Unexpected server failure, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /api/v1/account/preferences:
     get:
       operationId: getOwnPreferences

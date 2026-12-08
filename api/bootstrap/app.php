@@ -46,7 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $shouldRenderJson = fn (Request $request) => $request->is('api/*') || $request->expectsJson();
 
         $exceptions->render(function (Throwable $error, Request $request) {
-            if (! $request->is('api/v1/users', 'api/v1/users/*', 'api/v1/account/profile', 'api/v1/account/profile-shell', 'api/v1/account/avatar', 'api/v1/account/preferences') || $error instanceof HttpResponseException) {
+            if (! $request->is('api/v1/users', 'api/v1/users/*', 'api/v1/account/profile', 'api/v1/account/profile-shell', 'api/v1/account/avatar', 'api/v1/account/preferences', 'api/v1/account/security') || $error instanceof HttpResponseException) {
                 return null;
             }
 
