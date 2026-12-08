@@ -19,6 +19,7 @@ class UsersPilotAvailabilityTest extends TestCase
         $this->bootDeployment($mode, $flag);
 
         $this->assertSame($available, Route::has('api.v1.users.index'));
+        $this->assertSame($available, Route::has('api.v1.users.show'));
         $this->assertSame($available, Route::has('admin.pilot.users.index'));
         $this->assertSame($mode !== 'public', Route::has('admin.users.index'));
         $this->assertSame($mode !== 'public', Route::has('login'));

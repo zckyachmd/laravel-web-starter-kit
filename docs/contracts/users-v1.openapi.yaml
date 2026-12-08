@@ -199,6 +199,65 @@ paths:
                     code: invalid_query
                     invalid_fields: [page]
                     canonical_query: {}
+  /api/v1/users/{user}:
+    get:
+      operationId: getUser
+      summary: Read one directory user
+      description: Uses the same pilot availability, session, verification and permissions as the Users list. Does not change account data.
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: UUID from the Users list.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The user detail fields allowed by the directory.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDirectoryDetail'
+              example:
+                data:
+                  uuid: 6b70a873-be0b-4c57-a917-804a8751c744
+                  name: Rina Sample
+                  username: rina
+                  email: rina@example.test
+                  is_active: true
+                  roles: [user]
+                  last_login_at: null
+        '401':
+          description: The session is missing, expired or invalidated.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unauthenticated'
+        '403':
+          description: The account is not eligible or lacks a required permission.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Forbidden'
+        '404':
+          description: No matching user, invalid UUID, or this deployment does not enable the pilot.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFound'
 components:
   headers:
     NoStore:
@@ -286,6 +345,31 @@ components:
           type: [string, 'null']
           format: date-time
           description: Last login as an RFC 3339 timestamp in UTC, or null if the user has never signed in.
+    UserDirectoryDetail:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [uuid, name, username, email, is_active, roles, last_login_at]
+          properties:
+            username:
+              type: [string, 'null']
+              description: Username if assigned, otherwise null.
+            uuid:
+              $ref: '#/components/schemas/UserDirectoryRow/properties/uuid'
+            name:
+              $ref: '#/components/schemas/UserDirectoryRow/properties/name'
+            email:
+              $ref: '#/components/schemas/UserDirectoryRow/properties/email'
+            is_active:
+              $ref: '#/components/schemas/UserDirectoryRow/properties/is_active'
+            roles:
+              $ref: '#/components/schemas/UserDirectoryRow/properties/roles'
+            last_login_at:
+              $ref: '#/components/schemas/UserDirectoryRow/properties/last_login_at'
     Pagination:
       type: object
       additionalProperties: false

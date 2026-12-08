@@ -6,6 +6,7 @@ use App\Actions\Access\SyncAccessCatalog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
@@ -82,6 +83,42 @@ class UsersPilotApiTest extends TestCase
         Auth::forgetGuards();
         $this->get('/api/v1/users')->assertUnauthorized()->assertExactJson(['code' => 'unauthenticated']);
         $this->get('/admin/pilot/users')->assertRedirectToRoute('login');
+    }
+
+    public function test_detail_is_read_only_and_uses_the_same_guards_and_cache_policy(): void
+    {
+        $admin = User::factory()->create()->assignRole(SyncAccessCatalog::ADMIN);
+        $member = User::factory()->create(['last_login_at' => null])->assignRole(SyncAccessCatalog::USER);
+        $url = '/api/v1/users/'.$member->uuid;
+
+        $guest = $this->get($url, ['Accept' => 'text/html'])
+            ->assertUnauthorized()->assertExactJson(['code' => 'unauthenticated']);
+        $this->assertTrue($guest->headers->hasCacheControlDirective('no-store'));
+
+        $this->actingAs($member)->get($url, ['Accept' => 'text/html'])
+            ->assertForbidden()->assertExactJson(['code' => 'forbidden']);
+
+        $unverified = User::factory()->unverified()->create()->assignRole(SyncAccessCatalog::ADMIN);
+        $this->actingAs($unverified)->get($url, ['Accept' => 'text/html'])
+            ->assertForbidden()->assertExactJson(['code' => 'forbidden']);
+
+        $response = $this->actingAs($admin)->get($url)->assertOk()->assertExactJson([
+            'data' => [
+                'uuid' => $member->uuid,
+                'name' => $member->name,
+                'username' => $member->username,
+                'email' => $member->email,
+                'is_active' => true,
+                'roles' => ['user'],
+                'last_login_at' => null,
+            ],
+        ]);
+        $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
+
+        $this->get('/api/v1/users/'.Str::uuid(), ['Accept' => 'text/html'])
+            ->assertNotFound()->assertExactJson(['code' => 'not_found']);
+        $this->get('/api/v1/users/not-a-uuid', ['Accept' => 'text/html'])
+            ->assertNotFound()->assertExactJson(['code' => 'not_found']);
     }
 
     public function test_filtered_rows_use_the_wire_allowlist_and_a_stable_last_login_order(): void

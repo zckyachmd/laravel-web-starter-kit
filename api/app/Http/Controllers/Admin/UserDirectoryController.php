@@ -51,19 +51,35 @@ class UserDirectoryController
         $page = min($filters['page'] ?? 1, $lastPage);
 
         return response()->json([
-            'data' => $total === 0 ? [] : $listing->forPage($page, $perPage)->get()->map(fn (User $user): array => [
-                'uuid' => $user->uuid,
-                'name' => $user->name,
-                'email' => $user->email,
-                'is_active' => $user->is_active,
-                'roles' => $user->roles->pluck('name')->all(),
-                'last_login_at' => $user->last_login_at === null
-                    ? null
-                    : Carbon::parse($user->last_login_at)->utc()->format('Y-m-d\TH:i:s\Z'),
-            ]),
+            'data' => $total === 0 ? [] : $listing->forPage($page, $perPage)->get()->map(fn (User $user): array => $this->directoryRow($user)),
             'pagination' => ['page' => $page, 'per_page' => $perPage, 'last_page' => $lastPage, 'total' => $total],
             'query' => (object) array_diff_key($filters, ['page' => true]),
         ]);
+    }
+
+    public function jsonDetail(string $user): JsonResponse
+    {
+        $member = $this->users()->where('uuid', $user)->firstOrFail();
+
+        return response()->json(['data' => [
+            ...$this->directoryRow($member),
+            'username' => $member->username === '' ? null : $member->username,
+        ]]);
+    }
+
+    /** @return array{uuid: string, name: string, email: string, is_active: bool, roles: list<string>, last_login_at: ?string} */
+    private function directoryRow(User $user): array
+    {
+        return [
+            'uuid' => $user->uuid,
+            'name' => $user->name,
+            'email' => $user->email,
+            'is_active' => $user->is_active,
+            'roles' => $user->roles->pluck('name')->values()->all(),
+            'last_login_at' => $user->last_login_at === null
+                ? null
+                : Carbon::parse($user->last_login_at)->utc()->format('Y-m-d\TH:i:s\Z'),
+        ];
     }
 
     public function show(UserDirectoryRequest $request, string $user): View
