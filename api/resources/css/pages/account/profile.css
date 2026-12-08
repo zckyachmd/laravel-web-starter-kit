@@ -67,7 +67,10 @@
 
 @media (width >= 40rem) {
     [data-profile-actions] > a.ui-button {
+        inline-size: 6.625rem;
         min-inline-size: 6.625rem;
+        padding-inline: .625rem;
+        white-space: nowrap;
     }
 
     [data-profile-actions] > button.ui-button {
