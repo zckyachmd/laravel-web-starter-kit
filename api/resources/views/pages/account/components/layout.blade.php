@@ -12,7 +12,7 @@
             <nav aria-label="{{ __('account.preferences.account_title') }}" class="account-section-nav" data-account-tabs>
                 @foreach ([
                     ['profile', request()->routeIs('account.profile.pilot') ? 'account.profile.pilot' : 'account.profile.show', 'account.profile.title', 'user'],
-                    ['preferences', 'account.preferences.edit', 'account.preferences.title', 'sliders'],
+                    ['preferences', request()->routeIs('account.preferences.pilot') ? 'account.preferences.pilot' : 'account.preferences.edit', 'account.preferences.title', 'sliders'],
                     ['security', 'account.security', 'account.preferences.security', 'shield'],
                 ] as [$key, $routeName, $label, $icon])
                     @if (Route::has($routeName))

@@ -104,6 +104,9 @@ Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->
     Route::put('/profile/photo', [AvatarController::class, 'update'])->middleware('throttle:auth-write')->name('avatar.update');
     Route::delete('/profile/photo', [AvatarController::class, 'destroy'])->middleware('throttle:auth-write')->name('avatar.destroy');
     Route::get('/preferences', [PreferencesController::class, 'edit'])->name('preferences.edit');
+    if (config('app.preferences_pilot') === true) {
+        Route::get('/preferences/pilot', [PreferencesController::class, 'edit'])->name('preferences.pilot');
+    }
     Route::put('/preferences', [PreferencesController::class, 'update'])->name('preferences.update');
     Route::delete('/preferences', [PreferencesController::class, 'reset'])->name('preferences.reset');
     // The verification screen can change appearance, but not read or change general account preferences.
