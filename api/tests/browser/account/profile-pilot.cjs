@@ -19,9 +19,13 @@ async function verify() {
         const login = page.locator('form.auth-form[action$="/login"]');
         await login.locator('[name="login"]').fill('pilot-detail-reviewer');
         await login.locator('[name="password"]').fill(password);
+        const profileResponse = page.waitForResponse(origin + '/api/v1/account/profile');
         await login.getByRole('button', { name: 'Masuk', exact: true }).click();
         await page.waitForURL(url);
         const facts = page.locator('#profile-facts-pilot dl');
+        const api = await profileResponse;
+        assert.equal(api.status(), 200);
+        assert.match(api.headers()['cache-control'], /\bno-store\b/);
         await facts.waitFor();
         assert.match(await facts.innerText(), /pilot-detail-reviewer@example\.test/);
         assert.equal(await page.locator('#profile-facts-fallback').count(), 0);
@@ -37,6 +41,13 @@ async function verify() {
         const fallback = fallbackPage.locator('#profile-facts-fallback dl');
         await fallback.waitFor();
         assert.equal((await fallback.innerText()).trim(), (await facts.innerText()).trim());
+        await page.route('**/api/v1/account/profile', (route) => route.abort());
+        const failedProfile = page.waitForEvent('requestfailed', (request) => request.url() === origin + '/api/v1/account/profile');
+        await page.reload();
+        await failedProfile;
+        await page.locator('#profile-facts-fallback dl').waitFor();
+        assert.equal(await page.locator('#profile-facts-pilot').isHidden(), true);
+        await page.unroute('**/api/v1/account/profile');
         const editUrl = url + '/edit';
         await page.locator('[data-account-profile-actions] a[href="' + editUrl + '"]').click();
         await page.waitForURL(editUrl);

@@ -20,15 +20,27 @@ class ProfilePilotTest extends TestCase
         if (! $available) {
             $guest->assertNotFound();
             $this->get('/account/profile/pilot/edit')->assertNotFound();
+            $this->getJson('/api/v1/account/profile')->assertNotFound()->assertExactJson(['code' => 'not_found']);
 
             return;
         }
 
         $guest->assertRedirectToRoute('login');
+        $this->getJson('/api/v1/account/profile')->assertUnauthorized()->assertExactJson(['code' => 'unauthenticated']);
         $this->get('/account/profile/pilot/edit')->assertRedirectToRoute('login');
         $this->actingAs(User::factory()->make([
+            'name' => 'Profile reviewer',
+            'username' => null,
             'email' => 'profile-reviewer@example.test',
         ]));
+        $json = $this->getJson('/api/v1/account/profile?user=someone-else')->assertOk()->assertExactJson(['data' => [
+            'name' => 'Profile reviewer',
+            'username' => null,
+            'email' => 'profile-reviewer@example.test',
+            'email_verification' => 'verified',
+        ]]);
+        $this->assertTrue($json->headers->hasCacheControlDirective('no-store'));
+
         $response = $this->get('/account/profile/pilot')->assertOk()
             ->assertSee('id="profile-facts-fallback"', false)
             ->assertSee('id="profile-facts-pilot"', false)
@@ -52,6 +64,7 @@ class ProfilePilotTest extends TestCase
         $this->bootDeployment('hybrid', 'true', 'true');
         $this->actingAs(User::factory()->unverified()->make())
             ->get('/account/profile/pilot')->assertRedirectToRoute('verification.notice');
+        $this->get('/api/v1/account/profile')->assertForbidden()->assertExactJson(['code' => 'forbidden']);
     }
 
     public function test_profile_edit_pilot_is_absent_when_profile_updates_are_off(): void
