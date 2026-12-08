@@ -554,7 +554,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Profile pilot disabled */
+            /** @description Profile and preferences pilots both disabled */
             404: {
                 headers: {
                     [name: string]: unknown;

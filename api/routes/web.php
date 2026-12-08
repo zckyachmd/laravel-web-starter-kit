@@ -103,8 +103,6 @@ if (config('app.users_pilot') === true) {
 if (config('app.profile_pilot') === true) {
     Route::get('/api/v1/account/profile', [ProfileController::class, 'json'])
         ->middleware(['auth', ...$verified])->name('api.v1.account.profile');
-    Route::get('/api/v1/account/profile-shell', ProfileShellController::class)
-        ->middleware(['auth', ...$verified])->name('api.v1.account.profile-shell');
     Route::post('/api/v1/account/avatar', [AvatarController::class, 'store'])
         ->middleware([PrepareAuthenticationRequest::class, 'auth:web', ...$verified, 'throttle:auth-write'])->name('api.v1.account.avatar.store');
     Route::delete('/api/v1/account/avatar', [AvatarController::class, 'remove'])
@@ -115,6 +113,11 @@ if (config('app.profile_pilot') === true) {
             ->middleware([PrepareAuthenticationRequest::class, 'auth:web', ...$verified, 'throttle:auth-write'])
             ->name('api.v1.account.profile.update');
     }
+}
+
+if (config('app.profile_pilot') === true || config('app.preferences_pilot') === true) {
+    Route::get('/api/v1/account/profile-shell', ProfileShellController::class)
+        ->middleware(['auth', ...$verified])->name('api.v1.account.profile-shell');
 }
 
 if (config('app.preferences_pilot') === true) {
@@ -138,6 +141,7 @@ Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->
     Route::get('/preferences', [PreferencesController::class, 'edit'])->name('preferences.edit');
     if (config('app.preferences_pilot') === true) {
         Route::get('/preferences/pilot', [PreferencesController::class, 'edit'])->name('preferences.pilot');
+        Route::view('/preferences/react', 'pages.account.preferences.react')->name('preferences.react');
     }
     Route::put('/preferences', [PreferencesController::class, 'update'])->name('preferences.update');
     Route::delete('/preferences', [PreferencesController::class, 'reset'])->name('preferences.reset');

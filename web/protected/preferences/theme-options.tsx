@@ -23,13 +23,14 @@ function ThemeIcon({ value }: { value: Theme | 'check' }) {
     );
 }
 
-export function ThemeOptions({ options }: { options: Option[] }) {
+export function ThemeOptions({ options, onChange }: { options: Option[]; onChange?: (theme: Theme) => void }) {
     return (
         <div className="account-theme-options">
             {options.map(({ value, label, checked, invalid }) => (
                 <label key={value} className="account-theme-choice" data-theme-choice={value}>
                     <input type="radio" id={'preferences-appearance-' + value} name="appearance" value={value}
-                        className="sr-only ui-choice ui-choice--radio" defaultChecked={checked}
+                        className="sr-only ui-choice ui-choice--radio" checked={onChange ? checked : undefined}
+                        defaultChecked={!onChange ? checked : undefined} onChange={onChange ? () => onChange(value) : undefined}
                         aria-invalid={invalid || undefined} />
                     <span className="account-theme-thumbnail" aria-hidden="true"><span /><span /></span>
                     <span className="account-theme-choice__label">

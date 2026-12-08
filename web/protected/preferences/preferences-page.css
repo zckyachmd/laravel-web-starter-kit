@@ -1,0 +1,22 @@
+/* Keep the search affordance and target size consistent with the account form. */
+.preferences-timezone-control { position: relative; min-inline-size: 0; }
+.preferences-timezone-control > input { padding-inline: 2.25rem; }
+.preferences-timezone-control__icon,
+.preferences-timezone-control__trigger {
+    position: absolute;
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    color: var(--muted-foreground);
+}
+.preferences-timezone-control__icon { inset-inline-start: .875rem; pointer-events: none; }
+.preferences-timezone-control__trigger {
+    display: grid;
+    place-items: center;
+    inset-inline-end: .25rem;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border: 0;
+    border-radius: var(--radius-control-token);
+    background: none;
+}
+.preferences-timezone-control__trigger:focus-visible { outline: 2px solid var(--ring); }

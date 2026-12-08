@@ -46,7 +46,7 @@ type Link = components['schemas']['ShellLink'];
 type Group = { label: string; links: Link[] };
 type Bootstrap = components['schemas']['ProfileShell'];
 type Props = {
-    language: keyof typeof copy; brand?: string; title: string; shellUrl: string; version?: string; revision?: number; children: ReactNode;
+    language: keyof typeof copy; brand?: string; title: string; shellUrl: string; version?: string; revision?: number; children: ReactNode | ((shell: Bootstrap | null) => ReactNode);
 };
 
 function Navigation({ label, groups }: { label: string; groups: Group[] }) {
@@ -64,7 +64,7 @@ function Navigation({ label, groups }: { label: string; groups: Group[] }) {
 export function ProtectedLayout({ language, brand, title, shellUrl, version, revision = 0, children }: Props) {
     const label = copy[language];
     const brandName = brand || label.workspace;
-    const [collapsed, setCollapsed] = useState(false);
+    const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('starter-kit:sidebar') === 'collapsed'; } catch { return false; } });
     const [shell, setShell] = useState<Bootstrap | null>(null);
     const [query, setQuery] = useState('');
     const [themeError, setThemeError] = useState(false);
@@ -76,9 +76,10 @@ export function ProtectedLayout({ language, brand, title, shellUrl, version, rev
     const command = useRef<HTMLDialogElement>(null);
     const openButton = useRef<HTMLButtonElement>(null);
     const collapseButton = useRef<HTMLButtonElement>(null);
-    const [dialogReady, setDialogReady] = useState(false);
+    const dialogReady = typeof HTMLDialogElement !== 'undefined' && typeof HTMLDialogElement.prototype.showModal === 'function';
 
     useEffect(() => {
+        if (!shellUrl) return;
         const controller = new AbortController();
         fetch(shellUrl, { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: controller.signal })
             .then((response) => { if (!response.ok) throw new Error('Shell unavailable'); return response.json() as Promise<{ data: Bootstrap }>; })
@@ -98,7 +99,6 @@ export function ProtectedLayout({ language, brand, title, shellUrl, version, rev
         const palette = command.current;
         if (!navigationDialog || typeof navigationDialog.showModal !== 'function') return;
         const dialog = navigationDialog;
-        setDialogReady(true);
         const desktop = window.matchMedia('(min-width: 64rem)');
         function closeOnDesktop(event: MediaQueryListEvent) {
             if (event.matches && dialog.open) dialog.close();
@@ -112,6 +112,12 @@ export function ProtectedLayout({ language, brand, title, shellUrl, version, rev
         window.addEventListener('keydown', shortcuts);
         return () => { desktop.removeEventListener('change', closeOnDesktop); window.removeEventListener('keydown', shortcuts); };
     }, [shell]);
+
+    useEffect(() => {
+        const update = () => { try { setCollapsed(localStorage.getItem('starter-kit:sidebar') === 'collapsed'); } catch { /* Storage may be unavailable. */ } };
+        window.addEventListener('account-sidebar-change', update);
+        return () => window.removeEventListener('account-sidebar-change', update);
+    }, []);
 
     const groups = shell?.navigation ?? [];
     const brandContent = <><span className="app-shell-brand__mark"><Icon name="layers" /></span><span className="app-shell-brand__name"><strong>{brandName}</strong></span></>;
@@ -144,7 +150,7 @@ export function ProtectedLayout({ language, brand, title, shellUrl, version, rev
     const notifications = language === 'id' ? 'Notifikasi' : 'Notifications';
 
     return <div className="app-shell protected-layout" data-collapsed={collapsed || undefined}
-        data-shell-dialog-ready={groups.length && dialogReady ? '' : undefined}>
+        data-shell-dialog-ready={dialogReady ? '' : undefined}>
         <a className="app-shell-skip" href="#workspace-content">{label.skip}</a>
         {!!groups.length && <aside className="app-shell-sidebar" id="workspace-sidebar">
             <a href={shell?.navigation[0]?.links[0]?.url ?? '#workspace-content'} className="app-shell-brand" aria-label={brandName}>{brandContent}</a>
@@ -154,7 +160,7 @@ export function ProtectedLayout({ language, brand, title, shellUrl, version, rev
             <header className="app-shell-topbar"><div className="app-shell-topbar__start">
                 {!!groups.length && <>
                     <span className="app-shell-collapse-slot"><Button ref={collapseButton} variant="ghost" className="ui-button--icon"
-                        aria-label={label.toggle} aria-controls="workspace-sidebar" aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}><Icon name="panel" className="ui-button__icon" /></Button></span>
+                        aria-label={label.toggle} aria-controls="workspace-sidebar" aria-expanded={!collapsed} onClick={() => { const next = !collapsed; setCollapsed(next); try { localStorage.setItem('starter-kit:sidebar', next ? 'collapsed' : 'expanded'); window.dispatchEvent(new Event('account-sidebar-change')); } catch { /* Storage may be unavailable. */ } }}><Icon name="panel" className="ui-button__icon" /></Button></span>
                     {dialogReady && <Button ref={openButton} variant="ghost" className="ui-button--icon" aria-label={label.open}
                         aria-haspopup="dialog" aria-controls="workspace-navigation" data-shell-open="workspace-navigation" onClick={() => drawer.current?.showModal()}><Icon name="menu" className="ui-button__icon" /></Button>}
                     <a href={shell?.navigation[0]?.links[0]?.url ?? '#workspace-content'} className="app-shell-mobile-brand" aria-label={brandName}>{brandContent}</a>
@@ -188,7 +194,7 @@ export function ProtectedLayout({ language, brand, title, shellUrl, version, rev
                 </details>
             </div>}
             </header>
-            <main className="app-shell-content" id="workspace-content" tabIndex={-1}>{children}</main>
+            <main className="app-shell-content" id="workspace-content" tabIndex={-1}>{typeof children === 'function' ? children(shell) : children}</main>
             {themeError && <p role="status" className="protected-layout__status">{label.themeFailed}</p>}
             <footer className="app-shell-footer"><p>© {new Date().getFullYear()} {brandName}</p>
                 {shell && <div className="app-shell-footer__links"><a href={shell.navigation.at(-1)?.links[0]?.url}>{shell.navigation.at(-1)?.links[0]?.label}</a>
