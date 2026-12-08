@@ -6,7 +6,7 @@
     $canConfirmWithPasskey = $live && ($passkeyConfirmation ?? false);
     $challengeNavigation = isset($cancelAction, $navigation) && in_array($screen, ['two-factor', 'recovery-code'], true);
 @endphp
-<x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'" :back-link="$backLink ?? null" :passkey-client="$canConfirmWithPasskey || ($live && $screen === 'two-factor')">
+<x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'" :back-link="$backLink ?? null" :passkey-client="$canConfirmWithPasskey || ($live && $screen === 'two-factor')" :react-intro="! request()->routeIs('dev.*') && config('app.auth_presentation_pilot') === true">
     @if (isset($catalogUrl, $themeUrl))
         <x-slot:headerActions>
             <nav class="auth-preview-controls" aria-label="{{ __('auth-screens.catalog') }}">

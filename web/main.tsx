@@ -53,3 +53,11 @@ if (workspaceHelp) {
         .then(({ mountWorkspaceHelpPilot }) => mountWorkspaceHelpPilot(workspaceHelp))
         .catch(() => { /* Keep the server-rendered help visible. */ });
 }
+
+const authIntro = document.querySelectorAll<HTMLElement>('[data-auth-intro]');
+
+if (authIntro.length) {
+    void import('./shared/auth/intro')
+        .then(({ hydrateAuthIntro }) => authIntro.forEach(hydrateAuthIntro))
+        .catch(() => { /* Server-rendered copy remains readable if the module cannot load. */ });
+}
