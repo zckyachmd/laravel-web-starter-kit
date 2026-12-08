@@ -4,6 +4,32 @@
 
 An opinionated, security-first, performance-conscious starter kit for Laravel web applications: public-facing websites with a protected administration workspace, internal business applications, or hybrid applications serving both audiences. Server-rendered Blade, a reusable design system across public and authenticated surfaces, configurable identity and access, integrated audit/observability, lightweight spreadsheets, and local backup/recovery are the V1 targets. The root is a small replaceable public landing page. Its sign-in action uses the named `login` route when the authentication feature provides one. Until then, it shows an honest unavailable state without accepting credentials. No CMS or public business features are bundled by default.
 
+## Run locally: new installation
+
+Laravel lives in `api/`. Run npm from the repository root and Artisan from `api/`. For a clean checkout, start here; you do not need files from the old root layout.
+
+Use PHP 8.4+ with PDO MySQL, Composer 2, Node 26/npm, and MySQL 8.4 LTS. Create an empty database and a dedicated database account; set its credentials in `api/.env`, never in version control.
+
+```sh
+composer --working-dir=api setup
+npm ci
+npm run build
+
+# Edit api/.env: set DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME and DB_PASSWORD.
+cd api
+php artisan app:install
+php artisan serve
+```
+
+Open [localhost:8000](http://localhost:8000/). `composer setup` creates `api/.env` and generates an application key only when that file is missing. `app:install` runs migrations, syncs the access catalog, and prompts for the first admin in hybrid/internal mode. It prompts for the password without displaying it or accepting it as a CLI argument. Public mode does not create an admin. For a custom web server, use `api/public` as its document root.
+
+<details>
+<summary>Already have a Laravel installation from before the folder move?</summary>
+
+Skip this for a fresh setup. If you want to keep old accounts or uploads, stop the old app and workers and back up the original `.env`, database, and `storage/app/`. Reuse the original `APP_KEY` and database connection in `api/.env`; do not overwrite an existing file or database. For SQLite, use a consistent backup and point `DB_DATABASE` at the preserved file. Rebuild dependencies and assets rather than copying old caches. If a pull reports a file collision, back up the named file before retrying; don't force the checkout.
+
+</details>
+
 ## Customize the public surfaces
 
 - Review the nine localized auth screens at `/__dev/auth/index` in local/testing environments. The catalog separates public access and password recovery from focused security checks (email verification, password confirmation, 2FA and recovery code). Navigation follows each flow and keeps the preview locale and theme. These local pages do not accept POST or send credentials. Google and Apple return local unavailable feedback only; there are no provider integrations. Auth layout lives in `api/resources/views/layouts/auth.blade.php`; the screen view and reusable field and provider partials are in `api/resources/views/pages/auth`. Password authentication uses Fortify at `/login`, with registration, verification and password resets configurable in `api/.env.example`. OAuth, TOTP enrollment, and recovery-code management remain separate.
@@ -43,29 +69,6 @@ The starter kit includes Blade design primitives and composites, the dashboard s
 ## Deployment mode
 
 Set `APP_MODE` in `api/.env` before installation: `hybrid` (default) serves both areas, `public` serves the public site without account routes, and `internal` serves the signed-in product without a public landing page. Public-only installation runs migrations and syncs the access catalog but does not ask for or create an administrator. The mode never replaces auth feature flags or permissions. Run the Artisan cache commands from `api/`; no account data is removed.
-
-## Local installation
-
-After configuring the database and application key, run `php artisan app:install` in a trusted terminal. It runs outstanding migrations, registers the starter access catalog, and prompts for the first administrator's name, username, email, and password. The password is read through a hidden prompt and cannot be passed as a command-line option. The installer treats the locally supplied admin email as verified. This is a one-time bootstrap for the first super-admin, not a general user-management flow. For a production database, Laravel asks for confirmation unless the operator passed `--force`. This flag confirms migration only; it never replaces the password prompt.
-
-The standard `php artisan db:seed` seeds roles and permissions only, without any user credentials. Use `php artisan app:sync access` after migrations to reconcile code-owned entries without changing accounts or removing custom grants. You can pass one or more catalog names; all names must be valid before changes are made. `access` is the only catalog currently supported. The three starter roles cannot be renamed, moved to another guard, or deleted through the `App\\Models\\Role` model; role workflows must not bypass Eloquent using a bulk query. Re-running the installer does not create another initial administrator, change an existing password, or promote a matching existing account. A noninteractive first run fails without creating an account. Use a disposable database and explicitly chosen test credentials when verifying a new installation.
-
-
-Use PHP 8.4 with Laravel-required extensions including PDO MySQL, Composer 2, Node 26/npm and MySQL 8.4 LTS with InnoDB. See [Laravel deployment requirements](https://laravel.com/docs/13.x/deployment) and [M01-01](docs/M01-01.md). Provision an empty MySQL database `starter_kit` and a dedicated least-privilege account; configure its credentials in `.env`, never in version control. Database creation and grants are operator responsibilities.
-
-```sh
-composer --working-dir=api setup
-npm ci
-npm run build
-# Edit DB_HOST, DB_PORT, DB_DATABASE and DB_USERNAME in api/.env.
-cd api
-php artisan migrate
-php artisan serve
-```
-
-`composer --working-dir=api setup` installs Laravel dependencies and creates `api/.env` and its application key only when they do not already exist. `npm ci` and the root Vite build are separate so the React-only build remains independent. If an existing `api/.env` has no application key, run `php artisan key:generate` from `api/` after confirming no encrypted data depends on it. Database configuration and migrations remain explicit steps.
-
-Preserve the application key after deployment: changing it invalidates encrypted data. Migrations create Laravel's users, session, cache and queue tables; they do not create an initial administrator. The Fortify login flow is available in internal and hybrid modes. Use the installer above to provision the first administrator where applicable. Configure HTTPS, `APP_DEBUG=false` and secure credentials in production. Run migrations as an explicit deployment step using an appropriately privileged migration account; do not use destructive migration commands on existing data. Run a supervised `php artisan queue:work` process when queued jobs are introduced.
 
 ## Verification
 
