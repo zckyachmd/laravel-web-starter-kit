@@ -2,11 +2,12 @@ name: Design system browser
 
 on:
   pull_request:
+    branches: [main]
 
 permissions:
   contents: read
 
-# Leave the workflow visible on every PR so the existing captures check can be
+# Leave the workflow visible on PRs targeting main so captures can be
 # skipped at the job level rather than staying pending behind a path filter.
 concurrency:
   group: design-system-browser-${{ github.event.pull_request.number }}
@@ -17,49 +18,25 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     outputs:
-      docs_only: ${{ steps.classify.outputs.docs_only }}
+      skip_heavy: ${{ steps.classify.outputs.skip_heavy }}
     steps:
-      - name: Classify the exact PR diff
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Classify the diff
         id: classify
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
-        run: |
-          # Compare is limited to 300 files. Missing or uncertain data must
-          # never skip the browser suite.
-          if [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ &&
-                "$CHANGED_FILES" =~ ^[1-9][0-9]{0,2}$ ]] &&
-             (( CHANGED_FILES < 300 )) &&
-             comparison=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BASE_SHA...${HEAD_SHA}?per_page=1") &&
-             jq -e --argjson count "$CHANGED_FILES" '
-               def markdown_doc:
-                 type == "string" and
-                 (test("^docs/.+[.]md$") or
-                  IN("README.md", "CHANGELOG.md", "CONTRIBUTING.md"));
-               (.files | type == "array") and
-               (.files | length == $count) and
-               all(.files[];
-                 (.filename | markdown_doc) and
-                 (if (.status | IN("renamed", "copied")) then
-                    (.previous_filename | markdown_doc)
-                  else
-                    (.status | IN("added", "modified", "removed")) and
-                    (.previous_filename == null)
-                  end))
-             ' <<< "$comparison" >/dev/null; then
-            echo "docs_only=true" >> "$GITHUB_OUTPUT"
-            echo "Markdown documentation only; browser suite is not needed."
-          else
-            echo "docs_only=false" >> "$GITHUB_OUTPUT"
-            echo "Browser suite required for this change."
-          fi
+        run: bash .github/scripts/ci-scope.sh "$EVENT" "$BASE_SHA" "$HEAD_SHA" "$CHANGED_FILES"
 
   captures:
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.docs_only != 'true' }}
+    if: ${{ !cancelled() && needs.scope.outputs.skip_heavy != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
