@@ -28,6 +28,12 @@ async function verify() {
 
         const link = page.getByRole('link', { name: 'Pilot Detail Fixture', exact: true });
         await link.waitFor();
+        const row = await link.locator('xpath=ancestor::tr').boundingBox();
+        assert.ok(row && row.height >= 58, 'mobile rows should not collapse around the text');
+        const region = page.getByRole('region', { name: 'Pengguna', exact: true });
+        assert.ok(await region.evaluate((element) => element.scrollWidth > element.clientWidth),
+            'the table scrolls inside its region, not the page');
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
         const detail = new URL(await link.getAttribute('href'), origin);
         assert.equal(detail.searchParams.get('q'), 'Pilot Detail Fixture');
         assert.match(detail.pathname, /^\/admin\/pilot\/users\/[0-9a-f-]{36}$/i);
@@ -45,10 +51,18 @@ async function verify() {
         await page.reload();
         await heading.waitFor();
         await email.waitFor();
+        assert.equal(await heading.evaluate((element) => document.activeElement === element), false,
+            'reload must not focus the heading');
         await page.getByRole('link', { name: 'Kembali ke pengguna', exact: true }).click();
         await page.waitForURL(isFilteredList);
         await link.waitFor();
         assert.equal(await page.getByRole('searchbox', { name: 'Cari pengguna' }).inputValue(), 'Pilot Detail Fixture');
+
+        await link.click();
+        await page.waitForURL(detail.href);
+        await heading.waitFor();
+        assert.equal(await heading.evaluate((element) => document.activeElement === element), false,
+            'pointer navigation must not focus the heading');
 
         const noScript = await browser.newContext({ javaScriptEnabled: false, storageState: await context.storageState() });
         const fallbackPage = await noScript.newPage();
