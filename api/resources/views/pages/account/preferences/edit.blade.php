@@ -1,4 +1,10 @@
 @php
+    $preferencesPilot = request()->routeIs('account.preferences.pilot');
+    $pageAssets = ['resources/css/pages/account/preferences.css'];
+    if ($preferencesPilot) {
+        $pageAssets[] = 'resources/js/react-users-pilot.js';
+    }
+
     $languageNames = ['en' => 'English', 'id' => 'Bahasa Indonesia'];
     $themeOptions = ['light' => 'sun', 'dark' => 'moon', 'system' => 'monitor'];
     $appearanceError = $errors->first('appearance');
@@ -10,7 +16,7 @@
     $localNow = now($timezone)->locale(app()->getLocale());
 @endphp
 
-<x-pages::account.components.layout tab="preferences" :page-assets="['resources/css/pages/account/preferences.css']">
+<x-pages::account.components.layout tab="preferences" :page-assets="$pageAssets">
     <div class="grid gap-group" data-account-preferences>
         @if (session('status') === 'account-preferences-updated')
             <x-composite.toast density="compact" variant="success" icon="circle-check" position="bottom-right" :duration="5000" :title="__('account.preferences.updated')" />
@@ -79,6 +85,9 @@
                             @endif
                         </x-ui.text>
                         <input type="hidden" name="appearance" value="">
+                        @if ($preferencesPilot)
+                            <div class="contents" data-preferences-theme-fallback>
+                        @endif
                         <div class="account-theme-options">
                             @foreach ($themeOptions as $value => $icon)
                                 <label class="account-theme-choice" data-theme-choice="{{ $value }}">
@@ -93,6 +102,10 @@
                                 </label>
                             @endforeach
                         </div>
+                        @if ($preferencesPilot)
+                            </div>
+                            <div data-preferences-theme-pilot hidden></div>
+                        @endif
                         @if ($appearanceError)
                             <p id="preferences-appearance-error" class="text-sm text-danger">{{ $appearanceError }}</p>
                         @endif

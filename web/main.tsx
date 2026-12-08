@@ -3,6 +3,14 @@ import { RouterProvider } from 'react-router';
 import { createUsersRouter } from './router';
 import { ReactToaster } from './shared/ui/sonner';
 
+const preferencesTheme = document.querySelector<HTMLElement>('[data-preferences-theme-pilot]');
+
+if (preferencesTheme) {
+    void import('./protected/preferences/theme-options')
+        .then(({ mountThemeOptions }) => mountThemeOptions(preferencesTheme))
+        .catch(() => { /* Keep the native theme options if React cannot load. */ });
+}
+
 const profile = document.getElementById('profile-facts-pilot');
 
 if (profile) {
