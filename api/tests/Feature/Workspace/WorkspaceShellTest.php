@@ -15,8 +15,10 @@ class WorkspaceShellTest extends TestCase
         $this->withoutVite();
     }
 
-    public function test_dashboard_is_the_authenticated_primary_workspace_and_has_no_fixture_links(): void
+    public function test_rollback_dashboard_keeps_the_authenticated_blade_workspace_and_has_no_fixture_links(): void
     {
+        config()->set('app.react_workspace', false);
+
         $this->get('/dashboard')->assertRedirectToRoute('login');
         $this->getJson('/dashboard')->assertUnauthorized();
         $this->get('/dashboard/help')->assertRedirectToRoute('login');

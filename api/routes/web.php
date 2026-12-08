@@ -76,29 +76,22 @@ $directoryAccess = 'can:'.SyncAccessCatalog::USER_DIRECTORY;
 Route::middleware(['auth', ...$verified])->group(function (): void {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/help', [DashboardController::class, 'help'])->name('dashboard.help');
-
-    if (config('app.dashboard_pilot') === true) {
-        Route::get('/dashboard/pilot', [DashboardController::class, 'pilot'])->name('dashboard.pilot');
-        Route::get('/dashboard/pilot/help', [DashboardController::class, 'pilotHelp'])->name('dashboard.pilot.help');
-    }
 });
 
 Route::prefix('admin')->name('admin.')->middleware($adminAccess)->group(function () use ($directoryAccess): void {
     Route::get('/', fn () => abort(404))->name('index');
     Route::middleware($directoryAccess)->group(function (): void {
-        Route::get('/users', [UserDirectoryController::class, 'index'])->name('users.index');
-        Route::get('/users/{user}', [UserDirectoryController::class, 'show'])->whereUuid('user')->name('users.show');
+        Route::get('/users', [UserDirectoryController::class, config('app.react_workspace') === true ? 'reactIndex' : 'index'])
+            ->name('users.index');
+        Route::get('/users/{user}', [UserDirectoryController::class, config('app.react_workspace') === true ? 'reactDetail' : 'show'])
+            ->whereUuid('user')->name('users.show');
     });
 });
 
-if (config('app.users_pilot') === true) {
-    Route::middleware([...$adminAccess, $directoryAccess])->group(function (): void {
-        Route::get('/api/v1/users', [UserDirectoryController::class, 'json'])->name('api.v1.users.index');
-        Route::get('/api/v1/users/{user}', [UserDirectoryController::class, 'jsonDetail'])->whereUuid('user')->name('api.v1.users.show');
-        Route::view('/admin/pilot/users', 'pages.admin.users.pilot')->name('admin.pilot.users.index');
-        Route::view('/admin/pilot/users/{user}', 'pages.admin.users.pilot')->whereUuid('user')->name('admin.pilot.users.show');
-    });
-}
+Route::middleware([...$adminAccess, $directoryAccess])->group(function (): void {
+    Route::get('/api/v1/users', [UserDirectoryController::class, 'json'])->name('api.v1.users.index');
+    Route::get('/api/v1/users/{user}', [UserDirectoryController::class, 'jsonDetail'])->whereUuid('user')->name('api.v1.users.show');
+});
 
 if (config('app.react_workspace') === true || config('app.profile_pilot') === true) {
     Route::get('/api/v1/account/profile', [ProfileController::class, 'json'])

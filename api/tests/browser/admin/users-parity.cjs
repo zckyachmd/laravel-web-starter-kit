@@ -3,8 +3,9 @@ const { writeFile } = require('node:fs/promises');
 const { join } = require('node:path');
 const { chromium } = require('playwright');
 
-const { APP_URL: origin, USERS_PARITY_LOCALE: locale, USERS_PARITY_PASSWORD: password, USERS_PARITY_OUTPUT: output } = process.env;
+const { APP_URL: origin, USERS_PARITY_BLADE_URL: rollbackOrigin, USERS_PARITY_LOCALE: locale, USERS_PARITY_PASSWORD: password, USERS_PARITY_OUTPUT: output } = process.env;
 assert.match(origin ?? '', /^http:\/\/127\.0\.0\.1:\d+$/);
+assert.match(rollbackOrigin ?? '', /^http:\/\/127\.0\.0\.1:\d+$/);
 assert.ok(['id', 'en'].includes(locale) && password && output);
 
 async function capture() {
@@ -21,30 +22,37 @@ async function capture() {
                     await context.route('**/*', (route) => {
                         const url = new URL(route.request().url());
                         const assetOrigin = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'].includes(url.origin);
-                        return url.origin === origin || assetOrigin ? route.continue() : route.abort();
+                        return url.origin === origin || url.origin === rollbackOrigin || assetOrigin ? route.continue() : route.abort();
                     });
                     const page = await context.newPage();
                     page.setDefaultTimeout(10000);
                     const query = '?q=Morgan+Rivera';
-                    const pilot = '/admin/pilot/users';
-                    await page.goto(origin + pilot + query);
-                    await page.waitForURL(origin + '/login');
-                    const login = page.locator('form.auth-form[action$="/login"]');
-                    await login.locator('[name="login"]').fill('parity-reviewer');
-                    await login.locator('[name="password"]').fill(password);
-                    await login.locator('button[type="submit"]').click();
+                    const list = '/admin/users';
                     const row = page.getByRole('link', { name: 'Morgan Rivera', exact: true });
-                    await row.waitFor();
+                    async function signIn(host) {
+                        await context.clearCookies();
+                        await page.goto(host + list + query);
+                        await page.waitForURL(host + '/login');
+                        const login = page.locator('form.auth-form[action$="/login"]');
+                        await login.locator('[name="login"]').fill('parity-reviewer');
+                        await login.locator('[name="password"]').fill(password);
+                        await login.locator('button[type="submit"]').click();
+                        await row.waitFor();
+                    }
+
+                    await signIn(origin);
                     const detail = new URL(await row.getAttribute('href'), origin).pathname;
-                    assert.match(detail, /^\/admin\/pilot\/users\/[0-9a-f-]{36}$/i);
-                    const blade = '/admin/users';
+                    assert.match(detail, /^\/admin\/users\/[0-9a-f-]{36}$/i);
+                    const heading = page.getByRole('heading', { level: 1, name: 'Morgan Rivera', exact: true });
                     for (const [name, path, probe] of [
-                        ['react-list', pilot, row],
-                        ['blade-list', blade, page.getByText('Morgan Rivera', { exact: true })],
-                        ['react-detail', detail, page.getByRole('heading', { level: 1, name: 'Morgan Rivera', exact: true })],
-                        ['blade-detail', detail.replace('/pilot/', '/'), page.getByRole('heading', { level: 1, name: 'Morgan Rivera', exact: true })],
+                        ['react-list', list, row],
+                        ['react-detail', detail, heading],
+                        ['blade-list', list, row],
+                        ['blade-detail', detail, heading],
                     ]) {
-                        const response = await page.goto(origin + path + query);
+                        const host = name.startsWith('react') ? origin : rollbackOrigin;
+                        if (name === 'blade-list') await signIn(host);
+                        const response = await page.goto(host + path + query);
                         assert.equal(response.status(), 200, path);
                         assert.equal(new URL(page.url()).pathname, path);
                         await probe.waitFor();

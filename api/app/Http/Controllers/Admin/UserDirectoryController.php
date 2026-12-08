@@ -14,6 +14,18 @@ use Illuminate\View\View;
 
 class UserDirectoryController
 {
+    public function reactIndex(): View
+    {
+        return view('pages.workspace-react');
+    }
+
+    public function reactDetail(string $user): View
+    {
+        abort_unless(User::query()->where('uuid', $user)->exists(), 404);
+
+        return view('pages.workspace-react');
+    }
+
     public function index(UserDirectoryRequest $request): View|RedirectResponse
     {
         $filters = $request->filters();

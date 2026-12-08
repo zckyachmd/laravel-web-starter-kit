@@ -38,8 +38,8 @@ createServer(async (request, response) => {
             avatar_url: null, can_edit_profile: true, has_security_page: true,
         } }));
     }
-    if (pathname === '/') return response.writeHead(302, { Location: '/admin/pilot/users' }).end();
-    if (pathname === '/admin/pilot/users' || /^\/admin\/pilot\/users\/[0-9a-f-]+$/i.test(pathname)) {
+    if (pathname === '/') return response.writeHead(302, { Location: '/admin/users' }).end();
+    if (pathname === '/admin/users' || /^\/admin\/users\/[0-9a-f-]+$/i.test(pathname)) {
         return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
     }
     const detail = /^\/api\/v1\/users\/([^/]+)$/.exec(pathname)?.[1];
@@ -72,5 +72,5 @@ createServer(async (request, response) => {
         return response.writeHead(404).end();
     }
 }).listen(Number(process.env.WEB_PREVIEW_PORT ?? 8421), '127.0.0.1', function () {
-    console.log(`React preview: http://127.0.0.1:${this.address().port}/admin/pilot/users`);
+    console.log(`React preview: http://127.0.0.1:${this.address().port}/admin/users`);
 });

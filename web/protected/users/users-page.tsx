@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useLoaderData, useLocation, useNavigate, useNavigation, useRevalidator } from 'react-router';
-import type { UsersResult } from '../../router';
+import type { UsersResult } from './users-routes';
 import { Button, buttonVariants } from '../../shared/ui/button';
 import { Select } from '../../shared/ui/select';
 import { toast } from '../../shared/ui/sonner';

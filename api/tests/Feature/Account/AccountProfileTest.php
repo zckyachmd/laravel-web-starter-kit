@@ -30,7 +30,8 @@ class AccountProfileTest extends TestCase
             ->assertSee($edit)
             ->assertDontSee('Unrelated Account')
             ->assertDontSee('data-account-profile-edit', false);
-        $this->get(route('dashboard'))->assertOk()->assertSee($summary);
+        $this->getJson(route('api.v1.account.profile-shell'))->assertOk()
+            ->assertJsonFragment(['url' => route('account.profile.show', absolute: false)]);
     }
 
     public function test_fortify_rejects_a_wrong_password_and_saves_with_the_current_password(): void

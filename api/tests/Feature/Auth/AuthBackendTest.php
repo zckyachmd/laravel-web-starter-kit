@@ -177,9 +177,9 @@ class AuthBackendTest extends TestCase
         $this->get('/account/password')->assertRedirect('/login');
         $this->post('/login', ['login' => $user->email, 'password' => self::PASSWORD])->assertRedirect();
 
-        $this->get('/dashboard')->assertOk()
-            ->assertDontSee(route('account.password.edit'))
-            ->assertSee(route('account.profile.show'));
+        $this->getJson(route('api.v1.account.profile-shell'))->assertOk()
+            ->assertJsonMissing(['url' => route('account.password.edit', absolute: false)])
+            ->assertJsonFragment(['url' => route('account.profile.show', absolute: false)]);
         $this->withSession(['auth.password_confirmed_at' => time()])
             ->get('/account/security')->assertOk()->assertSee(route('account.password.edit'));
         $this->get('/account/password')->assertOk()

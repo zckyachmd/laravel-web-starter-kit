@@ -5,7 +5,6 @@ return [
     'filters_reset_description' => 'The remaining filters still apply. Review the filters, sorting, or rows per page, then try again.',
     'title' => 'Users',
     'description' => 'Find an account and review its status and access.',
-    'pilot_fallback' => 'Open the standard directory',
     'search' => 'Search users',
     'search_placeholder' => 'Name, email, or username',
     'identity' => 'Account',

@@ -1,17 +1,9 @@
 @php
     $preview ??= false;
-    $dashboardPilot ??= false;
-    $pageAssets = ['resources/css/pages/workspace/dashboard.css'];
-
-    if ($dashboardPilot) {
-        $pageAssets[] = 'resources/js/react-users-pilot.js';
-    }
 @endphp
 
-<x-pages::workspace.components.admin-shell :logout-url="$logoutUrl ?? null" :title="__('workspace.dashboard')" :$preview :page-assets="$pageAssets">
-    @if ($dashboardPilot)
-        <div id="dashboard-pilot-fallback" class="contents">
-    @endif
+<x-pages::workspace.components.admin-shell :logout-url="$logoutUrl ?? null" :title="__('workspace.dashboard')" :$preview
+    :page-assets="['resources/css/pages/workspace/dashboard.css']">
     <div class="app-shell-page-heading workspace-dashboard-heading">
         <div class="grid gap-field">
             <x-ui.heading level="1" size="display">{{ __('workspace.dashboard') }}</x-ui.heading>
@@ -40,13 +32,5 @@
             <x-slot:icon><x-ui.icon name="monitor" /></x-slot:icon>
             <x-ui.text tone="muted">{{ __('workspace.no_data_description') }}</x-ui.text>
         </x-composite.state>
-    @endif
-    @if ($dashboardPilot)
-        </div>
-        <div id="dashboard-pilot" hidden
-            data-heading="{{ __('workspace.dashboard') }}"
-            data-description="{{ __('workspace.dashboard_description') }}"
-            data-empty-heading="{{ __('workspace.no_data_heading') }}"
-            data-empty-description="{{ __('workspace.no_data_description') }}"></div>
     @endif
 </x-pages::workspace.components.admin-shell>

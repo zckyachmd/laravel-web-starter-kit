@@ -1,8 +1,3 @@
-import { createRoot } from 'react-dom/client';
-import { RouterProvider } from 'react-router';
-import { createUsersRouter } from './router';
-import { ReactToaster } from './shared/ui/sonner';
-
 const preferencesTheme = document.querySelector<HTMLElement>('[data-preferences-theme-pilot]');
 
 if (preferencesTheme) {
@@ -25,41 +20,6 @@ if (profileEditFields.length) {
     void import('./protected/profile/profile-edit-fields')
         .then(({ mountProfileEditField }) => profileEditFields.forEach(mountProfileEditField))
         .catch(() => { /* Keep the native edit fields if the React module cannot load. */ });
-}
-
-const root = document.getElementById('users-pilot');
-
-if (root) {
-    const locale = document.documentElement.lang === 'id' ? 'id' : 'en';
-    const router = createUsersRouter({
-        locale,
-        timeZone: root.dataset.timeZone || 'UTC',
-        apiBaseUrl: root.dataset.apiBaseUrl || undefined,
-    });
-
-    createRoot(root).render(
-        <>
-            <RouterProvider router={router} />
-            <ReactToaster label={locale === 'id' ? 'Notifikasi' : 'Notifications'}
-                closeLabel={locale === 'id' ? 'Tutup notifikasi' : 'Close notification'} />
-        </>,
-    );
-}
-
-const dashboard = document.getElementById('dashboard-pilot');
-
-if (dashboard) {
-    void import('./protected/dashboard/dashboard-pilot')
-        .then(({ mountDashboardPilot }) => mountDashboardPilot(dashboard))
-        .catch(() => { /* The rendered Blade dashboard remains available. */ });
-}
-
-const workspaceHelp = document.getElementById('workspace-help-pilot');
-
-if (workspaceHelp) {
-    void import('./protected/help/workspace-help-pilot')
-        .then(({ mountWorkspaceHelpPilot }) => mountWorkspaceHelpPilot(workspaceHelp))
-        .catch(() => { /* Keep the server-rendered help visible. */ });
 }
 
 const landingIntro = document.getElementById('landing-intro-pilot');

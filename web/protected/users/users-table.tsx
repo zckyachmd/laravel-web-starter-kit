@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Badge } from '../../shared/ui/badge';
 import { usersCopy, type UsersLocale } from './users-copy';
-import { sortDirection, usersSearch, type UsersPageData, type UsersQuery } from './users-query';
+import { sortDirection, usersPath, usersSearch, type UsersPageData, type UsersQuery } from './users-query';
 
 function SortIcon({ direction }: { direction: 'asc' | 'desc' | null }) {
     const path = direction === 'asc' ? 'M6 15l6-6 6 6' : direction === 'desc' ? 'M6 9l6 6 6-6' : 'M8 9l4-4 4 4M8 15l4 4 4-4';
@@ -48,7 +48,7 @@ export function UsersTable({ data, query, locale, timeZone, pending, onSort }: {
                 <tbody>
                     {data.map((user) => {
                         const detail = {
-                            pathname: '/admin/pilot/users/' + encodeURIComponent(user.uuid),
+                            pathname: usersPath + '/' + encodeURIComponent(user.uuid),
                             search: usersSearch(query),
                         };
 

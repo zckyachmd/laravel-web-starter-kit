@@ -1,6 +1,7 @@
 export const usersCopy = {
     en: {
         results: 'Users',
+        description: 'Find an account and review its status and access.',
         detail: 'User details',
         detailLoading: 'Loading user details…',
         detailMissing: 'User not found.',
@@ -37,7 +38,7 @@ export const usersCopy = {
         expired: 'Your session has expired. Sign in again to see users.',
         signIn: 'Sign in again',
         forbidden: 'Your account does not have access to this directory.',
-        unavailable: 'The pilot directory is unavailable.',
+        unavailable: 'The directory is unavailable.',
         error: 'We couldn’t load users. Try again.',
         reload: 'Reload results',
         retry: 'Try again',
@@ -50,6 +51,7 @@ export const usersCopy = {
     },
     id: {
         results: 'Pengguna',
+        description: 'Cari akun dan tinjau status serta aksesnya.',
         detail: 'Detail pengguna',
         detailLoading: 'Memuat detail pengguna…',
         detailMissing: 'Pengguna tidak ditemukan.',
@@ -86,7 +88,7 @@ export const usersCopy = {
         expired: 'Sesi Anda telah berakhir. Masuk kembali untuk melihat pengguna.',
         signIn: 'Masuk kembali',
         forbidden: 'Akun Anda tidak memiliki akses ke direktori ini.',
-        unavailable: 'Direktori uji coba sedang tidak tersedia.',
+        unavailable: 'Direktori sedang tidak tersedia.',
         error: 'Pengguna gagal dimuat. Coba lagi.',
         reload: 'Muat ulang hasil',
         retry: 'Coba lagi',
