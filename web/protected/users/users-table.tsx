@@ -1,7 +1,8 @@
 import { useId } from 'react';
+import { Link } from 'react-router';
 import { Badge } from '../../shared/ui/badge';
 import { usersCopy, type UsersLocale } from './users-copy';
-import { sortDirection, type UsersPageData, type UsersQuery } from './users-query';
+import { sortDirection, usersSearch, type UsersPageData, type UsersQuery } from './users-query';
 
 function SortIcon({ direction }: { direction: 'asc' | 'desc' | null }) {
     const path = direction === 'asc' ? 'M6 15l6-6 6 6' : direction === 'desc' ? 'M6 9l6 6 6-6' : 'M8 9l4-4 4 4M8 15l4 4 4-4';
@@ -47,7 +48,10 @@ export function UsersTable({ data, query, locale, timeZone, pending, onSort }: {
                     {data.map((user) => (
                         <tr key={user.uuid}>
                             <th scope="row">
-                                <div>{user.name}</div>
+                                <Link className="ui-text-link" to={{
+                                    pathname: '/admin/pilot/users/' + encodeURIComponent(user.uuid),
+                                    search: usersSearch(query),
+                                }}>{user.name}</Link>
                                 <div className="ui-text--muted font-normal">{user.email}</div>
                             </th>
                             <td>

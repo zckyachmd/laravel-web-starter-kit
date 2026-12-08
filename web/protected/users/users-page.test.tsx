@@ -16,8 +16,8 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-function showUsers(search = '', locale: 'en' | 'id' = 'en') {
-    window.history.replaceState(null, '', pilotPath + search);
+function showUsers(search = '', locale: 'en' | 'id' = 'en', path = pilotPath) {
+    window.history.replaceState(null, '', path + search);
     router = createUsersRouter({ locale, timeZone: 'Asia/Jakarta', apiBaseUrl: mockOrigin });
     render(<RouterProvider router={router} />);
 }
@@ -217,4 +217,46 @@ test('discards a superseded request and applies the server’s canonical filters
     fireEvent.click(apply);
     expect(await screen.findByText(/No users found/)).toBeTruthy();
     expect(location.search).toBe('?q=Missing&role=user');
+});
+
+const detailId = '6b70a873-be0b-4c57-a917-804a8751c744';
+
+test('opens detail through the name link and returns to the filtered list', async () => {
+    const detail: operations['getUser']['responses'][200]['content']['application/json'] = {
+        data: {
+            uuid: detailId,
+            name: 'Rina Sample',
+            email: 'rina@example.test',
+            username: 'rina',
+            is_active: true,
+            roles: ['user'],
+            last_login_at: null,
+        },
+    };
+    const fetcher = vi.fn(async (request: Request) =>
+        new URL(request.url).pathname === '/api/v1/users/' + detailId ? json(detail) : pageFor(request));
+    vi.stubGlobal('fetch', fetcher);
+
+    showUsers('?q=Rina', 'id');
+    const open = await screen.findByRole('link', { name: 'Rina Sample' });
+    expect(open.getAttribute('href')).toBe(pilotPath + '/' + detailId + '?q=Rina');
+    fireEvent.click(open);
+    const heading = await screen.findByRole('heading', { name: 'Rina Sample', level: 1 });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    expect(screen.getByText('rina@example.test')).toBeTruthy();
+    expect(screen.getByText('rina')).toBeTruthy();
+    fireEvent.click(screen.getByRole('link', { name: 'Kembali ke pengguna' }));
+    await screen.findByRole('link', { name: 'Rina Sample' });
+    expect(window.location.pathname + window.location.search).toBe(pilotPath + '?q=Rina');
+});
+
+test.each([
+    [401, 'unauthenticated', /session has expired/],
+    [403, 'forbidden', /does not have access/],
+    [404, 'not_found', /User not found/],
+] as const)('shows the right state when a direct detail request receives %s', async (status, code, message) => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ code }, status)));
+    showUsers('?role=user', 'en', pilotPath + '/' + detailId);
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Back to users' }).getAttribute('href')).toBe(pilotPath + '?role=user');
 });

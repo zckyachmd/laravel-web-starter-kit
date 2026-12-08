@@ -1,0 +1,82 @@
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Link, useLoaderData, useLocation, useRevalidator } from 'react-router';
+import type { UserDetailResult } from '../../router';
+import { Badge } from '../../shared/ui/badge';
+import { Button, buttonVariants } from '../../shared/ui/button';
+import { usersCopy, type UsersLocale } from './users-copy';
+import { readUsersQuery, usersSearch } from './users-query';
+import './users.css';
+
+function DetailField({ label, children }: { label: string; children: ReactNode }) {
+    return (
+        <div className="grid min-w-0 gap-field">
+            <dt className="text-sm font-semibold">{label}</dt>
+            <dd className="break-words">{children}</dd>
+        </div>
+    );
+}
+
+export function UsersDetailPage({ locale, timeZone }: { locale: UsersLocale; timeZone: string }) {
+    const result = useLoaderData<UserDetailResult>();
+    const { search, pathname } = useLocation();
+    const revalidator = useRevalidator();
+    const copy = usersCopy[locale];
+    const heading = useRef<HTMLHeadingElement>(null);
+    const back = '/admin/pilot/users' + usersSearch(readUsersQuery(new URLSearchParams(search)).query);
+
+    useEffect(() => {
+        heading.current?.focus({ preventScroll: true });
+    }, [pathname]);
+
+    return (
+        <section className="grid min-w-0 gap-group">
+            <Link className="ui-button ui-button--back" to={back}>{copy.backToUsers}</Link>
+            <header className="app-shell-page-heading">
+                <div className="grid min-w-0 gap-field">
+                    <h1 ref={heading} tabIndex={-1} className="ui-heading ui-heading--display break-words">
+                        {result.kind === 'ready' ? result.member.name : copy.detail}
+                    </h1>
+                    {result.kind === 'ready' && <p className="ui-text ui-text--muted">{copy.detail}</p>}
+                </div>
+                {result.kind === 'ready' && <Badge variant={result.member.is_active ? 'success' : 'outline'}>
+                    {result.member.is_active ? copy.active : copy.inactive}
+                </Badge>}
+            </header>
+            {result.kind === 'ready' ? (
+                <section className="ds-card">
+                    <header className="ds-card__heading">
+                        <h2 className="ui-heading ui-heading--subsection">{copy.accountInformation}</h2>
+                    </header>
+                    <dl className="grid gap-group sm:grid-cols-2">
+                        <DetailField label={copy.email}>{result.member.email}</DetailField>
+                        <DetailField label={copy.username}>{result.member.username ?? copy.noUsername}</DetailField>
+                        <DetailField label={copy.role}>
+                            {result.member.roles.length ? <span className="pilot-users__roles">
+                                {result.member.roles.map((role) => <Badge key={role}>
+                                    {Object.hasOwn(copy.knownRoles, role) ? copy.knownRoles[role as keyof typeof copy.knownRoles] : role}
+                                </Badge>)}
+                            </span> : copy.noRole}
+                        </DetailField>
+                        <DetailField label={copy.lastLogin}>
+                            {result.member.last_login_at ? <time dateTime={result.member.last_login_at}>
+                                {new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone })
+                                    .format(new Date(result.member.last_login_at))}
+                            </time> : copy.never}
+                        </DetailField>
+                    </dl>
+                </section>
+            ) : (
+                <div className="ds-card grid gap-group">
+                    <p role="status" className="ui-text ui-text--muted">
+                        {result.kind === 'missing' ? copy.detailMissing
+                            : result.kind === 'expired' ? copy.expired
+                            : result.kind === 'forbidden' ? copy.forbidden : copy.detailError}
+                    </p>
+                    {result.kind === 'expired' && <a href={pathname + search} className={buttonVariants('outline')}>{copy.signIn}</a>}
+                    {result.kind === 'error' && <Button variant="outline" disabled={revalidator.state !== 'idle'}
+                        onClick={() => void revalidator.revalidate()}>{copy.retry}</Button>}
+                </div>
+            )}
+        </section>
+    );
+}

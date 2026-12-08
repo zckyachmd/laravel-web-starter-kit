@@ -12,7 +12,15 @@ createServer(async (request, response) => {
     const { pathname, searchParams } = new URL(request.url, 'http://127.0.0.1');
     if (request.method !== 'GET') return response.writeHead(405).end();
     if (pathname === '/') return response.writeHead(302, { Location: '/admin/pilot/users' }).end();
-    if (pathname === '/admin/pilot/users') return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
+    if (pathname === '/admin/pilot/users' || /^\/admin\/pilot\/users\/[0-9a-f-]+$/i.test(pathname)) {
+        return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
+    }
+    const detail = /^\/api\/v1\/users\/([^/]+)$/.exec(pathname)?.[1];
+    if (detail) {
+        const user = sample.data.find(({ uuid }) => uuid === detail);
+        response.writeHead(user ? 200 : 404, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        return response.end(JSON.stringify(user ? { data: { ...user, username: null } } : { code: 'not_found' }));
+    }
     if (pathname === '/api/v1/users') {
         const query = {};
         for (const key of ['q', 'role', 'status', 'sort', 'dir']) {
