@@ -22,7 +22,8 @@ return [
         'verified' => 'Verified',
         'unverified' => 'Not verified',
         'verification_not_required' => 'Verification not required',
-        'cancel' => 'Cancel edit',
+        'cancel' => 'Cancel',
+        'cancel_edit' => 'Cancel edit',
         'save' => 'Save profile',
     ],
     'preferences' => [

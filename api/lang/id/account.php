@@ -22,7 +22,8 @@ return [
         'verified' => 'Terverifikasi',
         'unverified' => 'Belum terverifikasi',
         'verification_not_required' => 'Verifikasi tidak diwajibkan',
-        'cancel' => 'Batal edit',
+        'cancel' => 'Batal',
+        'cancel_edit' => 'Batal edit',
         'save' => 'Simpan profil',
     ],
     'preferences' => [
