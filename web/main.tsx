@@ -29,3 +29,11 @@ if (dashboard) {
         .then(({ mountDashboardPilot }) => mountDashboardPilot(dashboard))
         .catch(() => { /* The rendered Blade dashboard remains available. */ });
 }
+
+const workspaceHelp = document.getElementById('workspace-help-pilot');
+
+if (workspaceHelp) {
+    void import('./protected/help/workspace-help-pilot')
+        .then(({ mountWorkspaceHelpPilot }) => mountWorkspaceHelpPilot(workspaceHelp))
+        .catch(() => { /* Keep the server-rendered help visible. */ });
+}
