@@ -112,6 +112,9 @@ Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->
 
     if (Features::enabled(Features::updateProfileInformation())) {
         Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
+        if (config('app.profile_pilot') === true) {
+            Route::get('/profile/pilot/edit', [ProfileController::class, 'edit'])->name('profile.pilot.edit');
+        }
     }
 
     $totp = Features::enabled(Features::twoFactorAuthentication());

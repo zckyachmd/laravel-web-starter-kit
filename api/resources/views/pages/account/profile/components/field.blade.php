@@ -1,4 +1,4 @@
-@props(['name', 'initial' => null, 'hint' => null, 'desktopHint' => false, 'error' => null])
+@props(['name', 'initial' => null, 'hint' => null, 'desktopHint' => false, 'error' => null, 'reactPilot' => false])
 
 @php
     [$type, $autocomplete, $limit] = match ($name) {
@@ -9,8 +9,12 @@
     };
     $id = 'profile-'.$name;
     $value = $type === 'password' ? null : old($name, $initial);
+    $mountPilot = $reactPilot && in_array($name, ['name', 'username'], true);
 @endphp
 
+@if ($mountPilot)
+    <div class="contents" data-profile-edit-fallback>
+@endif
 <div class="account-profile-field grid min-w-0 gap-field">
     <x-ui.label :for="$id">{{ __('auth-screens.fields.'.$name) }}</x-ui.label>
     <x-ui.input size="lg" :id="$id" :$name :$type :$autocomplete :maxlength="$limit"
@@ -23,3 +27,8 @@
         <small id="{{ $id }}-error" class="text-danger">{{ $error }}</small>
     @endif
 </div>
+
+@if ($mountPilot)
+    </div>
+    <div data-profile-edit-field="{{ $name }}" hidden></div>
+@endif

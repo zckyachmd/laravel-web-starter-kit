@@ -1,7 +1,16 @@
-<x-pages::account.components.layout :show-navigation="false" :content-title="__('account.profile.edit')" :page-assets="['resources/css/pages/account/profile.css']">
+@php
+    $profileEditPilot = request()->routeIs('account.profile.pilot.edit');
+    $profileBack = route($profileEditPilot ? 'account.profile.pilot' : 'account.profile.show');
+    $pageAssets = ['resources/css/pages/account/profile.css'];
+    if ($profileEditPilot) {
+        $pageAssets[] = 'resources/js/react-users-pilot.js';
+    }
+@endphp
+
+<x-pages::account.components.layout :show-navigation="false" :content-title="__('account.profile.edit')" :page-assets="$pageAssets">
     <div class="mx-auto grid w-full max-w-[58.25rem]" data-account-profile data-account-profile-edit-page>
         <header class="grid justify-items-start text-start" data-profile-heading>
-            <x-ui.button :href="route('account.profile.show')" variant="back">
+            <x-ui.button :href="$profileBack" variant="back">
                 {{ __('account.profile.back') }}
             </x-ui.button>
             <x-ui.heading level="1" size="display" class="account-profile-title">{{ __('account.profile.edit') }}</x-ui.heading>
@@ -35,7 +44,7 @@
                             <x-ui.text size="sm" tone="muted" class="account-profile-desktop-hint">{{ __('account.profile.name_group_hint') }}</x-ui.text>
                         </div>
                         <div class="min-w-0">
-                            <x-pages::account.profile.components.field name="name" :error="$errors->first('name') ?: null" :initial="$account->name" />
+                            <x-pages::account.profile.components.field name="name" :react-pilot="$profileEditPilot" :error="$errors->first('name') ?: null" :initial="$account->name" />
                         </div>
                     </section>
 
@@ -47,7 +56,7 @@
                             <x-ui.text size="sm" tone="muted" class="account-profile-desktop-hint">{{ __('account.profile.identity_hint') }}</x-ui.text>
                         </div>
                         <div class="account-profile-sign-in-fields grid min-w-0">
-                            <x-pages::account.profile.components.field name="username" :error="$errors->first('username') ?: null" :initial="$account->username"
+                            <x-pages::account.profile.components.field name="username" :react-pilot="$profileEditPilot" :error="$errors->first('username') ?: null" :initial="$account->username"
                                 :hint="__('account.profile.username_hint')" desktop-hint />
                             <x-pages::account.profile.components.field name="email" :error="$errors->first('email') ?: null" :initial="$account->email"
                                 :hint="\Laravel\Fortify\Features::enabled(\Laravel\Fortify\Features::emailVerification()) ? __('account.profile.email_verification_hint') : __('account.profile.email_hint')" />
@@ -65,7 +74,7 @@
                 </div>
 
                 <div class="grid gap-action sm:flex sm:justify-end" data-profile-actions>
-                    <x-ui.button :href="route('account.profile.show')" variant="outline" size="lg">{{ __('account.profile.cancel') }}</x-ui.button>
+                    <x-ui.button :href="$profileBack" variant="outline" size="lg">{{ __('account.profile.cancel_edit') }}</x-ui.button>
                     <x-ui.button type="submit" size="lg">{{ __('account.profile.save') }}</x-ui.button>
                 </div>
             </form>

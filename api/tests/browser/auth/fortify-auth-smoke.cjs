@@ -390,10 +390,16 @@ async function signInAndOut(browser, engine) {
         await page.setViewportSize({ width: 320, height: 720 });
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         const buttonsAligned = await profile.locator('[data-profile-actions]').evaluate((element) => {
-            const [cancel, save] = Array.from(element.children, (child) => child.getBoundingClientRect());
-            return Math.abs(cancel.top - save.top) < 1 && cancel.right <= save.left && Math.abs(save.width / cancel.width - 2) < 0.1;
+            const [cancelLink, saveButton] = element.children;
+            const [cancel, save] = [cancelLink, saveButton].map((child) => child.getBoundingClientRect());
+            const labelRange = document.createRange();
+            labelRange.selectNodeContents(cancelLink);
+            const label = labelRange.getBoundingClientRect();
+            const lines = [...labelRange.getClientRects()].filter((rect) => rect.width > 0).length;
+            return Math.abs(cancel.top - save.top) < 1 && cancel.right <= save.left && save.width > cancel.width
+                && lines === 1 && label.left >= cancel.left && label.right <= cancel.right;
         });
-        assert.ok(buttonsAligned, 'Cancel and Save profile must stay side-by-side in a 1:2 ratio at 320px');
+        assert.ok(buttonsAligned, 'Cancel must fit on one line next to a wider Save profile button at 320px');
         await profile.locator('[name="name"]').fill('Browser Profile ' + engine);
         await profile.locator('[name="current_password"]').fill('incorrect profile password');
         await profile.getByRole('button', { name: 'Simpan profil', exact: true }).click();

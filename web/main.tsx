@@ -11,6 +11,14 @@ if (profile) {
         .catch(() => { /* Keep the server-rendered profile facts visible. */ });
 }
 
+const profileEditFields = document.querySelectorAll<HTMLElement>('[data-profile-edit-field]');
+
+if (profileEditFields.length) {
+    void import('./protected/profile/profile-edit-fields')
+        .then(({ mountProfileEditField }) => profileEditFields.forEach(mountProfileEditField))
+        .catch(() => { /* Keep the native edit fields if the React module cannot load. */ });
+}
+
 const root = document.getElementById('users-pilot');
 
 if (root) {

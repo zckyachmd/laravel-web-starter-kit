@@ -19,11 +19,13 @@ class ProfilePilotTest extends TestCase
 
         if (! $available) {
             $guest->assertNotFound();
+            $this->get('/account/profile/pilot/edit')->assertNotFound();
 
             return;
         }
 
         $guest->assertRedirectToRoute('login');
+        $this->get('/account/profile/pilot/edit')->assertRedirectToRoute('login');
         $this->actingAs(User::factory()->make([
             'email' => 'profile-reviewer@example.test',
         ]));
@@ -34,6 +36,13 @@ class ProfilePilotTest extends TestCase
             ->assertSee(route('account.avatar.edit'));
         $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
 
+        $this->get('/account/profile/pilot/edit')->assertOk()
+            ->assertSee('data-profile-edit-field="name"', false)
+            ->assertSee('data-profile-edit-field="username"', false)
+            ->assertDontSee('data-profile-edit-field="email"', false)
+            ->assertSee(route('user-profile-information.update'));
+        $this->get('/account/profile/edit')->assertOk()->assertDontSee('data-profile-edit-field', false);
+
         $this->get('/account/profile')->assertOk()->assertDontSee('id="profile-facts-pilot"', false);
         $this->get('/account/profile/photo/edit')->assertOk()->assertDontSee('id="profile-facts-pilot"', false);
     }
@@ -43,6 +52,14 @@ class ProfilePilotTest extends TestCase
         $this->bootDeployment('hybrid', 'true', 'true');
         $this->actingAs(User::factory()->unverified()->make())
             ->get('/account/profile/pilot')->assertRedirectToRoute('verification.notice');
+    }
+
+    public function test_profile_edit_pilot_is_absent_when_profile_updates_are_off(): void
+    {
+        $this->bootDeployment('hybrid', 'true', 'false', 'false');
+
+        $this->assertTrue(Route::has('account.profile.pilot'));
+        $this->assertFalse(Route::has('account.profile.pilot.edit'));
     }
 
     /** @return array<string, array{string, string, bool}> */
@@ -56,10 +73,10 @@ class ProfilePilotTest extends TestCase
         ];
     }
 
-    private function bootDeployment(string $mode, string $flag, string $verification = 'false'): void
+    private function bootDeployment(string $mode, string $flag, string $verification = 'false', string $updates = 'true'): void
     {
         $previous = $_ENV;
-        $_ENV = [...$_ENV, 'APP_MODE' => $mode, 'APP_PROFILE_PILOT' => $flag, 'AUTH_EMAIL_VERIFICATION' => $verification];
+        $_ENV = [...$_ENV, 'APP_MODE' => $mode, 'APP_PROFILE_PILOT' => $flag, 'AUTH_EMAIL_VERIFICATION' => $verification, 'AUTH_PROFILE_UPDATE' => $updates];
 
         try {
             $this->refreshApplication();

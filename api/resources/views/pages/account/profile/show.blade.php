@@ -39,7 +39,7 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-action" data-account-profile-actions>
                     @if (\Illuminate\Support\Facades\Route::has('account.profile.edit'))
-                        <x-ui.button :href="route('account.profile.edit')" size="lg">
+                        <x-ui.button :href="route($profilePilot && Route::has('account.profile.pilot.edit') ? 'account.profile.pilot.edit' : 'account.profile.edit')" size="lg">
                             {{ __('account.profile.edit') }}
                         </x-ui.button>
                     @endif

@@ -67,7 +67,10 @@
 
 @media (width >= 40rem) {
     [data-profile-actions] > a.ui-button {
+        inline-size: 6.625rem;
         min-inline-size: 6.625rem;
+        padding-inline: .625rem;
+        white-space: nowrap;
     }
 
     [data-profile-actions] > button.ui-button {
@@ -135,8 +138,10 @@
     }
 
     [data-profile-actions] {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        grid-template-columns: minmax(max-content, 1fr) minmax(0, 2fr);
         column-gap: var(--space-action);
         padding-block: 1rem;
     }
+
+    [data-profile-actions] > a.ui-button { white-space: nowrap; }
 }

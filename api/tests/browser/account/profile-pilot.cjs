@@ -37,9 +37,38 @@ async function verify() {
         const fallback = fallbackPage.locator('#profile-facts-fallback dl');
         await fallback.waitFor();
         assert.equal((await fallback.innerText()).trim(), (await facts.innerText()).trim());
+        const editUrl = url + '/edit';
+        await page.locator('[data-account-profile-actions] a[href="' + editUrl + '"]').click();
+        await page.waitForURL(editUrl);
+        const nameInput = page.locator('[data-profile-edit-field="name"] input');
+        await nameInput.waitFor();
+        await page.locator('[data-profile-edit-field="username"] input').waitFor();
+        assert.equal(await page.locator('form[data-account-profile-edit] input[name="name"]').count(), 1);
+        assert.equal(await page.locator('[data-profile-edit-fallback]').count(), 0);
+        assert.equal(await nameInput.evaluate((node) => node === document.activeElement), false);
+        const actions = page.locator('[data-profile-actions]');
+        const cancel = actions.getByRole('link', { name: 'Batal edit', exact: true });
+        await cancel.waitFor();
+        const cancelAndSave = await cancel.evaluate((link) => {
+            const range = document.createRange();
+            range.selectNodeContents(link);
+            const lines = [...range.getClientRects()].filter((rect) => rect.width > 0).length;
+            const save = link.parentElement.querySelector('button[type="submit"]');
+            return { lines, sameRow: Math.abs(save.getBoundingClientRect().y - link.getBoundingClientRect().y) < 2 };
+        });
+        assert.deepEqual(cancelAndSave, { lines: 1, sameRow: true });
+        const editFallback = await fallbackPage.goto(editUrl);
+        assert.equal(editFallback.status(), 200);
+        await fallbackPage.locator('[data-profile-edit-fallback] input[name="name"]').waitFor();
+
+        await nameInput.fill('Profile Pilot Reviewer Updated');
+        await page.locator('#profile-current_password').fill(password);
+        await page.locator('form[data-account-profile-edit] button[type="submit"]').click();
+        await page.waitForURL(origin + '/account/profile');
+        await page.getByRole('heading', { name: 'Profile Pilot Reviewer Updated', exact: true }).waitFor();
         await page.goto(origin + '/account/profile');
         assert.equal(await page.locator('#profile-facts-pilot').count(), 0);
-        console.log('Profile pilot: authenticated owner, no-store, Blade fallback, and 320px reflow passed.');
+        console.log('Profile pilot: authenticated owner, no-store, Blade fallback, 320px reflow, and the native Fortify edit submit passed.');
     } finally {
         await browser.close();
     }
