@@ -16,7 +16,11 @@ export interface paths {
          * @description Available in hybrid and internal modes with the preferences pilot enabled. Uses the same-origin session and requires email verification when configured. Null stored values inherit the corresponding default; system is an explicit appearance choice. Browser-local settings are excluded. Responses are private and not stored by caches.
          */
         get: operations["getOwnPreferences"];
-        put?: never;
+        /**
+         * Replace the signed-in account's preferences
+         * @description Available in hybrid and internal modes with the preferences pilot enabled. Uses the same-origin session, email verification when configured, and Laravel's session-bound CSRF proof. Send the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN. All fields are required; null inherits the application default, while system is an explicit appearance choice. All null values reset preferences. Shares the auth-write throttle. Responses are private and not stored by caches.
+         */
+        put: operations["replaceOwnPreferences"];
         post?: never;
         delete?: never;
         options?: never;
@@ -166,6 +170,119 @@ export interface operations {
             /** @description Preferences pilot is unavailable */
             404: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unexpected server failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    replaceOwnPreferences: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-XSRF-TOKEN"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string|null} */
+                    appearance: "system" | "light" | "dark" | null;
+                    /** @enum {string|null} */
+                    locale: "en" | "id" | null;
+                    /** @description Supported IANA time zone from the read endpoint. */
+                    timezone: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Preferences saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Account is not eligible */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Preferences pilot is unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description JSON body required */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Missing or invalid CSRF proof */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid preference fields or extra properties */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        code: "validation_failed";
+                        errors: {
+                            appearance?: components["schemas"]["FieldErrors"];
+                            locale?: components["schemas"]["FieldErrors"];
+                            timezone?: components["schemas"]["FieldErrors"];
+                            preferences?: components["schemas"]["FieldErrors"];
+                        };
+                    };
+                };
+            };
+            /** @description The shared auth-write limit was reached */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {

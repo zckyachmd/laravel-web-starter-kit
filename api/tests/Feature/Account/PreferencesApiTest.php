@@ -19,6 +19,7 @@ class PreferencesApiTest extends TestCase
         $response = $this->get(self::URL);
         $response->assertStatus($available ? 401 : 404)
             ->assertExactJson(['code' => $available ? 'unauthenticated' : 'not_found']);
+        $this->putJson(self::URL, [])->assertStatus($available ? 401 : 404);
         $this->assertTrue($response->headers->hasCacheControlDirective('private'));
         $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
     }
@@ -56,10 +57,12 @@ class PreferencesApiTest extends TestCase
         $this->bootDeployment('hybrid', 'true', 'true');
         $response = $this->actingAs(User::factory()->unverified()->make())->get(self::URL);
         $response->assertForbidden()->assertExactJson(['code' => 'forbidden']);
+        $this->putJson(self::URL, [])->assertForbidden();
         $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
 
         $this->actingAs(User::factory()->make(['is_active' => false]))
             ->get(self::URL)->assertUnauthorized()->assertExactJson(['code' => 'unauthenticated']);
+        $this->putJson(self::URL, [])->assertUnauthorized();
     }
 
     /** @return array<string, array{string, string, bool}> */

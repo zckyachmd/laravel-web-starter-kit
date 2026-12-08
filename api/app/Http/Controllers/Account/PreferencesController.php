@@ -10,7 +10,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class PreferencesController
 {
@@ -49,15 +51,38 @@ class PreferencesController
 
     public function update(Request $request): RedirectResponse
     {
-        $values = $request->validate([
-            'appearance' => ['present', 'nullable', 'string', Rule::in(AccountPreferences::APPEARANCES)],
-            'locale' => ['present', 'nullable', 'string', Rule::in(AccountPreferences::LOCALES)],
-            'timezone' => ['present', 'nullable', 'string', Rule::in(AccountPreferences::timezones())],
-        ]);
+        $values = $request->validate($this->rules());
 
         $this->save($this->account($request), $values);
 
         return redirect()->route('account.preferences.edit')->with('status', 'account-preferences-updated');
+    }
+
+    public function updateJson(Request $request): Response|JsonResponse
+    {
+        abort_unless($request->isJson(), 415);
+
+        try {
+            $input = Validator::make(['preferences' => $request->json()->all()], [
+                'preferences' => ['array:appearance,locale,timezone'],
+            ])->validate()['preferences'];
+            $values = Validator::make($input, $this->rules())->validate();
+        } catch (ValidationException $error) {
+            return response()->json(['code' => 'validation_failed', 'errors' => $error->errors()], 422);
+        }
+
+        $this->save($this->account($request), $values);
+
+        return response()->noContent();
+    }
+
+    private function rules(): array
+    {
+        return [
+            'appearance' => ['present', 'nullable', 'string', Rule::in(AccountPreferences::APPEARANCES)],
+            'locale' => ['present', 'nullable', 'string', Rule::in(AccountPreferences::LOCALES)],
+            'timezone' => ['present', 'nullable', 'string', Rule::in(AccountPreferences::timezones())],
+        ];
     }
 
     public function reset(Request $request): RedirectResponse
