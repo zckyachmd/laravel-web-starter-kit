@@ -3,10 +3,9 @@ import laravel from 'laravel-vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-    root: 'api',
     plugins: [
         laravel({
-            hotFile: 'api/public/hot',
+            hotFile: 'public/hot',
             input: [
                 'resources/css/app.css',
                 'resources/js/app.js',
@@ -31,7 +30,7 @@ export default defineConfig({
                 'resources/css/pages/design-system/index.css',
                 'resources/js/pages/design-system/index.js',
             ],
-            refresh: ['api/resources/views/**'],
+            refresh: ['resources/views/**'],
         }),
         tailwindcss(),
     ],

@@ -5,7 +5,7 @@ Build a maintainable, general-purpose Laravel 13 web application starter kit for
 
 ## Repository boundary
 
-`api/` is the intact Laravel application. Run Artisan, PHPUnit, Pint, PHPStan and Composer commands from `api/` (or use Composer's `--working-dir=api` option). `web/`, the root Node scripts, `fixtures/` and `docs/contracts/` are Node/contract-owned; their build, typecheck, frontend tests and mock conformance commands must work without `api/`. Keep the single root npm lockfile and root GitHub workflows.
+`api/` is the intact Laravel application. Run Artisan, PHPUnit, Pint, PHPStan and Composer commands from `api/` (or use Composer's `--working-dir=api` option). `web/` owns React and contract tooling; its build, typecheck, tests and mock conformance must work with the shared `fixtures/` and `docs/contracts/` and without `api/`. App npm scripts and dependencies live in `api/package.json` (Blade asset build) and `web/package.json` (React). Keep only workspace metadata and one npm lockfile at root, alongside the GitHub workflows.
 
 ## Non-negotiable constraints
 - Web only; Blade SSR, Tailwind, Alpine/vanilla JS remain the baseline. No general SPA, AJAX CRUD, Livewire or client router. Use native forms, GET listings, PRG and progressive enhancement. Exceptions: WebAuthn for its protocol, and only the opt-in, read-only React directory tracked by [M03-04](docs/M03-04.md) once its documentation is reviewed. Do not migrate other routes or modules without separate owner approval.
@@ -79,7 +79,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 ## Frontend Bundling
 
-- If a frontend change doesn't show in the UI or you get a "Unable to locate file in Vite manifest" error, run `npm run build` or ask the user to run `npm run dev` or `composer run dev`.
+- If a frontend change doesn't show in the UI or you get a "Unable to locate file in Vite manifest" error, run `npm -w api run build` or `npm -w api run dev` for Blade assets; use `npm -w web run build` for the standalone React preview.
 
 ## Documentation Files
 
