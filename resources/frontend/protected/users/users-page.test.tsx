@@ -111,6 +111,9 @@ test('preserves valid filters and restarts pagination after an invalid URL', asy
 
     expect(await screen.findByText(/Some settings in this link are invalid/)).toBeTruthy();
     expect(screen.getByLabelText('Status').getAttribute('aria-invalid')).toBe('true');
+    const status = screen.getByLabelText('Status');
+    const feedback = document.getElementById(status.getAttribute('aria-describedby') ?? '');
+    expect(feedback?.textContent).toContain('Some settings in this link are invalid');
     expect(requests).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
 

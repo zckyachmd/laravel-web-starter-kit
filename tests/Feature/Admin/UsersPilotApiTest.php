@@ -53,6 +53,20 @@ class UsersPilotApiTest extends TestCase
         $this->get('/admin/pilot/users')->assertRedirectToRoute('verification.notice');
     }
 
+    public function test_the_active_navigation_points_to_the_directory_being_viewed(): void
+    {
+        $admin = User::factory()->create()->assignRole(SyncAccessCatalog::ADMIN);
+
+        foreach (['admin.pilot.users.index', 'admin.users.index'] as $directory) {
+            $response = $this->actingAs($admin)->get(route($directory))->assertOk();
+
+            $this->assertMatchesRegularExpression(
+                '/class="app-shell-nav__link" href="'.preg_quote(route($directory), '/').'"\s+aria-current="page"/',
+                (string) $response->getContent(),
+            );
+        }
+    }
+
     public function test_fortify_session_can_read_the_api_and_a_revoked_session_cannot(): void
     {
         $admin = User::factory()->create(['password' => 'synthetic test passphrase'])->assignRole(SyncAccessCatalog::ADMIN);

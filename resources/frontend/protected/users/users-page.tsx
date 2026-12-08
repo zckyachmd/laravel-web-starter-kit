@@ -65,7 +65,7 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
             value: fields[name] ?? value,
             onChange: (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => change(name, event.target.value),
             'aria-invalid': invalidField || undefined,
-            'aria-describedby': invalidField ? 'pilot-users-status' : undefined,
+            'aria-describedby': invalidField ? 'pilot-users-results-status' : undefined,
         };
     }
 
@@ -83,8 +83,15 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
             <form className="pilot-users__filters" method="get" onSubmit={apply}>
                 <label className="pilot-users__search ui-label">
                     {copy.search}
-                    <input ref={searchInput} className="ui-input" type="search" maxLength={100} enterKeyHint="search"
-                        autoComplete="off" placeholder={copy.searchHint} {...field('q', result.query.q ?? '', invalid.includes('q'))} />
+                    <span className="pilot-users__search-control">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                            strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="6.5" />
+                            <path d="m16 16 4 4" />
+                        </svg>
+                        <input ref={searchInput} className="ui-input" type="search" maxLength={100} enterKeyHint="search"
+                            autoComplete="off" placeholder={copy.searchHint} {...field('q', result.query.q ?? '', invalid.includes('q'))} />
+                    </span>
                 </label>
                 <button className="ui-button ui-button--outline pilot-users__filters-toggle" type="button"
                     aria-expanded={filtersOpen} aria-controls="pilot-users-filters"
@@ -96,7 +103,7 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
                     {copy.filters}
                     {hasAdvancedFilters && <span className="pilot-users__filter-dot" aria-hidden="true" />}
                 </button>
-                <div className="pilot-users__advanced" id="pilot-users-filters" hidden={!filtersOpen}>
+                <div className="pilot-users__advanced" id="pilot-users-filters" data-expanded={filtersOpen}>
                     <div className="pilot-users__field">
                         <label className="ui-label" htmlFor="pilot-users-status">{copy.status}</label>
                         <select className="ui-select" id="pilot-users-status" {...field('status', result.query.status ?? '', invalid.includes('status'))}>
@@ -140,7 +147,7 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
 
             <div className="pilot-users__results-bar">
                 <p className={`ui-text ${!pending && !['ready', 'invalid'].includes(result.kind) ? 'pilot-users__error' : 'ui-text--muted'}`}
-                    id="pilot-users-status" role="status">{pending ? copy.loading : message}</p>
+                    id="pilot-users-results-status" role="status">{pending ? copy.loading : message}</p>
                 <div className="pilot-users__actions">
                     {result.kind === 'expired' && (
                         <a className="ui-button ui-button--outline" href={location.pathname + location.search}>{copy.signIn}</a>

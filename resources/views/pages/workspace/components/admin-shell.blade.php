@@ -36,8 +36,9 @@
     } else {
         if ($signedInAccount instanceof \App\Models\User && $signedInAccount->exists
             && $signedInAccount->can('access-admin') && $signedInAccount->can(\App\Actions\Access\SyncAccessCatalog::USER_DIRECTORY)) {
+            $pilotDirectory = request()->routeIs('admin.pilot.users.index');
             $navigation[] = ['label' => __('workspace.administration'), 'links' => [
-                ['url' => route('admin.users.index'), 'label' => __('workspace.users'), 'icon' => 'users', 'current' => request()->routeIs('admin.users.*')],
+                ['url' => route($pilotDirectory ? 'admin.pilot.users.index' : 'admin.users.index'), 'label' => __('workspace.users'), 'icon' => 'users', 'current' => $pilotDirectory || request()->routeIs('admin.users.*')],
             ]];
         }
         $navigation[] = ['label' => __('workspace.resources'), 'links' => $resourceLinks];
