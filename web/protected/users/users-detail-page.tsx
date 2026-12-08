@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Link, useLoaderData, useLocation, useRevalidator } from 'react-router';
+import { Link, useLoaderData, useLocation, useNavigationType, useRevalidator } from 'react-router';
 import type { UserDetailResult } from '../../router';
 import { Badge } from '../../shared/ui/badge';
 import { Button, buttonVariants } from '../../shared/ui/button';
@@ -18,15 +18,18 @@ function DetailField({ label, children, breakAnywhere = false }: { label: string
 
 export function UsersDetailPage({ locale, timeZone }: { locale: UsersLocale; timeZone: string }) {
     const result = useLoaderData<UserDetailResult>();
-    const { search, pathname } = useLocation();
+    const { search, pathname, key, state } = useLocation();
+    const navigationType = useNavigationType();
     const revalidator = useRevalidator();
     const copy = usersCopy[locale];
     const heading = useRef<HTMLHeadingElement>(null);
     const back = '/admin/pilot/users' + usersSearch(readUsersQuery(new URLSearchParams(search)).query);
 
     useEffect(() => {
-        heading.current?.focus({ preventScroll: true });
-    }, [pathname]);
+        if (navigationType === 'PUSH' && state?.focusHeading === true) {
+            heading.current?.focus({ preventScroll: true });
+        }
+    }, [key, navigationType, state]);
 
     return (
         <section className="grid min-w-0 gap-group">
