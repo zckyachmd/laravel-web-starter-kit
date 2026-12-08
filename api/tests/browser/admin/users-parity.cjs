@@ -1,0 +1,84 @@
+const assert = require('node:assert/strict');
+const { writeFile } = require('node:fs/promises');
+const { join } = require('node:path');
+const { chromium } = require('playwright');
+
+const { APP_URL: origin, USERS_PARITY_LOCALE: locale, USERS_PARITY_PASSWORD: password, USERS_PARITY_OUTPUT: output } = process.env;
+assert.match(origin ?? '', /^http:\/\/127\.0\.0\.1:\d+$/);
+assert.ok(['id', 'en'].includes(locale) && password && output);
+
+async function capture() {
+    const browser = await chromium.launch({ executablePath: process.env.SELECT_CHROMIUM_PATH || undefined });
+    const report = [];
+    try {
+        for (const width of [320, 1440]) {
+            for (const colorScheme of ['light', 'dark']) {
+                const context = await browser.newContext({
+                    viewport: { width, height: 900 }, colorScheme, reducedMotion: 'reduce',
+                    locale: locale === 'id' ? 'id-ID' : 'en-US', timezoneId: 'UTC',
+                });
+                try {
+                    await context.route('**/*', (route) => {
+                        const url = new URL(route.request().url());
+                        const assetOrigin = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'].includes(url.origin);
+                        return url.origin === origin || assetOrigin ? route.continue() : route.abort();
+                    });
+                    const page = await context.newPage();
+                    page.setDefaultTimeout(10000);
+                    const query = '?q=Morgan+Rivera';
+                    const pilot = '/admin/pilot/users';
+                    await page.goto(origin + pilot + query);
+                    await page.waitForURL(origin + '/login');
+                    const login = page.locator('form.auth-form[action$="/login"]');
+                    await login.locator('[name="login"]').fill('parity-reviewer');
+                    await login.locator('[name="password"]').fill(password);
+                    await login.locator('button[type="submit"]').click();
+                    const row = page.getByRole('link', { name: 'Morgan Rivera', exact: true });
+                    await row.waitFor();
+                    const detail = new URL(await row.getAttribute('href'), origin).pathname;
+                    assert.match(detail, /^\/admin\/pilot\/users\/[0-9a-f-]{36}$/i);
+                    const blade = '/admin/users';
+                    for (const [name, path, probe] of [
+                        ['react-list', pilot, row],
+                        ['blade-list', blade, page.getByText('Morgan Rivera', { exact: true })],
+                        ['react-detail', detail, page.getByRole('heading', { level: 1, name: 'Morgan Rivera', exact: true })],
+                        ['blade-detail', detail.replace('/pilot/', '/'), page.getByRole('heading', { level: 1, name: 'Morgan Rivera', exact: true })],
+                    ]) {
+                        const response = await page.goto(origin + path + query);
+                        assert.equal(response.status(), 200, path);
+                        assert.equal(new URL(page.url()).pathname, path);
+                        await probe.waitFor();
+                        const sample = await page.evaluate(async () => {
+                            await document.fonts.ready;
+                            const root = document.documentElement;
+                            return {
+                                locale: root.lang,
+                                appearance: root.dataset.theme,
+                                prefersDark: matchMedia('(prefers-color-scheme: dark)').matches,
+                                viewport: innerWidth,
+                                pageWidth: root.scrollWidth,
+                                jakartaFontLoaded: [...document.fonts].some((font) => font.family.includes('Plus Jakarta Sans') && font.status === 'loaded'),
+                            };
+                        });
+                        assert.equal(sample.locale, locale);
+                        assert.equal(sample.prefersDark, colorScheme === 'dark');
+                        assert.ok(['system', colorScheme].includes(sample.appearance), name);
+                        const file = `${locale}-${width}-${colorScheme}-${name}.png`;
+                        await page.screenshot({ path: join(output, file), fullPage: true, animations: 'disabled' });
+                        report.push({ file, ...sample, horizontalOverflow: sample.pageWidth > width + 1 });
+                    }
+                } finally {
+                    await context.close();
+                }
+            }
+        }
+    } finally {
+        await browser.close();
+        await writeFile(join(output, `${locale}-report.json`), JSON.stringify(report, null, 2) + '\n');
+    }
+}
+
+capture().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+});
