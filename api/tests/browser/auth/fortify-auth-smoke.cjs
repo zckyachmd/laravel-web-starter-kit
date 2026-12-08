@@ -304,7 +304,26 @@ async function signInAndOut(browser, engine) {
         await page.locator("#auth-title[data-auth-intro-ready]").first().waitFor({ state: 'visible', timeout: 10000 });
         const login = page.locator('form.auth-form[action$="/login"]');
         assert.equal(await login.locator('[name="_token"]').count(), 1);
-        await login.locator('[data-auth-text-field="login"]:not([hidden]) input').waitFor({ timeout: 10000 });
+        try {
+            await login.locator('[data-auth-text-field="login"]:not([hidden]) input').waitFor({ timeout: 10000 });
+        } catch (error) {
+            const state = await login.evaluate((form) => {
+                const native = form.querySelector('[data-auth-field-fallback] input[name=login]');
+                const mount = form.querySelector('[data-auth-text-field=login]');
+                return {
+                    native: !!native,
+                    mount: !!mount,
+                    hidden: mount?.hidden,
+                    nativeFocus: native === document.activeElement,
+                    valueModified: native ? native.value !== native.defaultValue : false,
+                    required: native?.required,
+                    type: native?.type,
+                    autocompleteAttribute: native?.getAttribute('autocomplete'),
+                    hasForm: !!native?.form,
+                };
+            });
+            throw new Error('Identity pilot did not mount: ' + JSON.stringify(state), { cause: error });
+        }
         assert.equal(await page.getByRole('link', { name: 'Daftar', exact: true }).count(), 0);
         assert.equal((await context.request.get(entry + '/register', { maxRedirects: 0 })).status(), 404);
 

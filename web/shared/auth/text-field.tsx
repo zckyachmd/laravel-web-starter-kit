@@ -49,7 +49,7 @@ export function mountAuthTextField(element: HTMLElement) {
 
     // Autofill or a keystroke may arrive before the module; keep that native field intact.
     if (!input || !label || input.id !== id || input.name !== field || input.type !== definition.type
-        || input.autocomplete !== definition.autoComplete || !input.required || !input.form
+        || input.getAttribute('autocomplete') !== definition.autoComplete || !input.required || !input.form
         || input === document.activeElement || input.value !== input.defaultValue) return;
 
     const root = createRoot(element);
