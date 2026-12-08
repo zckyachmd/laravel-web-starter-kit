@@ -1,4 +1,4 @@
-@props(['field', 'live' => false, 'link' => null, 'initialValue' => null, 'errorBag' => 'default'])
+@props(['field', 'live' => false, 'link' => null, 'initialValue' => null, 'errorBag' => 'default', 'reactField' => false])
 
 @php
     [$name, $type, $autocomplete] = match ($field) {
@@ -14,12 +14,13 @@
         'recovery_code' => ['recovery_code', 'text', 'off'],
     };
     $id = 'auth-'.$field;
+    $mountReact = $reactField && $live && ! $link && in_array($field, ['login', 'name', 'username', 'email'], true);
     $value = $live && $type !== 'password' ? old($name, $initialValue) : null;
     $hint = in_array($field, ['new_password', 'code', 'recovery_code'], true) ? __('auth-screens.hints.'.$field) : null;
     $error = $live ? (($errors ?? null)?->getBag($errorBag)->first($name) ?: null) : null;
 @endphp
 
-<div class="auth-field">
+<div class="auth-field" @if ($mountReact) data-auth-field-fallback @endif>
     <div class="auth-field__heading">
         <x-ui.label :for="$id">{{ __('auth-screens.fields.'.$field) }}</x-ui.label>
         @if ($link)
@@ -60,3 +61,6 @@
         <small id="{{ $id }}-error">{{ $error }}</small>
     @endif
 </div>
+@if ($mountReact)
+    <div data-auth-text-field="{{ $field }}" hidden></div>
+@endif

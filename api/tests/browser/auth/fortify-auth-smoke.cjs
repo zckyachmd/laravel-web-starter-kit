@@ -301,13 +301,35 @@ async function signInAndOut(browser, engine) {
 
         await page.goto(entry + '/dashboard');
         await page.waitForURL(entry + '/login');
+        await page.locator("#auth-title[data-auth-intro-ready]").first().waitFor({ state: 'visible', timeout: 10000 });
         const login = page.locator('form.auth-form[action$="/login"]');
         assert.equal(await login.locator('[name="_token"]').count(), 1);
+        try {
+            await login.locator('[data-auth-text-field="login"]:not([hidden]) input').waitFor({ timeout: 10000 });
+        } catch (error) {
+            const state = await login.evaluate((form) => {
+                const native = form.querySelector('[data-auth-field-fallback] input[name=login]');
+                const mount = form.querySelector('[data-auth-text-field=login]');
+                return {
+                    native: !!native,
+                    mount: !!mount,
+                    hidden: mount?.hidden,
+                    nativeFocus: native === document.activeElement,
+                    valueModified: native ? native.value !== native.defaultValue : false,
+                    required: native?.required,
+                    type: native?.type,
+                    autocompleteAttribute: native?.getAttribute('autocomplete'),
+                    hasForm: !!native?.form,
+                };
+            });
+            throw new Error('Identity pilot did not mount: ' + JSON.stringify(state), { cause: error });
+        }
         assert.equal(await page.getByRole('link', { name: 'Daftar', exact: true }).count(), 0);
         assert.equal((await context.request.get(entry + '/register', { maxRedirects: 0 })).status(), 404);
 
         await login.locator('[name="login"]').fill(browserAlias(engine));
         await login.locator('[name="password"]').fill('invalid-test-value');
+        await login.locator('[data-auth-submit]:not([hidden]) button[type="submit"]').waitFor({ timeout: 10000 });
         await login.getByRole('button', { name: 'Masuk', exact: true }).click();
         const invalidLogin = login.locator('#auth-login');
         const loginError = login.locator('#auth-login-error');
@@ -470,7 +492,10 @@ async function requestPasswordReset(browser, engine) {
         const messages = [];
         for (const address of [browserEmail(engine), 'nonexistent-auth-browser@example.test']) {
             await page.goto(entry + '/forgot-password');
+            await page.locator("#auth-title[data-auth-intro-ready]").first().waitFor({ state: 'visible', timeout: 10000 });
             const form = page.locator('form.auth-form[action$="/forgot-password"]');
+            await form.locator('[data-auth-text-field="email"]:not([hidden]) input').waitFor({ timeout: 10000 });
+            await form.locator('[data-auth-submit]:not([hidden]) button[type="submit"]').waitFor({ timeout: 10000 });
             await form.locator('[name="email"]').fill(address);
             const [submitted] = await Promise.all([
                 page.waitForResponse((response) => response.url() === entry + '/forgot-password' && response.request().method() === 'POST'),
@@ -492,7 +517,10 @@ async function requestPasswordReset(browser, engine) {
 
         const resetUrl = await getCapturedLink(browserEmail(engine), 'Atur ulang kata sandi Anda', entry, /^\/reset-password\/[^/]+$/);
         await page.goto(resetUrl);
+        await page.locator("#auth-title[data-auth-intro-ready]").first().waitFor({ state: 'visible', timeout: 10000 });
         const form = page.locator('form.auth-form[action$="/reset-password"]');
+        await form.locator('[data-auth-text-field="email"]:not([hidden]) input').waitFor({ timeout: 10000 });
+        await form.locator('[data-auth-submit]:not([hidden]) button[type="submit"]').waitFor({ timeout: 10000 });
         assert.equal(await form.locator('[name="email"]').inputValue(), browserEmail(engine));
         const updatedPassword = 'revised-' + password;
         await form.locator('[name="password"]').fill(updatedPassword);
@@ -736,6 +764,7 @@ async function accountSecurity(page, engine) {
         const csrf = await logout.locator('[name="_token"]').inputValue();
         assert.ok((await page.request.post(enabled + '/logout', { headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf } })).ok());
         await page.goto(enabled + '/login/passkey?lang=id');
+        await page.locator("#auth-title[data-auth-intro-ready]").first().waitFor({ state: 'visible', timeout: 10000 });
         await page.locator('[data-passkey-form] button[type="submit"]').click();
         await page.waitForURL(enabled + '/dashboard');
         await page.goto(enabled + '/account/security');
@@ -778,6 +807,7 @@ async function passkeyOriginFeedback(browser, engine) {
         let started = false;
         page.on('request', (request) => { if (request.url().endsWith('/passkeys/login/options')) started = true; });
         await page.goto(alternate.origin + '/login/passkey?lang=id');
+        await page.locator("#auth-title[data-auth-intro-ready]").first().waitFor({ state: 'visible', timeout: 10000 });
         const form = page.locator('[data-passkey-form]');
         await form.getByRole('status').filter({ hasText: /^Passkey tidak tersedia di halaman ini\.$/ }).waitFor();
         assert.equal(await form.getAttribute('data-allowed-origins'), null);
@@ -796,7 +826,12 @@ async function signupAndVerificationGate(browser, engine) {
         assert.equal((await context.request.get(enabled + '/forgot-password', { maxRedirects: 0 })).status(), 404);
 
         await page.getByRole('link', { name: 'Daftar', exact: true }).click();
+        await page.locator("#auth-title[data-auth-intro-ready]").first().waitFor({ state: 'visible', timeout: 10000 });
         const form = page.locator('form.auth-form[action$="/register"]');
+        for (const field of ['name', 'username', 'email']) {
+            await form.locator('[data-auth-text-field="' + field + '"]:not([hidden]) input').waitFor({ timeout: 10000 });
+        }
+        await form.locator('[data-auth-submit]:not([hidden]) button[type="submit"]').waitFor({ timeout: 10000 });
         await form.locator('[name="name"]').fill('Browser Audit');
         await form.locator('[name="username"]').fill('audit-' + engine);
         await form.locator('[name="email"]').fill('audit-' + engine + '@example.test');
@@ -804,6 +839,7 @@ async function signupAndVerificationGate(browser, engine) {
         await form.locator('[name="password_confirmation"]').fill(password);
         await form.getByRole('button', { name: 'Buat akun', exact: true }).click();
         await page.waitForURL(enabled + '/email/verify');
+        await page.locator("#auth-title[data-auth-intro-ready]").first().waitFor({ state: 'visible', timeout: 10000 });
         await page.getByRole('heading', { name: 'Verifikasi alamat email' }).waitFor();
         assert.equal(await page.locator('form[action$="/email/verification-notification"]').count(), 1);
         await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
@@ -825,6 +861,7 @@ async function signupAndVerificationGate(browser, engine) {
         await page.waitForURL((url) => url.origin === enabled && url.pathname === '/dashboard');
         await page.locator('[data-app-shell]').waitFor();
         await page.goto(enabled + '/user/confirm-password');
+        await page.locator("#auth-title[data-auth-intro-ready]").first().waitFor({ state: 'visible', timeout: 10000 });
         assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
         assert.equal(await page.locator('[data-auth-preferences] a[href$="/account/preferences"]').count(), 0);
         await page.locator('button[data-ui-appearance]').click();

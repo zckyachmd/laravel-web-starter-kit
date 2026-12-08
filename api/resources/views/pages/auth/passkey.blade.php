@@ -1,5 +1,5 @@
 <x-layouts::auth :title="__('auth-screens.passkey.title')" :description="__('auth-screens.passkey.description')"
-    context="security" :passkey-client="true">
+    context="security" :passkey-client="true" :react-intro="! request()->routeIs('dev.*') && config('app.auth_presentation_pilot') === true">
     <x-pages::auth.components.passkey-form mode="login" />
 
     <div class="auth-footer">

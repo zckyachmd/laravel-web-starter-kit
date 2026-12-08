@@ -93,3 +93,27 @@ if (details.length) {
         .then(({ mountSecurityOverview }) => details.forEach(mountSecurityOverview))
         .catch(() => { /* Keep the server-rendered security summaries available. */ });
 }
+
+const authIntro = document.querySelectorAll<HTMLElement>('[data-auth-intro]');
+
+if (authIntro.length) {
+    void import('./shared/auth/intro')
+        .then(({ hydrateAuthIntro }) => authIntro.forEach(hydrateAuthIntro))
+        .catch(() => { /* Server-rendered copy remains readable if the module cannot load. */ });
+}
+
+const authFields = document.querySelectorAll<HTMLElement>('[data-auth-text-field]');
+
+if (authFields.length) {
+    void import('./shared/auth/text-field')
+        .then(({ mountAuthTextField }) => authFields.forEach(mountAuthTextField))
+        .catch(() => { /* The native identity inputs remain available. */ });
+}
+
+const authSubmit = document.querySelector<HTMLElement>('[data-auth-submit]');
+
+if (authSubmit) {
+    void import('./shared/auth/submit')
+        .then(({ mountAuthSubmit }) => mountAuthSubmit(authSubmit))
+        .catch(() => { /* Keep the native submit button. */ });
+}
