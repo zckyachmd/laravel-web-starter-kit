@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Actions\Access\BootstrapFirstSuperAdmin;
 use App\Actions\Access\SyncAccessCatalog;
+use App\Support\ApplicationMode;
 use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Validation\ValidationException;
@@ -34,6 +35,12 @@ class InstallApplication extends Command
         }
 
         $catalog();
+
+        if (! ApplicationMode::current()->hasAccountAccess()) {
+            $this->info(__('installer.public_only'));
+
+            return self::SUCCESS;
+        }
 
         if ($provision->exists()) {
             $this->info(__('installer.already_provisioned'));

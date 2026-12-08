@@ -11,6 +11,7 @@ return [
     'password' => 'Administrator password',
     'password_confirmation' => 'Confirm administrator password',
     'created' => 'The initial administrator is ready. Sign in with the credentials you chose.',
+    'public_only' => 'Public-only mode is ready. No administrator account was created.',
     'already_provisioned' => 'An initial administrator already exists. No account was changed.',
     'interactive_required' => 'Run php artisan app:install interactively to provision the first administrator.',
 ];

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Support\ApplicationMode;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -12,6 +13,10 @@ class CheckAccountSession
 {
     public function handle(Request $request, Closure $next): Response
     {
+        if (! ApplicationMode::current()->hasAccountAccess()) {
+            return $next($request);
+        }
+
         $guard = Auth::guard('web');
         $user = $guard->user();
 

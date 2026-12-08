@@ -14,7 +14,7 @@ An opinionated, security-first, performance-conscious starter kit for Laravel we
 
 ## Frontend pilot (planned)
 
-The application still ships Blade. [M03-04](docs/M03-04.md) defines the opt-in React directory, the `public/` and `protected/` boundary, and the planned `APP_MODE` deployment profiles. These settings and routes are not currently available; follow the existing setup below.
+The application still ships Blade. [M03-04](docs/M03-04.md) defines the opt-in React directory, the `public/` and `protected/` boundary, and the planned `APP_MODE` deployment profiles. The deployment profiles below are available independently of React. Pilot React routes and the versioned Users API are not available yet.
 
 ## Start here
 
@@ -33,6 +33,10 @@ The application still ships Blade. [M03-04](docs/M03-04.md) defines the opt-in R
 - [AGENTS.md](AGENTS.md) — coding-agent entry point.
 
 M02-01 implements the shared design tokens and primitive Blade components; composite components and the dashboard shell remain later roadmap work. Final M02-01 acceptance and merge are gated on the M01-04 performance baseline. The Laravel foundation does not yet implement authentication, backup/restore or business workflows. Assessment evidence is recorded in [M01-01](docs/M01-01.md); application and release gates remain open. No Docker, Redis, object storage or multi-node implementation in V1. The repository is intended to become a GitHub template after release approval, not before.
+
+## Deployment mode
+
+Set `APP_MODE` before installation: `hybrid` (default) serves both areas, `public` serves the public site without account routes, and `internal` serves the signed-in product without a public landing page. Public-only installation runs migrations and syncs the access catalog but does not ask for or create an administrator. The mode never replaces auth feature flags or permissions. On a mode change, clear cached config/routes (`php artisan config:clear`, `php artisan route:clear`) and rebuild them for deployments that use caching (`php artisan config:cache`, `php artisan route:cache`). No account data is removed.
 
 ## Local installation
 

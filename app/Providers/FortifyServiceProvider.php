@@ -13,6 +13,7 @@ use App\Http\Controllers\Auth\AuthScreenController;
 use App\Http\Controllers\Auth\UpdatePasswordController;
 use App\Http\Controllers\Auth\VerifyAccountEmailController;
 use App\Models\User;
+use App\Support\ApplicationMode;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -43,6 +44,8 @@ class FortifyServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        Fortify::$registersRoutes = ApplicationMode::current()->hasAccountAccess();
+
         $this->app->extend('auth.password', fn ($manager, $app) => new AccountPasswordBrokerManager($app));
         $this->app->bind(CompletePasswordReset::class, DispatchPasswordReset::class);
         $this->app->bind(PasswordController::class, UpdatePasswordController::class);

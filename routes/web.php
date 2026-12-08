@@ -12,16 +12,28 @@ use App\Http\Controllers\Auth\AuthScreenController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DevAuthController;
 use App\Http\Controllers\DevDesignSystemController;
+use App\Support\ApplicationMode;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 
-Route::name('public.')->group(function (): void {
-    Route::view('/', 'pages.public.home.index')->name('home');
+$mode = ApplicationMode::current();
+
+if ($mode->hasPublicPages()) {
+    Route::view('/', 'pages.public.home.index')->name('public.home');
+} else {
+    Route::get('/', fn (Request $request) => redirect()->route($request->user() === null ? 'login' : 'dashboard'));
+}
+
+if (! $mode->hasAccountAccess()) {
+    return;
+}
+
+if ($mode->hasPublicPages()) {
     Route::get('/sign-in', fn () => Route::has('login')
         ? redirect()->route('login')
-        : response()->view('pages.public.sign-in.index', [], 503))->name('sign-in');
-});
+        : response()->view('pages.public.sign-in.index', [], 503))->name('public.sign-in');
+}
 
 if (app()->environment(['local', 'testing'])) {
     Route::get('/__dev/auth/{screen?}', DevAuthController::class)->name('dev.auth');

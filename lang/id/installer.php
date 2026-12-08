@@ -11,6 +11,7 @@ return [
     'password' => 'Kata sandi administrator',
     'password_confirmation' => 'Konfirmasi kata sandi administrator',
     'created' => 'Administrator awal siap. Masuk dengan kredensial yang kamu pilih.',
+    'public_only' => 'Mode publik siap. Tidak ada akun administrator yang dibuat.',
     'already_provisioned' => 'Administrator awal sudah ada. Tidak ada akun yang diubah.',
     'interactive_required' => 'Jalankan php artisan app:install secara interaktif untuk membuat administrator awal.',
 ];

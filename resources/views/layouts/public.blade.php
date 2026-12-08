@@ -28,7 +28,7 @@
 <body class="public-page">
     <a class="public-skip" href="#public-content">{{ __('ui.shell.skip_to_content') }}</a>
     <header class="public-frame public-topbar">
-        <a class="public-brand" href="{{ route('public.home') }}">
+        <a class="public-brand" href="{{ url('/') }}">
             <span class="public-brand__mark" aria-hidden="true">
                 @if (filled(config('app.brand_logo')))
                     <img src="{{ asset(config('app.brand_logo')) }}" width="36" height="36" alt="">
@@ -38,7 +38,7 @@
             </span>
             <span>{{ config('app.name') }}</span>
         </a>
-        @if ($showSignIn)
+        @if ($showSignIn && (Route::has('login') || Route::has('public.sign-in')))
             <nav aria-label="{{ __('public.navigation') }}">
                 <x-ui.button :href="Route::has('login') ? route('login') : route('public.sign-in')" variant="outline">
                     {{ __('public.sign_in') }}
