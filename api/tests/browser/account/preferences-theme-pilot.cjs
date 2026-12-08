@@ -28,6 +28,16 @@ async function verify() {
         assert.equal(await group.locator('input:checked').count(), 0);
         assert.equal(await page.locator('[data-preferences-theme-fallback]').count(), 0);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+        const choiceRects = await group.locator('[data-theme-choice]').evaluateAll((choices) => choices.map((choice) => {
+            const card = choice.getBoundingClientRect();
+            const content = choice.querySelector('.account-theme-choice__label').getBoundingClientRect();
+            return {
+                top: card.top, bottom: card.bottom, left: card.left, height: card.height,
+                contained: content.left >= card.left && content.right <= card.right,
+            };
+        }));
+        assert.ok(choiceRects.every((card, index) => card.height >= 44 && card.contained
+            && (!index || (card.top > choiceRects[index - 1].bottom && card.left === choiceRects[0].left))));
 
         const fallback = await browser.newContext({ javaScriptEnabled: false, storageState: await context.storageState() });
         const fallbackPage = await fallback.newPage();
