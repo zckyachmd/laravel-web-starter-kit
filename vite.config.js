@@ -3,8 +3,10 @@ import laravel from 'laravel-vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
+    root: 'api',
     plugins: [
         laravel({
+            hotFile: 'api/public/hot',
             input: [
                 'resources/css/app.css',
                 'resources/js/app.js',
@@ -17,7 +19,7 @@ export default defineConfig({
                 'resources/js/layouts/admin.js',
                 'resources/css/pages/workspace/dashboard.css',
                 'resources/css/pages/admin/users.css',
-                'web/main.tsx',
+                'resources/js/react-users-pilot.js',
                 'resources/css/pages/account/layout.css',
                 'resources/css/pages/account/authenticator.css',
                 'resources/css/pages/account/profile.css',
@@ -29,13 +31,13 @@ export default defineConfig({
                 'resources/css/pages/design-system/index.css',
                 'resources/js/pages/design-system/index.js',
             ],
-            refresh: true,
+            refresh: ['api/resources/views/**'],
         }),
         tailwindcss(),
     ],
     server: {
         watch: {
-            ignored: ['**/storage/framework/views/**'],
+            ignored: ['storage/framework/views/**'],
         },
     },
 });

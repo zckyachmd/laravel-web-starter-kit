@@ -82,15 +82,18 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/composer/files
-          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          key: composer-${{ runner.os }}-${{ hashFiles('api/composer.lock') }}
           restore-keys: composer-${{ runner.os }}-
       - run: composer install --no-interaction --prefer-dist --no-progress
+        working-directory: api
       - run: composer check-platform-reqs
+        working-directory: api
       - run: npm ci
       - name: Build assets
         id: m02-build
         run: npm run build
       - name: Verify native previews and browser interactions
+        working-directory: api
         run: |
           set -euo pipefail
           export SELECT_CHROMIUM_PATH
@@ -159,6 +162,7 @@ jobs:
           echo "::endgroup::"
           exit "$status"
       - name: Verify live Fortify flows across Chromium, Firefox and WebKit
+        working-directory: api
         run: |
           set -euo pipefail
           export NODE_PATH="$RUNNER_TEMP/m02-playwright/node_modules"

@@ -6,15 +6,21 @@ An opinionated, security-first, performance-conscious starter kit for Laravel we
 
 ## Customize the public surfaces
 
-- Review the nine localized auth screens at `/__dev/auth/index` in local/testing environments. The catalog separates public access and password recovery from focused security checks (email verification, password confirmation, 2FA and recovery code). Navigation follows each flow and keeps the preview locale and theme. These local pages do not accept POST or send credentials. Google and Apple return local unavailable feedback only; there are no provider integrations. Auth layout lives in `resources/views/layouts/auth.blade.php`; the screen view and reusable field and provider partials are in `resources/views/pages/auth`. Password authentication uses Fortify at `/login`, with registration, verification and password resets configurable in `.env.example`. OAuth, TOTP enrollment, and recovery-code management remain separate.
+- Review the nine localized auth screens at `/__dev/auth/index` in local/testing environments. The catalog separates public access and password recovery from focused security checks (email verification, password confirmation, 2FA and recovery code). Navigation follows each flow and keeps the preview locale and theme. These local pages do not accept POST or send credentials. Google and Apple return local unavailable feedback only; there are no provider integrations. Auth layout lives in `api/resources/views/layouts/auth.blade.php`; the screen view and reusable field and provider partials are in `api/resources/views/pages/auth`. Password authentication uses Fortify at `/login`, with registration, verification and password resets configurable in `api/.env.example`. OAuth, TOTP enrollment, and recovery-code management remain separate.
 
-- Edit the root page in `resources/views/pages/public/home/index.blade.php` or replace its route. The public and auth layouts live in `resources/views/layouts`. Use `APP_NAME`, `APP_BRAND_LOGO`, and `APP_BRAND_ICON` for the public header; the offline error views use the static app name only.
-- Extend `resources/views/errors/<status>.blade.php` and `lang/{en,id}/errors.php` for error copy. Keep error views independent from Vite, browser JS, network fonts, sessions and service-backed settings. Use `php artisan down --render="errors::503"` to pre-render the configured deployment locale before application boot, and `php artisan up` to exit maintenance. The generated HTML does not switch language per request.
+- Edit the root page in `api/resources/views/pages/public/home/index.blade.php` or replace its route. The public and auth layouts live in `api/resources/views/layouts`. Use `APP_NAME`, `APP_BRAND_LOGO`, and `APP_BRAND_ICON` for the public header; the offline error views use the static app name only.
+- Extend `api/resources/views/errors/<status>.blade.php` and `api/lang/{en,id}/errors.php` for error copy. Keep error views independent from Vite, browser JS, network fonts, sessions and service-backed settings. Run the `php artisan down` and `up` commands from `api/`; the generated HTML does not switch language per request.
 - Use `App\Mail\AccountNotice` for reusable transactional notices. It renders `mail.account-notice` through Laravel Markdown as HTML and plain text. Pass translated subject, heading, body and an optional action label with a trusted application-generated URL. Set the recipient locale using `->locale($recipientLocale)`. The class does not generate login/reset links or register a sending workflow. Email prefers Plus Jakarta Sans only when installed in the rendering client and otherwise uses system fonts; it does not load Google Fonts.
 
-## Frontend pilot (planned)
+## Frontend pilot
 
-The application still ships Blade. [M03-04](docs/M03-04.md) defines the opt-in React directory, the `public/` and `protected/` boundary, and the planned `APP_MODE` deployment profiles. The deployment profiles below are available independently of React. Pilot React routes and the versioned Users API are not available yet.
+The application still ships Blade by default. The opt-in React Users directory and versioned Users API live under the same origin and deployment; `APP_USERS_PILOT=false` remains the default. Node builds and tests can run with the `api/` directory absent. See [M03-04](docs/M03-04.md) for the `web/` and `api/` ownership boundary.
+
+## Repository layout and orchestration
+
+`api/` is the intact Laravel application, including `public/`, Blade, Artisan, Composer, PHP tests and browser tests. `web/` is the React package. `docs/contracts/`, `fixtures/`, the root `package.json` and the single root `package-lock.json` are shared frontend/contract inputs. GitHub workflows remain at the repository root. Laravel still serves the same browser URLs and compiled assets from `api/public/build`.
+
+Run Node-only work from the repository root: `npm ci`, `npm run build:web`, `npm run typecheck:frontend`, `npm run test:frontend`, and `npm run api:validate:mock`. These commands do not import PHP or read Laravel source. Run Laravel work with `composer --working-dir=api setup`, then `cd api` for Artisan, PHPUnit, Pint, PHPStan and Composer checks. The shared Blade build is `npm run build` from the root. For local development, run `npm run dev` at the root and `php artisan serve` inside `api/` in separate terminals. For a standalone React preview with synthetic data, run `npm run build:web && npm run preview:web` at the root.
 
 ## Start here
 
@@ -36,7 +42,7 @@ M02-01 implements the shared design tokens and primitive Blade components; compo
 
 ## Deployment mode
 
-Set `APP_MODE` before installation: `hybrid` (default) serves both areas, `public` serves the public site without account routes, and `internal` serves the signed-in product without a public landing page. Public-only installation runs migrations and syncs the access catalog but does not ask for or create an administrator. The mode never replaces auth feature flags or permissions. On a mode change, clear cached config/routes (`php artisan config:clear`, `php artisan route:clear`) and rebuild them for deployments that use caching (`php artisan config:cache`, `php artisan route:cache`). No account data is removed.
+Set `APP_MODE` in `api/.env` before installation: `hybrid` (default) serves both areas, `public` serves the public site without account routes, and `internal` serves the signed-in product without a public landing page. Public-only installation runs migrations and syncs the access catalog but does not ask for or create an administrator. The mode never replaces auth feature flags or permissions. Run the Artisan cache commands from `api/`; no account data is removed.
 
 ## Local installation
 
@@ -48,13 +54,16 @@ The standard `php artisan db:seed` seeds roles and permissions only, without any
 Use PHP 8.4 with Laravel-required extensions including PDO MySQL, Composer 2, Node 26/npm and MySQL 8.4 LTS with InnoDB. See [Laravel deployment requirements](https://laravel.com/docs/13.x/deployment) and [M01-01](docs/M01-01.md). Provision an empty MySQL database `starter_kit` and a dedicated least-privilege account; configure its credentials in `.env`, never in version control. Database creation and grants are operator responsibilities.
 
 ```sh
-composer setup
-# Edit DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME and DB_PASSWORD in .env.
+composer --working-dir=api setup
+npm ci
+npm run build
+# Edit DB_HOST, DB_PORT, DB_DATABASE and DB_USERNAME in api/.env.
+cd api
 php artisan migrate
 php artisan serve
 ```
 
-`composer setup` installs PHP and frontend dependencies, creates `.env` and its application key only when `.env` does not already exist, and builds frontend assets. If an existing `.env` has no application key, run `php artisan key:generate` after confirming no encrypted data depends on it. Database configuration and migrations remain explicit steps.
+`composer --working-dir=api setup` installs Laravel dependencies and creates `api/.env` and its application key only when they do not already exist. `npm ci` and the root Vite build are separate so the React-only build remains independent. If an existing `api/.env` has no application key, run `php artisan key:generate` from `api/` after confirming no encrypted data depends on it. Database configuration and migrations remain explicit steps.
 
 Preserve the application key after deployment: changing it invalidates encrypted data. Migrations create Laravel's users, session, cache and queue tables; they do not create an initial administrator. Secure account and catalog provisioning belongs to M04; no login workflow is available yet. Configure HTTPS, `APP_DEBUG=false` and secure credentials in production. Run migrations as an explicit deployment step using an appropriately privileged migration account; do not use destructive migration commands on existing data. Run a supervised `php artisan queue:work` process when queued jobs are introduced.
 
@@ -63,11 +72,19 @@ Preserve the application key after deployment: changing it invalidates encrypted
 Provision a **separate disposable** MySQL 8.4 database named `starter_kit_test` and a dedicated account restricted to it. Tests recreate tables in that database; never point the test connection at real data. Export `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` (and `DB_SOCKET` if applicable), then run:
 
 ```sh
+cd api
 php artisan test
 vendor/bin/pint --test
 vendor/bin/phpstan analyse --no-progress
 composer check-platform-reqs
 composer audit --locked
+cd ..
+npm run api:check
+npm run api:validate:mock
+npm run typecheck:frontend
+npm run test:frontend
+npm run build:web
+npm run build
 npm audit
 ```
 

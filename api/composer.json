@@ -43,9 +43,7 @@
         "setup": [
             "Composer\\Config::disableProcessTimeout",
             "@composer install",
-            "@php -r \"if (!file_exists('.env')) { if (!copy('.env.example', '.env')) { exit(1); } passthru(escapeshellarg(PHP_BINARY).' artisan key:generate', $status); exit($status); }\"",
-            "npm ci",
-            "npm run build"
+            "@php -r \"if (!file_exists('.env')) { if (!copy('.env.example', '.env')) { exit(1); } passthru(escapeshellarg(PHP_BINARY).' artisan key:generate', $status); exit($status); }\""
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
