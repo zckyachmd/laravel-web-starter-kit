@@ -10,7 +10,7 @@
 
 ## Verified automation
 
-[Acceptance run](https://github.com/zckyachmd/laravel-web-starter-kit/actions/runs/47252277479) passed four real-render Chromium cases with touch emulation: EN 320 light, ID 320 dark, ID 390 light, EN 390 dark. It verified 44×44 CSS px minimum targets for the workspace select/reset/apply, accessible names and references, error and required/selected state, and native submission. Run `node tests/browser/design-system-accessibility.cjs` with the existing Playwright and EN/ID server setup. The fixture is intentionally browser-only and is not a screen-reader or device test.
+[Acceptance run](https://github.com/zckyachmd/laravel-web-starter-kit/actions/runs/47252277479) passed four real-render Chromium cases with touch emulation: EN 320 light, ID 320 dark, ID 390 light, EN 390 dark. It verified 44×44 CSS px minimum targets for the workspace select/reset/apply, accessible names and references, error and required/selected state, and native submission. Run `node tests/browser/design-system/design-system-accessibility.cjs` with the existing Playwright and EN/ID server setup. The fixture is intentionally browser-only and is not a screen-reader or device test.
 
 Keep the regular quality gate. [Benchmark diagnostic flake #41](https://github.com/zckyachmd/laravel-web-starter-kit/issues/41) is separate and was not waived.
 
