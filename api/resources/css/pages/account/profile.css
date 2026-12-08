@@ -135,8 +135,10 @@
     }
 
     [data-profile-actions] {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        grid-template-columns: minmax(max-content, 1fr) minmax(0, 2fr);
         column-gap: var(--space-action);
         padding-block: 1rem;
     }
+
+    [data-profile-actions] > a.ui-button { white-space: nowrap; }
 }

@@ -46,6 +46,17 @@ async function verify() {
         assert.equal(await page.locator('form[data-account-profile-edit] input[name="name"]').count(), 1);
         assert.equal(await page.locator('[data-profile-edit-fallback]').count(), 0);
         assert.equal(await nameInput.evaluate((node) => node === document.activeElement), false);
+        const actions = page.locator('[data-profile-actions]');
+        const cancel = actions.getByRole('link', { name: 'Batal edit', exact: true });
+        await cancel.waitFor();
+        const cancelAndSave = await cancel.evaluate((link) => {
+            const range = document.createRange();
+            range.selectNodeContents(link);
+            const lines = [...range.getClientRects()].filter((rect) => rect.width > 0).length;
+            const save = link.parentElement.querySelector('button[type="submit"]');
+            return { lines, sameRow: Math.abs(save.getBoundingClientRect().y - link.getBoundingClientRect().y) < 2 };
+        });
+        assert.deepEqual(cancelAndSave, { lines: 1, sameRow: true });
         const editFallback = await fallbackPage.goto(editUrl);
         assert.equal(editFallback.status(), 200);
         await fallbackPage.locator('[data-profile-edit-fallback] input[name="name"]').waitFor();
