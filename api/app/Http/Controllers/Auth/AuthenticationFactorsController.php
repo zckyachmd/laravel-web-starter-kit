@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -17,6 +18,18 @@ class AuthenticationFactorsController
     public function __invoke(Request $request): Response
     {
         return $this->page($this->account($request));
+    }
+
+    public function summary(Request $request): JsonResponse
+    {
+        $user = $this->account($request);
+
+        return response()->json(['data' => [
+            'authenticator_confirmed' => Route::has('two-factor.enable') ? $user->two_factor_confirmed_at !== null : null,
+            'passkeys_available' => Route::has('passkey.store'),
+            'device_sessions_available' => Route::has('account.security.sessions'),
+            'password_update_available' => Route::has('account.password.edit'),
+        ]]);
     }
 
     public function showPasskeySetup(Request $request): Response

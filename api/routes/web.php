@@ -127,7 +127,29 @@ if (config('app.preferences_pilot') === true) {
         ->middleware([PrepareAuthenticationRequest::class, 'auth:web', ...$verified, 'throttle:auth-write'])->name('api.v1.account.preferences.update');
 }
 
-Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->group(function (): void {
+$totp = Features::enabled(Features::twoFactorAuthentication());
+$passkeys = Features::enabled(Features::passkeys());
+$deviceSessions = config('session.driver') === 'database';
+
+if ($totp || $passkeys || $deviceSessions || Features::enabled(Features::updatePasswords())) {
+    $securityMiddleware = $totp || $passkeys ? ['password.confirm'] : [];
+
+    Route::get('/account/security', AuthenticationFactorsController::class)
+        ->middleware(['auth', ...$verified, ...$securityMiddleware])
+        ->name('account.security');
+
+    if (config('app.security_overview_pilot') === true) {
+        Route::get('/api/v1/account/security', [AuthenticationFactorsController::class, 'summary'])
+            ->middleware(['auth', ...$verified, ...$securityMiddleware])
+            ->name('api.v1.account.security');
+
+        Route::get('/account/security/pilot', AuthenticationFactorsController::class)
+            ->middleware(['auth', ...$verified, ...$securityMiddleware])
+            ->name('account.security.pilot');
+    }
+}
+
+Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->group(function () use ($totp, $deviceSessions): void {
     Route::redirect('/', '/account/profile')->name('index');
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     if (config('app.profile_pilot') === true) {
@@ -153,24 +175,6 @@ Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->
         Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
         if (config('app.profile_pilot') === true) {
             Route::get('/profile/pilot/edit', [ProfileController::class, 'edit'])->name('profile.pilot.edit');
-        }
-    }
-
-    $totp = Features::enabled(Features::twoFactorAuthentication());
-    $passkeys = Features::enabled(Features::passkeys());
-    $deviceSessions = config('session.driver') === 'database';
-
-    if ($totp || $passkeys || $deviceSessions || Features::enabled(Features::updatePasswords())) {
-        $securityMiddleware = $totp || $passkeys ? ['password.confirm'] : [];
-
-        Route::get('/security', AuthenticationFactorsController::class)
-            ->middleware($securityMiddleware)
-            ->name('security');
-
-        if (config('app.security_overview_pilot') === true) {
-            Route::get('/security/pilot', AuthenticationFactorsController::class)
-                ->middleware($securityMiddleware)
-                ->name('security.pilot');
         }
     }
 
