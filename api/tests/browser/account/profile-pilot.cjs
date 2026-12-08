@@ -48,6 +48,19 @@ async function verify() {
         await page.locator('#profile-facts-fallback dl').waitFor();
         assert.equal(await page.locator('#profile-facts-pilot').isHidden(), true);
         await page.unroute('**/api/v1/account/profile');
+        const standalone = origin + '/account/profile/react';
+        const document = await page.goto(standalone);
+        assert.equal(document.status(), 200);
+        assert.doesNotMatch(await document.text(), /pilot-detail-reviewer@example\.test|profile-facts-fallback/);
+        await page.locator('#profile-app').getByText('pilot-detail-reviewer@example.test').waitFor();
+        await page.reload();
+        await page.locator('#profile-app').getByText('pilot-detail-reviewer@example.test').waitFor();
+        assert.ok(await page.evaluate(() => window.document.documentElement.scrollWidth <= innerWidth + 1));
+        const plainShell = await fallbackPage.goto(standalone);
+        assert.equal(plainShell.status(), 200);
+        await fallbackPage.locator('noscript a[href$="/account/profile"]').waitFor();
+        await page.goto(url);
+
         const editUrl = url + '/edit';
         await page.locator('[data-account-profile-actions] a[href="' + editUrl + '"]').click();
         await page.waitForURL(editUrl);

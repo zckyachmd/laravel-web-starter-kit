@@ -1,7 +1,6 @@
-import createClient from 'openapi-fetch';
 import { useLayoutEffect } from 'react';
 import { mountPilotContent } from '../../shared/pilot-content';
-import type { paths } from '../../shared/api/generated/account-v1';
+import { getOwnProfile } from './profile-api';
 import { Badge } from '../../shared/ui/badge';
 
 type VerificationTone = 'success' | 'warning' | 'outline';
@@ -16,8 +15,8 @@ type ProfileFactsCopy = {
     verificationTone: VerificationTone;
 };
 
-export function ProfileFacts({ copy, onReady }: { copy: ProfileFactsCopy; onReady: () => void }) {
-    useLayoutEffect(onReady, [onReady]);
+export function ProfileFacts({ copy, onReady }: { copy: ProfileFactsCopy; onReady?: () => void }) {
+    useLayoutEffect(() => { onReady?.(); }, [onReady]);
 
     return (
         <dl className="grid gap-group border-t border-border pt-group sm:grid-cols-2">
@@ -44,15 +43,7 @@ export async function mountProfileFacts(element: HTMLElement) {
     const { nameLabel, usernameLabel, usernameEmpty, emailLabel, verifiedLabel, unverifiedLabel, notRequiredLabel } = element.dataset;
     if (!nameLabel || !usernameLabel || !usernameEmpty || !emailLabel || !verifiedLabel || !unverifiedLabel || !notRequiredLabel) return;
 
-    const client = createClient<paths>({
-        baseUrl: window.location.origin,
-        credentials: 'same-origin',
-        cache: 'no-store',
-        redirect: 'error',
-        headers: { Accept: 'application/json' },
-    });
-
-    const { data } = await client.GET('/api/v1/account/profile');
+    const { data } = await getOwnProfile();
     if (!data?.data || !element.isConnected) return;
 
     const profile = data.data;
