@@ -1,1 +1,3 @@
 .avatar-picker[data-variant='confirm'] { inline-size: min(24rem, calc(100% - 2rem)); }
+/* The modal is the initial focus target; its controls retain keyboard focus rings. */
+.avatar-picker:focus { outline: none; }

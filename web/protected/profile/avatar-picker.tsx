@@ -43,7 +43,6 @@ type Props = { language: 'en' | 'id'; name: string; avatar: Avatar; onChanged: (
 export function AvatarPicker({ language, name, avatar, onChanged }: Props) {
     const text = copy[language];
     const dialog = useRef<HTMLDialogElement>(null);
-    const close = useRef<HTMLButtonElement>(null);
     const [confirming, setConfirming] = useState(false);
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
@@ -91,7 +90,7 @@ export function AvatarPicker({ language, name, avatar, onChanged }: Props) {
         setMessage('');
         setConfirming(false);
         dialog.current?.showModal();
-        close.current?.focus();
+        dialog.current?.focus({ preventScroll: true });
     }
 
     return <>
@@ -101,7 +100,7 @@ export function AvatarPicker({ language, name, avatar, onChanged }: Props) {
             aria-labelledby="avatar-picker-title" aria-describedby="avatar-picker-description">
             <div className="ds-overlay-panel">
             <div className="ds-overlay-header"><h2 id="avatar-picker-title" className="ui-heading ui-heading--subsection">{confirming ? text.confirmTitle : text.title}</h2>
-                <Button ref={close} variant="ghost" className="ui-button--icon ui-button--sm"
+                <Button variant="ghost" className="ui-button--icon ui-button--sm"
                     aria-label={language === 'id' ? 'Tutup dialog' : 'Close dialog'} disabled={busy}
                     onClick={() => dialog.current?.close()}>
                     <svg className="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>

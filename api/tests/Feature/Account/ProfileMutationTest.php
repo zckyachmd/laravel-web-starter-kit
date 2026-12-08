@@ -72,7 +72,7 @@ class ProfileMutationTest extends TestCase
         $this->getJson(self::URL)->assertForbidden();
     }
 
-    public function test_canonical_validation_and_the_json_body_allowlist_fail_without_writing(): void
+    public function test_canonical_validation_fails_without_writing(): void
     {
         $owner = User::factory()->create()->refresh();
         $other = User::factory()->create(['username' => 'someone']);
@@ -90,6 +90,15 @@ class ProfileMutationTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('email');
         $this->patchJson(self::URL, $input + ['current_password' => 'password', 'email' => $other->email])
             ->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->assertSame($owner->getAttributes(), $owner->fresh()->getAttributes());
+    }
+
+    public function test_the_json_body_allowlist_rejects_extra_and_query_fields_without_writing(): void
+    {
+        $owner = User::factory()->create()->refresh();
+        $this->actingAs($owner)->withSession(['auth.password_confirmed_at' => time()]);
+        $input = ['name' => 'Updated Profile', 'username' => 'updated'];
+
         $this->patchJson(self::URL, $input + ['current_password' => 'password', 'is_active' => false])
             ->assertUnprocessable()->assertJsonValidationErrors('profile');
         $this->patchJson(self::URL.'?name=Query+name&username=query', ['current_password' => 'password'])
