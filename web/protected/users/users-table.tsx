@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { Badge } from '../../shared/ui/badge';
 import { usersCopy, type UsersLocale } from './users-copy';
 import { sortDirection, type UsersPageData, type UsersQuery } from './users-query';
 
@@ -50,15 +51,15 @@ export function UsersTable({ data, query, locale, timeZone, pending, onSort }: {
                                 <div className="ui-text--muted font-normal">{user.email}</div>
                             </th>
                             <td>
-                                <span className={`ui-badge ui-badge--${user.is_active ? 'success' : 'outline'}`}>
+                                <Badge variant={user.is_active ? 'success' : 'outline'}>
                                     {user.is_active ? copy.active : copy.inactive}
-                                </span>
+                                </Badge>
                             </td>
                             <td>
                                 {user.roles.length ? <div className="pilot-users__roles">
-                                    {user.roles.map((role) => <span key={role} className="ui-badge ui-badge--outline">
+                                    {user.roles.map((role) => <Badge key={role}>
                                         {Object.hasOwn(copy.knownRoles, role) ? copy.knownRoles[role as keyof typeof copy.knownRoles] : role}
-                                    </span>)}
+                                    </Badge>)}
                                 </div> : <span className="ui-text ui-text--sm ui-text--muted">{copy.noRole}</span>}
                             </td>
                             <td>{user.last_login_at

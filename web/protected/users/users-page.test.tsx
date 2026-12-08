@@ -173,7 +173,7 @@ test('retries a failed request and offers a full-page sign-in recovery after a 4
     retry.focus();
     fireEvent.click(retry);
     await screen.findByText('Rina Sample');
-    expect(document.activeElement?.classList.contains('ds-table-region')).toBe(true);
+    await waitFor(() => expect(document.activeElement?.classList.contains('ds-table-region')).toBe(true));
 
     fireEvent.click(screen.getByRole('button', { name: 'Masuk terakhir' }));
     expect(await screen.findByRole('link', { name: 'Masuk kembali' }))

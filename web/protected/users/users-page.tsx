@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useLoaderData, useLocation, useNavigate, useNavigation, useRevalidator } from 'react-router';
 import type { UsersResult } from '../../router';
+import { Button, buttonVariants } from '../../shared/ui/button';
 import { Select } from '../../shared/ui/select';
 import { usersCopy, type UsersLocale } from './users-copy';
 import { pageSizes, readUsersQuery, roles, sortDirection, statuses, usersSearch, type UsersQuery } from './users-query';
@@ -104,7 +105,7 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
                                     autoComplete="off" placeholder={copy.searchHint} {...field('q', result.query.q ?? '', invalid.includes('q'))} />
                             </span>
                         </div>
-                        <button className="ui-button ui-button--secondary pilot-users__filters-toggle" type="button"
+                        <Button variant="secondary" className="pilot-users__filters-toggle"
                             aria-expanded={filtersOpen} aria-controls="pilot-users-filters"
                             onClick={() => setFilterPanel({ key: location.key, open: !filtersOpen })}>
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
@@ -113,7 +114,7 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
                     </svg>
                     {copy.filters}
                     {hasAdvancedFilters && <span className="pilot-users__filter-dot" aria-hidden="true" />}
-                </button>
+                </Button>
                         <div className="ds-table-toolbar__filters pilot-users__advanced" id="pilot-users-filters" data-expanded={filtersOpen}>
                             <div className="pilot-users__field">
                         <label className="ui-label" htmlFor="pilot-users-status">{copy.status}</label>
@@ -131,11 +132,11 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
                             </div>
                         </div>
                         <div className="ds-table-toolbar__actions pilot-users__actions">
-                            <button className="ui-button ui-button--primary" type="submit">{copy.apply}</button>
-                            {hasFilters && <button className="ui-button ui-button--ghost" type="button" onClick={() => {
+                            <Button type="submit">{copy.apply}</Button>
+                            {hasFilters && <Button variant="ghost" onClick={() => {
                                 go({}, result.kind === 'invalid');
                                 searchInput.current?.focus();
-                            }}>{copy.clear}</button>}
+                            }}>{copy.clear}</Button>}
                         </div>
                     </form>
                 </div>
@@ -143,11 +144,11 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
                 {result.kind !== 'ready' || !page || page.data.length === 0 ? (
                     <div className="ds-table-region__empty">
                         <p className={result.kind === 'ready' ? 'ui-text ui-text--muted' : 'pilot-users__error'} id="pilot-users-results-status" role="status">{pending ? copy.loading : message}</p>
-                        {result.kind === 'expired' && <a className="ui-button ui-button--outline" href={location.pathname + location.search}>{copy.signIn}</a>}
-                        {['error', 'unavailable'].includes(result.kind) && <button className="ui-button ui-button--outline" type="button" onClick={() => {
+                        {result.kind === 'expired' && <a className={buttonVariants('outline')} href={location.pathname + location.search}>{copy.signIn}</a>}
+                        {['error', 'unavailable'].includes(result.kind) && <Button variant="outline" onClick={() => {
                             focusResult.current = true;
                             void revalidator.revalidate();
-                        }}>{result.kind === 'error' ? copy.retry : copy.reload}</button>}
+                        }}>{result.kind === 'error' ? copy.retry : copy.reload}</Button>}
                     </div>
                 ) : <UsersTable data={page.data} query={result.query} locale={locale} timeZone={timeZone} pending={pending}
                     onSort={(sort) => go({ ...result.query, sort, dir: sort === (result.query.sort ?? 'name') ? (sortDirection(result.query) === 'asc' ? 'desc' : 'asc') : sort === 'last_login' ? 'desc' : 'asc', page: undefined })} />}
