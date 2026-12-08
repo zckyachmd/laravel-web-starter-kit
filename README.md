@@ -44,7 +44,14 @@ The application still ships Blade by default. The opt-in React Users directory a
 
 ## Repository layout and orchestration
 
-`api/` is the intact Laravel application, including `public/`, Blade, Artisan, Composer, PHP tests and browser tests. `web/` is the React package. `docs/contracts/`, `fixtures/`, the root `package.json` and the single root `package-lock.json` are shared frontend/contract inputs. GitHub workflows remain at the repository root. Laravel still serves the same browser URLs and compiled assets from `api/public/build`.
+| Location | Owns |
+| --- | --- |
+| `api/` | Laravel, Blade, PHP/Composer tooling (including Boost), and PHP/browser tests. |
+| `web/` | React source, React tests, and standalone Vite build. |
+| `docs/contracts/`, `fixtures/`, `scripts/` | Shared OpenAPI specs, synthetic fixtures, and contract validation. |
+| Repository root, `.github/`, `tests/scripts/` | The single npm lockfile, integrated Laravel asset build, CI workflows, and CI script tests. |
+
+Laravel still serves the existing browser URLs and loads compiled assets from `api/public/build`.
 
 Run Node-only work from the repository root: `npm ci`, `npm run build:web`, `npm run typecheck:frontend`, `npm run test:frontend`, and `npm run api:validate:mock`. These commands do not import PHP or read Laravel source. Run Laravel work with `composer --working-dir=api setup`, then `cd api` for Artisan, PHPUnit, Pint, PHPStan and Composer checks. The shared Blade build is `npm run build` from the root. For local development, run `npm run dev` at the root and `php artisan serve` inside `api/` in separate terminals. For a standalone React preview with synthetic data, run `npm run build:web && npm run preview:web` at the root.
 
