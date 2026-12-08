@@ -2,7 +2,7 @@
 
 ## React pilot gate (planned)
 
-[M03-04](M03-04.md) defines the deployment-mode matrix, contract tests and visual/behavioral evidence required before any wider React adoption. Do not treat the documentation PR as implementation evidence. Test the same FE build against Laravel and a contract-compatible mock, and retain all current Blade checks. Keep captures local/cloud and record results against the exact reviewed commit.
+[M03-04](M03-04.md) defines the deployment-mode matrix, contract tests and visual/behavioral evidence required before any wider React adoption. Do not treat the documentation PR as implementation evidence. Test the same FE build against Laravel and a contract-compatible mock, and retain all current Blade checks. Keep captures local/cloud and record results against the exact reviewed commit. Runtime API conformance is reproducible with `npm run api:validate:mock`; use `USERS_API_URL=... npm run api:validate:live` for the disposable Laravel endpoint. The live command accepts an optional `USERS_API_COOKIE` environment value and never writes credentials to the repository.
 
 ## Definition of done (per issue)
 1. Functional correctness: happy/adverse paths, invariants, data integrity, config states; no silent failure or incomplete workflow.
