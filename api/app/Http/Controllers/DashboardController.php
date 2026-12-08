@@ -19,6 +19,14 @@ class DashboardController
         ]);
     }
 
+    public function pilotHelp(): View
+    {
+        return view('pages.workspace.help.index', [
+            'logoutUrl' => route('logout'),
+            'helpPilot' => true,
+        ]);
+    }
+
     public function help(): View
     {
         return view('pages.workspace.help.index', ['logoutUrl' => route('logout')]);

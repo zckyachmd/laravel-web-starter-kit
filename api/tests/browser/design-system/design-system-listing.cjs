@@ -106,7 +106,10 @@ const path = '/__dev/design-system';
         await Promise.all([page.waitForURL(/dir=desc/), nameSort.click()]);
         assert.equal(await page.locator('.ds-table th[aria-sort]').getAttribute('aria-sort'), 'descending');
         assert.deepEqual(await columnWidths(page), initialWidths);
-        await page.goto(root + path + '?page=2');
+        // Pagination depends on the rendered listing, not the document's external assets.
+        const pageTwoResponse = await page.goto(root + path + '?page=2', { waitUntil: 'domcontentloaded' });
+        assert.equal(pageTwoResponse.status(), 200);
+        await page.locator('#listing-results').waitFor();
         assert.equal(await page.locator('[data-table-row-choice]:checked').count(), 0);
         const pageTwoAll = page.locator('[data-table-select-all]');
         await pageTwoAll.check();

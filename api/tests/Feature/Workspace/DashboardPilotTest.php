@@ -15,11 +15,13 @@ class DashboardPilotTest extends TestCase
         $this->bootDeployment($mode, $flag);
 
         $this->assertSame($available, Route::has('dashboard.pilot'));
+        $this->assertSame($available, Route::has('dashboard.pilot.help'));
         $this->assertSame($mode !== 'public', Route::has('dashboard'));
         $response = $this->get('/dashboard/pilot');
 
         if ($available) {
             $response->assertRedirectToRoute('login');
+            $this->get('/dashboard/pilot/help')->assertRedirectToRoute('login');
 
             $this->actingAs(User::factory()->make())
                 ->get('/dashboard/pilot')
@@ -29,8 +31,15 @@ class DashboardPilotTest extends TestCase
                 ->assertSee(__('workspace.no_data_heading'))
                 ->assertDontSee('/__dev/');
             $this->get('/dashboard')->assertOk()->assertDontSee('id="dashboard-pilot"', false);
+            $this->get('/dashboard/pilot/help')->assertOk()
+                ->assertSee('id="workspace-help-pilot"', false)
+                ->assertSee('id="workspace-help-fallback"', false)
+                ->assertSee(__('workspace.help_heading'))
+                ->assertDontSee('/__dev/');
+            $this->get('/dashboard/help')->assertOk()->assertDontSee('id="workspace-help-pilot"', false);
         } else {
             $response->assertNotFound();
+            $this->get('/dashboard/pilot/help')->assertNotFound();
         }
     }
 
@@ -41,6 +50,7 @@ class DashboardPilotTest extends TestCase
         $this->actingAs(User::factory()->unverified()->make())
             ->get('/dashboard/pilot')
             ->assertRedirectToRoute('verification.notice');
+        $this->get('/dashboard/pilot/help')->assertRedirectToRoute('verification.notice');
     }
 
     /** @return array<string, array{string, string, bool}> */

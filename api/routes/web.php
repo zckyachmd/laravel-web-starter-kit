@@ -72,6 +72,7 @@ Route::middleware(['auth', ...$verified])->group(function (): void {
 
     if (config('app.dashboard_pilot') === true) {
         Route::get('/dashboard/pilot', [DashboardController::class, 'pilot'])->name('dashboard.pilot');
+        Route::get('/dashboard/pilot/help', [DashboardController::class, 'pilotHelp'])->name('dashboard.pilot.help');
     }
 });
 
