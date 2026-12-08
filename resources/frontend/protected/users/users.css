@@ -1,0 +1,61 @@
+.pilot-users__filters {
+    display: grid;
+    gap: var(--space-action);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    align-items: end;
+}
+
+.pilot-users__filters label {
+    display: grid;
+    gap: var(--space-field);
+    min-inline-size: 0;
+}
+
+.pilot-users__search {
+    grid-column: 1 / -1;
+}
+
+.pilot-users .ui-select {
+    appearance: auto;
+    padding-inline-end: var(--control-padding-x);
+}
+
+.pilot-users__actions,
+.pilot-users__results-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-action);
+}
+
+.pilot-users__actions {
+    grid-column: 1 / -1;
+}
+
+.pilot-users__results-bar {
+    justify-content: space-between;
+}
+
+.pilot-users__error {
+    color: var(--danger);
+}
+
+.pilot-users :is(th, td) {
+    overflow-wrap: anywhere;
+}
+
+.pilot-users .ds-table-region:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+/* Keep a focused pager control in place if later results make it unavailable. */
+.pilot-users__pager[data-single-page='true']:not(:focus-within) {
+    display: none;
+}
+
+@media (360px <= width < 600px) {
+    .pilot-users__filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

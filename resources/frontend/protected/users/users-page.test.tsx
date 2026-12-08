@@ -1,0 +1,173 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { RouterProvider } from 'react-router';
+import { afterEach, expect, test, vi } from 'vitest';
+import { createUsersRouter } from '../../router';
+import type { operations } from '../../shared/api/generated/users-v1';
+import { readUsersQuery } from './users-query';
+
+type Responses = operations['listUsers']['responses'];
+const mockOrigin = 'http://users.mock.test';
+const pilotPath = '/admin/pilot/users';
+let router: ReturnType<typeof createUsersRouter> | undefined;
+
+afterEach(() => {
+    cleanup();
+    router?.dispose();
+    vi.unstubAllGlobals();
+});
+
+function showUsers(search = '', locale: 'en' | 'id' = 'en') {
+    window.history.replaceState(null, '', pilotPath + search);
+    router = createUsersRouter({ locale, timeZone: 'Asia/Jakarta', apiBaseUrl: mockOrigin });
+    render(<RouterProvider router={router} />);
+}
+
+function json(body: unknown, status = 200) {
+    return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+}
+
+function pageFor(request: Request) {
+    const { query: { page = 1, ...query } } = readUsersQuery(new URL(request.url).searchParams);
+    const size = query.per_page ?? 10;
+    const data: Responses[200]['content']['application/json'] = {
+        data: [{
+            uuid: '6b70a873-be0b-4c57-a917-804a8751c744',
+            name: page === 1 ? 'Rina Sample' : 'Dimas Sample',
+            email: 'long.unbroken.directory.fixture.address@example.test',
+            is_active: true,
+            roles: ['user'],
+            last_login_at: null,
+        }],
+        pagination: { page, per_page: size, last_page: 2, total: size + 1 },
+        query,
+    };
+
+    if (query.q === 'Missing') {
+        return json({ ...data, data: [], pagination: { page: 1, per_page: size, last_page: 1, total: 0 } });
+    }
+
+    return json(data);
+}
+
+test('applies filters and sorting, pages, then restores URL and controls with browser history', async () => {
+    const requests = vi.fn(async (request: Request) => pageFor(request));
+    vi.stubGlobal('fetch', requests);
+    showUsers('?page=2');
+    expect(screen.getByRole('status').textContent).toContain('Loading users');
+    await screen.findByText('Dimas Sample');
+
+    const search = screen.getByRole('searchbox', { name: 'Search users' });
+    fireEvent.change(search, { target: { value: ' Sample ' } });
+    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'active' } });
+    fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'user' } });
+    fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'last_login:desc' } });
+    fireEvent.change(screen.getByLabelText('Rows per page'), { target: { value: '25' } });
+
+    const apply = screen.getByRole('button', { name: 'Apply filters' });
+    apply.focus();
+    fireEvent.click(apply);
+    await screen.findByText('Rina Sample');
+    const filters = '?dir=desc&per_page=25&q=Sample&role=user&sort=last_login&status=active';
+    expect(location.search).toBe(filters);
+    expect(document.activeElement).toBe(apply);
+    expect(screen.getByRole('columnheader', { name: 'Last sign-in' }).getAttribute('aria-sort')).toBe('descending');
+
+    const next = screen.getByRole('button', { name: 'Next' });
+    next.focus();
+    fireEvent.click(next);
+    await screen.findByText('Dimas Sample');
+    expect(new URLSearchParams(location.search).get('page')).toBe('2');
+    expect(next.getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(next);
+
+    window.history.back();
+    await screen.findByText('Rina Sample');
+    expect(location.search).toBe(filters);
+    expect((search as HTMLInputElement).value).toBe('Sample');
+    window.history.back();
+    await screen.findByText('Dimas Sample');
+    expect(location.search).toBe('?page=2');
+    expect((search as HTMLInputElement).value).toBe('');
+    window.history.forward();
+    await screen.findByText('Rina Sample');
+    expect((search as HTMLInputElement).value).toBe('Sample');
+
+    const [request] = requests.mock.calls[1];
+    expect(request.method).toBe('GET');
+    expect(request.headers.get('Accept')).toBe('application/json');
+    expect(new URL(request.url).origin + new URL(request.url).pathname).toBe(mockOrigin + '/api/v1/users');
+    expect(Object.fromEntries(new URL(request.url).searchParams)).toEqual(Object.fromEntries(new URLSearchParams(filters)));
+});
+
+test('preserves valid filters and restarts pagination after an invalid URL', async () => {
+    const requests = vi.fn(async (request: Request) => pageFor(request));
+    vi.stubGlobal('fetch', requests);
+    showUsers('?q=Missing&role=user&status=paused&page=3');
+
+    expect(await screen.findByText(/Some settings in this link are invalid/)).toBeTruthy();
+    expect(screen.getByLabelText('Status').getAttribute('aria-invalid')).toBe('true');
+    expect(requests).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
+
+    expect(await screen.findByText(/No users found/)).toBeTruthy();
+    expect(location.search).toBe('?q=Missing&role=user');
+    expect((screen.getByLabelText('Role') as HTMLSelectElement).value).toBe('user');
+});
+
+test('retries a failed request and offers a full-page sign-in recovery after a 401', async () => {
+    const unauthenticated: Responses[401]['content']['application/json'] = { code: 'unauthenticated' };
+    const requests = vi.fn()
+        .mockResolvedValueOnce(json({}, 503))
+        .mockImplementationOnce(async (request: Request) => pageFor(request))
+        .mockResolvedValueOnce(json(unauthenticated, 401));
+    vi.stubGlobal('fetch', requests);
+    showUsers('?status=active', 'id');
+
+    expect(await screen.findByText('Pengguna gagal dimuat. Coba lagi.')).toBeTruthy();
+    const retry = screen.getByRole('button', { name: 'Coba lagi' });
+    retry.focus();
+    fireEvent.click(retry);
+    await screen.findByText('Rina Sample');
+    expect(document.activeElement).toBe(retry);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Muat ulang hasil' }));
+    expect(await screen.findByRole('link', { name: 'Masuk kembali' }))
+        .toHaveProperty('pathname', pilotPath);
+    expect(screen.queryByText('Rina Sample')).toBeNull();
+    await waitFor(() => expect(requests).toHaveBeenCalledTimes(3));
+});
+
+test('discards a superseded request and applies the server’s canonical filters after a 422', async () => {
+    const invalid: Responses[422]['content']['application/json'] = {
+        code: 'invalid_query',
+        invalid_fields: ['status'],
+        canonical_query: { q: 'Missing', role: 'user' },
+    };
+    let resolveSlow!: (response: Response) => void;
+    const slow = new Promise<Response>((resolve) => { resolveSlow = resolve; });
+    const requests = vi.fn()
+        .mockImplementationOnce(async (request: Request) => pageFor(request))
+        .mockReturnValueOnce(slow)
+        .mockResolvedValueOnce(json(invalid, 422))
+        .mockImplementationOnce(async (request: Request) => pageFor(request));
+    vi.stubGlobal('fetch', requests);
+    showUsers('?role=user&status=active');
+    await screen.findByText('Rina Sample');
+
+    const search = screen.getByRole('searchbox', { name: 'Search users' });
+    const apply = screen.getByRole('button', { name: 'Apply filters' });
+    fireEvent.change(search, { target: { value: 'Earlier search' } });
+    fireEvent.click(apply);
+    await waitFor(() => expect(requests).toHaveBeenCalledTimes(2));
+    fireEvent.change(search, { target: { value: 'Missing' } });
+    fireEvent.click(apply);
+
+    expect(await screen.findByText(/Some settings in this link are invalid/)).toBeTruthy();
+    const staleRequest: Request = requests.mock.calls[1][0];
+    expect(staleRequest.signal.aborted).toBe(true);
+    resolveSlow(pageFor(staleRequest));
+
+    fireEvent.click(apply);
+    expect(await screen.findByText(/No users found/)).toBeTruthy();
+    expect(location.search).toBe('?q=Missing&role=user');
+});
