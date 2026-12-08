@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react';
-import { createRoot } from 'react-dom/client';
+import { mountPilotContent } from '../../shared/pilot-content';
 import { Badge } from '../../shared/ui/badge';
 
 type VerificationTone = 'success' | 'warning' | 'outline';
@@ -39,18 +39,13 @@ export function ProfileFacts({ copy, onReady }: { copy: ProfileFactsCopy; onRead
 }
 
 export function mountProfileFacts(element: HTMLElement) {
-    const fallback = element.previousElementSibling;
     const { nameLabel, name, usernameLabel, username, emailLabel, email, verificationLabel, verificationTone } = element.dataset;
-    if (fallback?.id !== 'profile-facts-fallback' || !nameLabel || name === undefined || !usernameLabel || username === undefined
+    if (!nameLabel || name === undefined || !usernameLabel || username === undefined
         || !emailLabel || email === undefined || !verificationLabel
         || (verificationTone !== 'success' && verificationTone !== 'warning' && verificationTone !== 'outline')) return;
 
-    createRoot(element).render(
+    mountPilotContent(element, 'profile-facts-fallback', (onReady) => (
         <ProfileFacts copy={{ nameLabel, name, usernameLabel, username, emailLabel, email, verificationLabel, verificationTone }}
-            onReady={() => {
-                fallback.remove();
-                element.classList.add('contents');
-                element.hidden = false;
-            }} />,
-    );
+            onReady={onReady} />
+    ));
 }

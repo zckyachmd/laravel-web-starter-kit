@@ -41,9 +41,26 @@ async function verify() {
         assert.equal((await fallbackHeading.textContent()).trim(), text.trim());
         assert.equal(await fallbackPage.locator('main h1').count(), 1);
         assert.equal(await fallbackPage.locator('#dashboard-pilot').isVisible(), false);
+        const helpUrl = url + '/help';
+        await page.locator('footer a[href="' + helpUrl + '"]').click();
+        await page.waitForURL(helpUrl);
+        const helpHeading = page.locator('#workspace-help-pilot h1');
+        await helpHeading.waitFor();
+        assert.equal(await page.locator('main h1').count(), 1);
+        assert.equal(await page.locator('#workspace-help-fallback').count(), 0);
+        assert.equal(await helpHeading.evaluate((node) => document.activeElement === node), false);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+        const helpFallback = await fallbackPage.goto(helpUrl);
+        assert.equal(helpFallback.status(), 200);
+        await fallbackPage.locator('#workspace-help-fallback h1').waitFor();
+        assert.equal(await fallbackPage.locator('#workspace-help-pilot').isVisible(), false);
+        assert.equal((await fallbackPage.locator('main').innerText()).trim(), (await page.locator('main').innerText()).trim());
+
+        await page.goto(origin + '/dashboard/help');
+        assert.equal(await page.locator('#workspace-help-pilot').count(), 0);
         await page.goto(origin + '/dashboard');
         assert.equal(await page.locator('#dashboard-pilot').count(), 0);
-        console.log('Dashboard pilot: opt-in React, Blade fallback, no autofocus, and 320px reflow passed.');
+        console.log('Workspace pilots: Dashboard and Help navigation, Blade fallback, no autofocus, and 320px reflow passed.');
     } finally {
         await browser.close();
     }
