@@ -5,12 +5,14 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "api:generate": "openapi-typescript docs/contracts/users-v1.openapi.yaml -o resources/frontend/shared/api/generated/users-v1.d.ts",
-        "api:check": "openapi-typescript docs/contracts/users-v1.openapi.yaml -o resources/frontend/shared/api/generated/users-v1.d.ts --check",
+        "api:generate": "openapi-typescript docs/contracts/users-v1.openapi.yaml -o web/shared/api/generated/users-v1.d.ts",
+        "api:check": "openapi-typescript docs/contracts/users-v1.openapi.yaml -o web/shared/api/generated/users-v1.d.ts --check",
         "api:validate:live": "node scripts/validate-users-api.mjs --live",
         "api:validate:mock": "node scripts/validate-users-api.mjs --mock",
-        "typecheck:frontend": "tsc -p resources/frontend/tsconfig.json",
-        "test:frontend": "vitest run --config resources/frontend/vitest.config.ts"
+        "typecheck:frontend": "tsc -p web/tsconfig.json",
+        "test:frontend": "vitest run --config web/vitest.config.ts",
+        "build:web": "vite build --config web/vite.config.ts",
+        "preview:web": "node web/preview.mjs"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",

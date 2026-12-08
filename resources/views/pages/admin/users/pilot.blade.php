@@ -1,5 +1,5 @@
 <x-pages::workspace.components.admin-shell :logout-url="route('logout')" :title="__('admin-users.title')"
-    :page-assets="['resources/css/pages/admin/users.css', 'resources/frontend/main.tsx']">
+    :page-assets="['resources/css/pages/admin/users.css', 'web/main.tsx']">
     <header class="app-shell-page-heading">
         <div class="grid gap-field">
             <x-ui.heading level="1" size="display">{{ __('admin-users.title') }}</x-ui.heading>

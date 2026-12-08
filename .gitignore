@@ -4,6 +4,7 @@
 /vendor/
 /node_modules/
 /public/build/
+/web/dist/
 /public/hot
 /database/*.sqlite*
 /storage/pail/
