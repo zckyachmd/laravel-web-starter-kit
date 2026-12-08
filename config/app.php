@@ -48,6 +48,9 @@ return [
     // Public pages, signed-in application, or both. See docs/M03-04.md.
     'mode' => env('APP_MODE', 'hybrid'),
 
+    // Keep the read-only React directory disabled until explicitly opted in.
+    'users_pilot' => env('APP_USERS_PILOT', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application Debug Mode
