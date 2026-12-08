@@ -3,10 +3,10 @@
         'listing-preview' => __('design-system.catalog.nav_workspace'),
         'primitives-heading' => __('design-system.catalog.controls'),
         'date-input-heading' => __('design-system.catalog.nav_datetime'),
-        'card-examples-heading' => __('design-system.card_examples'),
+        'card-examples-heading' => __('design-system.cards.card_examples'),
         'overlay-examples' => __('design-system.catalog.nav_dialogs'),
         'toast-examples' => 'Toast',
-        'icon-catalog-heading' => __('design-system.icon_catalog'),
+        'icon-catalog-heading' => __('design-system.foundations.icon_catalog'),
         'tooltip-example-heading' => 'Tooltip',
     ];
 @endphp
@@ -37,7 +37,7 @@
         </nav>
         <section id="preview-preferences" popover="auto" class="ds-preview-popover ds-preview-popover--preferences" aria-labelledby="preview-preferences-title" data-preview-popover>
             <div class="flex items-center justify-between gap-action">
-                <x-ui.heading id="preview-preferences-title" level="2" size="label">{{ __('design-system.preferences') }}</x-ui.heading>
+                <x-ui.heading id="preview-preferences-title" level="2" size="label">{{ __('design-system.appearance.preferences') }}</x-ui.heading>
                 <x-ui.button icon="x" :label="__('ui.close_overlay')" popovertarget="preview-preferences" popovertargetaction="hide" size="sm" variant="ghost" data-preview-preferences-close />
             </div>
             <div class="ds-preview-preferences-grid">
@@ -50,7 +50,7 @@
                     </x-ui.select>
                 </div>
                 <div class="grid min-w-0 gap-field">
-                    <x-ui.label for="density">{{ __('design-system.density') }}</x-ui.label>
+                    <x-ui.label for="density">{{ __('design-system.appearance.density') }}</x-ui.label>
                     <x-ui.select id="density" data-showcase-preference="density">
                         @foreach ($densityOptions as $value => $label)
                             <option value="{{ $value }}">{{ $label }}</option>
@@ -58,7 +58,7 @@
                     </x-ui.select>
                 </div>
                 <div class="grid min-w-0 gap-field">
-                    <x-ui.label for="palette">{{ __('design-system.palette') }}</x-ui.label>
+                    <x-ui.label for="palette">{{ __('design-system.appearance.palette') }}</x-ui.label>
                     <x-ui.select id="palette" data-showcase-preference="palette">
                         @foreach ($paletteOptions as $value => $label)
                             <option value="{{ $value }}">{{ $label }}</option>
@@ -66,7 +66,7 @@
                     </x-ui.select>
                 </div>
                 <div class="grid min-w-0 gap-field">
-                    <x-ui.label for="accent">{{ __('design-system.accent') }}</x-ui.label>
+                    <x-ui.label for="accent">{{ __('design-system.appearance.accent') }}</x-ui.label>
                     <x-ui.select id="accent" data-showcase-preference="accent">
                         @foreach ($accentOptions as $value => $label)
                             <option value="{{ $value }}">{{ $label }}</option>
@@ -75,10 +75,10 @@
                 </div>
             </div>
             <div class="flex flex-wrap items-center gap-field pt-3">
-                <x-ui.text size="sm" tone="strong" id="clock-format-label">{{ __('design-system.clock_format') }}</x-ui.text>
+                <x-ui.text size="sm" tone="strong" id="clock-format-label">{{ __('design-system.appearance.clock_format') }}</x-ui.text>
                 <div class="flex flex-wrap items-center gap-field" role="group" aria-labelledby="clock-format-label">
-                    <x-ui.button variant="outline" size="sm" data-clock-format="12" aria-pressed="false">{{ __('design-system.clock_12') }}</x-ui.button>
-                    <x-ui.button variant="outline" size="sm" data-clock-format="24" aria-pressed="true">{{ __('design-system.clock_24') }}</x-ui.button>
+                    <x-ui.button variant="outline" size="sm" data-clock-format="12" aria-pressed="false">{{ __('design-system.appearance.clock_12') }}</x-ui.button>
+                    <x-ui.button variant="outline" size="sm" data-clock-format="24" aria-pressed="true">{{ __('design-system.appearance.clock_24') }}</x-ui.button>
                 </div>
             </div>
         </section>

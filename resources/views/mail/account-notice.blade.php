@@ -1,6 +1,6 @@
 <x-mail::layout>
 <x-slot:header>
-<x-mail::header :url="config('app.url')" :eyebrow="__('public.mail_account_notice')">
+<x-mail::header :url="config('app.url')" :eyebrow="__('auth.mail.notice')">
 {{ config('app.name') }}
 </x-mail::header>
 </x-slot:header>
@@ -41,9 +41,9 @@
 
 <x-slot:subcopy>
 <x-mail::subcopy>
-**{{ __('public.mail_recovery_label') }}**
+**{{ __('auth.mail.backup_link') }}**
 
-{{ __('public.mail_alternate_link') }}
+{{ __('auth.mail.alternate_link') }}
 
 {{ $actionUrl }}
 </x-mail::subcopy>

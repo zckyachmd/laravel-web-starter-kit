@@ -6,7 +6,7 @@
                 <div class="workspace-metric__icon"><x-ui.icon :name="$metric['icon']" /></div>
                 <strong>{{ $metric['value'] }}</strong>
                 @if ($loop->last)
-                    <span class="sr-only">{{ __('workspace.access_kpi_scope') }}</span>
+                    <span class="sr-only">{{ __('workspace-preview.dashboard.access_kpi_scope') }}</span>
                 @endif
                 <x-ui.text size="sm" tone="muted">{{ $metric['description'] }}</x-ui.text>
             </div>

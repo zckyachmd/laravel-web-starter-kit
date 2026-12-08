@@ -1,10 +1,10 @@
-<x-layouts::auth :title="__('auth-factors.passkey_login')" :description="__('auth-factors.sign_in_description')"
+<x-layouts::auth :title="__('auth-screens.passkey.title')" :description="__('auth-screens.passkey.description')"
     context="security" :passkey-client="true">
     <x-pages::auth.components.passkey-form mode="login" />
 
     <div class="auth-footer">
         <x-ui.button :href="route('login')" variant="back">
-            {{ __('auth-factors.use_password') }}
+            {{ __('auth-screens.passkey.use_password') }}
         </x-ui.button>
     </div>
 </x-layouts::auth>
