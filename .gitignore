@@ -1,18 +1,23 @@
+# Local configuration and editor metadata
 .env
 .env.*
 !.env.example
 !/api/.env.example
-/api/vendor/
+.DS_Store
+
+# Frontend dependencies and build output
 /node_modules/
-/api/public/build/
 /web/dist/
+
+# Laravel runtime and build output
+/api/vendor/
+/api/public/build/
 /api/public/hot
 /api/public/storage
 /api/database/*.sqlite*
 /api/storage/pail/
 /api/storage/framework/testing/
 /api/storage/logs/*.log
-.DS_Store
 /api/bootstrap/cache/*.php
 /api/storage/app/*
 !/api/storage/app/.gitignore
@@ -28,28 +33,9 @@
 /api/.phpunit.cache/
 
 /.phpunit.result.cache
-
-# Keep accidentally root-generated Laravel runtime/build artifacts out of status.
-/vendor/
-/bootstrap/cache/*.php
-/database/*.sqlite*
-/public/build/
-/public/hot
-/storage/app/*
-!/storage/app/.gitignore
-!/storage/app/private/
-!/storage/app/public/
-/storage/framework/cache/data/*
-!/storage/framework/cache/data/.gitignore
-/storage/framework/sessions/*
-!/storage/framework/sessions/.gitignore
-/storage/framework/views/*
-!/storage/framework/views/.gitignore
-/storage/pail/
-/storage/logs/*.log
 /api/.phpunit.result.cache
 
-# Runtime files left by existing checkouts from before the move to api/.
+# Root Laravel artifacts left by pre-split checkouts.
 /vendor/
 /public/build/
 /public/hot

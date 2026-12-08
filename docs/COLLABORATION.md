@@ -5,25 +5,27 @@ User: product owner, scope and material decision approval, release authority. Ch
 
 ## Laravel Boost in Codex
 
-Laravel Boost is a Composer development dependency. The project tracks Codex's `.codex/config.toml`, Boost's generated skills under `.agents/skills`, and the generated guideline block in `AGENTS.md`. Project-local skills copied from [emilkowalski/skills](https://github.com/emilkowalski/skills) are `emil-design-eng`, `animate`, `review-animations`, `animation-performance`, `remove-animations`, `mobile-native`, `fix-layout-shift`, and `break-ui`. From [Impeccable](https://impeccable.style) the project has `impeccable`; from [mattpocock/skills](https://github.com/mattpocock/skills) it has `implement`, `tdd`, `code-review`, `diagnosing-bugs`, `research`, `codebase-design`, `domain-modeling`, `pr`, `grill-me`, and `grilling`. Use `grill-me` for a standalone idea or argument interview; `grilling` is the underlying round-based skill, which Codex can load directly when asked to challenge a plan. `skills-lock.json` records source revisions for these copied skills. Impeccable's automatic Codex hooks are not installed; its shared skill is available without them. The MCP server uses a repository-relative working directory, so start Codex from the project root.
+Laravel Boost is a Composer development dependency. The project tracks Codex's `.codex/config.toml`, Boost's generated skills under `.agents/skills`, and the generated guideline block in `AGENTS.md`. Project-local skills copied from [emilkowalski/skills](https://github.com/emilkowalski/skills) are `emil-design-eng`, `animate`, `review-animations`, `animation-performance`, `remove-animations`, `mobile-native`, `fix-layout-shift`, and `break-ui`. From [Impeccable](https://impeccable.style) the project has `impeccable`; from [mattpocock/skills](https://github.com/mattpocock/skills) it has `implement`, `tdd`, `code-review`, `diagnosing-bugs`, `research`, `codebase-design`, `domain-modeling`, `pr`, `grill-me`, and `grilling`. Use `grill-me` for a standalone idea or argument interview; `grilling` is the underlying round-based skill, which Codex can load directly when asked to challenge a plan. `skills-lock.json` records source revisions for these copied skills. Impeccable's automatic Codex hooks are not installed; its shared skill is available without them. Start Codex from the repository root so it finds the shared skills and tracked MCP registration. That registration launches Laravel Boost from `api/`, which owns `artisan` and `boost.json`.
 
 Refresh the selected community skills with `npx skills@latest update`, then review the copied files and `skills-lock.json` before committing.
 
 Codex discovers project skills from `.agents/skills` when a session starts. Start it from the repository root and start a new session after adding or changing skills so their descriptions are refreshed. The agent should select relevant skills proactively; users can also name a skill explicitly. Skills marked `disable-model-invocation: true`, including `grill-me` and `implement`, are explicit-invocation only and may not appear in the automatic selection catalog; when requested, read their local `SKILL.md` directly. Skill instructions remain subordinate to the user's request and `AGENTS.md` (for example, a skill cannot authorize an unrequested commit).
 
-Keep `.env` on a local development environment with non-production services and data. Boost disables its MCP server outside the `local` environment unless debug mode is enabled; do not enable it against production data. After dependency changes, refresh generated resources with:
+Keep `api/.env` on a local development environment with non-production services and data. Boost disables its MCP server outside the `local` environment unless debug mode is enabled; do not enable it against production data. After dependency changes, refresh generated resources with:
 
 ```sh
-APP_ENV=local php artisan boost:update
+cd api
+php artisan boost:update
 ```
 
 To configure an agent or regenerate all resources:
 
 ```sh
-APP_ENV=local php artisan boost:install --no-interaction --guidelines --skills --mcp
+cd api
+php artisan boost:install --no-interaction --guidelines --skills --mcp
 ```
 
-Use `codex mcp list` from the project root to confirm that `laravel-boost` is registered. Review generated changes before committing them.
+Use `codex mcp list` from the project root to confirm that `laravel-boost` is registered. Boost generates files relative to Laravel. Review any generated files under `api/` and integrate only the intended updates into the tracked root `AGENTS.md`, `.agents/skills/` and `.codex/config.toml`; do not commit duplicate agent configuration.
 
 ## Proposed Git workflow
 Proposed private repo `zckyachmd/laravel-web-starter-kit`; main protected release branch, develop integration branch if owner adopts it; implementation branches `feat/m01-02-...` or `fix/...` off develop (or main if using simpler trunk workflow). Start with docs commit on main, then choose branch policy before first code. No need for multiple permanent branches if single maintainer prefers trunk; this is a proposed workflow, not an already configured branch protection. One issue/PR per bounded work package. No unreviewed merge, destructive data action, unrelated cleanup or dependency upgrades. PR title includes stable backlog key and link to actual GitHub issue. Link dependencies, acceptance, tests, evidence and docs. User or authorized maintainer merges after review. ChatGPT records review findings with severity, reproducible evidence, file/line, expected vs observed, fix/test criteria. Codex addresses findings in same PR or scoped follow-up; re-review. Close issue only when acceptance verified. Keep next milestone blocked until predecessor accepted. Release branch/template only after signoff.
