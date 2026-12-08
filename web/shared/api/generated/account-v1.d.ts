@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/v1/account/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the signed-in account's preferences
+         * @description Available in hybrid and internal modes with the preferences pilot enabled. Uses the same-origin session and requires email verification when configured. Null stored values inherit the corresponding default; system is an explicit appearance choice. Browser-local settings are excluded. Responses are private and not stored by caches.
+         */
+        get: operations["getOwnPreferences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/account/profile": {
         parameters: {
             query?: never;
@@ -91,6 +111,78 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getOwnPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stored preferences, application defaults, and supported time zones */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {string|null} */
+                            appearance: "system" | "light" | "dark" | null;
+                            /** @enum {string|null} */
+                            locale: "en" | "id" | null;
+                            timezone: string | null;
+                            defaults: {
+                                /** @enum {string} */
+                                appearance: "system" | "light" | "dark";
+                                /** @enum {string} */
+                                locale: "en" | "id";
+                                timezone: string;
+                            };
+                            timezones: string[];
+                        };
+                    };
+                };
+            };
+            /** @description No authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Account is not eligible to access preferences */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Preferences pilot is unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unexpected server failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     getOwnProfile: {
         parameters: {
             query?: never;

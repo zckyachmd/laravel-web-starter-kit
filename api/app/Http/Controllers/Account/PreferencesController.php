@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Account;
 use App\Models\User;
 use App\Support\AccountPreferences;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -13,6 +14,23 @@ use Illuminate\Validation\Rule;
 
 class PreferencesController
 {
+    public function json(Request $request): JsonResponse
+    {
+        $preference = $this->account($request)->preferences;
+
+        return response()->json(['data' => [
+            'appearance' => $preference?->appearance,
+            'locale' => $preference?->locale,
+            'timezone' => $preference?->timezone,
+            'defaults' => [
+                'appearance' => AccountPreferences::defaultAppearance(),
+                'locale' => $request->attributes->get('account.default_locale', 'en'),
+                'timezone' => AccountPreferences::defaultTimezone(),
+            ],
+            'timezones' => AccountPreferences::timezones(),
+        ]]);
+    }
+
     public function edit(Request $request): View
     {
         $preference = $this->account($request)->preferences;

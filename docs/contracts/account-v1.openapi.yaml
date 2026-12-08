@@ -5,6 +5,62 @@ info:
 servers:
   - url: /
 paths:
+  /api/v1/account/preferences:
+    get:
+      operationId: getOwnPreferences
+      summary: Read the signed-in account's preferences
+      description: >
+        Available in hybrid and internal modes with the preferences pilot enabled.
+        Uses the same-origin session and requires email verification when configured.
+        Null stored values inherit the corresponding default; system is an explicit
+        appearance choice. Browser-local settings are excluded. Responses are private
+        and not stored by caches.
+      responses:
+        '200':
+          description: Stored preferences, application defaults, and supported time zones
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [appearance, locale, timezone, defaults, timezones]
+                    properties:
+                      appearance: { type: [string, 'null'], enum: [system, light, dark, null] }
+                      locale: { type: [string, 'null'], enum: [en, id, null] }
+                      timezone: { type: [string, 'null'] }
+                      defaults:
+                        type: object
+                        required: [appearance, locale, timezone]
+                        properties:
+                          appearance: { type: string, enum: [system, light, dark] }
+                          locale: { type: string, enum: [en, id] }
+                          timezone: { type: string }
+                      timezones:
+                        type: array
+                        items: { type: string }
+        '401':
+          description: No authenticated session
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: Account is not eligible to access preferences
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Preferences pilot is unavailable
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500':
+          description: Unexpected server failure
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /api/v1/account/profile:
     get:
       operationId: getOwnProfile
