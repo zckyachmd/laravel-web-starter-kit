@@ -139,9 +139,9 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
                         </div>
                         <div className="ds-table-toolbar__actions pilot-users__actions">
                             <Button type="submit">{copy.apply}</Button>
-                            {hasFilters && <Button variant="ghost" onClick={() => {
+                            {hasFilters && <Button variant="ghost" onClick={(event) => {
                                 go({}, result.kind === 'invalid');
-                                searchInput.current?.focus();
+                                if (event.detail === 0) searchInput.current?.focus({ preventScroll: true });
                                 toast.success(copy.filtersCleared, { id: 'users-filters-cleared' });
                             }}>{copy.clear}</Button>}
                         </div>

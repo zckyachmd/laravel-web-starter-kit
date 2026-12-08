@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Badge } from '../../shared/ui/badge';
 import { usersCopy, type UsersLocale } from './users-copy';
 import { sortDirection, usersSearch, type UsersPageData, type UsersQuery } from './users-query';
@@ -19,6 +19,7 @@ export function UsersTable({ data, query, locale, timeZone, pending, onSort }: {
     onSort: (sort: 'name' | 'last_login') => void;
 }) {
     const captionId = useId();
+    const navigate = useNavigate();
     const copy = usersCopy[locale];
     const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone });
     const sortedColumn = query.sort ?? 'name';
@@ -45,32 +46,44 @@ export function UsersTable({ data, query, locale, timeZone, pending, onSort }: {
                     </tr>
                 </thead>
                 <tbody>
-                    {data.map((user) => (
-                        <tr key={user.uuid}>
-                            <th scope="row">
-                                <Link className="ui-text-link" to={{
-                                    pathname: '/admin/pilot/users/' + encodeURIComponent(user.uuid),
-                                    search: usersSearch(query),
-                                }}>{user.name}</Link>
-                                <div className="ui-text--muted font-normal">{user.email}</div>
-                            </th>
-                            <td>
-                                <Badge variant={user.is_active ? 'success' : 'outline'}>
-                                    {user.is_active ? copy.active : copy.inactive}
-                                </Badge>
-                            </td>
-                            <td>
-                                {user.roles.length ? <div className="pilot-users__roles">
-                                    {user.roles.map((role) => <Badge key={role}>
-                                        {Object.hasOwn(copy.knownRoles, role) ? copy.knownRoles[role as keyof typeof copy.knownRoles] : role}
-                                    </Badge>)}
-                                </div> : <span className="ui-text ui-text--sm ui-text--muted">{copy.noRole}</span>}
-                            </td>
-                            <td>{user.last_login_at
-                                ? <time dateTime={user.last_login_at}>{date.format(new Date(user.last_login_at))}</time>
-                                : <span className="ui-text--muted">{copy.never}</span>}</td>
-                        </tr>
-                    ))}
+                    {data.map((user) => {
+                        const detail = {
+                            pathname: '/admin/pilot/users/' + encodeURIComponent(user.uuid),
+                            search: usersSearch(query),
+                        };
+
+                        return (
+                            <tr key={user.uuid}>
+                                <th scope="row">
+                                    <div className="pilot-users__identity grid min-w-0 gap-field">
+                                        <Link className="ui-text-link font-semibold" to={detail} onClick={(event) => {
+                                            // A keyboard or assistive-technology click has no pointer click count.
+                                            if (event.defaultPrevented || event.detail !== 0 || event.button !== 0
+                                                || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                                            event.preventDefault();
+                                            void navigate(detail, { state: { focusHeading: true } });
+                                        }}>{user.name}</Link>
+                                        <p className="ui-text ui-text--sm ui-text--muted font-normal break-words">{user.email}</p>
+                                    </div>
+                                </th>
+                                <td>
+                                    <Badge variant={user.is_active ? 'success' : 'outline'}>
+                                        {user.is_active ? copy.active : copy.inactive}
+                                    </Badge>
+                                </td>
+                                <td>
+                                    {user.roles.length ? <div className="pilot-users__roles">
+                                        {user.roles.map((role) => <Badge key={role}>
+                                            {Object.hasOwn(copy.knownRoles, role) ? copy.knownRoles[role as keyof typeof copy.knownRoles] : role}
+                                        </Badge>)}
+                                    </div> : <span className="ui-text ui-text--sm ui-text--muted">{copy.noRole}</span>}
+                                </td>
+                                <td>{user.last_login_at
+                                    ? <time dateTime={user.last_login_at}>{date.format(new Date(user.last_login_at))}</time>
+                                    : <span className="ui-text--muted">{copy.never}</span>}</td>
+                            </tr>
+                        );
+                    })}
                 </tbody>
             </table>
         </div>

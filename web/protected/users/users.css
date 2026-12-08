@@ -41,6 +41,9 @@
     .pilot-users .ds-table tbody th:first-child { background: var(--surface); }
     .pilot-users .ds-table tbody tr:focus-within th:first-child { background: var(--muted); }
     .pilot-users .ds-table { min-inline-size: 35rem; }
+    .pilot-users .ds-table tbody :is(th, td) { padding-block: .875rem; }
+    .pilot-users__identity { row-gap: .25rem; line-height: 1.375; }
+    .pilot-users__identity > a { inline-size: fit-content; max-inline-size: 100%; }
     .pilot-users__pager .ds-pagination__meta { align-items: start; }
 }
 
