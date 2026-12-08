@@ -1,0 +1,25 @@
+/* Review shell only. The Laravel adapter supplies the existing design system. */
+:root {
+    color-scheme: light dark;
+    font-family: system-ui, sans-serif;
+    --space-action: .75rem;
+    --space-field: .375rem;
+    --control-padding-x: .75rem;
+    --foreground: CanvasText;
+    --muted-foreground: GrayText;
+    --ring: Highlight;
+    --danger: #d04c4c;
+}
+body { margin: 1rem; }
+main { max-width: 65rem; margin: 2rem auto; }
+.pilot-users { display: grid; gap: 1rem; }
+.ui-input, .ui-select, .ui-button {
+    font: inherit;
+    min-block-size: 2.5rem;
+    padding-inline: var(--control-padding-x);
+    border: 1px solid GrayText;
+    border-radius: .5rem;
+}
+.ds-table-region { overflow-x: auto; }
+.ds-table { border-collapse: collapse; inline-size: 100%; text-align: start; }
+.ds-table :is(th, td) { padding: .5rem; border-block-end: 1px solid GrayText; text-align: start; }

@@ -1,0 +1,41 @@
+import { createServer } from 'node:http';
+import { readFile, readdir } from 'node:fs/promises';
+
+const output = new URL('./dist/', import.meta.url);
+const html = await readFile(new URL('index.html', output));
+const assets = new Set(await readdir(new URL('assets/', output)));
+const fixture = JSON.parse(await readFile(new URL('../tests/Fixtures/users-api-responses.json', import.meta.url)));
+const sample = fixture.responses.find(({ status }) => status === 200).body;
+const pageSizes = [10, 25, 50];
+
+createServer(async (request, response) => {
+    const { pathname, searchParams } = new URL(request.url, 'http://127.0.0.1');
+    if (request.method !== 'GET') return response.writeHead(405).end();
+    if (pathname === '/') return response.writeHead(302, { Location: '/admin/pilot/users' }).end();
+    if (pathname === '/admin/pilot/users') return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
+    if (pathname === '/api/v1/users') {
+        const query = {};
+        for (const key of ['q', 'role', 'status', 'sort', 'dir']) {
+            if (searchParams.get(key)) query[key] = searchParams.get(key);
+        }
+        const size = Number(searchParams.get('per_page'));
+        if (pageSizes.includes(size)) query.per_page = size;
+        const data = sample.data.filter((user) =>
+            (!query.q || [user.name, user.email].some((value) => value.toLowerCase().includes(query.q.toLowerCase()))) &&
+            (!query.role || user.roles.includes(query.role)) &&
+            (!query.status || user.is_active === (query.status === 'active')));
+        response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        return response.end(JSON.stringify({ data, query, pagination: { ...sample.pagination, per_page: query.per_page ?? 10, total: data.length } }));
+    }
+    const asset = pathname.match(/^\/assets\/([\w.-]+\.(?:js|css))$/)?.[1];
+    if (!asset || !assets.has(asset)) return response.writeHead(404).end();
+    const contentType = asset.endsWith('.css') ? 'text/css' : 'application/javascript';
+    try {
+        const content = await readFile(new URL('assets/' + asset, output));
+        return response.writeHead(200, { 'Content-Type': contentType }).end(content);
+    } catch {
+        return response.writeHead(404).end();
+    }
+}).listen(Number(process.env.WEB_PREVIEW_PORT ?? 8421), '127.0.0.1', function () {
+    console.log(`React preview: http://127.0.0.1:${this.address().port}/admin/pilot/users`);
+});

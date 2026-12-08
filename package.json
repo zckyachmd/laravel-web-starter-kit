@@ -11,7 +11,8 @@
         "api:validate:mock": "node scripts/validate-users-api.mjs --mock",
         "typecheck:frontend": "tsc -p web/tsconfig.json",
         "test:frontend": "vitest run --config web/vitest.config.ts",
-        "build:web": "vite build --config web/vite.config.ts"
+        "build:web": "vite build --config web/vite.config.ts",
+        "preview:web": "node web/preview.mjs"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",
