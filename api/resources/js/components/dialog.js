@@ -76,7 +76,10 @@ export function enhanceOverlay(panel, opener = null) {
             dialog.close();
         });
     }
-    const initialFocus = editing ?? panel.querySelector('[data-overlay-initial]');
+    const closeButton = panel.querySelector('[data-overlay-close]');
+    closeButton.hidden = false;
+    panel.querySelector('[data-overlay-close-fallback]').hidden = true;
+    const initialFocus = editing ?? panel.querySelector('[data-overlay-initial]') ?? closeButton;
     const focusInitialIfNeeded = () => {
         if (dialog.open && !dialog.contains(document.activeElement)) {
             initialFocus?.focus({ preventScroll: true });
@@ -96,8 +99,6 @@ export function enhanceOverlay(panel, opener = null) {
     if (temporaryAutofocus) initialFocus.setAttribute('autofocus', '');
     dialog.showModal();
     if (temporaryAutofocus) initialFocus.removeAttribute('autofocus');
-    panel.querySelector('[data-overlay-close]').hidden = false;
-    panel.querySelector('[data-overlay-close-fallback]').hidden = true;
     if (document.activeElement !== initialFocus) initialFocus?.focus({ preventScroll: true });
     if (selection && document.activeElement === editing) editing.setSelectionRange(...selection);
 }

@@ -82,8 +82,7 @@
         },
         "level": {"type": "integer", "default": 2},
         "titleSize": {"type": "string", "default": "subsection"},
-        "preventBackdropDismiss": {"type": "boolean", "default": false},
-        "focusTitle": {"type": "boolean", "default": false}
+        "preventBackdropDismiss": {"type": "boolean", "default": false}
       },
       "slots": {
         "default": "Scrollable body content",
@@ -98,7 +97,7 @@
         "open",
         "cancelled"
       ],
-      "keyboard": "Focus enters the initial action or the dialog title when focusTitle is enabled; Escape, Cancel or Close returns to context; focus returns to the opener when present.",
+      "keyboard": "Keep existing focus when enhancing an active form. Otherwise start on Close unless a workflow explicitly marks an initial target with data-overlay-initial (prefer Cancel for destructive confirmations). Escape, Cancel or Close returns to context; focus returns to the opener when present.",
       "example": "<x-composite.dialog title=\"Review changes\" label-id=\"review-title\" return-url=\"/items\">\n    <p>No changes have been applied yet.</p>\n    <x-slot:footer><x-ui.button href=\"/items\" variant=\"outline\">Cancel</x-ui.button></x-slot:footer>\n</x-composite.dialog>",
       "rules": [
         "DS-CMP-001",

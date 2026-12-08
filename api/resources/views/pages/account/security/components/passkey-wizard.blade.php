@@ -1,5 +1,5 @@
 <x-composite.dialog :title="__('account-security.passkey_setup.title')" title-size="section" size="lg" label-id="account-passkey-setup-title"
-    :return-url="route('account.security')" :prevent-backdrop-dismiss="true" :focus-title="true" data-account-security-dialog data-account-passkey-wizard>
+    :return-url="route('account.security')" :prevent-backdrop-dismiss="true" data-account-security-dialog data-account-passkey-wizard>
     <div class="grid gap-group">
         <x-ui.text tone="muted">{{ __('account-security.passkey_setup.description') }}</x-ui.text>
         <x-pages::auth.components.passkey-form mode="register"
