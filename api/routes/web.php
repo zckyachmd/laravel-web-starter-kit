@@ -82,7 +82,9 @@ Route::prefix('admin')->name('admin.')->middleware($adminAccess)->group(function
 if (config('app.users_pilot') === true) {
     Route::middleware([...$adminAccess, $directoryAccess])->group(function (): void {
         Route::get('/api/v1/users', [UserDirectoryController::class, 'json'])->name('api.v1.users.index');
+        Route::get('/api/v1/users/{user}', [UserDirectoryController::class, 'jsonDetail'])->whereUuid('user')->name('api.v1.users.show');
         Route::view('/admin/pilot/users', 'pages.admin.users.pilot')->name('admin.pilot.users.index');
+        Route::view('/admin/pilot/users/{user}', 'pages.admin.users.pilot')->whereUuid('user')->name('admin.pilot.users.show');
     });
 }
 

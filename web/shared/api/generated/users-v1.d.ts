@@ -64,6 +64,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/{user}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one directory user
+         * @description Uses the same pilot availability, session, verification and permissions as the Users list. Does not change account data.
+         */
+        get: operations["getUser"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -111,6 +131,18 @@ export interface components {
              * @description Last login as an RFC 3339 timestamp in UTC, or null if the user has never signed in.
              */
             last_login_at: string | null;
+        };
+        UserDirectoryDetail: {
+            data: {
+                /** @description Username if assigned, otherwise null. */
+                username: string | null;
+                uuid: components["schemas"]["UserDirectoryRow"]["uuid"];
+                name: components["schemas"]["UserDirectoryRow"]["name"];
+                email: components["schemas"]["UserDirectoryRow"]["email"];
+                is_active: components["schemas"]["UserDirectoryRow"]["is_active"];
+                roles: components["schemas"]["UserDirectoryRow"]["roles"];
+                last_login_at: components["schemas"]["UserDirectoryRow"]["last_login_at"];
+            };
         };
         Pagination: {
             /** @description Effective page after resolving requests past the last page. */
@@ -244,6 +276,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InvalidQuery"];
+                };
+            };
+        };
+    };
+    getUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID from the Users list. */
+                user: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The user detail fields allowed by the directory. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "uuid": "6b70a873-be0b-4c57-a917-804a8751c744",
+                     *         "name": "Rina Sample",
+                     *         "username": "rina",
+                     *         "email": "rina@example.test",
+                     *         "is_active": true,
+                     *         "roles": [
+                     *           "user"
+                     *         ],
+                     *         "last_login_at": null
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["UserDirectoryDetail"];
+                };
+            };
+            /** @description The session is missing, expired or invalidated. */
+            401: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthenticated"];
+                };
+            };
+            /** @description The account is not eligible or lacks a required permission. */
+            403: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Forbidden"];
+                };
+            };
+            /** @description No matching user, invalid UUID, or this deployment does not enable the pilot. */
+            404: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotFound"];
                 };
             };
         };

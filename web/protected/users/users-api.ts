@@ -11,6 +11,10 @@ export function createUsersApi(baseUrl = window.location.origin) {
         headers: { Accept: 'application/json' },
     });
 
-    return (query: UsersQuery, signal: AbortSignal) =>
-        client.GET('/api/v1/users', { params: { query }, signal });
+    return {
+        list: (query: UsersQuery, signal: AbortSignal) =>
+            client.GET('/api/v1/users', { params: { query }, signal }),
+        detail: (user: string, signal: AbortSignal) =>
+            client.GET('/api/v1/users/{user}', { params: { path: { user } }, signal }),
+    };
 }
