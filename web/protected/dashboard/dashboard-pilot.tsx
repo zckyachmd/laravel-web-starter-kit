@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react';
-import { createRoot } from 'react-dom/client';
+import { mountPilotContent } from '../../shared/pilot-content';
 
 export type DashboardCopy = {
     heading: string;
@@ -36,15 +36,11 @@ export function DashboardPilot({ copy, onReady }: { copy: DashboardCopy; onReady
 }
 
 export function mountDashboardPilot(element: HTMLElement) {
-    const fallback = element.previousElementSibling;
     const { heading, description, emptyHeading, emptyDescription } = element.dataset;
 
-    if (fallback?.id !== 'dashboard-pilot-fallback' || !heading || !description || !emptyHeading || !emptyDescription) return;
+    if (!heading || !description || !emptyHeading || !emptyDescription) return;
 
-    createRoot(element).render(<DashboardPilot copy={{ heading, description, emptyHeading, emptyDescription }} onReady={() => {
-        // Avoid blank content if JS fails before the React tree commits.
-        fallback.remove();
-        element.classList.add('contents');
-        element.hidden = false;
-    }} />);
+    mountPilotContent(element, 'dashboard-pilot-fallback', (onReady) => (
+        <DashboardPilot copy={{ heading, description, emptyHeading, emptyDescription }} onReady={onReady} />
+    ));
 }
