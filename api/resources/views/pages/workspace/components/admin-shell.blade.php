@@ -11,16 +11,18 @@
 
     $homeUrl = route($preview ? 'dev.workspace' : 'dashboard');
     $onDashboardPilot = request()->routeIs('dashboard.pilot');
-    $helpUrl = route($preview ? 'dev.workspace.help' : 'dashboard.help');
+    $onHelpPilot = request()->routeIs('dashboard.pilot.help');
+    $inWorkspacePilot = $onDashboardPilot || $onHelpPilot;
+    $helpUrl = route($preview ? 'dev.workspace.help' : ($inWorkspacePilot ? 'dashboard.pilot.help' : 'dashboard.help'));
     $workspaceLinks = [
-        ['url' => $onDashboardPilot ? route('dashboard.pilot') : $homeUrl, 'label' => __('workspace.dashboard'), 'icon' => 'grid', 'current' => $onDashboardPilot || request()->routeIs('dashboard', 'dev.workspace')],
+        ['url' => $inWorkspacePilot ? route('dashboard.pilot') : $homeUrl, 'label' => __('workspace.dashboard'), 'icon' => 'grid', 'current' => $onDashboardPilot || request()->routeIs('dashboard', 'dev.workspace')],
     ];
     $resourceLinks = [];
     if ($preview) {
         $workspaceLinks[] = ['url' => route('dev.workspace.listings'), 'label' => __('workspace-preview.navigation.listing_page'), 'icon' => 'folder', 'current' => request()->routeIs('dev.workspace.listings')];
 
     }
-    $resourceLinks[] = ['url' => $helpUrl, 'label' => __('ui.shell.help'), 'icon' => 'info', 'current' => request()->routeIs('dashboard.help', 'dev.workspace.help')];
+    $resourceLinks[] = ['url' => $helpUrl, 'label' => __('ui.shell.help'), 'icon' => 'info', 'current' => $onHelpPilot || request()->routeIs('dashboard.help', 'dev.workspace.help')];
     $navigation = [['label' => __('workspace.title'), 'links' => $workspaceLinks]];
     if ($preview) {
         $navigation[] = ['label' => __('workspace.administration'), 'links' => [
