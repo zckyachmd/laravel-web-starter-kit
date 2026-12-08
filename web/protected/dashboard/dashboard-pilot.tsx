@@ -22,8 +22,8 @@ export function DashboardPilot({ copy, onReady }: { copy: DashboardCopy; onReady
             <div className="ds-state ds-state--plain" data-state="empty">
                 <div className="ds-state__icon" aria-hidden="true">
                     <svg className="ui-icon ui-icon--md" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                        <rect x="4" y="5" width="16" height="11" rx="2" />
-                        <path d="M8 20h8m-4-4v4" />
+                        <rect x="3" y="4" width="18" height="13" rx="2" />
+                        <path d="M8 21h8m-4-4v4" />
                     </svg>
                 </div>
                 <div className="ds-state__copy">
