@@ -1,0 +1,48 @@
+.protected-layout .profile-route { padding: 0; }
+.protected-layout #workspace-content:focus-visible { outline: 2px solid var(--ring, Highlight); outline-offset: -2px; }
+.protected-layout__status { padding: .625rem 1rem; color: var(--danger); font-size: .8125rem; }
+.protected-layout .app-shell-account-avatar { display: grid; place-items: center; inline-size: 2rem; block-size: 2rem; overflow: hidden; border-radius: 50%; background: var(--muted); font-size: .75rem; font-weight: 700; }
+.protected-layout .app-shell-account-avatar img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.protected-layout .app-shell-account-menu form { margin: 0; }
+.protected-layout .app-shell-account-menu form button { border: 0; background: none; color: inherit; font: inherit; }
+.protected-layout .app-shell-command__field input { flex: 1; min-inline-size: 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; }
+.protected-layout .app-shell-command__result kbd,
+.protected-layout .app-shell-search-trigger kbd { margin-inline-start: auto; color: var(--muted-foreground); font-size: .6875rem; }
+.protected-layout .app-shell-appearance-toggle .ui-icon { inline-size: 1.125rem; block-size: 1.125rem; }
+
+.protected-layout:not(:has(.app-shell-sidebar)) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "content";
+}
+
+@media (width >= 64rem) {
+    .protected-layout[data-collapsed] { grid-template-columns: 4.75rem minmax(0, 1fr); }
+    .protected-layout[data-collapsed] .app-shell-sidebar .app-shell-brand__name,
+    .protected-layout[data-collapsed] .app-shell-sidebar :is(.app-shell-nav__heading, .app-shell-nav__link span) {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .protected-layout[data-collapsed] .app-shell-sidebar__body { padding-inline: 1rem; }
+    .protected-layout[data-collapsed] .app-shell-sidebar .app-shell-nav { gap: .125rem; }
+    .protected-layout[data-collapsed] .app-shell-sidebar .app-shell-nav ul { margin-block-start: 0; }
+    .protected-layout[data-collapsed] .app-shell-sidebar .app-shell-nav__link { justify-content: center; padding-inline: 0; }
+}
+
+.protected-layout .app-shell-drawer:not([open]) { display: none; }
+.protected-layout:not(:has(.app-shell-sidebar)) .app-shell-topbar__title { display: block; }
+
+/* The synthetic preview has no Laravel navigation or shell stylesheet. */
+.profile-preview .protected-layout { display: grid; min-block-size: calc(100svh - 2rem); }
+.profile-preview .protected-layout .app-shell-panel { display: grid; grid-template-rows: auto 1fr auto; gap: 1rem; }
+.profile-preview .protected-layout .app-shell-topbar { border-block-end: 1px solid GrayText; font-weight: 700; }
+.profile-preview .protected-layout .app-shell-footer { border-block-start: 1px solid GrayText; }
+.profile-preview .protected-layout .app-shell-skip:not(:focus) { position: absolute; clip-path: inset(50%); }
+.profile-preview .protected-layout .app-shell-skip:focus { position: fixed; inset: 0 auto auto 0; z-index: 1; background: Canvas; }
+
+@media (width < 64rem) {
+    .protected-layout__desktop-utilities { display: none; }
+    .protected-layout .app-shell-search-trigger > .ui-kbd { display: none; }
+}

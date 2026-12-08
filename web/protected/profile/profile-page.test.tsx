@@ -7,7 +7,11 @@ const response = (body: object, status = 200) => new Response(JSON.stringify(bod
     status, headers: { 'Content-Type': 'application/json' },
 });
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    document.cookie = 'XSRF-TOKEN=; Max-Age=0; path=/';
+});
 
 test('renders profile solely from API and handles localized labels', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({ data: profile })));
@@ -19,7 +23,7 @@ test('renders profile solely from API and handles localized labels', async () =>
     expect(screen.getByRole('link', { name: 'Profil' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('link', { name: 'Preferensi' }).getAttribute('href')).toBe('/account/preferences');
     expect(screen.getByRole('link', { name: 'Keamanan' }).getAttribute('href')).toBe('/account/security');
-    expect(screen.getByRole('link', { name: 'Edit profil' }).getAttribute('href')).toBe('/account/profile/edit');
+    expect(screen.getByRole('button', { name: 'Edit profil' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Kelola foto' }).getAttribute('href')).toBe('/account/profile/photo/edit');
     expect(screen.getByRole('img', { name: profile.name }).textContent).toBe('AP');
 });
@@ -54,4 +58,53 @@ test('uses a same-origin photo and hides disabled actions', async () => {
     fireEvent.error(image!);
     expect(avatar.querySelector('img')).toBeNull();
     expect(avatar.textContent).toBe('AP');
+});
+
+test('opens the editor without autofocus and returns to the profile with back or cancel', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({ data: {
+        ...profile, avatar_url: '/account/profile/photo/example',
+    } })));
+    render(<ProfilePage language="en" />);
+    const email = await screen.findByText(profile.email);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
+    const name = screen.getByRole('textbox', { name: 'Full name' });
+    expect(document.activeElement).not.toBe(name);
+    expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe(profile.email);
+    expect((screen.getByLabelText('Email') as HTMLInputElement).readOnly).toBe(true);
+    expect(screen.getByRole('img', { name: profile.name }).querySelector('img')?.getAttribute('src'))
+        .toBe('/account/profile/photo/example');
+    fireEvent.click(screen.getByRole('button', { name: 'Back to profile' }));
+    expect(email.textContent).toBe(profile.email);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel edit' }));
+    expect(await screen.findByText(profile.email)).toBeTruthy();
+    expect(screen.getByRole('img', { name: profile.name }).querySelector('img')?.getAttribute('src'))
+        .toBe('/account/profile/photo/example');
+});
+
+test('updates only visible profile fields and preserves the API email and photo', async () => {
+    document.cookie = 'XSRF-TOKEN=fixture%3D; path=/';
+    const fetcher = vi.fn(async (request: Request) => request.method === 'GET'
+        ? response({ data: { ...profile, avatar_url: '/account/profile/photo/example' } })
+        : response({ data: { name: 'New Profile Name', username: 'new-name' } }));
+    vi.stubGlobal('fetch', fetcher);
+    render(<ProfilePage language="en" />);
+    await screen.findByText(profile.email);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
+    fireEvent.input(screen.getByRole('textbox', { name: 'Full name' }), { target: { value: 'New Profile Name' } });
+    fireEvent.input(screen.getByRole('textbox', { name: 'Username' }), { target: { value: 'new-name' } });
+    fireEvent.input(screen.getByLabelText('Current password'), { target: { value: 'current password' } });
+    fireEvent.submit((screen.getByLabelText('Current password') as HTMLInputElement).form!);
+
+    expect(await screen.findByRole('heading', { name: 'New Profile Name', level: 2 })).toBeTruthy();
+    expect(screen.getByText('@new-name')).toBeTruthy();
+    expect(screen.getByText(profile.email)).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'New Profile Name' }).querySelector('img')?.getAttribute('src'))
+        .toBe('/account/profile/photo/example');
+    const patch = fetcher.mock.calls.find(([request]) => request.method === 'PATCH')?.[0];
+    expect(await patch?.json()).toEqual({
+        name: 'New Profile Name', username: 'new-name', current_password: 'current password',
+    });
 });

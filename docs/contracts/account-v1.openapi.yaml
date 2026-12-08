@@ -57,11 +57,194 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+    patch:
+      operationId: updateOwnProfile
+      summary: Update the signed-in account's name and username
+      description: >
+        Available in hybrid and internal modes when the profile pilot and Fortify profile
+        updates are enabled. Requires the same-origin Fortify session and, when configured,
+        a verified email. Send the session's CSRF proof using Laravel's web middleware
+        protocol. Browser clients can copy the fresh XSRF-TOKEN cookie, URL-decoded, into
+        X-XSRF-TOKEN. The current password is required on every request. This operation
+        shares the Fortify profile-update limit of six attempts per minute per account.
+        Responses are private and not stored by caches.
+      parameters:
+        - in: header
+          name: X-XSRF-TOKEN
+          description: Session-bound CSRF token from the same-origin XSRF-TOKEN cookie.
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, username, current_password]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 255 }
+                username:
+                  type: string
+                  description: Trimmed and lowercased before validation. The normalized value is 3–32 characters and matches ^[a-z0-9][a-z0-9._-]*$.
+                current_password:
+                  type: string
+                  format: password
+                  writeOnly: true
+                  description: Current password, at most 72 bytes, with no NUL character.
+      responses:
+        '200':
+          description: Saved name and normalized username
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [name, username]
+                    properties:
+                      name: { type: string }
+                      username: { type: string }
+        '401':
+          description: No authenticated session
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: Account or request origin is ineligible, or account credentials changed during submission
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Profile pilot is unavailable
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '405':
+          description: Profile updates are disabled while the profile read API is enabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: The stored email requires the canonical profile flow
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '415':
+          description: The request must contain a JSON body
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '419':
+          description: Missing or invalid CSRF proof
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: Invalid profile input or current password
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code, errors]
+                properties:
+                  code: { type: string, const: validation_failed }
+                  errors:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      name: { $ref: '#/components/schemas/FieldErrors' }
+                      username: { $ref: '#/components/schemas/FieldErrors' }
+                      current_password: { $ref: '#/components/schemas/FieldErrors' }
+                      profile: { $ref: '#/components/schemas/FieldErrors' }
+        '429':
+          description: The shared profile-update limit was reached
+          headers:
+            Retry-After:
+              schema: { type: integer }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500':
+          description: Unexpected server failure
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/account/profile-shell:
+    get:
+      operationId: getOwnProfileShell
+      summary: Read navigation and actions for the current protected workspace
+      description: Returns only authorized navigation and a same-origin CSRF token. Never cache the response.
+      responses:
+        '200':
+          description: Authorized navigation and account controls
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ProfileShell' }
+        '401': { description: No active session }
+        '403': { description: Account cannot access the workspace }
+        '404': { description: Profile pilot disabled }
 components:
   schemas:
+    FieldErrors:
+      type: array
+      minItems: 1
+      items: { type: string }
     Error:
       type: object
       required: [code]
       properties:
         code:
           type: string
+
+    ShellLink:
+      type: object
+      required: [url, label, icon]
+      properties:
+        url: { type: string }
+        label: { type: string }
+        icon: { type: string }
+        meta: { type: string }
+    ProfileShell:
+      type: object
+      required: [navigation, commands, account, appearance, csrf_token]
+      properties:
+        navigation:
+          type: array
+          items:
+            type: object
+            required: [label, links]
+            properties:
+              label: { type: string }
+              links:
+                type: array
+                items: { $ref: '#/components/schemas/ShellLink' }
+        commands:
+          type: array
+          items: { $ref: '#/components/schemas/ShellLink' }
+        account:
+          type: object
+          required: [name, avatar, initials, links, logout]
+          properties:
+            name: { type: string }
+            avatar: { type: [string, 'null'] }
+            initials: { type: string }
+            links:
+              type: array
+              items: { $ref: '#/components/schemas/ShellLink' }
+            logout: { type: [string, 'null'] }
+        appearance:
+          type: object
+          required: [value, url]
+          properties:
+            value: { type: string, enum: [system, light, dark] }
+            url: { type: string }
+        csrf_token: { type: string }

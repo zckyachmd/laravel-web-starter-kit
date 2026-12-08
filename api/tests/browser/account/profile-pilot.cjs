@@ -60,8 +60,12 @@ async function verify() {
         assert.equal(await reactProfile.getByRole('heading', { name: 'Pengaturan akun' }).count(), 1);
         assert.equal(await reactProfile.getByRole('link', { name: 'Profil', exact: true }).getAttribute('aria-current'), 'page');
         const actionsOnReact = reactProfile.locator('[data-account-profile-actions]');
-        assert.deepEqual(await actionsOnReact.locator('a').allInnerTexts(), ['Edit profil', 'Kelola foto']);
+        assert.deepEqual(await actionsOnReact.locator('button, a').allInnerTexts(), ['Edit profil', 'Kelola foto']);
         assert.ok(await actionsOnReact.evaluate((node) => [...node.children].every((link) => link.getBoundingClientRect().height >= 44)));
+        const editReact = actionsOnReact.getByRole('button', { name: 'Edit profil' });
+        await editReact.click();
+        await reactProfile.getByRole('button', { name: 'Batal edit' }).click();
+        await editReact.waitFor();
         const plainShell = await fallbackPage.goto(standalone);
         assert.equal(plainShell.status(), 200);
         await fallbackPage.locator('noscript a[href$="/account/profile"]').waitFor();

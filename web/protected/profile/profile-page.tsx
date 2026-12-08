@@ -3,6 +3,7 @@ import { Button, buttonVariants } from '../../shared/ui/button';
 import { getOwnProfile, type OwnProfile } from './profile-api';
 import { AccountNavigation } from './account-navigation';
 import { ProfileFacts } from './profile-facts';
+import { ProfileEditor } from './profile-editor';
 import './profile-page.css';
 
 const labels = {
@@ -47,6 +48,7 @@ export function ProfilePage({ language }: { language: 'id' | 'en' }) {
     const copy = labels[language];
     const [result, setResult] = useState<Result>({ kind: 'loading' });
     const [attempt, setAttempt] = useState(0);
+    const [editing, setEditing] = useState(false);
 
     useEffect(() => {
         const request = new AbortController();
@@ -64,7 +66,7 @@ export function ProfilePage({ language }: { language: 'id' | 'en' }) {
     }, [attempt]);
 
     return (
-        <main className="profile-route" aria-labelledby="profile-title">
+        <div className="profile-route" aria-labelledby="profile-title">
             <div className="profile-route__account mx-auto grid w-full max-w-[61.75rem] gap-group" data-account-layout>
                 <header className="grid justify-items-start gap-field text-start">
                     <h1 className="ui-heading ui-heading--display" id="profile-title">{copy.account}</h1>
@@ -72,7 +74,8 @@ export function ProfilePage({ language }: { language: 'id' | 'en' }) {
                 </header>
                 <AccountNavigation title={copy.account} profile={copy.heading} preferences={copy.preferences}
                     security={copy.security} showSecurity={result.kind === 'ready' && result.profile.has_security_page} />
-                <section className="ds-card profile-route__card" aria-label={copy.heading} data-account-profile>
+                <section className={'ds-card profile-route__card' + (editing ? ' profile-route__card--editing' : '')}
+                    aria-label={copy.heading} data-account-profile>
                 {result.kind === 'ready' ? (
                     <>
                         <div className="profile-route__summary flex flex-wrap items-start justify-between gap-group">
@@ -84,19 +87,31 @@ export function ProfilePage({ language }: { language: 'id' | 'en' }) {
                                 </div>
                             </div>
                             <div className="flex flex-wrap items-center gap-action" data-account-profile-actions>
-                                {result.profile.can_edit_profile && (
-                                    <a className={buttonVariants('primary', 'ui-button--lg')} href="/account/profile/edit">{copy.edit}</a>
+                                {result.profile.can_edit_profile && !editing && (
+                                    <Button variant="primary" className="ui-button--lg" onClick={() => setEditing(true)}>{copy.edit}</Button>
                                 )}
                                 <a className={buttonVariants('outline', 'ui-button--lg')} href="/account/profile/photo/edit">{copy.photo}</a>
                             </div>
                         </div>
-                        <ProfileFacts copy={{
+                        {editing ? (
+                            <ProfileEditor
+                                profile={result.profile}
+                                language={language}
+                                onCancel={() => setEditing(false)}
+                                onSaved={(saved) => {
+                                    setResult((current) => current.kind === 'ready'
+                                        ? { ...current, profile: { ...current.profile, ...saved } }
+                                        : current);
+                                    setEditing(false);
+                                }}
+                            />
+                        ) : <ProfileFacts copy={{
                             nameLabel: copy.name, name: result.profile.name,
                             usernameLabel: copy.username, username: result.profile.username ?? copy.missing,
                             emailLabel: copy.email, email: result.profile.email,
                             verificationLabel: copy[result.profile.email_verification],
                             verificationTone: tones[result.profile.email_verification],
-                        }} />
+                        }} />}
                     </>
                 ) : (
                     <>
@@ -112,6 +127,6 @@ export function ProfilePage({ language }: { language: 'id' | 'en' }) {
                 )}
                 </section>
             </div>
-        </main>
+        </div>
     );
 }

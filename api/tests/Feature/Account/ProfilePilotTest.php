@@ -15,6 +15,7 @@ class ProfilePilotTest extends TestCase
         $this->bootDeployment($mode, $flag);
 
         $this->assertSame($available, Route::has('account.profile.pilot'));
+        $this->assertSame($available, Route::has('api.v1.account.profile.update'));
         $guest = $this->get('/account/profile/pilot');
 
         if (! $available) {
@@ -22,6 +23,7 @@ class ProfilePilotTest extends TestCase
             $this->get('/account/profile/pilot/edit')->assertNotFound();
             $this->get('/account/profile/react')->assertNotFound();
             $this->getJson('/api/v1/account/profile')->assertNotFound()->assertExactJson(['code' => 'not_found']);
+            $this->patchJson('/api/v1/account/profile')->assertNotFound();
 
             return;
         }
@@ -85,6 +87,8 @@ class ProfilePilotTest extends TestCase
 
         $this->assertTrue(Route::has('account.profile.pilot'));
         $this->assertFalse(Route::has('account.profile.pilot.edit'));
+        $this->assertFalse(Route::has('api.v1.account.profile.update'));
+        $this->patchJson('/api/v1/account/profile')->assertStatus(405);
         $this->actingAs(User::factory()->make())
             ->getJson('/api/v1/account/profile')->assertOk()->assertJsonPath('data.can_edit_profile', false);
     }
