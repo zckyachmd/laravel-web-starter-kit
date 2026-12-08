@@ -20,7 +20,7 @@ The application still ships Blade by default. The opt-in React Users directory a
 
 `api/` is the intact Laravel application, including `public/`, Blade, Artisan, Composer, PHP tests and browser tests. `web/` is the React package. `docs/contracts/`, `fixtures/`, the root `package.json` and the single root `package-lock.json` are shared frontend/contract inputs. GitHub workflows remain at the repository root. Laravel still serves the same browser URLs and compiled assets from `api/public/build`.
 
-Run Node-only work from the repository root: `npm ci`, `npm run build:web`, `npm run typecheck:frontend`, `npm run test:frontend`, and `npm run api:validate:mock`. These commands do not import PHP or read Laravel source. Run Laravel work with `composer --working-dir=api setup`, then `cd api` for Artisan, PHPUnit, Pint, PHPStan and Composer checks. The shared Blade build is `npm run build` from the root.
+Run Node-only work from the repository root: `npm ci`, `npm run build:web`, `npm run typecheck:frontend`, `npm run test:frontend`, and `npm run api:validate:mock`. These commands do not import PHP or read Laravel source. Run Laravel work with `composer --working-dir=api setup`, then `cd api` for Artisan, PHPUnit, Pint, PHPStan and Composer checks. The shared Blade build is `npm run build` from the root. For local development, run `npm run dev` at the root and `php artisan serve` inside `api/` in separate terminals. For a standalone React preview with synthetic data, run `npm run build:web && npm run preview:web` at the root.
 
 ## Start here
 
@@ -72,11 +72,19 @@ Preserve the application key after deployment: changing it invalidates encrypted
 Provision a **separate disposable** MySQL 8.4 database named `starter_kit_test` and a dedicated account restricted to it. Tests recreate tables in that database; never point the test connection at real data. Export `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` (and `DB_SOCKET` if applicable), then run:
 
 ```sh
+cd api
 php artisan test
 vendor/bin/pint --test
 vendor/bin/phpstan analyse --no-progress
 composer check-platform-reqs
 composer audit --locked
+cd ..
+npm run api:check
+npm run api:validate:mock
+npm run typecheck:frontend
+npm run test:frontend
+npm run build:web
+npm run build
 npm audit
 ```
 

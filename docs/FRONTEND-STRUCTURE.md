@@ -1,8 +1,10 @@
 # Frontend ownership
 
+Laravel source paths in this document are relative to `api/`; React source paths are relative to the repository root under `web/`.
+
 ## React pilot ownership
 
-Blade rules below remain active. See the [M03-04 ADR](M03-04.md) for the proposed React tree and deployment boundaries. For the pilot, root files compose the app, `public/<module>/` is reserved for public React pages, and `protected/<module>/` contains signed-in product modules. Do not create empty area folders. Keep feature files and tests together; prefer `area/module/file` over type-heavy or deeply nested trees. `shared/` contains only real cross-module UI/contracts/transport and cannot depend on an area. Neither area may import the other. These names are not URL or permission checks.
+Blade rules below remain active. See the [M03-04 ADR](M03-04.md) for the proposed React tree and deployment boundaries. For the pilot, root files compose the app, `web/public/<module>/` is reserved for public React pages, and `web/protected/<module>/` contains signed-in product modules. Do not create empty area folders. Keep feature files and tests together; prefer `area/module/file` over type-heavy or deeply nested trees. `shared/` contains only real cross-module UI/contracts/transport and cannot depend on an area. Neither area may import the other. These names are not URL or permission checks.
 
 ## Blade
 

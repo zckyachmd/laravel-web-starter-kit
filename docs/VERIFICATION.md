@@ -5,13 +5,13 @@
 From a separate review checkout without `.env` or `.env.testing` (leave both in your active checkout), with PHP, PDO MySQL, MySQL Server 8.4 and the project dependencies already installed, run:
 
 ```sh
-bash scripts/qa-local.sh quick --filter DatabaseInfrastructureTest
-bash scripts/qa-local.sh full
+api/scripts/qa-local.sh quick --filter DatabaseInfrastructureTest
+api/scripts/qa-local.sh full
 ```
 
 Omit `--filter` to run the whole PHP suite in quick mode. Full mode also runs the Vite build (requires Node/npm and installed npm dependencies), Pint in check mode, PHPStan and the design-system contract check. Both modes stop at the first failing step. Set `MYSQL_BIN_DIR` to an absolute MySQL bin directory and `PHP_BIN` to a PHP command name or absolute executable path if the desired versions are off `PATH`.
 
-Each run creates only the application schema `starter_kit_test` in a fresh MySQL instance with a private Unix socket and TCP disabled. The runner overrides the test connection and Laravel's config-cache path for its child processes and leaves `.env` and the existing config cache untouched. It cleans up its instance and temp directory on exit and catchable termination signals. Run in a scratch copy for isolated build output. Without installed dependencies, use `bash -n scripts/qa-local.sh` for syntax validation.
+Each run creates only the application schema `starter_kit_test` in a fresh MySQL instance with a private Unix socket and TCP disabled. The runner overrides the test connection and Laravel's config-cache path for its child processes and leaves `api/.env` and the existing config cache untouched. It cleans up its instance and temp directory on exit and catchable termination signals. Run in a scratch copy for isolated build output. Without installed dependencies, use `bash -n api/scripts/qa-local.sh` for syntax validation.
 
 Playwright browser coverage and visual review remain separate gates. CI still verifies the reviewed revision, including platform requirements, dependency audits and secret scanning. Local QA uses installed tools and packages.
 
@@ -29,7 +29,7 @@ Playwright browser coverage and visual review remain separate gates. CI still ve
 
 ## Design-system contract and visual gates
 
-`php scripts/design-system-check.php` is a mandatory step in the existing `quality` job. It checks exact component/registry coverage, static primitive usages and enum APIs, CSS token references, unauthorized inline/raw-color overrides, exception-record shape, and positive/negative fixtures. Contract definitions are in `docs/design-system/components.json`; stable rules and the decision map are in `docs/design-system/rules.json` and `decision-map.json`. Dynamic Blade enum/class expressions and semantic accessibility still require focused tests and human review; the command reports dynamic enum bindings rather than claiming exhaustive analysis. Do not weaken rules or rewrite visual evidence to make a check pass.
+`php api/scripts/design-system-check.php` is a mandatory step in the existing `quality` job. It checks exact component/registry coverage, static primitive usages and enum APIs, CSS token references, unauthorized inline/raw-color overrides, exception-record shape, and positive/negative fixtures. Contract definitions are in `docs/design-system/components.json`; stable rules and the decision map are in `docs/design-system/rules.json` and `decision-map.json`. Dynamic Blade enum/class expressions and semantic accessibility still require focused tests and human review; the command reports dynamic enum bindings rather than claiming exhaustive analysis. Do not weaken rules or rewrite visual evidence to make a check pass.
 
 The visual baseline gate is separate from CI. Pair actual screenshots of production primitives with viewport, language, theme, density, accent, browser/version and source revision; document concrete findings, severity, remediation and residual risk in `docs/DESIGN-SYSTEM-VISUAL-REVIEW.md`. A candidate remains provisional until independent visual review and explicit owner approval are recorded. Automated tests and screenshots alone do not satisfy that gate. M02-01 local browser verification does not add a browser job to routine CI.
 
@@ -38,9 +38,9 @@ Unit tests for domain rules; feature tests for routes, auth, config states, vali
 
 ### Test file layout
 
-Keep one domain folder immediately below each suite: `tests/Feature/<Module>`, `tests/Unit/<Module>`, or `tests/browser/<module>`. Keep small cross-cutting infrastructure checks in Foundation rather than creating one-off folders. Choose the module that owns the behavior being verified, including when a test exercises several layers. For example, session lifecycle belongs to Auth, profile records belong to Account, and reusable controls belong to DesignSystem. Use PascalCase for PHPUnit module folders and match the namespace to the directory (for example, `Tests\Feature\Account`). Keep PHPUnit filenames ending in `Test.php`. Use kebab-case for browser module folders and spec filenames.
+Keep one domain folder immediately below each suite: `api/tests/Feature/<Module>`, `api/tests/Unit/<Module>`, or `api/tests/browser/<module>`. Keep small cross-cutting infrastructure checks in Foundation rather than creating one-off folders. Choose the module that owns the behavior being verified, including when a test exercises several layers. For example, session lifecycle belongs to Auth, profile records belong to Account, and reusable controls belong to DesignSystem. Use PascalCase for PHPUnit module folders and match the namespace to the directory (for example, `Tests\Feature\Account`). Keep PHPUnit filenames ending in `Test.php`. Use kebab-case for browser module folders and spec filenames.
 
-Keep shared PHPUnit setup in `tests/TestCase.php` and `tests/bootstrap.php`, fixture data in `tests/Fixtures`, and tooling checks in `tests/scripts`. When moving a test, update explicit paths in CI, scripts, and docs, and check paths resolved relative to the test file.
+Keep shared PHPUnit setup in `api/tests/TestCase.php` and `api/tests/bootstrap.php`, Laravel fixture data in `api/tests/Fixtures`, Node mock data in `fixtures/`, and the secret-scan harness in `tests/scripts`. When moving a test, update explicit paths in CI, scripts, and docs, and check paths resolved relative to the test file.
 
 ## Performance requirements
 - SQL performs filtering/sorting/pagination; allowlisted bounded params, deterministic tie-breaker, indexes based on actual plans, relevant columns, eager loading, no query per row/component. Measure wildcard search and deep pagination; use cursor only when justified. Short transactions, concurrency constraints, batch log pruning.
@@ -136,13 +136,13 @@ Main CI run [47027755674](https://github.com/zckyachmd/laravel-web-starter-kit/a
 Both probes run `scripts/benchmark-preflight.php` before Laravel application bootstrap. It refuses a cached config at the default or resolved `APP_CONFIG_CACHE` path without clearing or modifying it, rejects a non-empty `DB_URL`, applies a random process-local `APP_KEY`, and requires explicit production/debug-off, `stderr` logging, SQLite `:memory:`, array cache/session and synchronous queue settings. The PHP probe then inspects Laravel's resolved connection driver/database/URL without opening a PDO connection. The HTTP helper runs that resolved-runtime check first, binds only to loopback, and starts `artisan serve --no-reload --tries=1` so the exact isolated environment is passed to the child PHP server. Before any HTTP request, it waits for Artisan's startup marker, checks the launched process, and confirms that the only listening socket on the benchmark port belongs to the launched Artisan process tree. It uses macOS `lsof` or Linux `ss` plus process ancestry from `ps`. On Linux it inspects every `ss` listener row and fails closed on inspection errors, missing or malformed PID metadata, or multiple PIDs in one row. It then rejects foreign or ambiguous process ownership without HTTP. It repeats liveness and socket-ownership checks before the warm-up and each measured run. These ownership checks are point-in-time observations; they do not prevent a different process from taking over the port afterward. Startup failure or port collision ends the run without sending HTTP to the port. The warm-up then requires exactly HTTP 200; ApacheBench runs three repetitions at concurrency 1 and 4, failing on any transport error or non-2xx response. `BENCH_REQUESTS` defaults to 1,000 per repetition; set it to a small value for bounded smoke checks. Set `BENCH_PORT` if 8765 is occupied.
 
 ```sh
-scripts/benchmark-foundation-http.sh
+api/scripts/benchmark-foundation-http.sh
 
-php scripts/benchmark-foundation-request.php
+php api/scripts/benchmark-foundation-request.php
 
 npm run build
 
-node -e 'const fs=require("node:fs"),z=require("node:zlib"),m=JSON.parse(fs.readFileSync("public/build/manifest.json")),files=new Set(Object.values(m).flatMap(e=>[e.file,...(e.css||[]),...(e.assets||[])]).filter(f=>f&&!/\.(avif|gif|ico|jpe?g|png|svg|webp)$/i.test(f))); let raw=0,gzip=0; for (const f of files) { const b=fs.readFileSync(`public/build/${f}`),g=z.gzipSync(b,{level:6}); raw+=b.length; gzip+=g.length; console.log(`${f} raw=${b.length} gzip=${g.length}`); } console.log(`total raw=${raw} gzip=${gzip}`);'
+node -e 'const fs=require("node:fs"),z=require("node:zlib"),m=JSON.parse(fs.readFileSync("api/public/build/manifest.json")),files=new Set(Object.values(m).flatMap(e=>[e.file,...(e.css||[]),...(e.assets||[])]).filter(f=>f&&!/\.(avif|gif|ico|jpe?g|png|svg|webp)$/i.test(f))); let raw=0,gzip=0; for (const f of files) { const b=fs.readFileSync(`api/public/build/${f}`),g=z.gzipSync(b,{level:6}); raw+=b.length; gzip+=g.length; console.log(`${f} raw=${b.length} gzip=${g.length}`); } console.log(`total raw=${raw} gzip=${gzip}`);'
 ```
 
 The in-process PHP probe refuses cached or non-isolated configuration. It reports request status/latency, allocator peaks and query count/time without outputting SQL or bindings. The asset command uses Node's built-in zlib with an explicit gzip level 6 and reports bytes per unique manifest asset; for a route, use only its page-required entrypoint dependencies and deduplicate paths. Current scripts do not create or mutate a benchmark database. When MySQL is provisioned for a future applicable workload, create and verify a separate disposable schema before any synthetic fixture or concurrent workload.
