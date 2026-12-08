@@ -38,7 +38,7 @@ Run Node-only work from the repository root: `npm ci`, `npm run build:web`, `npm
 - [Documentation plan](docs/DOCUMENTATION.md) — implementation-time documentation and bilingual guides.
 - [AGENTS.md](AGENTS.md) — coding-agent entry point.
 
-M02-01 implements the shared design tokens and primitive Blade components; composite components and the dashboard shell remain later roadmap work. Final M02-01 acceptance and merge are gated on the M01-04 performance baseline. The Laravel foundation does not yet implement authentication, backup/restore or business workflows. Assessment evidence is recorded in [M01-01](docs/M01-01.md); application and release gates remain open. No Docker, Redis, object storage or multi-node implementation in V1. The repository is intended to become a GitHub template after release approval, not before.
+The starter kit includes Blade design primitives and composites, the dashboard shell, and Fortify authentication. Backup/restore and application-specific workflows remain outside this baseline. Foundation assessment evidence is recorded in [M01-01](docs/M01-01.md); production release gates remain open. No Docker, Redis, object storage or multi-node implementation in V1. The repository is intended to become a GitHub template after release approval, not before.
 
 ## Deployment mode
 
@@ -65,7 +65,7 @@ php artisan serve
 
 `composer --working-dir=api setup` installs Laravel dependencies and creates `api/.env` and its application key only when they do not already exist. `npm ci` and the root Vite build are separate so the React-only build remains independent. If an existing `api/.env` has no application key, run `php artisan key:generate` from `api/` after confirming no encrypted data depends on it. Database configuration and migrations remain explicit steps.
 
-Preserve the application key after deployment: changing it invalidates encrypted data. Migrations create Laravel's users, session, cache and queue tables; they do not create an initial administrator. Secure account and catalog provisioning belongs to M04; no login workflow is available yet. Configure HTTPS, `APP_DEBUG=false` and secure credentials in production. Run migrations as an explicit deployment step using an appropriately privileged migration account; do not use destructive migration commands on existing data. Run a supervised `php artisan queue:work` process when queued jobs are introduced.
+Preserve the application key after deployment: changing it invalidates encrypted data. Migrations create Laravel's users, session, cache and queue tables; they do not create an initial administrator. The Fortify login flow is available in internal and hybrid modes. Use the installer above to provision the first administrator where applicable. Configure HTTPS, `APP_DEBUG=false` and secure credentials in production. Run migrations as an explicit deployment step using an appropriately privileged migration account; do not use destructive migration commands on existing data. Run a supervised `php artisan queue:work` process when queued jobs are introduced.
 
 ## Verification
 

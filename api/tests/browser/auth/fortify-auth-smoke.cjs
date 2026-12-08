@@ -107,6 +107,11 @@ async function accountAvatar(page, engine) {
     const dialog = page.getByRole('dialog', { name: 'Kelola foto', exact: true });
     await dialog.waitFor();
     assert.equal(await dialog.getAttribute('closedby'), 'closerequest');
+    await page.waitForFunction(() => document.activeElement?.matches('dialog[open] [data-overlay-close]'));
+    await page.keyboard.press('Tab');
+    assert.equal(await dialog.locator('#account-avatar-photo').evaluate((input) => document.activeElement === input), true);
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await dialog.locator('[data-overlay-close]').evaluate((button) => document.activeElement === button), true);
     await page.mouse.click(3, 3);
     assert.equal(await dialog.isVisible(), true);
     assert.ok(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth + 1));
@@ -150,6 +155,7 @@ async function accountAvatar(page, engine) {
     await dialog.getByRole('link', { name: 'Hapus foto', exact: true }).click();
     const confirm = page.getByRole('alertdialog', { name: 'Hapus foto profil?', exact: true });
     await confirm.waitFor();
+    await page.waitForFunction(() => document.activeElement?.matches('dialog[open] [data-overlay-cancel]'));
     await captureProfile(page, engine, 'account-avatar-remove-confirm-desktop');
     await confirm.getByRole('button', { name: 'Hapus foto', exact: true }).click();
     await page.getByText('Foto profil dihapus.', { exact: true }).waitFor();
@@ -705,7 +711,7 @@ async function accountSecurity(page, engine) {
         ]);
         await page.locator('a[href$="/account/security/passkeys/new"]').click();
         await wizard.locator('[data-account-passkey-wizard]').waitFor();
-        assert.equal(await wizard.locator('[data-overlay-initial]').evaluate((heading) => document.activeElement === heading), true);
+        await page.waitForFunction(() => document.activeElement?.matches('dialog[open] [data-overlay-close]'));
         assert.equal(await wizard.locator('[data-passkey-submit]').evaluate((button) => button.form?.id), 'account-passkey-registration');
         await captureProfile(page, engine, 'account-passkey-guide-mobile');
         await wizard.locator('input[name="name"]').fill('Laptop browser test');

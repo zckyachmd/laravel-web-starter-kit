@@ -1,0 +1,39 @@
+.react-select__positioner { z-index: 50; inline-size: max(var(--anchor-width, 0px), 11rem); max-inline-size: var(--available-width, calc(100vw - 1rem)); max-block-size: calc(100dvh - 1rem); }
+.react-select__popup {
+    min-inline-size: 100%;
+    max-block-size: var(--available-height, 20rem);
+    overflow: hidden;
+    border: 1px solid var(--control-boundary, GrayText);
+    border-radius: var(--radius-popover-token, .5rem);
+    background: var(--elevated, Canvas);
+    color: var(--foreground, CanvasText);
+    box-shadow: var(--shadow-overlay, 0 .5rem 1.5rem rgb(0 0 0 / 18%));
+}
+.react-select__listbox { max-block-size: inherit; overflow-y: auto; overscroll-behavior: contain; padding: .25rem; }
+.react-select__trigger { display: flex; inline-size: 100%; min-inline-size: 0; align-items: center; justify-content: space-between; gap: var(--control-gap, .5rem); text-align: start; padding-inline: var(--control-padding-x, .75rem); }
+.react-select__trigger[data-placeholder='true'] [data-ui-select-value] { color: var(--muted-foreground, GrayText); }
+.react-select__trigger [data-ui-select-value] { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.react-select__item-text { min-inline-size: 0; overflow-wrap: normal; }
+.react-select__chevron { flex: none; color: var(--muted-foreground, GrayText); }
+.react-select__option {
+    display: flex;
+    min-block-size: 2.5rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    border: 0;
+    border-radius: calc(var(--radius-popover-token, .5rem) - .25rem);
+    padding: .5rem .625rem;
+    color: inherit;
+    cursor: pointer;
+    user-select: none;
+}
+.react-select__option[data-highlighted], .react-select__option[data-selected='true'] { background: var(--muted, rgb(127 127 127 / 12%)); }
+.react-select__option[data-highlighted] { outline: 2px solid var(--ring, Highlight); outline-offset: -2px; }
+.react-select__option[data-selected='true'] { font-weight: 600; }
+.react-select__selected-indicator { flex: none; color: var(--primary, currentColor); }
+.react-select__trigger:focus-visible, .react-select__option:focus-visible { outline: 2px solid var(--ring, Highlight); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+    .react-select__popup, .react-select__option { transition: none; }
+}

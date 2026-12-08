@@ -1,0 +1,36 @@
+:root .react-toaster[data-sonner-toaster] {
+    --normal-bg: var(--elevated, Canvas);
+    --normal-text: var(--foreground, CanvasText);
+    --normal-border: var(--control-boundary, GrayText);
+    --border-radius: var(--radius-popover-token, .75rem);
+}
+
+.react-toaster [data-sonner-toast][data-styled='true'] {
+    padding-inline-end: 3rem;
+    box-shadow: var(--shadow-overlay, 0 .5rem 1.5rem rgb(0 0 0 / 18%));
+}
+
+.react-toaster [data-sonner-toast][data-type='success'] [data-icon] {
+    color: var(--success, currentColor);
+}
+
+.react-toaster [data-sonner-toast][data-styled='true'] [data-close-button] {
+    inset-inline: auto .5rem;
+    inset-block-start: 50%;
+    width: 2rem;
+    height: 2rem;
+    border: 0;
+    border-radius: var(--radius-control-token, .5rem);
+    background: transparent;
+    transform: translateY(-50%);
+}
+
+.react-toaster [data-sonner-toast][data-styled='true'] [data-close-button]:hover {
+    background: var(--muted, color-mix(in srgb, CanvasText 10%, transparent));
+}
+
+.react-toaster [data-sonner-toast][data-styled='true'] [data-close-button]:focus-visible {
+    outline: 2px solid var(--ring, Highlight);
+    outline-offset: 2px;
+    box-shadow: none;
+}
