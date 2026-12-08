@@ -1,5 +1,20 @@
 # Verification and performance
 
+## Local QA
+
+From a separate review checkout without `.env` or `.env.testing` (leave both in your active checkout), with PHP, PDO MySQL, MySQL Server 8.4 and the project dependencies already installed, run:
+
+```sh
+bash scripts/qa-local.sh quick --filter DatabaseInfrastructureTest
+bash scripts/qa-local.sh full
+```
+
+Omit `--filter` to run the whole PHP suite in quick mode. Full mode also runs the Vite build (requires Node/npm and installed npm dependencies), Pint in check mode, PHPStan and the design-system contract check. Both modes stop at the first failing step. Set `MYSQL_BIN_DIR` to an absolute MySQL bin directory and `PHP_BIN` to a PHP command name or absolute executable path if the desired versions are off `PATH`.
+
+Each run creates only the application schema `starter_kit_test` in a fresh MySQL instance with a private Unix socket and TCP disabled. The runner overrides the test connection and Laravel's config-cache path for its child processes and leaves `.env` and the existing config cache untouched. It cleans up its instance and temp directory on exit and catchable termination signals. Run in a scratch copy for isolated build output. Without installed dependencies, use `bash -n scripts/qa-local.sh` for syntax validation.
+
+Playwright browser coverage and visual review remain separate gates. CI still verifies the reviewed revision, including platform requirements, dependency audits and secret scanning. Local QA uses installed tools and packages.
+
 ## React pilot gate (planned)
 
 [M03-04](M03-04.md) defines the deployment-mode matrix, contract tests and visual/behavioral evidence required before any wider React adoption. Do not treat the documentation PR as implementation evidence. Test the same FE build against Laravel and a contract-compatible mock, and retain all current Blade checks. Keep captures local/cloud and record results against the exact reviewed commit.
