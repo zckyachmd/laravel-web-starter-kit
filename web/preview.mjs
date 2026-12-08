@@ -4,6 +4,7 @@ import { readFile, readdir } from 'node:fs/promises';
 const output = new URL('./dist/', import.meta.url);
 const html = await readFile(new URL('index.html', output));
 const profileHtml = await readFile(new URL('profile.html', output));
+const preferencesHtml = await readFile(new URL('preferences.html', output));
 const assets = new Set(await readdir(new URL('assets/', output)));
 const fixture = JSON.parse(await readFile(new URL('../docs/contracts/fixtures/users-api-responses.json', import.meta.url)));
 const sample = fixture.responses.find(({ status }) => status === 200).body;
@@ -14,6 +15,17 @@ createServer(async (request, response) => {
     if (request.method !== 'GET') return response.writeHead(405).end();
     if (pathname === '/account/profile/react') {
         return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(profileHtml);
+    }
+    if (pathname === '/account/preferences/react') {
+        return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(preferencesHtml);
+    }
+    if (pathname === '/api/v1/account/preferences') {
+        return response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' })
+            .end(JSON.stringify({ data: {
+                appearance: 'system', locale: 'en', timezone: null,
+                defaults: { appearance: 'system', locale: 'en', timezone: 'UTC' },
+                timezones: ['UTC', 'Asia/Jakarta', 'Europe/Paris', 'America/New_York'],
+            } }));
     }
     if (pathname === '/api/v1/account/profile') {
         response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });

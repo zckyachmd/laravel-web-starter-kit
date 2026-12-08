@@ -316,7 +316,7 @@ paths:
                   data: { $ref: '#/components/schemas/ProfileShell' }
         '401': { description: No active session }
         '403': { description: Account cannot access the workspace }
-        '404': { description: Profile pilot disabled }
+        '404': { description: Profile and preferences pilots both disabled }
 components:
   schemas:
     FieldErrors:
