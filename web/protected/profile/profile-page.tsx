@@ -9,7 +9,7 @@ const labels = {
     id: {
         account: 'Pengaturan akun', heading: 'Profil', description: 'Kelola profil, preferensi, dan keamanan akunmu.',
         preferences: 'Preferensi', security: 'Keamanan', edit: 'Edit profil', photo: 'Kelola foto',
-        name: 'Nama', username: 'Nama pengguna', email: 'Email', missing: 'Belum diatur',
+        name: 'Nama lengkap', username: 'Nama pengguna', email: 'Alamat email', missing: 'Belum diatur',
         verified: 'Terverifikasi', unverified: 'Belum terverifikasi', not_required: 'Verifikasi tidak diperlukan',
         loading: 'Memuat profil…', expired: 'Sesi berakhir. Masuk kembali untuk melihat profil.',
         denied: 'Profil tidak tersedia untuk akun ini.', error: 'Profil belum bisa dimuat.',
@@ -18,7 +18,7 @@ const labels = {
     en: {
         account: 'Account settings', heading: 'Profile', description: 'Manage your profile, preferences, and account security.',
         preferences: 'Preferences', security: 'Security', edit: 'Edit profile', photo: 'Manage photo',
-        name: 'Name', username: 'Username', email: 'Email', missing: 'Not set',
+        name: 'Full name', username: 'Username', email: 'Email address', missing: 'Not set',
         verified: 'Verified', unverified: 'Not verified', not_required: 'Verification not required',
         loading: 'Loading profile…', expired: 'Your session ended. Sign in to view your profile.',
         denied: 'Profile is unavailable for this account.', error: 'Could not load your profile.',

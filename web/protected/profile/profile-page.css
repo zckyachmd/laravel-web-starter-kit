@@ -17,14 +17,6 @@
 
 .profile-route [data-account-profile-actions] { max-inline-size: 100%; }
 
-@media (width <= 26rem) {
-    .profile-route [data-account-profile-actions] {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
-        inline-size: 100%;
-    }
-}
-
 /* Only the synthetic standalone preview lacks the integrated design tokens. */
 .profile-preview .profile-route__account,
 .profile-preview .profile-route__card,
