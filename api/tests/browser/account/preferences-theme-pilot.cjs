@@ -31,9 +31,11 @@ async function verify() {
         const choiceRects = await group.locator('[data-theme-choice]').evaluateAll((choices) => choices.map((choice) => {
             const card = choice.getBoundingClientRect();
             const content = choice.querySelector('.account-theme-choice__label').getBoundingClientRect();
+            const thumbnail = choice.querySelector('.account-theme-thumbnail').getBoundingClientRect();
             return {
                 top: card.top, bottom: card.bottom, left: card.left, height: card.height,
-                contained: content.left >= card.left && content.right <= card.right,
+                contained: content.left >= thumbnail.right && content.right <= card.right
+                    && Math.abs((content.top + content.bottom) - (thumbnail.top + thumbnail.bottom)) < 2,
             };
         }));
         assert.ok(choiceRects.every((card, index) => card.height >= 44 && card.contained

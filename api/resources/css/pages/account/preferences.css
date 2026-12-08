@@ -3,6 +3,12 @@
     padding: 0;
 }
 
+@media (max-width: 32rem) {
+    .account-theme-choice > input.sr-only {
+        position: absolute;
+    }
+}
+
 @layer components {
     .account-preferences-fields,
     .account-preferences-actions,
@@ -174,12 +180,13 @@
         }
 
         .account-theme-thumbnail {
+            grid-area: 1 / 1;
             block-size: 2.25rem;
         }
 
         .account-theme-choice__label {
+            grid-area: 1 / 2;
             min-inline-size: 0;
-            overflow-wrap: anywhere;
         }
 
         .account-theme-choice__label > svg {
