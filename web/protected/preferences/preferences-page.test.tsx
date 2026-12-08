@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { PreferencesPage } from './preferences-page';
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); document.cookie = 'XSRF-TOKEN=; Max-Age=0'; });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); document.cookie = 'XSRF-TOKEN=; Max-Age=0'; });
 
 it('loads preferences and sends the selected account values with CSRF proof', async () => {
     document.cookie = 'XSRF-TOKEN=proof';
@@ -26,4 +26,21 @@ it('offers recovery when loading fails', async () => {
     vi.spyOn(window, 'fetch').mockResolvedValue(Response.json({ code: 'unavailable' }, { status: 500 }));
     render(<PreferencesPage language="id" />);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Coba lagi' })).toBeTruthy());
+});
+
+it.each([
+    ['expanded', 'Sidebar terbuka', 'false'],
+    ['collapsed', 'Sidebar diciutkan', 'true'],
+])('shows the decorative sidebar icon when %s', async (stored, label, pressed) => {
+    vi.stubGlobal('localStorage', { getItem: (key: string) => key === 'starter-kit:sidebar' ? stored : null });
+    vi.spyOn(window, 'fetch').mockResolvedValue(Response.json({ data: {
+        locale: null, timezone: null, appearance: null,
+        defaults: { locale: 'id', timezone: 'UTC', appearance: 'system' }, timezones: ['UTC'],
+    } }));
+    render(<PreferencesPage language="id" />);
+    const sidebar = await screen.findByRole('button', { name: 'Sidebar' });
+    const icon = sidebar.querySelector('svg.ui-button__icon');
+    expect(icon?.getAttribute('aria-hidden')).toBe('true');
+    expect(sidebar.textContent).toBe(label);
+    expect(sidebar.getAttribute('aria-pressed')).toBe(pressed);
 });
