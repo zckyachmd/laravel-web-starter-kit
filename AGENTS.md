@@ -5,7 +5,7 @@ Build a maintainable, general-purpose Laravel 13 web application starter kit for
 
 ## Repository boundary
 
-`api/` is the intact Laravel application. Run Artisan, PHPUnit, Pint, PHPStan and Composer commands from `api/` (or use Composer's `--working-dir=api` option). `web/` owns React and contract tooling; its build, typecheck, tests and mock conformance must work with the shared `fixtures/` and `docs/contracts/` and without `api/`. App npm scripts and dependencies live in `api/package.json` (Blade asset build) and `web/package.json` (React). Keep only workspace metadata and one npm lockfile at root, alongside the GitHub workflows.
+`api/` owns Laravel, Composer, and the Blade asset build. `web/` owns React and contract tooling; its build, typecheck, tests and mock conformance must pass with `docs/contracts/` and without `api/`. Each app owns its npm manifest, lockfile, and install directory. Install with `npm ci --prefix api` and `npm ci --prefix web` as needed. The Laravel asset adapter consumes the React entry, so the integrated build requires both installs. Keep application dependencies and generated files out of the repository root. Run Artisan and Composer from `api/`; shared docs, API contracts, and GitHub automation stay at repository level.
 
 ## Non-negotiable constraints
 - Web only; Blade SSR, Tailwind, Alpine/vanilla JS remain the baseline. No general SPA, AJAX CRUD, Livewire or client router. Use native forms, GET listings, PRG and progressive enhancement. Exceptions: WebAuthn for its protocol, and only the opt-in, read-only React directory tracked by [M03-04](docs/M03-04.md) once its documentation is reviewed. Do not migrate other routes or modules without separate owner approval.
@@ -79,7 +79,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 ## Frontend Bundling
 
-- If a frontend change doesn't show in the UI or you get a "Unable to locate file in Vite manifest" error, run `npm -w api run build` or `npm -w api run dev` for Blade assets; use `npm -w web run build` for the standalone React preview.
+- If a frontend change doesn't show in the UI or you get a "Unable to locate file in Vite manifest" error, run `npm --prefix api run build` or `npm --prefix api run dev` for Blade assets; use `npm --prefix web run build` for the standalone React preview.
 
 ## Documentation Files
 

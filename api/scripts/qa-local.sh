@@ -28,7 +28,7 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 [[ -f vendor/autoload.php && -f vendor/bin/phpunit ]] || fail 'Already installed Composer dependencies are required.'
 if [[ $mode == full ]]; then
     [[ -f vendor/bin/pint && -f vendor/bin/phpstan ]] || fail 'Pint and PHPStan must already be installed.'
-    [[ -x ../node_modules/.bin/vite ]] || fail 'Already installed frontend dependencies are required.'
+    [[ -x node_modules/.bin/vite && -d ../web/node_modules/react ]] || fail 'Install both api and web Node dependencies before running full QA.'
     command -v npm >/dev/null || fail 'npm must already be installed.'
 fi
 
@@ -70,7 +70,7 @@ APP_KEY=$("$php_bin" -r 'echo "base64:".base64_encode(random_bytes(32));')
 export APP_KEY
 
 if [[ $mode == full ]]; then
-    (cd .. && npm --offline -w api run build)
+    npm --offline run build
 fi
 
 server_args=(--no-defaults --datadir="$qa_dir/data" --tmpdir="$qa_dir"

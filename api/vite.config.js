@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
@@ -35,6 +36,9 @@ export default defineConfig({
         tailwindcss(),
     ],
     server: {
+        fs: {
+            allow: [fileURLToPath(new URL('.', import.meta.url)), fileURLToPath(new URL('../web/', import.meta.url))],
+        },
         watch: {
             ignored: ['storage/framework/views/**'],
         },

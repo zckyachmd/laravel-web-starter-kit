@@ -4,7 +4,7 @@ import { readFile, readdir } from 'node:fs/promises';
 const output = new URL('./dist/', import.meta.url);
 const html = await readFile(new URL('index.html', output));
 const assets = new Set(await readdir(new URL('assets/', output)));
-const fixture = JSON.parse(await readFile(new URL('../fixtures/users-api-responses.json', import.meta.url)));
+const fixture = JSON.parse(await readFile(new URL('../docs/contracts/fixtures/users-api-responses.json', import.meta.url)));
 const sample = fixture.responses.find(({ status }) => status === 200).body;
 const pageSizes = [10, 25, 50];
 
