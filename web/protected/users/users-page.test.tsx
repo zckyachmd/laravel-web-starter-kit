@@ -49,6 +49,14 @@ function pageFor(request: Request) {
     return json(data);
 }
 
+function choose(label: string, option: string) {
+    const trigger = screen.getByRole('combobox', { name: label });
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    const item = screen.getByRole('option', { name: option });
+    fireEvent.keyDown(item, { key: 'Enter' });
+}
+
 test('applies filters and sorting, pages, then restores URL and controls with browser history', async () => {
     const requests = vi.fn(async (request: Request) => pageFor(request));
     vi.stubGlobal('fetch', requests);
@@ -63,8 +71,8 @@ test('applies filters and sorting, pages, then restores URL and controls with br
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     fireEvent.change(search, { target: { value: ' Sample ' } });
-    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'active' } });
-    fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'user' } });
+    choose('Status', 'Active');
+    choose('Role', 'User');
 
     const apply = screen.getByRole('button', { name: 'Apply filters' });
     apply.focus();
@@ -74,7 +82,7 @@ test('applies filters and sorting, pages, then restores URL and controls with br
     await screen.findByText('Rina Sample');
     const pageSize = screen.getByLabelText('Rows per page');
     pageSize.focus();
-    fireEvent.change(pageSize, { target: { value: '25' } });
+    choose('Rows per page', '25');
     await screen.findByText('Rina Sample');
     const filters = '?dir=desc&per_page=25&q=Sample&role=user&sort=last_login&status=active';
     expect(location.search).toBe(filters);
@@ -127,7 +135,28 @@ test('preserves valid filters and restarts pagination after an invalid URL', asy
 
     expect(await screen.findByText(/No users found/)).toBeTruthy();
     expect(location.search).toBe('?q=Missing&role=user');
-    expect((screen.getByLabelText('Role') as HTMLSelectElement).value).toBe('user');
+    expect((document.querySelector('input[name="role"]') as HTMLInputElement).value).toBe('user');
+});
+
+test('supports Escape focus restoration, outside dismissal, and clearing a select value', async () => {
+    const requests = vi.fn(async (request: Request) => pageFor(request));
+    vi.stubGlobal('fetch', requests);
+    showUsers('?role=user');
+    await screen.findByText('Rina Sample');
+
+    const role = screen.getByRole('combobox', { name: 'Role' });
+    role.focus();
+    fireEvent.keyDown(role, { key: 'ArrowDown' });
+    expect(screen.getByRole('listbox')).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(document.activeElement).toBe(role);
+
+    choose('Role', 'All roles');
+    expect((document.querySelector('input[name="role"]') as HTMLInputElement).value).toBe('');
+    fireEvent.click(role);
+    fireEvent.pointerDown(screen.getByRole('searchbox', { name: 'Search users' }), { pointerType: 'mouse' });
+    expect(screen.queryByRole('listbox')).toBeNull();
 });
 
 test('retries a failed request and offers a full-page sign-in recovery after a 401', async () => {

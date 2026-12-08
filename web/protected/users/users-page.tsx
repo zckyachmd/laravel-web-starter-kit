@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useLoaderData, useLocation, useNavigate, useNavigation, useRevalidator } from 'react-router';
 import type { UsersResult } from '../../router';
+import { Select } from '../../shared/ui/select';
 import { usersCopy, type UsersLocale } from './users-copy';
 import { pageSizes, readUsersQuery, roles, sortDirection, statuses, usersSearch, type UsersQuery } from './users-query';
 import { UsersTable } from './users-table';
@@ -63,7 +64,7 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
         return {
             name,
             value: fields[name] ?? value,
-            onChange: (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => change(name, event.target.value),
+            onChange: (event: ChangeEvent<HTMLInputElement>) => change(name, event.target.value),
             'aria-invalid': invalidField || undefined,
             'aria-describedby': invalidField ? 'pilot-users-results-status' : undefined,
         };
@@ -116,17 +117,17 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
                         <div className="ds-table-toolbar__filters pilot-users__advanced" id="pilot-users-filters" data-expanded={filtersOpen}>
                             <div className="pilot-users__field">
                         <label className="ui-label" htmlFor="pilot-users-status">{copy.status}</label>
-                        <select className="ui-select" id="pilot-users-status" {...field('status', result.query.status ?? '', invalid.includes('status'))}>
-                            <option value="">{copy.allStatuses}</option>
-                            {statuses.map((status) => <option key={status} value={status}>{copy[status]}</option>)}
-                        </select>
+                        <Select id="pilot-users-status" name="status" value={fields.status ?? result.query.status ?? ''}
+                            options={statuses.map((status) => ({ value: status, label: copy[status] }))} placeholder={copy.allStatuses} allowEmpty
+                            onValueChange={(value) => change('status', value)} aria-invalid={invalid.includes('status')}
+                            aria-describedby={invalid.includes('status') ? 'pilot-users-results-status' : undefined} />
                             </div>
                             <div className="pilot-users__field">
                         <label className="ui-label" htmlFor="pilot-users-role">{copy.role}</label>
-                        <select className="ui-select" id="pilot-users-role" {...field('role', result.query.role ?? '', invalid.includes('role'))}>
-                            <option value="">{copy.allRoles}</option>
-                            {roles.map((role) => <option key={role} value={role}>{copy.knownRoles[role]}</option>)}
-                        </select>
+                        <Select id="pilot-users-role" name="role" value={fields.role ?? result.query.role ?? ''}
+                            options={roles.map((role) => ({ value: role, label: copy.knownRoles[role] }))} placeholder={copy.allRoles} allowEmpty
+                            onValueChange={(value) => change('role', value)} aria-invalid={invalid.includes('role')}
+                            aria-describedby={invalid.includes('role') ? 'pilot-users-results-status' : undefined} />
                             </div>
                         </div>
                         <div className="ds-table-toolbar__actions pilot-users__actions">
@@ -153,10 +154,10 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
                 <div className="ds-pagination ds-pagination--compact pilot-users__pager">
                     <div className="ds-pagination__meta">
                         {pagination && <div className="ds-page-size"><label className="ui-label" htmlFor="pilot-users-per-page">{copy.size}</label>
-                            <select className="ui-select ui-select--sm" id="pilot-users-per-page" value={String(pagination.per_page)}
-                                onChange={(event) => go({ ...result.query, per_page: Number(event.target.value) as UsersQuery['per_page'], page: undefined })}>
-                                {pageSizes.map((size) => <option key={size} value={size}>{number.format(size)}</option>)}
-                            </select></div>}
+                            <Select id="pilot-users-per-page" name="per_page" className="ui-select--sm" value={String(pagination.per_page)}
+                                options={pageSizes.map((size) => ({ value: String(size), label: number.format(size) }))} placeholder={copy.size}
+                                onValueChange={(value) => go({ ...result.query, per_page: Number(value) as UsersQuery['per_page'], page: undefined })} />
+                        </div>}
                         <p>{pagination && page?.data.length ? range : null}</p>
                         {pagination && pagination.last_page > 1 && <nav className="ds-pagination__links" aria-label={copy.pages}>
                             {([-1, 1] as const).map((step) => {

@@ -16,10 +16,10 @@
 .pilot-users .ds-table th:nth-child(2) { inline-size: 17%; }
 .pilot-users .ds-table th:nth-child(3) { inline-size: 21%; }
 .pilot-users .ui-badge { white-space: normal; }
-.pilot-users .ui-select { appearance: auto; padding-inline-end: var(--control-padding-x); }
+.pilot-users .ui-select { padding-inline-end: var(--control-padding-x); }
 .pilot-users__roles { display: flex; flex-wrap: wrap; gap: var(--space-field); }
 .pilot-users__pager .ds-pagination__meta { justify-content: space-between; inline-size: 100%; }
-.pilot-users__pager .ds-page-size .ui-select { inline-size: 4.5rem; padding-inline-end: 1.75rem; }
+.pilot-users__pager .ds-page-size .ui-select { inline-size: 4.5rem; padding-inline: .6rem; }
 .pilot-users__error { color: var(--danger); }
 
 @media (width < 64rem) {
@@ -29,6 +29,10 @@
     .pilot-users .ds-table-toolbar__filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .pilot-users [data-pilot-filters-collapsed] .ds-table-toolbar__filters,
     .pilot-users [data-pilot-filters-collapsed] .ds-table-toolbar__actions { display: none; }
+}
+
+@media (width < 23rem) {
+    .pilot-users .ds-table-toolbar__filters { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (width < 40rem) {

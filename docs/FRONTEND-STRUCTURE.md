@@ -6,6 +6,8 @@ Laravel source paths in this document are relative to `api/`; React source paths
 
 Blade rules below remain active. See the [M03-04 ADR](M03-04.md) for the proposed React tree and deployment boundaries. For the pilot, root files compose the app, `web/public/<module>/` is reserved for public React pages, and `web/protected/<module>/` contains signed-in product modules. Do not create empty area folders. Keep feature files and tests together; prefer `area/module/file` over type-heavy or deeply nested trees. `shared/` contains only real cross-module UI/contracts/transport and cannot depend on an area. Neither area may import the other. These names are not URL or permission checks.
 
+Adopt [shadcn/ui Select (Base UI)](https://ui.shadcn.com/docs/components/base/select) as an owned React primitive in `web/shared/ui/`. Keep colors, typography, corners and focus aligned with project semantic tokens. Prefer this primitive for matching React select controls; do not pull in a second primitive family or replace the Blade theme. Standalone previews can use token fallbacks and do not depend on Laravel source.
+
 ## Blade
 
 | What owns it? | Where it lives |
