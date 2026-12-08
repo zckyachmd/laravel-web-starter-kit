@@ -1,5 +1,6 @@
 @php
     $status = session('status');
+    $securityOverviewPilot = request()->routeIs('account.security.pilot');
     $isConfirmation = in_array($overlay, ['remove-passkey', 'disable-authenticator', 'replace-recovery'], true);
     $pageErrors = $isConfirmation
         ? array_merge(...array_values(array_diff_key($errors->getMessages(), ['confirmed' => true])))
@@ -10,6 +11,7 @@
     'resources/css/layouts/auth.css',
     ...($passkeys !== null || $wizard !== null ? ['resources/js/pages/auth/factors.js'] : []),
     'resources/css/pages/account/authenticator.css',
+    ...($securityOverviewPilot ? ['resources/js/react-users-pilot.js'] : []),
     ...($codes !== null || $wizard !== null ? ['resources/js/pages/account/recovery-codes.js'] : []),
 ]">
     @if (in_array($status, ['passkey-renamed', 'passkey-registered', 'passkey-deleted', 'two-factor-authentication-disabled'], true))
@@ -32,10 +34,8 @@
             <div class="flex flex-wrap items-center justify-between gap-group">
                 <div class="account-security-feature">
                     <span class="account-security-feature__icon"><x-ui.icon name="lock" /></span>
-                    <div class="grid min-w-0 gap-field">
-                        <x-ui.heading level="2" size="subsection">{{ __('auth-screens.fields.password') }}</x-ui.heading>
-                        <x-ui.text tone="muted" size="sm">{{ __('auth-screens.screens.update-password.description') }}</x-ui.text>
-                    </div>
+                    <x-pages::account.security.components.overview-copy feature="password" :pilot="$securityOverviewPilot"
+                        :title="__('auth-screens.fields.password')" :description="__('auth-screens.screens.update-password.description')" />
                 </div>
                 <x-ui.button :href="route('account.password.edit')" variant="outline" size="lg">{{ __('auth-screens.screens.update-password.title') }}</x-ui.button>
             </div>
@@ -47,13 +47,14 @@
             <div class="flex flex-wrap items-center justify-between gap-group">
                 <div class="account-security-feature">
                     <span class="account-security-feature__icon"><x-ui.icon name="shield" /></span>
-                    <div class="grid min-w-0 gap-field">
-                        <x-ui.heading id="totp-title" level="2" size="subsection">{{ __('account-security.authenticator.title') }}</x-ui.heading>
-                        <x-ui.text tone="muted" size="sm">{{ __('account-security.authenticator.description') }}</x-ui.text>
-                    </div>
+                    <x-pages::account.security.components.overview-copy heading-id="totp-title" feature="authenticator" :pilot="$securityOverviewPilot"
+                        :title="__('account-security.authenticator.title')" :description="__('account-security.authenticator.description')" />
                 </div>
                 @if ($user->two_factor_confirmed_at)
-                    <x-ui.badge variant="success">{{ __('account-security.active') }}</x-ui.badge>
+                    <x-ui.badge :id="$securityOverviewPilot ? 'security-status-authenticator-fallback' : null" variant="success">{{ __('account-security.active') }}</x-ui.badge>
+                    @if ($securityOverviewPilot)
+                        <span hidden data-security-overview-status="security-status-authenticator-fallback"></span>
+                    @endif
                 @else
                     <form method="post" action="{{ route('account.security.totp.begin') }}">
                         @csrf
@@ -81,10 +82,8 @@
             <div class="flex flex-wrap items-center justify-between gap-group">
                 <div class="account-security-feature">
                     <span class="account-security-feature__icon"><x-ui.icon name="key" /></span>
-                    <div class="grid min-w-0 gap-field">
-                        <x-ui.heading id="passkeys-title" level="2" size="subsection">{{ __('account-security.passkeys.title') }}</x-ui.heading>
-                        <x-ui.text tone="muted" size="sm">{{ __('account-security.passkeys.description') }}</x-ui.text>
-                    </div>
+                    <x-pages::account.security.components.overview-copy heading-id="passkeys-title" feature="passkeys" :pilot="$securityOverviewPilot"
+                        :title="__('account-security.passkeys.title')" :description="__('account-security.passkeys.description')" />
                 </div>
                 <x-ui.button :href="route('account.security.passkeys.create')" size="lg">{{ __('account-security.passkeys.add') }}</x-ui.button>
             </div>
@@ -106,10 +105,8 @@
             <div class="flex flex-wrap items-center justify-between gap-group">
                 <div class="account-security-feature">
                     <span class="account-security-feature__icon"><x-ui.icon name="monitor" /></span>
-                    <div class="grid min-w-0 gap-field">
-                        <x-ui.heading id="account-device-sessions-title" level="2" size="subsection">{{ __('account-security.sessions.title') }}</x-ui.heading>
-                        <x-ui.text tone="muted" size="sm">{{ __('account-security.sessions.description') }}</x-ui.text>
-                    </div>
+                    <x-pages::account.security.components.overview-copy heading-id="account-device-sessions-title" feature="sessions" :pilot="$securityOverviewPilot"
+                        :title="__('account-security.sessions.title')" :description="__('account-security.sessions.description')" />
                 </div>
                 <x-ui.button :href="route('account.security.sessions')" variant="outline" size="lg">{{ __('account-security.sessions.manage') }}</x-ui.button>
             </div>
