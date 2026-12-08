@@ -4,7 +4,7 @@ import addFormats from 'ajv-formats';
 import { parse } from 'yaml';
 
 const contract = parse(await readFile(new URL('../docs/contracts/users-v1.openapi.yaml', import.meta.url), 'utf8'));
-const fixture = JSON.parse(await readFile(new URL('../tests/Fixtures/users-api-responses.json', import.meta.url), 'utf8'));
+const fixture = JSON.parse(await readFile(new URL('../fixtures/users-api-responses.json', import.meta.url), 'utf8'));
 const responses = contract.paths['/api/v1/users'].get.responses;
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 addFormats(ajv);

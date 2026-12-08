@@ -70,7 +70,7 @@ APP_KEY=$("$php_bin" -r 'echo "base64:".base64_encode(random_bytes(32));')
 export APP_KEY
 
 if [[ $mode == full ]]; then
-    npm --offline run build
+    (cd -- "$repo_root/.." && npm --offline run build)
 fi
 
 server_args=(--no-defaults --datadir="$qa_dir/data" --tmpdir="$qa_dir"

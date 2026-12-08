@@ -3,9 +3,10 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-$registryPath = $root.'/docs/design-system/components.json';
-$rulesPath = $root.'/docs/design-system/rules.json';
-$exceptionsPath = $root.'/docs/design-system/exceptions.json';
+$repositoryRoot = dirname($root);
+$registryPath = $repositoryRoot.'/docs/design-system/components.json';
+$rulesPath = $repositoryRoot.'/docs/design-system/rules.json';
+$exceptionsPath = $repositoryRoot.'/docs/design-system/exceptions.json';
 $componentDir = $root.'/resources/views/components/ui';
 $compositeDir = $root.'/resources/views/components/composite';
 $viewDir = $root.'/resources/views';

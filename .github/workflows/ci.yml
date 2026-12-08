@@ -54,10 +54,12 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/composer/files
-          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          key: composer-${{ runner.os }}-${{ hashFiles('api/composer.lock') }}
           restore-keys: composer-${{ runner.os }}-
       - run: composer install --no-interaction --prefer-dist --no-progress
+        working-directory: api
       - run: composer check-platform-reqs
+        working-directory: api
       - run: npm ci
       - run: npm run api:check
       - run: npm run api:validate:mock
@@ -66,13 +68,19 @@ jobs:
       - run: npm run build:web
       - run: npm run build
       - run: php scripts/design-system-check.php
+        working-directory: api
       - name: Prepare empty testing environment
         run: touch .env.testing
       - run: php artisan migrate --force
+        working-directory: api
       - run: php artisan test --display-warnings
+        working-directory: api
       - run: vendor/bin/pint --test
+        working-directory: api
       - run: vendor/bin/phpstan analyse --no-progress
+        working-directory: api
       - run: composer audit --locked
+        working-directory: api
       - run: npm audit
 
   secrets:
