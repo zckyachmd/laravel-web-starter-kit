@@ -44,6 +44,14 @@ The starter kit includes Blade design primitives and composites, the dashboard s
 
 Set `APP_MODE` in `api/.env` before installation: `hybrid` (default) serves both areas, `public` serves the public site without account routes, and `internal` serves the signed-in product without a public landing page. Public-only installation runs migrations and syncs the access catalog but does not ask for or create an administrator. The mode never replaces auth feature flags or permissions. Run the Artisan cache commands from `api/`; no account data is removed.
 
+## Updating an existing checkout after the move to `api/`
+
+Run `git status` first and preserve local edits before running `git pull --ff-only`. If Git names an untracked file it would overwrite, back up that file outside the checkout before retrying. Do not use `git clean`, `reset --hard`, or force a checkout to fix a pull error.
+
+- For an existing local install, stop Laravel and its workers before backing up the database. Copy the old root `.env` to `api/.env` **only if the destination does not exist**. Keep the same `APP_KEY`. If both files exist, compare them locally and preserve both until you verify the new config.
+- If using SQLite, preserve the existing database and any sidecars in a backup. If no database exists at the destination, use a consistent copy of the old database under `api/database/` and update `DB_DATABASE` if it points to the old absolute path. Preserve any uploaded files under the old `storage/app/` as well; don't overwrite an existing destination. For MySQL, keep the same connection settings.
+- Reinstall dependencies and rebuild assets from their new locations using the commands below. Don't reuse old `vendor/`, build files, or runtime caches. Start the server from `api/`. If you use a local web server, set its document root to `api/public`.
+
 ## Local installation
 
 After configuring the database and application key, run `php artisan app:install` in a trusted terminal. It runs outstanding migrations, registers the starter access catalog, and prompts for the first administrator's name, username, email, and password. The password is read through a hidden prompt and cannot be passed as a command-line option. The installer treats the locally supplied admin email as verified. This is a one-time bootstrap for the first super-admin, not a general user-management flow. For a production database, Laravel asks for confirmation unless the operator passed `--force`. This flag confirms migration only; it never replaces the password prompt.
