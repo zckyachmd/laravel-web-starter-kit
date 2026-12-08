@@ -3,6 +3,7 @@ import { readFile, readdir } from 'node:fs/promises';
 
 const output = new URL('./dist/', import.meta.url);
 const html = await readFile(new URL('index.html', output));
+const profileHtml = await readFile(new URL('profile.html', output));
 const assets = new Set(await readdir(new URL('assets/', output)));
 const fixture = JSON.parse(await readFile(new URL('../docs/contracts/fixtures/users-api-responses.json', import.meta.url)));
 const sample = fixture.responses.find(({ status }) => status === 200).body;
@@ -11,6 +12,16 @@ const pageSizes = [10, 25, 50];
 createServer(async (request, response) => {
     const { pathname, searchParams } = new URL(request.url, 'http://127.0.0.1');
     if (request.method !== 'GET') return response.writeHead(405).end();
+    if (pathname === '/account/profile/react') {
+        return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(profileHtml);
+    }
+    if (pathname === '/api/v1/account/profile') {
+        response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        return response.end(JSON.stringify({ data: {
+            name: 'Morgan Sample', username: 'morgan', email: 'morgan@example.test', email_verification: 'verified',
+            avatar_url: null, can_edit_profile: true, has_security_page: true,
+        } }));
+    }
     if (pathname === '/') return response.writeHead(302, { Location: '/admin/pilot/users' }).end();
     if (pathname === '/admin/pilot/users' || /^\/admin\/pilot\/users\/[0-9a-f-]+$/i.test(pathname)) {
         return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);

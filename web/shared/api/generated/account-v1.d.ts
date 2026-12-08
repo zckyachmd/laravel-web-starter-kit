@@ -21,6 +21,30 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Update the signed-in account's name and username
+         * @description Available in hybrid and internal modes when the profile pilot and Fortify profile updates are enabled. Requires the same-origin Fortify session and, when configured, a verified email. Send the session's CSRF proof using Laravel's web middleware protocol. Browser clients can copy the fresh XSRF-TOKEN cookie, URL-decoded, into X-XSRF-TOKEN. The current password is required on every request. This operation shares the Fortify profile-update limit of six attempts per minute per account. Responses are private and not stored by caches.
+         */
+        patch: operations["updateOwnProfile"];
+        trace?: never;
+    };
+    "/api/v1/account/profile-shell": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read navigation and actions for the current protected workspace
+         * @description Returns only authorized navigation and a same-origin CSRF token. Never cache the response.
+         */
+        get: operations["getOwnProfileShell"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -28,8 +52,35 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        FieldErrors: string[];
         Error: {
             code: string;
+        };
+        ShellLink: {
+            url: string;
+            label: string;
+            icon: string;
+            meta?: string;
+        };
+        ProfileShell: {
+            navigation: {
+                label: string;
+                links: components["schemas"]["ShellLink"][];
+            }[];
+            commands: components["schemas"]["ShellLink"][];
+            account: {
+                name: string;
+                avatar: string | null;
+                initials: string;
+                links: components["schemas"]["ShellLink"][];
+                logout: string | null;
+            };
+            appearance: {
+                /** @enum {string} */
+                value: "system" | "light" | "dark";
+                url: string;
+            };
+            csrf_token: string;
         };
     };
     responses: never;
@@ -61,6 +112,10 @@ export interface operations {
                             username: string | null;
                             /** Format: email */
                             email: string;
+                            /** @description Origin-relative path for the owner-only avatar, or null. */
+                            avatar_url: string | null;
+                            can_edit_profile: boolean;
+                            has_security_page: boolean;
                             /** @enum {string} */
                             email_verification: "verified" | "unverified" | "not_required";
                         };
@@ -102,6 +157,190 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Error"];
                 };
+            };
+        };
+    };
+    updateOwnProfile: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Session-bound CSRF token from the same-origin XSRF-TOKEN cookie. */
+                "X-XSRF-TOKEN"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** @description Trimmed and lowercased before validation. The normalized value is 3–32 characters and matches ^[a-z0-9][a-z0-9._-]*$. */
+                    username: string;
+                    /**
+                     * Format: password
+                     * @description Current password, at most 72 bytes, with no NUL character.
+                     */
+                    current_password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved name and normalized username */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            name: string;
+                            username: string;
+                        };
+                    };
+                };
+            };
+            /** @description No authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Account or request origin is ineligible, or account credentials changed during submission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Profile pilot is unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Profile updates are disabled while the profile read API is enabled */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The stored email requires the canonical profile flow */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The request must contain a JSON body */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Missing or invalid CSRF proof */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid profile input or current password */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        code: "validation_failed";
+                        errors: {
+                            name?: components["schemas"]["FieldErrors"];
+                            username?: components["schemas"]["FieldErrors"];
+                            current_password?: components["schemas"]["FieldErrors"];
+                            profile?: components["schemas"]["FieldErrors"];
+                        };
+                    };
+                };
+            };
+            /** @description The shared profile-update limit was reached */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unexpected server failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getOwnProfileShell: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Authorized navigation and account controls */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProfileShell"];
+                    };
+                };
+            };
+            /** @description No active session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account cannot access the workspace */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Profile pilot disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

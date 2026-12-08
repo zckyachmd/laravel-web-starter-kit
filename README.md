@@ -41,7 +41,7 @@ Skip this for a fresh setup. If you want to keep old accounts or uploads, stop t
 
 ## Frontend pilot
 
-The application still ships Blade by default while [#72](https://github.com/zckyachmd/laravel-web-starter-kit/issues/72) moves browser UI to React over versioned HTTP APIs. Pilots share the existing origin and session: `APP_USERS_PILOT=true` enables the Users directory pilot, and `APP_PROFILE_PILOT=true` enables the account profile pilot and its [read API contract](docs/contracts/account-v1.openapi.yaml). Both flags are off by default. Node builds and tests can run with the `api/` directory absent. See [M03-04](docs/M03-04.md) for the `web/` and `api/` ownership boundary.
+The application still ships Blade by default while [#72](https://github.com/zckyachmd/laravel-web-starter-kit/issues/72) moves browser UI to React over versioned HTTP APIs. Pilots share the existing origin and session: `APP_USERS_PILOT=true` enables the Users directory pilot, and `APP_PROFILE_PILOT=true` enables the account profile pilot and its [read API contract](docs/contracts/account-v1.openapi.yaml). Both flags are off by default. The opt-in `/account/profile/react` route renders the read-only page in React without a Blade view. It also runs against the synthetic API in `npm --prefix web run preview`. The canonical profile and account mutations still use Laravel views until cutover. Node builds and tests can run with the `api/` directory absent. See [M03-04](docs/M03-04.md) for the `web/` and `api/` ownership boundary.
 
 ## Repository layout and orchestration
 

@@ -1,0 +1,100 @@
+.profile-route {
+    box-sizing: border-box;
+    inline-size: 100%;
+    margin: 0 auto;
+    padding: clamp(1rem, 4vw, 2rem);
+}
+
+.profile-route__account {
+    margin-inline: auto;
+    max-inline-size: 61.75rem;
+}
+
+.profile-route__card {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+.profile-route__card--editing { padding: 0; }
+
+.profile-editor { gap: 0; }
+.profile-editor [role="status"]:empty { display: none; }
+.profile-editor > [role="status"]:not(:empty) { padding: 1rem 1.625rem; }
+.profile-editor__header,
+.profile-editor__fields { padding: 1.625rem; }
+.profile-editor__header { border-block-end: 1px solid var(--border); }
+.profile-editor > .ui-alert { margin: 1.25rem 1.625rem 0; }
+.profile-editor__header > .ui-button { justify-self: start; }
+.profile-editor__fields { min-inline-size: 0; gap: 1.25rem; border: 0; margin: 0; }
+.profile-editor__group {
+    display: grid;
+    grid-template-columns: minmax(0, 30.75%) minmax(0, 1fr);
+    gap: var(--space-group);
+}
+.profile-editor__group--identity,
+.profile-editor__group--confirm {
+    padding-block-start: 1.25rem;
+    border-block-start: 1px solid var(--border);
+}
+.profile-editor__group--identity { margin-block-start: var(--space-group); }
+.profile-editor__group--confirm { margin-block-start: 1.25rem; }
+.profile-editor__identity { gap: 1rem; }
+.profile-editor__actions {
+    padding: 1.25rem 1.625rem;
+    border-block-start: 1px solid var(--border);
+}
+.profile-editor__back { min-block-size: 2.75rem; }
+
+.profile-route [data-account-profile-actions] { max-inline-size: 100%; }
+
+@media (width < 40rem) {
+    .profile-editor__header,
+    .profile-editor__fields { padding-inline: 0.875rem; }
+    .profile-editor__header { padding-block: 1.125rem; }
+    .profile-editor > [role="status"]:not(:empty) { padding-inline: 0.875rem; }
+    .profile-editor > .ui-alert { margin-inline: 0.875rem; }
+    .profile-editor__group { grid-template-columns: minmax(0, 1fr); gap: var(--space-field); }
+    .profile-editor__group--identity,
+    .profile-editor__group--confirm { padding-block-start: 1.375rem; }
+    .profile-editor__group--identity { margin-block-start: 1.1875rem; }
+    .profile-editor__group--confirm { margin-block-start: 0.6875rem; }
+    .profile-editor__actions { padding: 1rem 0.875rem; }
+}
+
+/* Only the synthetic standalone preview lacks the integrated design tokens. */
+.profile-preview .profile-route__account,
+.profile-preview .profile-route__card,
+.profile-preview .profile-route__card dl { display: grid; gap: 1rem; }
+
+.profile-preview .profile-route :is(h1, h2, p, dl, dd) { margin: 0; }
+.profile-preview .profile-route__card {
+    padding: 1rem;
+    border: 1px solid GrayText;
+    border-radius: 1rem;
+}
+.profile-preview .profile-route__card dl { padding-block-start: 1rem; border-block-start: 1px solid GrayText; }
+.profile-preview .profile-route__summary,
+.profile-preview [data-account-profile-actions],
+.profile-preview .account-section-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.profile-preview .profile-editor,
+.profile-preview .profile-editor__fields,
+.profile-preview .profile-editor__group,
+.profile-preview .profile-editor__identity { display: grid; gap: 1rem; }
+.profile-preview .profile-editor__header,
+.profile-preview .profile-editor__fields,
+.profile-preview .profile-editor__actions { padding: 1rem; }
+.profile-preview .profile-editor__group--identity,
+.profile-preview .profile-editor__group--confirm,
+.profile-preview .profile-editor__actions,
+.profile-preview .profile-editor__header { border-block-start: 1px solid GrayText; }
+.profile-preview .account-section-nav a { display: inline-flex; align-items: center; gap: .375rem; min-block-size: 44px; }
+.profile-preview .account-section-nav svg { inline-size: 1rem; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.profile-preview .ui-avatar {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 3rem;
+    block-size: 3rem;
+    border: 1px solid GrayText;
+    border-radius: 50%;
+}
+.profile-preview .ui-avatar img { inline-size: 100%; block-size: 100%; border-radius: inherit; }
+.profile-preview .profile-route .ui-button { display: inline-flex; align-items: center; justify-content: center; }

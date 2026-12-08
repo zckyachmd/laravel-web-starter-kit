@@ -15,17 +15,21 @@ class ProfilePilotTest extends TestCase
         $this->bootDeployment($mode, $flag);
 
         $this->assertSame($available, Route::has('account.profile.pilot'));
+        $this->assertSame($available, Route::has('api.v1.account.profile.update'));
         $guest = $this->get('/account/profile/pilot');
 
         if (! $available) {
             $guest->assertNotFound();
             $this->get('/account/profile/pilot/edit')->assertNotFound();
+            $this->get('/account/profile/react')->assertNotFound();
             $this->getJson('/api/v1/account/profile')->assertNotFound()->assertExactJson(['code' => 'not_found']);
+            $this->patchJson('/api/v1/account/profile')->assertNotFound();
 
             return;
         }
 
         $guest->assertRedirectToRoute('login');
+        $this->get('/account/profile/react')->assertRedirectToRoute('login');
         $this->getJson('/api/v1/account/profile')->assertUnauthorized()->assertExactJson(['code' => 'unauthenticated']);
         $this->get('/account/profile/pilot/edit')->assertRedirectToRoute('login');
         $this->actingAs(User::factory()->make([
@@ -38,6 +42,9 @@ class ProfilePilotTest extends TestCase
             'username' => null,
             'email' => 'profile-reviewer@example.test',
             'email_verification' => 'verified',
+            'avatar_url' => null,
+            'can_edit_profile' => true,
+            'has_security_page' => Route::has('account.security'),
         ]]);
         $this->assertTrue($json->headers->hasCacheControlDirective('no-store'));
 
@@ -55,6 +62,12 @@ class ProfilePilotTest extends TestCase
             ->assertSee(route('user-profile-information.update'));
         $this->get('/account/profile/edit')->assertOk()->assertDontSee('data-profile-edit-field', false);
 
+        $shell = $this->get('/account/profile/react')->assertOk()
+            ->assertSee('id="profile-app"', false)
+            ->assertDontSee('profile-reviewer@example.test')
+            ->assertDontSee('id="profile-facts-fallback"', false);
+        $this->assertTrue($shell->headers->hasCacheControlDirective('no-store'));
+
         $this->get('/account/profile')->assertOk()->assertDontSee('id="profile-facts-pilot"', false);
         $this->get('/account/profile/photo/edit')->assertOk()->assertDontSee('id="profile-facts-pilot"', false);
     }
@@ -64,6 +77,7 @@ class ProfilePilotTest extends TestCase
         $this->bootDeployment('hybrid', 'true', 'true');
         $this->actingAs(User::factory()->unverified()->make())
             ->get('/account/profile/pilot')->assertRedirectToRoute('verification.notice');
+        $this->get('/account/profile/react')->assertRedirectToRoute('verification.notice');
         $this->get('/api/v1/account/profile')->assertForbidden()->assertExactJson(['code' => 'forbidden']);
     }
 
@@ -73,6 +87,10 @@ class ProfilePilotTest extends TestCase
 
         $this->assertTrue(Route::has('account.profile.pilot'));
         $this->assertFalse(Route::has('account.profile.pilot.edit'));
+        $this->assertFalse(Route::has('api.v1.account.profile.update'));
+        $this->patchJson('/api/v1/account/profile')->assertStatus(405);
+        $this->actingAs(User::factory()->make())
+            ->getJson('/api/v1/account/profile')->assertOk()->assertJsonPath('data.can_edit_profile', false);
     }
 
     /** @return array<string, array{string, string, bool}> */

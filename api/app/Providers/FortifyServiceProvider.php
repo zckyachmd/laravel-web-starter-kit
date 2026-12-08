@@ -147,7 +147,13 @@ class FortifyServiceProvider extends ServiceProvider
                 Limit::perMinute(5)->by('identity:'.hash('sha256', (is_string($login) ? $login : '').'|'.$request->ip())),
             ];
         });
-        RateLimiter::for('auth-write', fn (Request $request) => Limit::perMinute(6)->by($request->route()?->getName().'|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+        RateLimiter::for('auth-write', function (Request $request): Limit {
+            $action = $request->routeIs('api.v1.account.profile.update')
+                ? 'user-profile-information.update'
+                : $request->route()?->getName();
+
+            return Limit::perMinute(6)->by($action.'|'.($request->user()?->getAuthIdentifier() ?? $request->ip()));
+        });
 
         $authView = static fn (string $screen): \Closure => static fn (Request $request): View => app(AuthScreenController::class)($request, $screen);
         Fortify::loginView($authView('login'));

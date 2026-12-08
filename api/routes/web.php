@@ -5,6 +5,8 @@ use App\Http\Controllers\Account\AuthenticatorEnrollmentController;
 use App\Http\Controllers\Account\AvatarController;
 use App\Http\Controllers\Account\PreferencesController;
 use App\Http\Controllers\Account\ProfileController;
+use App\Http\Controllers\Account\ProfileShellController;
+use App\Http\Controllers\Account\UpdateProfileController;
 use App\Http\Controllers\Admin\UserDirectoryController;
 use App\Http\Controllers\Auth\AccountSessionsController;
 use App\Http\Controllers\Auth\AuthenticationFactorsController;
@@ -12,6 +14,7 @@ use App\Http\Controllers\Auth\AuthScreenController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DevAuthController;
 use App\Http\Controllers\DevDesignSystemController;
+use App\Http\Middleware\PrepareAuthenticationRequest;
 use App\Support\ApplicationMode;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -100,6 +103,14 @@ if (config('app.users_pilot') === true) {
 if (config('app.profile_pilot') === true) {
     Route::get('/api/v1/account/profile', [ProfileController::class, 'json'])
         ->middleware(['auth', ...$verified])->name('api.v1.account.profile');
+    Route::get('/api/v1/account/profile-shell', ProfileShellController::class)
+        ->middleware(['auth', ...$verified])->name('api.v1.account.profile-shell');
+
+    if (Features::enabled(Features::updateProfileInformation())) {
+        Route::patch('/api/v1/account/profile', UpdateProfileController::class)
+            ->middleware([PrepareAuthenticationRequest::class, 'auth:web', ...$verified, 'throttle:auth-write'])
+            ->name('api.v1.account.profile.update');
+    }
 }
 
 Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->group(function (): void {
@@ -107,6 +118,7 @@ Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     if (config('app.profile_pilot') === true) {
         Route::get('/profile/pilot', [ProfileController::class, 'show'])->name('profile.pilot');
+        Route::view('/profile/react', 'pages.account.profile.react')->name('profile.react');
     }
     Route::get('/profile/photo/edit', [ProfileController::class, 'show'])->name('avatar.edit');
     Route::get('/profile/photo/{version}', [AvatarController::class, 'show'])->whereUuid('version')->name('avatar.show');
