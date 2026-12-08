@@ -126,7 +126,7 @@ const { chromium } = require('playwright');
             await page.goto(base + 'forgot-password' + query);
             await page.locator('.auth-form').getByRole('link').click();
             await page.waitForURL(base + 'forgot-sent' + query);
-            await page.locator('.auth-back').click();
+            await page.getByRole('link', { name: locale === 'id' ? 'Gunakan email lain' : 'Use a different email', exact: true }).click();
             await page.waitForURL(base + 'forgot-password' + query);
 
             await page.goto(base + 'confirm-password' + query);
@@ -141,7 +141,7 @@ const { chromium } = require('playwright');
             await page.locator('[data-auth-preview-ready]').click();
             assert.equal(page.url(), base + 'passkey' + query);
             assert(await page.locator('[data-auth-preview-feedback]').isVisible());
-            await page.locator('.auth-back').click();
+            await page.getByRole('link', { name: locale === 'id' ? 'Kembali ke halaman masuk' : 'Back to sign in', exact: true }).click();
             await page.waitForURL(base + 'login' + query);
 
             if (width === 320) {
@@ -157,7 +157,7 @@ const { chromium } = require('playwright');
                 page.getByRole('link', { name: locale === 'id' ? 'Gunakan kode pemulihan' : 'Use a recovery code' }).click(),
             ]);
             assert.equal(await page.locator('#auth-recovery_code').count(), 1);
-            await page.locator('.auth-back').focus();
+            await page.getByRole('link', { name: locale === 'id' ? 'Kembali ke kode autentikator' : 'Back to authenticator code', exact: true }).focus();
             await page.keyboard.press('Enter');
             await page.waitForURL(base + 'two-factor' + query);
             await context.close();

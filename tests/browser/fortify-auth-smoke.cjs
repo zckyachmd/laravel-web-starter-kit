@@ -212,31 +212,39 @@ async function accountPreferences(browser, page, engine) {
     await page.locator('#preferences-density-listbox').getByRole('option', { name: 'Compact', exact: true }).click();
     const sidebar = device.getByRole('button', { name: 'Sidebar', exact: true });
     await sidebar.click();
-    // Delay the shell module: its rail must already be narrow before initialization.
-    const shellModule = /\/assets\/admin-[^/]+\.js$/;
-    let allowModule;
-    const blocked = new Promise((resolve) => { allowModule = resolve; });
-    await page.route(shellModule, async (route) => {
-        await blocked;
-        await route.continue();
-    });
-    const breadcrumb = page.locator('p.app-shell-topbar__crumb');
-    let breadcrumbBefore;
+    // A fresh tab shares the browser preference but cannot read the outgoing DOM.
+    const fresh = await page.context().newPage();
     try {
-        await page.reload({ waitUntil: 'commit' });
-        await page.waitForFunction(() => {
-            const rail = document.getElementById('workspace-sidebar');
-            return rail && getComputedStyle(rail).position === 'sticky';
+        await fresh.setViewportSize(page.viewportSize());
+        const shellModule = /\/assets\/admin-[^/]+\.js$/;
+        let allowModule;
+        const blocked = new Promise((resolve) => { allowModule = resolve; });
+        await fresh.route(shellModule, async (route) => {
+            await blocked;
+            await route.continue();
         });
-        assert.equal(await page.locator('#workspace-sidebar').evaluate((rail) => rail.offsetWidth), 76);
-        breadcrumbBefore = (await breadcrumb.boundingBox()).x;
-        assert.equal(await page.locator('[data-app-shell]').getAttribute('data-shell-ready'), null);
+        const breadcrumb = fresh.locator('p.app-shell-topbar__crumb');
+        let breadcrumbBefore;
+        try {
+            await Promise.all([
+                fresh.waitForRequest(shellModule),
+                fresh.goto(page.url(), { waitUntil: 'commit' }),
+            ]);
+            await fresh.waitForFunction(() => {
+                const rail = document.getElementById('workspace-sidebar');
+                return rail && getComputedStyle(rail).position === 'sticky';
+            });
+            assert.equal(await fresh.locator('#workspace-sidebar').evaluate((rail) => rail.offsetWidth), 76);
+            breadcrumbBefore = (await breadcrumb.boundingBox()).x;
+            assert.equal(await fresh.locator('[data-app-shell]').getAttribute('data-shell-ready'), null);
+        } finally {
+            allowModule();
+        }
+        await fresh.locator('[data-app-shell][data-shell-ready]').waitFor();
+        assert.ok(Math.abs((await breadcrumb.boundingBox()).x - breadcrumbBefore) < 1, 'Breadcrumb must not jump when the toolbar initializes');
     } finally {
-        allowModule();
+        await fresh.close();
     }
-    await page.locator('[data-app-shell][data-shell-ready]').waitFor();
-    await page.unroute(shellModule);
-    assert.ok(Math.abs((await breadcrumb.boundingBox()).x - breadcrumbBefore) < 1, 'Breadcrumb must not jump when the toolbar initializes');
     assert.equal(await page.locator('html').getAttribute('data-density'), 'compact');
     assert.equal(await sidebar.getAttribute('aria-pressed'), 'true');
 
@@ -295,7 +303,11 @@ async function signInAndOut(browser, engine) {
         await login.locator('[name="login"]').fill(browserAlias(engine));
         await login.locator('[name="password"]').fill('invalid-test-value');
         await login.getByRole('button', { name: 'Masuk', exact: true }).click();
-        await page.getByRole('alert').waitFor();
+        const invalidLogin = login.locator('#auth-login');
+        const loginError = login.locator('#auth-login-error');
+        await loginError.waitFor();
+        assert.equal(await invalidLogin.getAttribute('aria-invalid'), 'true');
+        assert.ok((await invalidLogin.getAttribute('aria-describedby')).split(/\s+/).includes('auth-login-error'));
         assert.equal(new URL(page.url()).pathname, '/login');
         assert.equal(await page.locator('[data-app-shell]').count(), 0);
 
