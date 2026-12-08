@@ -140,7 +140,7 @@ class DevDesignSystemController
 
         $category = $request->query('category');
 
-        $componentContract = json_decode(file_get_contents(base_path('docs/design-system/components.json')), true, flags: JSON_THROW_ON_ERROR);
+        $componentContract = json_decode(file_get_contents(dirname(base_path()).'/docs/design-system/components.json'), true, flags: JSON_THROW_ON_ERROR);
 
         $dateSpecimen = ($validated['date_specimen'] ?? null) === '1';
         $dateDefaults = ['example_date' => '2026-11-04', 'example_date_time' => '2026-11-04T09:30', 'example_time' => '09:30', 'example_date_time_zone' => 'Asia/Jakarta'];
