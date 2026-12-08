@@ -1,6 +1,7 @@
 import createClient from 'openapi-fetch';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '../../shared/ui/button';
+import { PasswordInput } from '../../shared/ui/input';
 import type { operations, paths } from '../../shared/api/generated/account-v1';
 import type { OwnProfile } from './profile-api';
 import { TextProfileField } from './profile-edit-fields';
@@ -11,12 +12,12 @@ type Errors = Mutation['responses'][422]['content']['application/json']['errors'
 
 const labels = {
     en: {
-        name: 'Full name', username: 'Username', email: 'Email', password: 'Current password',
+        name: 'Full name', username: 'Username', email: 'Email address', password: 'Current password',
         usernameHint: '3–32 characters: letters, numbers, dots, _ or -. Start with a letter or number.',
         passwordHint: 'Required to confirm these changes.',
         edit: 'Edit profile', back: 'Back to profile', details: 'Update your name and sign-in identity.',
         nameGroup: 'Personal information', nameHint: 'Use the name shown on your account.',
-        identity: 'Sign-in identity', emailHint: 'Email is managed through the standard profile flow.',
+        identity: 'Sign-in details', identityHint: 'Use either one to sign in.', emailHint: 'You can also sign in with this email address.', emailVerificationHint: 'Changing your email requires verification again.',
         confirmIdentity: 'Confirm identity',
         cancel: 'Cancel edit', save: 'Save profile', saving: 'Saving profile…', saved: 'Profile updated.',
         correct: 'Check the highlighted fields and try again.',
@@ -30,12 +31,12 @@ const labels = {
         failed: 'Could not save your profile. Check your profile before trying again.',
     },
     id: {
-        name: 'Nama lengkap', username: 'Nama pengguna', email: 'Email', password: 'Kata sandi saat ini',
+        name: 'Nama lengkap', username: 'Nama pengguna', email: 'Alamat email', password: 'Kata sandi saat ini',
         usernameHint: '3–32 karakter: huruf, angka, titik, _ atau -. Awali dengan huruf atau angka.',
         passwordHint: 'Diperlukan untuk mengonfirmasi perubahan.',
-        edit: 'Edit profil', back: 'Kembali ke profil', details: 'Perbarui nama dan identitas masuk.',
-        nameGroup: 'Informasi pribadi', nameHint: 'Gunakan nama yang ditampilkan pada akunmu.',
-        identity: 'Identitas masuk', emailHint: 'Email dikelola melalui formulir profil standar.',
+        edit: 'Edit profil', back: 'Kembali ke profil', details: 'Perbarui nama dan informasi masuk.',
+        nameGroup: 'Profil', nameHint: 'Nama tampil di workspace.',
+        identity: 'Informasi masuk', identityHint: 'Pakai salah satu untuk masuk.', emailHint: 'Alamat ini juga bisa dipakai untuk masuk.', emailVerificationHint: 'Alamat email baru perlu diverifikasi ulang.',
         confirmIdentity: 'Konfirmasi identitas',
         cancel: 'Batal edit', save: 'Simpan profil', saving: 'Menyimpan profil…', saved: 'Profil diperbarui.',
         correct: 'Periksa kolom yang ditandai lalu coba lagi.',
@@ -59,7 +60,7 @@ type Failure = typeof failureMessages[keyof typeof failureMessages] | 'failed' |
 type Feedback = { kind: 'saving' | 'saved' } | { kind: 'error'; message: Failure; errors?: Errors };
 
 type ProfileEditorProps = {
-    profile: Pick<OwnProfile, 'name' | 'username' | 'email'>;
+    profile: Pick<OwnProfile, 'name' | 'username' | 'email' | 'email_verification'>;
     language: keyof typeof labels;
     onCancel: () => void;
     onSaved: (profile: SavedProfile) => void;
@@ -92,6 +93,7 @@ export function ProfileEditor({ profile, language, onCancel, onSaved }: ProfileE
         const body = {
             name: String(fields.get('name') ?? ''),
             username: String(fields.get('username') ?? ''),
+            email: String(fields.get('email') ?? ''),
             current_password: password.value,
         };
         password.value = '';
@@ -118,7 +120,7 @@ export function ProfileEditor({ profile, language, onCancel, onSaved }: ProfileE
                 setFeedback({ kind: 'saved' });
             } else if (response.status === 422 && error?.code === 'validation_failed' && 'errors' in error) {
                 const invalid = error.errors;
-                const hasFieldError = invalid.name || invalid.username || invalid.current_password;
+                const hasFieldError = invalid.name || invalid.username || invalid.email || invalid.current_password;
                 setFeedback({ kind: 'error', message: hasFieldError ? 'correct' : 'failed', errors: invalid });
             } else {
                 const message = failureMessages[response.status as keyof typeof failureMessages] ?? 'failed';
@@ -133,66 +135,76 @@ export function ProfileEditor({ profile, language, onCancel, onSaved }: ProfileE
         if (saved) {
             (form.elements.namedItem('name') as HTMLInputElement).value = saved.name;
             (form.elements.namedItem('username') as HTMLInputElement).value = saved.username;
+            (form.elements.namedItem('email') as HTMLInputElement).value = saved.email;
             onSaved(saved);
         }
     }
 
     return (
-        <form ref={formRef} onSubmit={submit} method="post" className="profile-editor grid min-w-0">
+        <div className="mx-auto grid w-full max-w-[58.25rem]" data-account-profile data-account-profile-edit-page>
+            <header className="grid justify-items-start text-start" data-profile-heading>
+                <Button variant="ghost" className="ui-button--back" onClick={onCancel}>
+                    <svg className="ui-icon ui-button__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+                    <span className="ui-button__back-label">{copy.back}</span>
+                </Button>
+                <h1 className="ui-heading ui-heading--display account-profile-title">{copy.edit}</h1>
+                <p className="ui-text ui-text--base ui-text--muted">{copy.details}</p>
+            </header>
+            <form ref={formRef} onSubmit={submit} method="post" className="profile-editor ds-card account-profile-edit-card grid min-w-0">
             <div role="status" className="ui-text">
                 {saving ? copy.saving : feedback?.kind === 'saved' ? copy.saved : null}
             </div>
-            <header className="profile-editor__header grid gap-field">
-                <Button variant="ghost" className="profile-editor__back" onClick={onCancel}>{copy.back}</Button>
-                <h2 className="ui-heading ui-heading--subsection">{copy.edit}</h2>
-                <p className="ui-text ui-text--sm ui-text--muted">{copy.details}</p>
-            </header>
             {feedback?.kind === 'error' && (
                 <div data-profile-edit-error tabIndex={-1} className="ui-alert ui-alert--danger">
                     <p>{copy[feedback.message]}</p>
                     {feedback.message === 'conflict' && <a href="/account/profile/edit" className="underline">{copy.standard}</a>}
                 </div>
             )}
-            <fieldset disabled={saving} className="profile-editor__fields grid min-w-0">
-                <section className="profile-editor__group" aria-labelledby="profile-editor-name-group">
-                    <div className="grid min-w-0 gap-field">
+            <fieldset disabled={saving} className="account-profile-fields grid min-w-0 border-0">
+                <section className="account-profile-group" aria-labelledby="profile-editor-name-group">
+                    <div className="account-profile-group-label grid min-w-0 gap-field">
                         <h3 id="profile-editor-name-group" className="ui-heading ui-heading--label">{copy.nameGroup}</h3>
                         <p className="ui-text ui-text--sm ui-text--muted">{copy.nameHint}</p>
                     </div>
                     <TextProfileField name="name" label={copy.name} value={profile.name}
                         desktopHint={false} error={errors?.name?.[0]} />
                 </section>
-                <section className="profile-editor__group profile-editor__group--identity" aria-labelledby="profile-editor-identity-group">
-                    <div className="grid min-w-0 gap-field">
+                <section className="account-profile-group account-profile-group--sign-in" aria-labelledby="profile-editor-identity-group">
+                    <div className="account-profile-group-label grid min-w-0 gap-field">
                         <h3 id="profile-editor-identity-group" className="ui-heading ui-heading--label">{copy.identity}</h3>
+                        <p className="ui-text ui-text--sm ui-text--muted account-profile-desktop-hint">{copy.identityHint}</p>
                     </div>
-                    <div className="profile-editor__identity grid min-w-0">
+                    <div className="account-profile-sign-in-fields grid min-w-0">
                         <TextProfileField name="username" label={copy.username} value={profile.username ?? ''}
                             hint={copy.usernameHint} desktopHint={false} error={errors?.username?.[0]} />
                         <div className="account-profile-field grid min-w-0 gap-field">
                             <label className="ui-label" htmlFor="profile-editor-email">{copy.email}</label>
-                            <input id="profile-editor-email" type="email" autoComplete="email" value={profile.email}
-                                readOnly className="ui-input ui-input--lg" aria-describedby="profile-editor-email-hint" />
-                            <p id="profile-editor-email-hint" className="ui-text ui-text--sm ui-text--muted">{copy.emailHint}</p>
+                            <input id="profile-editor-email" name="email" type="email" autoComplete="email" maxLength={254}
+                                defaultValue={profile.email} required className="ui-input ui-input--lg"
+                                aria-invalid={errors?.email ? true : undefined}
+                                aria-describedby={errors?.email ? 'profile-editor-email-error' : 'profile-editor-email-hint'} />
+                            <p id="profile-editor-email-hint" className="ui-text ui-text--sm ui-text--muted">{profile.email_verification === 'not_required' ? copy.emailHint : copy.emailVerificationHint}</p>
+                            {errors?.email?.[0] && <small id="profile-editor-email-error" className="text-danger">{errors.email[0]}</small>}
                         </div>
                     </div>
                 </section>
-                <section className="profile-editor__group profile-editor__group--confirm" aria-labelledby="profile-editor-confirm-group">
+                <section className="account-profile-group account-profile-group--confirm" aria-labelledby="profile-editor-confirm-group">
                     <h3 id="profile-editor-confirm-group" className="ui-heading ui-heading--label">{copy.confirmIdentity}</h3>
                     <div className="account-profile-field grid min-w-0 gap-field">
                         <label className="ui-label" htmlFor={passwordId}>{copy.password}</label>
-                        <input id={passwordId} name="current_password" type="password" autoComplete="current-password"
-                            required className="ui-input ui-input--lg" aria-invalid={Boolean(passwordError)}
+                        <PasswordInput language={language} id={passwordId} name="current_password" size="lg" autoComplete="current-password"
+                            required disabled={saving} aria-invalid={Boolean(passwordError)}
                             aria-describedby={passwordError ? passwordId + '-error' : passwordId + '-hint'} />
                         <p id={passwordId + '-hint'} className="ui-text ui-text--sm ui-text--muted">{copy.passwordHint}</p>
                         {passwordError && <small id={passwordId + '-error'} className="text-danger">{passwordError}</small>}
                     </div>
                 </section>
             </fieldset>
-            <div className="profile-editor__actions flex flex-wrap justify-end gap-action">
+            <div className="profile-editor__actions flex flex-wrap justify-end" data-profile-actions>
                 <Button variant="outline" className="ui-button--lg" disabled={saving} onClick={onCancel}>{copy.cancel}</Button>
                 <Button type="submit" className="ui-button--lg" disabled={saving}>{copy.save}</Button>
             </div>
-        </form>
+            </form>
+        </div>
     );
 }

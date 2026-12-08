@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\UpdatesUserProfileInformation;
+use Laravel\Fortify\Features;
 
 class UpdateProfileController
 {
@@ -24,20 +25,24 @@ class UpdateProfileController
             return response()->json(['code' => 'profile_conflict'], 409);
         }
 
+        $oldEmail = $account->email;
+
         try {
             $input = Validator::make(['profile' => $request->json()->all()], [
-                'profile' => ['array:name,username,current_password'],
+                'profile' => ['array:name,username,email,current_password'],
             ])->validate()['profile'];
-            $update->update($account, [...$input, 'email' => $account->email]);
+            $update->update($account, [...$input, 'email' => $input['email'] ?? $account->email]);
         } catch (ValidationException $error) {
-            $errors = $error->errors();
-            if (isset($errors['email'])) {
-                return response()->json(['code' => 'profile_conflict'], 409);
-            }
-
-            return response()->json(['code' => 'validation_failed', 'errors' => $errors], 422);
+            return response()->json(['code' => 'validation_failed', 'errors' => $error->errors()], 422);
         }
 
-        return response()->json(['data' => ['name' => $account->name, 'username' => $account->username]]);
+        return response()->json(['data' => [
+            'name' => $account->name,
+            'username' => $account->username,
+            'email' => $account->email,
+            ...($oldEmail !== $account->email && Features::enabled(Features::emailVerification())
+                ? ['verification_url' => route('verification.notice', absolute: false)]
+                : []),
+        ]]);
     }
 }

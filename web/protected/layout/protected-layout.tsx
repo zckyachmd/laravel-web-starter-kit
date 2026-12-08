@@ -46,7 +46,7 @@ type Link = components['schemas']['ShellLink'];
 type Group = { label: string; links: Link[] };
 type Bootstrap = components['schemas']['ProfileShell'];
 type Props = {
-    language: keyof typeof copy; brand?: string; title: string; shellUrl: string; version?: string; children: ReactNode;
+    language: keyof typeof copy; brand?: string; title: string; shellUrl: string; version?: string; revision?: number; children: ReactNode;
 };
 
 function Navigation({ label, groups }: { label: string; groups: Group[] }) {
@@ -61,7 +61,7 @@ function Navigation({ label, groups }: { label: string; groups: Group[] }) {
     ))}</nav>;
 }
 
-export function ProtectedLayout({ language, brand, title, shellUrl, version, children }: Props) {
+export function ProtectedLayout({ language, brand, title, shellUrl, version, revision = 0, children }: Props) {
     const label = copy[language];
     const brandName = brand || label.workspace;
     const [collapsed, setCollapsed] = useState(false);
@@ -91,7 +91,7 @@ export function ProtectedLayout({ language, brand, title, shellUrl, version, chi
                 document.cookie = `starter_kit_appearance=${data.appearance.value}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
             }).catch(() => undefined);
         return () => controller.abort();
-    }, [shellUrl]);
+    }, [shellUrl, revision]);
 
     useEffect(() => {
         const navigationDialog = drawer.current;

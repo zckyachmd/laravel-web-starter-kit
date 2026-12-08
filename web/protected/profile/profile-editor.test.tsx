@@ -22,20 +22,20 @@ test('submits only the editable fields and current password with same-origin CSR
         expect(request.redirect).toBe('error');
         expect(request.headers.get('X-XSRF-TOKEN')).toBe('fixture=');
         expect(await request.json()).toEqual({
-            name: 'Éka Wijanarko', username: ' EKA.42 ', current_password: ' current password ',
+            name: 'Éka Wijanarko', username: ' EKA.42 ', email: 'eka@example.test', current_password: ' current password ',
         });
 
-        return Response.json({ data: { name: 'Éka Wijanarko', username: 'eka.42' } });
+        return Response.json({ data: { name: 'Éka Wijanarko', username: 'eka.42', email: 'eka@example.test' } });
     });
     vi.stubGlobal('fetch', fetch);
-    render(<ProfileEditor profile={{ name: 'Éka Wijanarko', username: null, email: 'eka@example.test' }}
+    render(<ProfileEditor profile={{ name: 'Éka Wijanarko', username: null, email: 'eka@example.test', email_verification: 'verified' }}
         language="en" onCancel={onCancel} onSaved={onSaved} />);
 
     const username = screen.getByRole('textbox', { name: 'Username' }) as HTMLInputElement;
     const password = screen.getByLabelText('Current password') as HTMLInputElement;
     expect(username.value).toBe('');
-    expect((screen.getByLabelText('Email') as HTMLInputElement).readOnly).toBe(true);
-    expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('eka@example.test');
+    expect((screen.getByLabelText('Email address') as HTMLInputElement).readOnly).toBe(false);
+    expect((screen.getByLabelText('Email address') as HTMLInputElement).value).toBe('eka@example.test');
     fireEvent.input(username, { target: { value: ' EKA.42 ' } });
     fireEvent.input(password, { target: { value: ' current password ' } });
     fireEvent.submit(password.form!);
@@ -45,7 +45,7 @@ test('submits only the editable fields and current password with same-origin CSR
     expect(await screen.findByText('Profile updated.')).toBeTruthy();
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(username.value).toBe('eka.42');
-    expect(onSaved).toHaveBeenCalledWith({ name: 'Éka Wijanarko', username: 'eka.42' });
+    expect(onSaved).toHaveBeenCalledWith({ name: 'Éka Wijanarko', username: 'eka.42', email: 'eka@example.test' });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel edit' }));
     expect(onCancel).toHaveBeenCalledOnce();
 });
@@ -56,7 +56,7 @@ test('keeps drafts and focuses the field with a localized validation error', asy
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({
         code: 'validation_failed', errors: { username: ['Nama pengguna sudah digunakan.'] },
     }, { status: 422 })));
-    render(<ProfileEditor profile={{ name: 'Éka Wijanarko', username: 'old-name', email: 'eka@example.test' }}
+    render(<ProfileEditor profile={{ name: 'Éka Wijanarko', username: 'old-name', email: 'eka@example.test', email_verification: 'verified' }}
         language="id" onCancel={vi.fn()} onSaved={onSaved} />);
 
     const name = screen.getByRole('textbox', { name: 'Nama lengkap' }) as HTMLInputElement;
@@ -77,15 +77,23 @@ test('keeps drafts and focuses the field with a localized validation error', asy
     expect(onSaved).not.toHaveBeenCalled();
 });
 
+test('uses the standard email hint when verification is not required', () => {
+    render(<ProfileEditor profile={{ name: 'Éka Wijanarko', username: 'eka', email: 'eka@example.test', email_verification: 'not_required' }}
+        language="en" onCancel={vi.fn()} onSaved={vi.fn()} />);
+
+    expect(screen.getByText('You can also sign in with this email address.')).toBeTruthy();
+});
+
 test.each([
     ['name', 'Full name'],
     ['username', 'Username'],
+    ['email', 'Email address'],
     ['current_password', 'Current password'],
 ] as const)('shows and focuses a server validation error for %s', async (field, label) => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({
         code: 'validation_failed', errors: { [field]: ['This field is invalid.'] },
     }, { status: 422 })));
-    render(<ProfileEditor profile={{ name: 'Éka Wijanarko', username: 'eka', email: 'eka@example.test' }}
+    render(<ProfileEditor profile={{ name: 'Éka Wijanarko', username: 'eka', email: 'eka@example.test', email_verification: 'verified' }}
         language="en" onCancel={vi.fn()} onSaved={vi.fn()} />);
 
     const input = screen.getByLabelText(label) as HTMLInputElement;
@@ -102,7 +110,7 @@ test('does not send the password when there is no CSRF cookie', async () => {
     const fetch = vi.fn();
     const onSaved = vi.fn();
     vi.stubGlobal('fetch', fetch);
-    render(<ProfileEditor profile={{ name: 'Éka Wijanarko', username: 'eka', email: 'eka@example.test' }}
+    render(<ProfileEditor profile={{ name: 'Éka Wijanarko', username: 'eka', email: 'eka@example.test', email_verification: 'verified' }}
         language="en" onCancel={vi.fn()} onSaved={onSaved} />);
 
     const password = screen.getByLabelText('Current password') as HTMLInputElement;

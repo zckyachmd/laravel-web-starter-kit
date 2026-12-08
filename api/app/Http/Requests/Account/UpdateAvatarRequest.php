@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Account;
 
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\Exceptions\HttpResponseException;
 
 class UpdateAvatarRequest extends FormRequest
 {
@@ -22,5 +24,17 @@ class UpdateAvatarRequest extends FormRequest
     public function attributes(): array
     {
         return ['photo' => __('account.avatar.file')];
+    }
+
+    protected function failedValidation(Validator $validator): void
+    {
+        if ($this->routeIs('api.v1.account.avatar.store')) {
+            throw new HttpResponseException(response()->json([
+                'code' => 'validation_failed',
+                'errors' => $validator->errors()->toArray(),
+            ], 422)->header('Cache-Control', 'private, no-store'));
+        }
+
+        parent::failedValidation($validator);
     }
 }

@@ -1,5 +1,6 @@
+import { AvatarPicker } from './avatar-picker';
 import { useEffect, useState } from 'react';
-import { Button, buttonVariants } from '../../shared/ui/button';
+import { Button } from '../../shared/ui/button';
 import { getOwnProfile, type OwnProfile } from './profile-api';
 import { AccountNavigation } from './account-navigation';
 import { ProfileFacts } from './profile-facts';
@@ -44,7 +45,9 @@ function ProfileAvatar({ name, path }: { name: string; path: string | null }) {
     );
 }
 
-export function ProfilePage({ language }: { language: 'id' | 'en' }) {
+export function ProfilePage({ language, onEditingChange, onProfileChanged }: {
+    language: 'id' | 'en'; onEditingChange?: (editing: boolean) => void; onProfileChanged?: () => void;
+}) {
     const copy = labels[language];
     const [result, setResult] = useState<Result>({ kind: 'loading' });
     const [attempt, setAttempt] = useState(0);
@@ -65,6 +68,26 @@ export function ProfilePage({ language }: { language: 'id' | 'en' }) {
         return () => request.abort();
     }, [attempt]);
 
+    function changeEditing(value: boolean) {
+        setEditing(value);
+        onEditingChange?.(value);
+    }
+
+    if (editing && result.kind === 'ready') {
+        return <ProfileEditor profile={result.profile} language={language}
+            onCancel={() => changeEditing(false)}
+            onSaved={(saved) => {
+                if (saved.verification_url?.startsWith('/') && !saved.verification_url.startsWith('//') && !saved.verification_url.includes('\\')) {
+                    window.location.assign(saved.verification_url);
+                    return;
+                }
+                changeEditing(false);
+                onProfileChanged?.();
+                setResult({ kind: 'loading' });
+                setAttempt((value) => value + 1);
+            }} />;
+    }
+
     return (
         <div className="profile-route" aria-labelledby="profile-title">
             <div className="profile-route__account mx-auto grid w-full max-w-[61.75rem] gap-group" data-account-layout>
@@ -74,7 +97,7 @@ export function ProfilePage({ language }: { language: 'id' | 'en' }) {
                 </header>
                 <AccountNavigation title={copy.account} profile={copy.heading} preferences={copy.preferences}
                     security={copy.security} showSecurity={result.kind === 'ready' && result.profile.has_security_page} />
-                <section className={'ds-card profile-route__card' + (editing ? ' profile-route__card--editing' : '')}
+                <section className="ds-card profile-route__card"
                     aria-label={copy.heading} data-account-profile>
                 {result.kind === 'ready' ? (
                     <>
@@ -87,31 +110,25 @@ export function ProfilePage({ language }: { language: 'id' | 'en' }) {
                                 </div>
                             </div>
                             <div className="flex flex-wrap items-center gap-action" data-account-profile-actions>
-                                {result.profile.can_edit_profile && !editing && (
-                                    <Button variant="primary" className="ui-button--lg" onClick={() => setEditing(true)}>{copy.edit}</Button>
+                                {result.profile.can_edit_profile && (
+                                    <Button variant="primary" className="ui-button--lg" onClick={() => changeEditing(true)}>{copy.edit}</Button>
                                 )}
-                                <a className={buttonVariants('outline', 'ui-button--lg')} href="/account/profile/photo/edit">{copy.photo}</a>
+                                <AvatarPicker language={language} name={result.profile.name} avatar={result.profile.avatar_url}
+                                    onChanged={(avatar_url) => {
+                                        setResult((current) => current.kind === 'ready'
+                                            ? { ...current, profile: { ...current.profile, avatar_url } }
+                                            : current);
+                                        onProfileChanged?.();
+                                    }} />
                             </div>
                         </div>
-                        {editing ? (
-                            <ProfileEditor
-                                profile={result.profile}
-                                language={language}
-                                onCancel={() => setEditing(false)}
-                                onSaved={(saved) => {
-                                    setResult((current) => current.kind === 'ready'
-                                        ? { ...current, profile: { ...current.profile, ...saved } }
-                                        : current);
-                                    setEditing(false);
-                                }}
-                            />
-                        ) : <ProfileFacts copy={{
+                        <ProfileFacts copy={{
                             nameLabel: copy.name, name: result.profile.name,
                             usernameLabel: copy.username, username: result.profile.username ?? copy.missing,
                             emailLabel: copy.email, email: result.profile.email,
                             verificationLabel: copy[result.profile.email_verification],
                             verificationTone: tones[result.profile.email_verification],
-                        }} />}
+                        }} />
                     </>
                 ) : (
                     <>

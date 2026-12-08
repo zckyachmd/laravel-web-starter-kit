@@ -1,0 +1,89 @@
+openapi: 3.1.0
+info:
+  title: Own Avatar API
+  version: 1.0.0
+servers:
+  - url: /
+paths:
+  /api/v1/account/avatar:
+    post:
+      operationId: uploadOwnAvatar
+      summary: Replace the signed-in account's profile photo
+      description: >
+        Available only when the profile pilot is enabled. Requires the same-origin
+        session, CSRF proof and verified account. The multipart photo is validated
+        as JPEG, PNG or WebP, at most 2 MB and 64–2048 pixels per side. Stored
+        privately and accessible only to its owner. Throttled by auth-write.
+      parameters:
+        - in: header
+          name: X-XSRF-TOKEN
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              properties:
+                photo: { type: string, format: binary }
+      responses:
+        '200':
+          description: Photo replaced
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AvatarResponse' }
+        '401': { description: No authenticated session, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Account is not eligible, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Profile pilot disabled }
+        '419': { description: CSRF proof rejected }
+        '422': { description: Invalid photo, content: { application/json: { schema: { $ref: '#/components/schemas/ValidationError' } } } }
+        '429': { description: Too many requests }
+        '500': { description: Photo could not be saved, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    delete:
+      operationId: removeOwnAvatar
+      summary: Remove the signed-in account's profile photo
+      description: Requires the same-origin verified session and CSRF proof. Throttled by auth-write.
+      parameters:
+        - in: header
+          name: X-XSRF-TOKEN
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Photo removed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AvatarResponse' }
+        '401': { description: No authenticated session, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Account is not eligible, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Profile pilot disabled }
+        '419': { description: CSRF proof rejected }
+        '429': { description: Too many requests }
+        '500': { description: Photo could not be removed, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+components:
+  schemas:
+    AvatarResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [avatar_url]
+          properties:
+            avatar_url: { type: [string, 'null'], description: Origin-relative private owner-only avatar path, or null. }
+    Error:
+      type: object
+      required: [code]
+      properties:
+        code: { type: string }
+    ValidationError:
+      type: object
+      required: [code, errors]
+      properties:
+        code: { type: string, const: validation_failed }
+        errors:
+          type: object
+          properties:
+            photo: { type: array, items: { type: string } }
