@@ -50,7 +50,7 @@ return [
         'update-password' => [
             'title' => 'Change password',
             'description' => 'Enter your current password, then choose a new one.',
-            'action' => 'Save new password',
+            'action' => 'Save',
         ],
         'verify-email' => [
             'title' => 'Verify your email address',

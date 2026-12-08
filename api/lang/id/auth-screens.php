@@ -50,7 +50,7 @@ return [
         'update-password' => [
             'title' => 'Ganti kata sandi',
             'description' => 'Masukkan kata sandi saat ini, lalu pilih kata sandi baru.',
-            'action' => 'Simpan kata sandi baru',
+            'action' => 'Simpan',
         ],
         'verify-email' => [
             'title' => 'Verifikasi alamat email',

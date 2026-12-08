@@ -865,7 +865,7 @@ async function signupAndVerificationGate(browser, engine) {
         await update.locator('[name="current_password"]').fill(password);
         await update.locator('[name="password"]').fill(updatedPassword);
         await update.locator('[name="password_confirmation"]').fill(updatedPassword);
-        await update.getByRole('button', { name: 'Simpan kata sandi baru', exact: true }).click();
+        await update.getByRole('button', { name: 'Simpan', exact: true }).click();
         await page.getByText('Kata sandi berhasil diganti.', { exact: true }).waitFor();
         assert.equal(await update.locator('[name="current_password"]').inputValue(), '');
         assert.equal(await update.locator('[name="password"]').inputValue(), '');

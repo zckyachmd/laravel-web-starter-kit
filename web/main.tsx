@@ -61,3 +61,35 @@ if (workspaceHelp) {
         .then(({ mountWorkspaceHelpPilot }) => mountWorkspaceHelpPilot(workspaceHelp))
         .catch(() => { /* Keep the server-rendered help visible. */ });
 }
+
+const landingIntro = document.getElementById('landing-intro-pilot');
+
+if (landingIntro) {
+    void import('./public/home/landing-intro')
+        .then(({ mountLandingIntro }) => mountLandingIntro(landingIntro))
+        .catch(() => { /* Keep the server-rendered landing intro visible. */ });
+}
+
+const deviceSessionsList = document.getElementById('device-sessions-list-pilot');
+
+if (deviceSessionsList) {
+    void import('./protected/security/device-sessions-list')
+        .then(({ mountDeviceSessionsList }) => mountDeviceSessionsList(deviceSessionsList))
+        .catch(() => { /* Keep the Blade list and its native navigation usable. */ });
+}
+
+const passwordSections = document.querySelectorAll<HTMLElement>('[data-account-password-pilot]');
+
+if (passwordSections.length) {
+    void import('./protected/security/password-pilot')
+        .then(({ mountPasswordSection }) => passwordSections.forEach(mountPasswordSection))
+        .catch(() => { /* Keep the native password form available if the React module cannot load. */ });
+}
+
+const details = document.querySelectorAll<HTMLElement>('[data-security-overview-copy], [data-security-overview-status]');
+
+if (details.length) {
+    void import('./protected/security/overview')
+        .then(({ mountSecurityOverview }) => details.forEach(mountSecurityOverview))
+        .catch(() => { /* Keep the server-rendered security summaries available. */ });
+}

@@ -25,3 +25,16 @@
     }
 
 }
+
+.account-password-actions {
+    display: flex;
+    align-items: stretch;
+    gap: var(--space-action);
+}
+
+@media (max-width: 32rem) {
+    .account-password-actions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    }
+}
