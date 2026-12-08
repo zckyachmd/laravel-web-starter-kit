@@ -3,6 +3,14 @@ import { RouterProvider } from 'react-router';
 import { createUsersRouter } from './router';
 import { ReactToaster } from './shared/ui/sonner';
 
+const profile = document.getElementById('profile-facts-pilot');
+
+if (profile) {
+    void import('./protected/profile/profile-facts')
+        .then(({ mountProfileFacts }) => mountProfileFacts(profile))
+        .catch(() => { /* Keep the server-rendered profile facts visible. */ });
+}
+
 const root = document.getElementById('users-pilot');
 
 if (root) {

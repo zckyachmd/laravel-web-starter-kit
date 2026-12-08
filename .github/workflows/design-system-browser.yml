@@ -193,7 +193,7 @@ jobs:
               'email' => 'pilot-detail-fixture@example.test',
           ])->assignRole(\App\Actions\Access\SyncAccessCatalog::USER);
           PHP
-          APP_URL="$AUTH_BROWSER_ORIGIN" APP_USERS_PILOT=true APP_DASHBOARD_PILOT=true AUTH_REGISTRATION=false AUTH_EMAIL_VERIFICATION=false AUTH_PASSWORD_RESET=true \
+          APP_URL="$AUTH_BROWSER_ORIGIN" APP_USERS_PILOT=true APP_DASHBOARD_PILOT=true APP_PROFILE_PILOT=true AUTH_REGISTRATION=false AUTH_EMAIL_VERIFICATION=false AUTH_PASSWORD_RESET=true \
             php artisan serve --no-reload --host=127.0.0.1 --port=8177 >"$work/default.log" 2>&1 &
           default_pid=$!
           APP_URL="$AUTH_BROWSER_ENABLED_ORIGIN" AUTH_REGISTRATION=true AUTH_EMAIL_VERIFICATION=true AUTH_PASSWORD_RESET=false AUTH_TWO_FACTOR=true AUTH_PASSKEYS=true \
@@ -205,6 +205,7 @@ jobs:
           done
           timeout 30s node tests/browser/admin/users-detail.cjs
           timeout 30s node tests/browser/workspace/dashboard-pilot.cjs
+          timeout 30s node tests/browser/account/profile-pilot.cjs
           if ! timeout 180s node tests/browser/auth/fortify-auth-smoke.cjs; then
             grep -h -E 'http\.request\.failed|auth\.reset_mail_failed' storage/logs/*.log 2>/dev/null || true
             exit 1

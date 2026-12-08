@@ -1,9 +1,21 @@
 @php
     $initials = \Illuminate\Support\Str::of($account->name)->squish()->explode(' ')->take(2)
         ->map(fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))->implode('');
+    $profilePilot ??= false;
+    $pageAssets = ['resources/css/pages/account/profile.css'];
+
+    if ($profilePilot) {
+        $pageAssets[] = 'resources/js/react-users-pilot.js';
+    }
+
+    [$verificationTone, $verificationKey] = match (true) {
+        $account->hasVerifiedEmail() => ['success', 'account.profile.verified'],
+        \Laravel\Fortify\Features::enabled(\Laravel\Fortify\Features::emailVerification()) => ['warning', 'account.profile.unverified'],
+        default => ['outline', 'account.profile.verification_not_required'],
+    };
 @endphp
 
-<x-pages::account.components.layout tab="profile" :page-assets="['resources/css/pages/account/profile.css']">
+<x-pages::account.components.layout tab="profile" :page-assets="$pageAssets">
     <div class="grid gap-group" data-account-profile>
         @if ($updated)
             <x-composite.toast density="compact" variant="success" icon="circle-check" position="bottom-right" :duration="5000" :title="__('account.profile.updated')" />
@@ -37,6 +49,9 @@
                 </div>
             </div>
 
+            @if ($profilePilot)
+                <div id="profile-facts-fallback" class="contents">
+            @endif
             <dl class="grid gap-group border-t border-border pt-group sm:grid-cols-2">
                 <div class="grid min-w-0 gap-field wrap-anywhere">
                     <dt class="text-sm text-muted-foreground">{{ __('auth-screens.fields.name') }}</dt>
@@ -50,16 +65,18 @@
                     <dt class="text-sm text-muted-foreground">{{ __('auth-screens.fields.email') }}</dt>
                     <dd class="flex flex-wrap items-center gap-field">
                         <span class="min-w-0 font-medium wrap-anywhere">{{ $account->email }}</span>
-                        @if ($account->hasVerifiedEmail())
-                            <x-ui.badge variant="success">{{ __('account.profile.verified') }}</x-ui.badge>
-                        @elseif (\Laravel\Fortify\Features::enabled(\Laravel\Fortify\Features::emailVerification()))
-                            <x-ui.badge variant="warning">{{ __('account.profile.unverified') }}</x-ui.badge>
-                        @else
-                            <x-ui.badge variant="outline">{{ __('account.profile.verification_not_required') }}</x-ui.badge>
-                        @endif
+                        <x-ui.badge :variant="$verificationTone">{{ __($verificationKey) }}</x-ui.badge>
                     </dd>
                 </div>
             </dl>
+            @if ($profilePilot)
+                </div>
+                <div id="profile-facts-pilot" hidden
+                    data-name-label="{{ __('auth-screens.fields.name') }}" data-name="{{ $account->name }}"
+                    data-username-label="{{ __('auth-screens.fields.username') }}" data-username="{{ $account->username ?? __('account.profile.not_set') }}"
+                    data-email-label="{{ __('auth-screens.fields.email') }}" data-email="{{ $account->email }}"
+                    data-verification-tone="{{ $verificationTone }}" data-verification-label="{{ __($verificationKey) }}"></div>
+            @endif
         </x-composite.card>
         @if ($managingAvatar)
             <x-pages::account.profile.components.manage-photo :$account :$avatar :$initials />

@@ -19,6 +19,7 @@ class ProfileController
             'account' => $account,
             'avatar' => $account->load('profile')->profile?->avatarUrl(),
             'managingAvatar' => $managingAvatar,
+            'profilePilot' => $request->routeIs('account.profile.pilot'),
             'updated' => $request->session()->get('status') === Fortify::PROFILE_INFORMATION_UPDATED,
         ]);
     }

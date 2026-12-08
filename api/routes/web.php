@@ -96,6 +96,9 @@ if (config('app.users_pilot') === true) {
 Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->group(function (): void {
     Route::redirect('/', '/account/profile')->name('index');
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+    if (config('app.profile_pilot') === true) {
+        Route::get('/profile/pilot', [ProfileController::class, 'show'])->name('profile.pilot');
+    }
     Route::get('/profile/photo/edit', [ProfileController::class, 'show'])->name('avatar.edit');
     Route::get('/profile/photo/{version}', [AvatarController::class, 'show'])->whereUuid('version')->name('avatar.show');
     Route::put('/profile/photo', [AvatarController::class, 'update'])->middleware('throttle:auth-write')->name('avatar.update');
