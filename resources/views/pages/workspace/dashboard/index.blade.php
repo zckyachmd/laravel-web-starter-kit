@@ -11,14 +11,14 @@
                 <details class="app-shell-utility workspace-period">
                     <summary class="ui-button ui-button--outline ui-button--md">
                         <x-ui.icon name="clock" size="sm" />
-                        {{ __('workspace.seven_days') }}
+                        {{ __('workspace-preview.dashboard.seven_days') }}
                         <x-ui.icon name="chevron-down" size="sm" />
                     </summary>
                     <div class="app-shell-utility__surface">
-                        <a class="ds-text-link" href="#workspace-activity">{{ __('workspace.activity') }}</a>
+                        <a class="ds-text-link" href="#workspace-activity">{{ __('workspace-preview.dashboard.activity') }}</a>
                     </div>
                 </details>
-                <x-ui.button :href="route('dev.workspace.listings')" leading-icon="folder">{{ __('workspace.listing_page') }}</x-ui.button>
+                <x-ui.button :href="route('dev.workspace.listings')" leading-icon="folder">{{ __('workspace-preview.navigation.listing_page') }}</x-ui.button>
             </div>
         @endif
     </div>

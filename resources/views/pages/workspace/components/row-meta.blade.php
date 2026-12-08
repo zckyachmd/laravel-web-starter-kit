@@ -1,4 +1,4 @@
-<td><x-ui.badge variant="default" class="workspace-status"><span aria-hidden="true">{{ $row['status'] === 'active' ? '●' : '○' }}</span>{{ __('workspace.listings.'.$row['status']) }}</x-ui.badge></td>
+<td><x-ui.badge variant="default" class="workspace-status"><span aria-hidden="true">{{ $row['status'] === 'active' ? '●' : '○' }}</span>{{ __('workspace-preview.listings.'.$row['status']) }}</x-ui.badge></td>
 <td class="workspace-listing-meta">{{ __('workspace.visibility_'.$row['visibility']) }}</td>
 <td class="workspace-listing-meta">
     <span class="workspace-table-owner">

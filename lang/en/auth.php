@@ -15,4 +15,10 @@ return [
     'verify_description' => 'Confirm that this email address belongs to you.',
     'verify_ignore' => 'If you did not create or update an account, you can ignore this email.',
     'view_pending' => 'This authentication page is awaiting design integration.',
+    'unauthenticated' => 'Authentication required.',
+    'mail' => [
+        'notice' => 'Account notice',
+        'backup_link' => 'Backup link',
+        'alternate_link' => 'If the button doesn’t work, use this link:',
+    ],
 ];

@@ -14,9 +14,9 @@
 ]">
     @if (in_array($status, ['passkey-renamed', 'passkey-registered', 'passkey-deleted', 'two-factor-authentication-disabled'], true))
         <x-composite.toast density="compact" variant="success" icon="circle-check" position="bottom-right" :duration="5000"
-            :title="__('auth-factors.status.'.$status)" />
-    @elseif (is_string($status) && \Illuminate\Support\Facades\Lang::has('auth-factors.status.'.$status))
-        <x-ui.alert>{{ __('auth-factors.status.'.$status) }}</x-ui.alert>
+            :title="__('account-security.status.'.$status)" />
+    @elseif (is_string($status) && \Illuminate\Support\Facades\Lang::has('account-security.status.'.$status))
+        <x-ui.alert>{{ __('account-security.status.'.$status) }}</x-ui.alert>
     @endif
 
     @if ($pageErrors !== [])
@@ -48,28 +48,28 @@
                 <div class="account-security-feature">
                     <span class="account-security-feature__icon"><x-ui.icon name="shield" /></span>
                     <div class="grid min-w-0 gap-field">
-                        <x-ui.heading id="totp-title" level="2" size="subsection">{{ __('auth-factors.totp_title') }}</x-ui.heading>
-                        <x-ui.text tone="muted" size="sm">{{ __('auth-factors.totp_description') }}</x-ui.text>
+                        <x-ui.heading id="totp-title" level="2" size="subsection">{{ __('account-security.authenticator.title') }}</x-ui.heading>
+                        <x-ui.text tone="muted" size="sm">{{ __('account-security.authenticator.description') }}</x-ui.text>
                     </div>
                 </div>
                 @if ($user->two_factor_confirmed_at)
-                    <x-ui.badge variant="success">{{ __('account.security.active') }}</x-ui.badge>
+                    <x-ui.badge variant="success">{{ __('account-security.active') }}</x-ui.badge>
                 @else
                     <form method="post" action="{{ route('account.security.totp.begin') }}">
                         @csrf
-                        <x-ui.button type="submit" variant="outline" size="lg">{{ __('auth-factors.totp_enable') }}</x-ui.button>
+                        <x-ui.button type="submit" variant="outline" size="lg">{{ __('account-security.authenticator.enable') }}</x-ui.button>
                     </form>
                 @endif
             </div>
             @if ($user->two_factor_confirmed_at)
                 <div class="flex flex-wrap items-center justify-between gap-group border-t border-border pt-group">
                     <div class="grid gap-field">
-                        <x-ui.heading level="3" size="label">{{ __('auth-factors.recovery_title') }}</x-ui.heading>
-                        <x-ui.text tone="muted" size="sm">{{ __('account.security.recovery_description') }}</x-ui.text>
+                        <x-ui.heading level="3" size="label">{{ __('account-security.recovery.title') }}</x-ui.heading>
+                        <x-ui.text tone="muted" size="sm">{{ __('account-security.recovery.description') }}</x-ui.text>
                     </div>
                     <div class="flex flex-wrap gap-action">
-                        <x-ui.button :href="route('account.security.recovery')" variant="outline" size="lg">{{ __('account.security.recovery_open') }}</x-ui.button>
-                        <x-ui.button :href="route('account.security.totp.disable.confirm')" variant="ghost" size="lg">{{ __('auth-factors.totp_disable') }}</x-ui.button>
+                        <x-ui.button :href="route('account.security.recovery')" variant="outline" size="lg">{{ __('account-security.recovery.open') }}</x-ui.button>
+                        <x-ui.button :href="route('account.security.totp.disable.confirm')" variant="ghost" size="lg">{{ __('account-security.authenticator.disable') }}</x-ui.button>
                     </div>
                 </div>
             @endif
@@ -82,11 +82,11 @@
                 <div class="account-security-feature">
                     <span class="account-security-feature__icon"><x-ui.icon name="key" /></span>
                     <div class="grid min-w-0 gap-field">
-                        <x-ui.heading id="passkeys-title" level="2" size="subsection">{{ __('auth-factors.passkey_title') }}</x-ui.heading>
-                        <x-ui.text tone="muted" size="sm">{{ __('auth-factors.passkey_description') }}</x-ui.text>
+                        <x-ui.heading id="passkeys-title" level="2" size="subsection">{{ __('account-security.passkeys.title') }}</x-ui.heading>
+                        <x-ui.text tone="muted" size="sm">{{ __('account-security.passkeys.description') }}</x-ui.text>
                     </div>
                 </div>
-                <x-ui.button :href="route('account.security.passkeys.create')" size="lg">{{ __('auth-factors.passkey_add') }}</x-ui.button>
+                <x-ui.button :href="route('account.security.passkeys.create')" size="lg">{{ __('account-security.passkeys.add') }}</x-ui.button>
             </div>
             @if ($passkeys->isNotEmpty())
                 <ul class="account-passkey-list" role="list">
@@ -96,7 +96,7 @@
                     @endforeach
                 </ul>
             @else
-                <x-ui.text tone="muted" size="sm">{{ __('auth-factors.passkey_empty') }}</x-ui.text>
+                <x-ui.text tone="muted" size="sm">{{ __('account-security.passkeys.empty') }}</x-ui.text>
             @endif
         </x-composite.card>
     @endisset
@@ -107,11 +107,11 @@
                 <div class="account-security-feature">
                     <span class="account-security-feature__icon"><x-ui.icon name="monitor" /></span>
                     <div class="grid min-w-0 gap-field">
-                        <x-ui.heading id="account-device-sessions-title" level="2" size="subsection">{{ __('account.sessions.title') }}</x-ui.heading>
-                        <x-ui.text tone="muted" size="sm">{{ __('account.sessions.description') }}</x-ui.text>
+                        <x-ui.heading id="account-device-sessions-title" level="2" size="subsection">{{ __('account-security.sessions.title') }}</x-ui.heading>
+                        <x-ui.text tone="muted" size="sm">{{ __('account-security.sessions.description') }}</x-ui.text>
                     </div>
                 </div>
-                <x-ui.button :href="route('account.security.sessions')" variant="outline" size="lg">{{ __('account.sessions.manage') }}</x-ui.button>
+                <x-ui.button :href="route('account.security.sessions')" variant="outline" size="lg">{{ __('account-security.sessions.manage') }}</x-ui.button>
             </div>
         </x-composite.card>
     @endif

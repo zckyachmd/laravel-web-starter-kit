@@ -15,4 +15,10 @@ return [
     'verify_description' => 'Konfirmasikan bahwa alamat email ini milik Anda.',
     'verify_ignore' => 'Jika Anda tidak membuat atau memperbarui akun, abaikan email ini.',
     'view_pending' => 'Halaman autentikasi ini masih menunggu integrasi desain.',
+    'unauthenticated' => 'Autentikasi diperlukan.',
+    'mail' => [
+        'notice' => 'Pemberitahuan akun',
+        'backup_link' => 'Tautan cadangan',
+        'alternate_link' => 'Jika tombol tidak berfungsi, gunakan tautan ini:',
+    ],
 ];

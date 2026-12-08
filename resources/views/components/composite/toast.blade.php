@@ -18,7 +18,7 @@
     $duration = is_numeric($duration) && $duration > 0 ? (int) min(60000, max(5000, $duration)) : 0;
 @endphp
 
-<div data-ui-toast data-listing-toast data-toast-variant="{{ $variant }}" data-toast-density="{{ $density }}" data-toast-position="{{ $position }}" data-toast-duration="{{ $duration }}" data-toast-stack-label="{{ __('ui.toast_stack_label') }}" {{ $attributes->class(['ui-toast']) }}>
+<div data-ui-toast data-listing-toast data-toast-variant="{{ $variant }}" data-toast-density="{{ $density }}" data-toast-position="{{ $position }}" data-toast-duration="{{ $duration }}" data-toast-stack-label="{{ __('ui.toast.stack_label') }}" {{ $attributes->class(['ui-toast']) }}>
     <div class="ui-toast__inner">
         @if ($icon)
             <x-ui.icon :name="$icon" class="ui-toast__icon" />
@@ -37,7 +37,7 @@
             @endisset
         </div>
         @if ($dismissible)
-            <x-ui.button icon="x" :label="$label ?? __('workspace.listings.dismiss')" size="sm" variant="ghost" class="ui-toast__close" data-ui-toast-close data-listing-dismiss hidden />
+            <x-ui.button icon="x" :label="$label ?? __('ui.toast.dismiss')" size="sm" variant="ghost" class="ui-toast__close" data-ui-toast-close data-listing-dismiss hidden />
         @endif
     </div>
     @if ($duration > 0 && $progress)

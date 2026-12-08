@@ -5,7 +5,7 @@
         <dialog id="workspace-preview-{{ $kind }}" class="app-shell-dialog app-shell-account-dialog"
             aria-labelledby="workspace-preview-{{ $kind }}-title">
             <x-ui.heading :id="'workspace-preview-'.$kind.'-title'" level="2" size="subsection">{{ __('ui.shell.'.$kind) }}</x-ui.heading>
-            <x-ui.text tone="muted">{{ $kind === 'account' ? $account['name'].' · '.$account['description'] : __('ui.shell.preview_security') }}</x-ui.text>
+            <x-ui.text tone="muted">{{ $kind === 'account' ? $account['name'].' · '.$account['description'] : __('workspace-preview.shell.security') }}</x-ui.text>
             <form method="dialog" class="app-shell-account-dialog__actions">
                 <x-ui.button type="submit" variant="secondary" autofocus>{{ __('ui.shell.close') }}</x-ui.button>
             </form>
@@ -31,6 +31,6 @@
         </div>
     </dialog>
     @if ($account['preview'] ?? false)
-        <p class="app-shell-preview-sign-out" role="status" hidden>{{ __('ui.shell.preview_signed_out') }}</p>
+        <p class="app-shell-preview-sign-out" role="status" hidden>{{ __('workspace-preview.shell.signed_out') }}</p>
     @endif
 @endif

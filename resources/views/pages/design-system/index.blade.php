@@ -9,19 +9,19 @@
         'dark' => __('ui.dark'),
     ];
     $densityOptions = [
-        'comfortable' => __('design-system.comfortable'),
-        'compact' => __('design-system.compact'),
+        'comfortable' => __('design-system.appearance.comfortable'),
+        'compact' => __('design-system.appearance.compact'),
     ];
     $paletteOptions = [
-        'neutral' => __('design-system.palette_neutral'),
-        'sand' => __('design-system.palette_sand'),
+        'neutral' => __('design-system.appearance.palette_neutral'),
+        'sand' => __('design-system.appearance.palette_sand'),
     ];
     $accentOptions = [
-        'zinc' => __('design-system.accent_zinc'),
-        'blue' => __('design-system.accent_blue'),
-        'violet' => __('design-system.accent_violet'),
-        'green' => __('design-system.accent_green'),
-        'amber' => __('design-system.accent_amber'),
+        'zinc' => __('design-system.appearance.accent_zinc'),
+        'blue' => __('design-system.appearance.accent_blue'),
+        'violet' => __('design-system.appearance.accent_violet'),
+        'green' => __('design-system.appearance.accent_green'),
+        'amber' => __('design-system.appearance.accent_amber'),
     ];
 @endphp
 <html lang="{{ app()->getLocale() }}" data-design-preview data-theme="system" data-density="comfortable" data-accent="zinc" data-palette="neutral" data-clock="24"
@@ -56,7 +56,7 @@
             @include('pages.design-system.components.composite-examples')
 
             <section aria-labelledby="icon-catalog-heading" class="grid gap-field">
-                <x-ui.heading id="icon-catalog-heading" level="2" size="section">{{ __('design-system.icon_catalog') }}</x-ui.heading>
+                <x-ui.heading id="icon-catalog-heading" level="2" size="section">{{ __('design-system.foundations.icon_catalog') }}</x-ui.heading>
                 @php($featuredIcons = ['check', 'plus', 'search', 'calendar', 'clock', 'chevron-down', 'more-vertical', 'x'])
                 @php($remainingIcons = array_diff($iconNames, $featuredIcons))
                 <ul class="ds-icon-preview">
@@ -78,13 +78,13 @@
                 <x-ui.heading id="tooltip-example-heading" level="2" size="section">Tooltip</x-ui.heading>
                 <div class="flex flex-wrap items-center gap-action">
                     @foreach (['top', 'bottom', 'left', 'right'] as $side)
-                        <x-ui.tooltip :label="__('design-system.tooltip_'.$side)" :text="__('design-system.tooltip_'.$side)" :side="$side" text-trigger />
+                        <x-ui.tooltip :label="__('design-system.tooltips.tooltip_'.$side)" :text="__('design-system.tooltips.tooltip_'.$side)" :side="$side" text-trigger />
                     @endforeach
                 </div>
             </section>
 
             <footer class="border-t border-border pt-4">
-                <x-ui.text size="sm" tone="muted">{{ __('design-system.showcase_footer') }}</x-ui.text>
+                <x-ui.text size="sm" tone="muted">{{ __('design-system.page.showcase_footer') }}</x-ui.text>
             </footer>
         </main>
     </div>

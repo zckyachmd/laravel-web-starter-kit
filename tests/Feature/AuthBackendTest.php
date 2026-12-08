@@ -263,7 +263,7 @@ class AuthBackendTest extends TestCase
         $this->post('/passkeys/login')->assertNotFound();
         $this->get('/account/security')->assertRedirectToRoute('login');
         $this->get('/account/security/recovery-codes')->assertNotFound();
-        $this->get('/login')->assertOk()->assertDontSee(__('auth-factors.passkey_login'));
+        $this->get('/login')->assertOk()->assertDontSee(__('auth-screens.passkey.title'));
 
         config(['fortify.confirmation' => false]);
         $this->get('/user/confirm-password')->assertNotFound();
