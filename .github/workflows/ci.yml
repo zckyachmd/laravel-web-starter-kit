@@ -70,6 +70,7 @@ jobs:
       - run: php scripts/design-system-check.php
         working-directory: api
       - name: Prepare empty testing environment
+        working-directory: api
         run: touch .env.testing
       - run: php artisan migrate --force
         working-directory: api
