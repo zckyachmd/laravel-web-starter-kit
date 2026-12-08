@@ -132,7 +132,7 @@ try {
     $ruleIds = array_column($rules['rules'] ?? [], 'id');
     $expectedFields = $registry['contract_fields'] ?? [];
 
-    $compositeRegistry = readJsonFile($root.'/docs/design-system/composites.json');
+    $compositeRegistry = readJsonFile($repositoryRoot.'/docs/design-system/composites.json');
     $composites = $compositeRegistry['components'] ?? [];
 
     foreach ([[$componentDir, $components], [$compositeDir, $composites]] as [$directory, $contracts]) {
