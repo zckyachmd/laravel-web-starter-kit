@@ -6,6 +6,8 @@
     $fieldNames = array_map(static fn ($field) => $field === 'new_password' ? 'password' : $field, $fields ?? []);
     $formErrors = $live ? array_diff_key($errors->getMessages(), array_flip($fieldNames)) : [];
     $canConfirmWithPasskey = $live && ($passkeyConfirmation ?? false);
+    $reactSubmit = $reactFields && ! $canConfirmWithPasskey
+        && in_array($screen, ['login', 'register', 'forgot-password', 'reset-password'], true);
     $challengeNavigation = isset($cancelAction, $navigation) && in_array($screen, ['two-factor', 'recovery-code'], true);
 @endphp
 <x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'" :back-link="$backLink ?? null" :passkey-client="$canConfirmWithPasskey || ($live && $screen === 'two-factor')" :react-intro="! request()->routeIs('dev.*') && config('app.auth_presentation_pilot') === true" :react-fields="$reactFields">
@@ -68,7 +70,11 @@
             <label class="auth-remember"><x-ui.checkbox :name="$live ? 'remember' : null" value="1" /> {{ __('auth-screens.remember') }}</label>
         @endif
         @if ($live)
-            <x-ui.button type="submit" size="lg" :data-password-fallback="$canConfirmWithPasskey ? '' : null">{{ __($copy.'.action') }}</x-ui.button>
+            <x-ui.button type="submit" size="lg" :data-auth-submit-fallback="$reactSubmit ? '' : null"
+                :data-password-fallback="$canConfirmWithPasskey ? '' : null">{{ __($copy.'.action') }}</x-ui.button>
+            @if ($reactSubmit)
+                <div data-auth-submit hidden></div>
+            @endif
         @elseif (isset($previewNext))
             @if ($previewUnavailable ?? false)
                 <x-ui.button :href="$previewNext" size="lg" data-auth-preview-action>{{ __($copy.'.action') }}</x-ui.button>

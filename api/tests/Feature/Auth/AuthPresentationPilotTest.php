@@ -37,13 +37,17 @@ class AuthPresentationPilotTest extends TestCase
         $this->withoutVite();
         config(['app.auth_fields_pilot' => false]);
 
-        $this->get('/login')->assertOk()->assertDontSee('data-auth-text-field', false);
+        $this->get('/login')->assertOk()
+            ->assertDontSee('data-auth-text-field', false)
+            ->assertDontSee('data-auth-submit', false);
 
         config(['app.auth_fields_pilot' => true]);
 
         $this->get('/login')
             ->assertOk()
             ->assertSee('data-auth-text-field="login"', false)
+            ->assertSee('data-auth-submit-fallback', false)
+            ->assertSee('<div data-auth-submit hidden></div>', false)
             ->assertSee('data-auth-field-fallback', false)
             ->assertSee('name="login"', false)
             ->assertSee('name="_token"', false)

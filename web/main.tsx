@@ -69,3 +69,11 @@ if (authFields.length) {
         .then(({ mountAuthTextField }) => authFields.forEach(mountAuthTextField))
         .catch(() => { /* The native identity inputs remain available. */ });
 }
+
+const authSubmit = document.querySelector<HTMLElement>('[data-auth-submit]');
+
+if (authSubmit) {
+    void import('./shared/auth/submit')
+        .then(({ mountAuthSubmit }) => mountAuthSubmit(authSubmit))
+        .catch(() => { /* Keep the native submit button. */ });
+}
