@@ -1,9 +1,0 @@
-{
-    "$schema": "https://www.schemastore.org/package.json",
-    "name": "laravel-web-starter-kit",
-    "private": true,
-    "workspaces": [
-        "api",
-        "web"
-    ]
-}

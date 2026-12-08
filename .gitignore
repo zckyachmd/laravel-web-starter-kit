@@ -6,7 +6,6 @@
 .DS_Store
 
 # Frontend dependencies and build output
-/node_modules/
 /api/node_modules/
 /web/node_modules/
 /web/dist/
@@ -37,7 +36,8 @@
 /.phpunit.result.cache
 /api/.phpunit.result.cache
 
-# Root Laravel artifacts left by pre-split checkouts.
+# Root artifacts left by older checkouts.
+/node_modules/
 /vendor/
 /public/build/
 /public/hot

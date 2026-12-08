@@ -6,14 +6,15 @@ An opinionated, security-first, performance-conscious starter kit for Laravel we
 
 ## Run locally: new installation
 
-Laravel lives in `api/`. Install the npm workspaces from the repository root; run Artisan from `api/`. For a clean checkout, start here; you do not need files from the old root layout.
+Laravel lives in `api/`. Install Node dependencies in each app with `--prefix` or from that app directory; run Artisan from `api/`. For a clean checkout, start here; you do not need files from the old root layout.
 
 Use PHP 8.4+ with PDO MySQL, Composer 2, Node 26/npm, and MySQL 8.4 LTS. Create an empty database and a dedicated database account; set its credentials in `api/.env`, never in version control.
 
 ```sh
 composer --working-dir=api setup
-npm ci
-npm -w api run build
+npm ci --prefix api
+npm ci --prefix web
+npm --prefix api run build
 
 # Edit api/.env: set DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME and DB_PASSWORD.
 cd api
@@ -26,7 +27,7 @@ Open [localhost:8000](http://localhost:8000/). `composer setup` creates `api/.en
 <details>
 <summary>Already have a Laravel installation from before the folder move?</summary>
 
-Skip this for a fresh setup. If you want to keep old accounts or uploads, stop the old app and workers and back up the original `.env`, database, and `storage/app/`. Reuse the original `APP_KEY` and database connection in `api/.env`; do not overwrite an existing file or database. For SQLite, use a consistent backup and point `DB_DATABASE` at the preserved file. Rebuild dependencies and assets rather than copying old caches. If a pull reports a file collision, back up the named file before retrying; don't force the checkout.
+Skip this for a fresh setup. If you want to keep old accounts or uploads, stop the old app and workers and back up the original `.env`, database, and `storage/app/`. Reuse the original `APP_KEY` and database connection in `api/.env`; do not overwrite an existing file or database. For SQLite, use a consistent backup and point `DB_DATABASE` at the preserved file. Rebuild dependencies and assets rather than copying old caches. If an older checkout still has a root `node_modules/` or `vendor/`, those folders are no longer used. Keep or move them out of the repo after stopping old dev servers; this upgrade does not remove local files. If a pull reports a file collision, back up the named file before retrying; don't force the checkout.
 
 </details>
 
@@ -48,12 +49,12 @@ The application still ships Blade by default. The opt-in React Users directory a
 | --- | --- |
 | `api/` | Laravel, Blade, the integrated asset build (`api/vite.config.js`), and PHP/browser tests. |
 | `web/` | React source, tests, Vite/TypeScript configuration, and contract tooling. |
-| `docs/`, `docs/contracts/`, `fixtures/` | Project documentation, shared OpenAPI specs, and synthetic fixtures. |
-| Repository root, `.github/`, `tests/scripts/` | Shared npm workspace declaration and single lockfile, plus CI and its script tests. No app scripts or dependencies in the root manifest. |
+| `docs/` | Project documentation; `docs/contracts/` contains shared OpenAPI specs and synthetic fixtures. |
+| Repository root and `.github/` | Project entry docs, shared developer settings, and CI. There is no root npm package or install. |
 
-Laravel still serves the existing browser URLs and loads compiled assets from `api/public/build`.
+Each app has its own `package.json`, lockfile, and `node_modules/`. Laravel still serves the same URLs and loads compiled assets from `api/public/build`; this integrated build imports the React entry from `web/` and therefore needs both installs.
 
-For React-only work from the repository root: `npm ci -w web`, `npm -w web run build`, `npm -w web run typecheck`, `npm -w web run test`, and `npm -w web run api:validate:mock`. These commands do not import PHP or read Laravel source. Run Laravel work with `composer --working-dir=api setup`, then `cd api` for Artisan, PHPUnit, Pint, PHPStan and Composer checks. The shared Blade build is `npm -w api run build` from the root. For local development, run `npm -w api run dev` at the root and `php artisan serve` inside `api/` in separate terminals. For a standalone React preview with synthetic data, run `npm -w web run build && npm -w web run preview` at the root.
+For React-only work from the repository root: `npm ci --prefix web`, `npm --prefix web run build`, `npm --prefix web run typecheck`, `npm --prefix web run test`, and `npm --prefix web run api:validate:mock`. These commands do not import PHP or read Laravel source. Run Laravel work with `composer --working-dir=api setup`, then `cd api` for Artisan, PHPUnit, Pint, PHPStan and Composer checks. The shared Blade build is `npm --prefix api run build` from the root. For local development, run `npm --prefix api run dev` at the root and `php artisan serve` inside `api/` in separate terminals. For a standalone React preview with synthetic data, run `npm --prefix web run build && npm --prefix web run preview` at the root.
 
 ## Start here
 
@@ -89,13 +90,14 @@ vendor/bin/phpstan analyse --no-progress
 composer check-platform-reqs
 composer audit --locked
 cd ..
-npm -w web run api:check
-npm -w web run api:validate:mock
-npm -w web run typecheck
-npm -w web run test
-npm -w web run build
-npm -w api run build
-npm audit
+npm --prefix web run api:check
+npm --prefix web run api:validate:mock
+npm --prefix web run typecheck
+npm --prefix web run test
+npm --prefix web run build
+npm --prefix api run build
+npm audit --prefix api
+npm audit --prefix web
 ```
 
 Tests refuse cached configuration and require the resolved connection to use MySQL and `starter_kit_test`. Clear cached configuration explicitly with `php artisan config:clear` before testing. PHPUnit forces MySQL and the `starter_kit_test` database. The integration test checks MySQL 8.4, InnoDB, factories and the native database drivers. CI additionally runs migrations, frontend build and secret scanning. SQLite is optional smoke tooling only and does not replace these tests. See [verification](docs/VERIFICATION.md) for later browser, security and release gates.
