@@ -1,4 +1,13 @@
-<x-pages::account.components.layout tab="security" :show-navigation="false" :content-title="__('account-security.sessions.title')" :page-assets="['resources/css/pages/account/authenticator.css']">
+@php
+    $sessionsPilot = request()->routeIs('account.security.sessions.pilot');
+    $pageAssets = ['resources/css/pages/account/authenticator.css'];
+
+    if ($sessionsPilot) {
+        $pageAssets[] = 'resources/js/react-users-pilot.js';
+    }
+@endphp
+
+<x-pages::account.components.layout tab="security" :show-navigation="false" :content-title="__('account-security.sessions.title')" :page-assets="$pageAssets">
     <div class="mx-auto grid w-full max-w-[61.75rem] gap-group" data-account-device-sessions>
         <x-ui.button :href="route('account.security')" variant="back">
             {{ __('account-security.sessions.back') }}
@@ -35,6 +44,9 @@
                     </x-ui.button>
                 @endif
             </header>
+            @if ($sessionsPilot)
+                <div id="device-sessions-list-fallback" class="contents">
+            @endif
             @if ($sessions->isNotEmpty())
                 <ul class="account-session-list" role="list">
                     @foreach ($sessions as $device)
@@ -53,6 +65,11 @@
                 </ul>
             @else
                 <x-ui.text tone="muted" size="sm">{{ __('account-security.sessions.no_others') }}</x-ui.text>
+            @endif
+
+            @if ($sessionsPilot)
+                </div>
+                <div id="device-sessions-list-pilot" hidden></div>
             @endif
 
             @if ($sessions->hasPages() || $sessions->previousPageUrl())

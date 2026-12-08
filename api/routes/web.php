@@ -21,6 +21,10 @@ $mode = ApplicationMode::current();
 
 if ($mode->hasPublicPages()) {
     Route::view('/', 'pages.public.home.index')->name('public.home');
+
+    if (config('app.landing_pilot') === true) {
+        Route::view('/landing/pilot', 'pages.public.home.index', ['landingPilot' => true])->name('public.home.pilot');
+    }
 } else {
     Route::get('/', fn (Request $request) => redirect()->route($request->user() === null ? 'login' : 'dashboard'));
 }
@@ -104,6 +108,9 @@ Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->
     Route::put('/profile/photo', [AvatarController::class, 'update'])->middleware('throttle:auth-write')->name('avatar.update');
     Route::delete('/profile/photo', [AvatarController::class, 'destroy'])->middleware('throttle:auth-write')->name('avatar.destroy');
     Route::get('/preferences', [PreferencesController::class, 'edit'])->name('preferences.edit');
+    if (config('app.preferences_pilot') === true) {
+        Route::get('/preferences/pilot', [PreferencesController::class, 'edit'])->name('preferences.pilot');
+    }
     Route::put('/preferences', [PreferencesController::class, 'update'])->name('preferences.update');
     Route::delete('/preferences', [PreferencesController::class, 'reset'])->name('preferences.reset');
     // The verification screen can change appearance, but not read or change general account preferences.
@@ -122,14 +129,26 @@ Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->
     $deviceSessions = config('session.driver') === 'database';
 
     if ($totp || $passkeys || $deviceSessions || Features::enabled(Features::updatePasswords())) {
+        $securityMiddleware = $totp || $passkeys ? ['password.confirm'] : [];
+
         Route::get('/security', AuthenticationFactorsController::class)
-            ->middleware($totp || $passkeys ? ['password.confirm'] : [])
+            ->middleware($securityMiddleware)
             ->name('security');
+
+        if (config('app.security_overview_pilot') === true) {
+            Route::get('/security/pilot', AuthenticationFactorsController::class)
+                ->middleware($securityMiddleware)
+                ->name('security.pilot');
+        }
     }
 
     if ($deviceSessions) {
         Route::get('/security/sessions', [AccountSessionsController::class, 'index'])
             ->name('security.sessions');
+        if (config('app.sessions_pilot') === true) {
+            Route::get('/security/sessions/pilot', [AccountSessionsController::class, 'index'])
+                ->name('security.sessions.pilot');
+        }
         Route::get('/security/sessions/confirm', [AccountSessionsController::class, 'confirm'])
             ->middleware('password.confirm')->name('security.sessions.confirm');
         Route::delete('/security/sessions', [AccountSessionsController::class, 'destroy'])
@@ -178,5 +197,11 @@ Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->
         Route::get('/password', AuthScreenController::class)
             ->defaults('screen', 'update-password')
             ->name('password.edit');
+
+        if (config('app.account_password_pilot') === true) {
+            Route::get('/password/pilot', AuthScreenController::class)
+                ->defaults('screen', 'update-password')
+                ->name('password.pilot');
+        }
     }
 });
