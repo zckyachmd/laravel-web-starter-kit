@@ -81,8 +81,9 @@ describe('ProtectedLayout', () => {
             </ProtectedLayout>,
         );
 
-        await waitFor(() => expect(screen.getByRole('navigation', { name: 'Workspace navigation' })).toBeTruthy());
-        fireEvent.click(screen.getByRole('button', { name: 'Open workspace navigation' }));
+        // Navigation can render before the effect enables the native dialog trigger.
+        const drawerTrigger = await screen.findByRole('button', { name: 'Open workspace navigation' });
+        fireEvent.click(drawerTrigger);
         expect((screen.getByRole('dialog', { name: 'Workspace navigation' }) as HTMLDialogElement).open).toBe(true);
         const [event, resize] = addEventListener.mock.calls[0];
         expect(event).toBe('change');
