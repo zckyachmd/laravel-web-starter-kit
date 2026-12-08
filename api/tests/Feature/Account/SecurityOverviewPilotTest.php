@@ -27,8 +27,10 @@ class SecurityOverviewPilotTest extends TestCase
         $this->get('/account/security/pilot')->assertRedirectToRoute('login');
 
         $this->actingAs(User::factory()->make());
+        app()->setLocale('id');
 
-        $response = $this->get('/account/security/pilot?lang=id')->assertOk()
+        $response = $this->get('/account/security/pilot')->assertOk()
+            ->assertHeader('Content-Language', 'id')
             ->assertSee('data-security-overview-copy="security-copy-password-fallback"', false)
             ->assertSee(__('auth-screens.fields.password', [], 'id'))
             ->assertSee(route('account.password.edit'))
