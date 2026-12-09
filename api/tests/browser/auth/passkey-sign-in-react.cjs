@@ -3,17 +3,28 @@ const { mkdir } = require('node:fs/promises');
 const { join } = require('node:path');
 const { chromium } = require('playwright');
 
-const { PASSKEY_REACT_ORIGIN: react, PASSKEY_BLADE_ORIGIN: blade, PASSKEY_DISABLED_ORIGIN: disabled,
+const { PASSKEY_REACT_ORIGIN: react, PASSKEY_BLADE_ORIGIN: blade, PASSKEY_DISABLED_ORIGIN: disabled, PASSKEY_ENTRY_FAIL_ORIGIN: entryFail,
     AUTH_BROWSER_PASSWORD: password, PASSKEY_REVIEW_DIR: evidence } = process.env;
-for (const origin of [react, blade, disabled]) assert.match(origin ?? '', /^http:\/\/localhost:\d+$/);
+for (const origin of [react, blade, disabled, ...(entryFail ? [entryFail] : [])]) assert.match(origin ?? '', /^http:\/\/localhost:\d+$/);
 assert.ok(password && password.length >= 12);
 
-async function verify(browser, origin, mode, { enhanced, mobile = false, javascript = true, unsupported = false, wrongOrigin = false }) {
+async function verify(browser, origin, mode, { enhanced, mobile = false, javascript = true, unsupported = false, wrongOrigin = false, blockEntry = false, delayEntry = false, reducedMotion = false, readyOnly = false }) {
     const context = await browser.newContext({
         viewport: { width: mobile ? 320 : 1280, height: mobile ? 820 : 960 },
         colorScheme: mobile ? 'dark' : 'light', javaScriptEnabled: javascript,
+        reducedMotion: reducedMotion ? 'reduce' : 'no-preference',
     });
-    await context.route('**/*', (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    let interceptedEntry = false;
+    await context.route('**/*', async (route) => {
+        const url = new URL(route.request().url());
+        if (url.origin !== origin) return route.abort();
+        if (/\/passkey-sign-in(?:-[^/]+)?\.js$/.test(url.pathname)) {
+            interceptedEntry = true;
+            if (blockEntry) return route.abort();
+            if (delayEntry) await new Promise((resolve) => setTimeout(resolve, 200));
+        }
+        return route.continue();
+    });
     if (unsupported) await context.addInitScript(() => Object.defineProperty(window, 'PublicKeyCredential', { value: undefined }));
     const page = await context.newPage();
     page.setDefaultTimeout(12000);
@@ -34,7 +45,7 @@ async function verify(browser, origin, mode, { enhanced, mobile = false, javascr
 
     let cdp, authenticatorId;
     try {
-        if (javascript && !unsupported && !wrongOrigin) {
+        if (javascript && !unsupported && !wrongOrigin && !readyOnly) {
             cdp = await context.newCDPSession(page);
             await cdp.send('WebAuthn.enable');
             ({ authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', { options: {
@@ -64,8 +75,13 @@ async function verify(browser, origin, mode, { enhanced, mobile = false, javascr
         }
 
         await page.goto(origin + path);
-        if (enhanced && javascript) await target.waitFor();
-        else assert.equal(await target.isVisible(), false);
+        if (enhanced && javascript) {
+            await target.waitFor();
+            assert.equal(await page.locator('#passkey-sign-in-data').count(), 0);
+        } else {
+            assert.equal(await target.isVisible(), false);
+        }
+        if (blockEntry || delayEntry) assert.equal(interceptedEntry, true);
         assert.ok(await fallback.isVisible());
         assert.ok(await form.locator('input[name=_token]').inputValue());
         assert.equal(await start.count(), 1);
@@ -81,6 +97,11 @@ async function verify(browser, origin, mode, { enhanced, mobile = false, javascr
 
         await page.waitForFunction(() => !document.querySelector('[data-passkey-form] button').disabled);
         assert.equal(await failure.isVisible(), false);
+        if (readyOnly) {
+            await fallback.click();
+            await page.waitForURL(origin + '/login');
+            return;
+        }
         await shot('ready');
         await page.evaluate(() => {
             const credentials = navigator.credentials;
@@ -97,6 +118,10 @@ async function verify(browser, origin, mode, { enhanced, mobile = false, javascr
         await form.locator('[data-passkey-login-pending]').waitFor();
         assert.equal(await start.getAttribute('aria-busy'), 'true');
         assert.equal(await start.getAttribute('aria-disabled'), 'true');
+        if (reducedMotion) {
+            const spinner = form.locator('[data-passkey-login-pending] .ui-spinner');
+            assert.equal(await spinner.evaluate((node) => getComputedStyle(node).animationName), 'none');
+        }
         assert.match(await status.innerText(), mobile ? /Ikuti petunjuk/ : /Follow the/);
         await shot('waiting');
         await page.evaluate(() => window.cancelFixturePrompt());
@@ -109,6 +134,19 @@ async function verify(browser, origin, mode, { enhanced, mobile = false, javascr
         assert.equal(await start.getAttribute('aria-busy'), null);
         assert.equal(await status.innerText(), '');
         await shot('cancelled');
+        if (mode === 'blocked') {
+            await page.evaluate(() => {
+                const credentials = navigator.credentials;
+                const original = credentials.get;
+                credentials.get = () => {
+                    credentials.get = original;
+                    throw new DOMException('Synthetic prompt failure', 'UnknownError');
+                };
+            });
+            await start.press('Enter');
+            await failure.getByText('Could not use a passkey. Try again or use your password.', { exact: true }).waitFor();
+            assert.ok(await start.isEnabled());
+        }
         await start.press('Enter');
         await page.waitForURL(origin + '/dashboard');
     } finally {
@@ -122,7 +160,9 @@ async function verify(browser, origin, mode, { enhanced, mobile = false, javascr
     const browser = await chromium.launch({ executablePath: process.env.SELECT_CHROMIUM_PATH || undefined });
     try {
         await verify(browser, react, 'mobile', { enhanced: true, mobile: true });
-        await verify(browser, react, 'desktop', { enhanced: true });
+        await verify(browser, react, 'desktop', { enhanced: true, delayEntry: true, reducedMotion: true });
+        // An optional independent cache namespace permits a full extra ceremony without hitting the shared IP limit.
+        await verify(browser, entryFail ?? react, 'blocked', { enhanced: false, blockEntry: true, readyOnly: !entryFail });
         await verify(browser, blade, 'blade', { enhanced: false });
         await verify(browser, react, 'no-js', { enhanced: true, javascript: false });
         await verify(browser, react, 'unsupported', { enhanced: true, unsupported: true });
@@ -130,7 +170,7 @@ async function verify(browser, origin, mode, { enhanced, mobile = false, javascr
         const context = await browser.newContext();
         assert.equal((await context.request.get(disabled + '/login/passkey')).status(), 404);
         await context.close();
-        console.log('PASS native Chrome passkey login: EN/ID ready, explicit waiting, cancel + retry, virtual login, Blade/no-JS fallback, inactive feature and unsupported browser/origin.');
+        console.log('PASS native Chrome passkey login: EN/ID ready, explicit waiting, cancel + retry, virtual login, Blade/no-JS/failed module fallback, delayed entry, reduced motion, inactive feature and unsupported browser/origin.');
     } finally {
         await browser.close();
     }

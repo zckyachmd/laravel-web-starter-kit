@@ -3,9 +3,17 @@
     $error = $errors->first('password');
     $otherErrors = array_diff_key($errors->getMessages(), ['password' => true]);
     $reactIntro = config('app.auth_presentation_pilot') === true;
+    $page = [
+        'label' => __('auth-screens.fields.password'),
+        'submit' => __($copy.'.action'),
+        'error' => $error !== '' ? $error : null,
+        'language' => app()->getLocale() === 'id' ? 'id' : 'en',
+        'passkeyEnabled' => $passkeyConfirmation,
+    ];
 @endphp
 <x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" context="security"
-    :back-link="$backLink" :passkey-client="$passkeyConfirmation" :react-intro="$reactIntro" :react-fields="true">
+    :back-link="$backLink" :passkey-client="$passkeyConfirmation" :react-intro="$reactIntro">
+    @vite('resources/js/pages/auth/confirm-password.js')
     @if ($otherErrors !== [])
         <x-ui.alert variant="danger">
             <p>{{ __('auth-screens.messages.form_error') }}</p>
@@ -28,14 +36,15 @@
         @csrf
         <div class="contents" data-auth-confirm-password-fallback>
             <div class="auth-field">
-                <x-ui.label for="auth-password">{{ __('auth-screens.fields.password') }}</x-ui.label>
+                <x-ui.label for="auth-password">{{ $page['label'] }}</x-ui.label>
                 <x-ui.input id="auth-password" name="password" type="password" autocomplete="current-password" :error="$error" reveal required />
                 @if ($error)
                     <small id="auth-password-error" class="ui-field-error" role="alert">{{ $error }}</small>
                 @endif
             </div>
-            <x-ui.button type="submit" size="lg" class="w-full" :data-password-fallback="$passkeyConfirmation ? '' : null">{{ __($copy.'.action') }}</x-ui.button>
+            <x-ui.button type="submit" size="lg" class="w-full" :data-password-fallback="$passkeyConfirmation ? '' : null">{{ $page['submit'] }}</x-ui.button>
         </div>
         <div class="contents" data-auth-confirm-password-react hidden></div>
+        <script type="application/json" id="confirm-password-page-data">{!! \Illuminate\Support\Js::encode($page) !!}</script>
     </form>
 </x-layouts::auth>
