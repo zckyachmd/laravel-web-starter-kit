@@ -15,7 +15,7 @@ class LandingHeroBuild
             return null;
         }
 
-        $path = app()->bootstrapPath('cache/landing-hero.v1.json');
+        $path = app()->bootstrapPath('cache/landing-hero.v2.json');
         if (! is_file($path)) {
             return null;
         }
@@ -26,7 +26,7 @@ class LandingHeroBuild
         }
 
         $build = json_decode($json, associative: true);
-        if (! is_array($build) || ($build['version'] ?? null) !== 1
+        if (! is_array($build) || ($build['version'] ?? null) !== 2
             || ! is_string($build['manifest'] ?? null) || ! is_string($build['integrity'] ?? null)
             || ! is_string($build['public'] ?? null) || ! is_string($build['signIn'] ?? null)
             || ! hash_equals($build['integrity'], hash('sha256', $build['public']."\n".$build['signIn']))) {
@@ -51,10 +51,17 @@ class LandingHeroBuild
         $template = $page['signIn'] === null ? $build['public'] : $build['signIn'];
         preg_match_all('/__LANDING_[A-Z_]+__/', $template, $tokens);
         $found = $tokens[0];
-        $expected = array_keys($slots);
+        $expected = [...array_keys($slots), '__LANDING_BRAND__'];
         sort($found);
         sort($expected);
 
-        return $found === $expected ? strtr($template, $slots) : null;
+        if ($found !== $expected) {
+            return null;
+        }
+
+        // Only the existing server-owned logo/icon view supplies markup; localized data is escaped above.
+        $slots['__LANDING_BRAND__'] = view('layouts.public.components.brand-mark', ['size' => 72])->render();
+
+        return strtr($template, $slots);
     }
 }

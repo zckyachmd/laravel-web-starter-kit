@@ -124,19 +124,30 @@ class PublicLandingPilotTest extends TestCase
 
             $manifest = '{"fixture":true}';
             File::put(public_path('build/manifest.json'), $manifest);
-            $public = '<div class="public-hero__intro"><span>__LANDING_LABEL__</span><h1 id="landing-title">__LANDING_TITLE__</h1><p>__LANDING_DESCRIPTION__</p></div>';
-            $signIn = $public.'<a href="__LANDING_HREF__">__LANDING_ACTION__</a>';
+            $mark = '<div class="public-hero__artwork" aria-hidden="true"><div class="public-hero__emblem">__LANDING_BRAND__</div></div>';
+            $body = '<div class="public-hero__intro"><span>__LANDING_LABEL__</span><h1 id="landing-title">__LANDING_TITLE__</h1><p>__LANDING_DESCRIPTION__</p></div>';
+            $bodyStart = '<section class="public-hero" aria-labelledby="landing-title"><div class="public-hero__body" data-landing-hero-build="">';
+            $public = $bodyStart.$body.'</div>'.$mark.'</section>';
+            $signIn = $bodyStart.$body.'<a href="__LANDING_HREF__">__LANDING_ACTION__</a></div>'.$mark.'</section>';
             $build = [
-                'version' => 1, 'manifest' => hash('sha256', $manifest),
+                'version' => 2, 'manifest' => hash('sha256', $manifest),
                 'integrity' => hash('sha256', $public."\n".$signIn), 'public' => $public, 'signIn' => $signIn,
             ];
-            $artifact = $this->app->bootstrapPath('cache/landing-hero.v1.json');
+            $artifact = $this->app->bootstrapPath('cache/landing-hero.v2.json');
             File::put($artifact, json_encode($build, JSON_THROW_ON_ERROR));
 
-            $this->get('/')->assertOk()->assertHeader('X-Robots-Tag', 'noindex')
+            $built = $this->get('/')->assertOk()->assertHeader('X-Robots-Tag', 'noindex')
                 ->assertSee('data-landing-hero-build', false)
                 ->assertSee('A &amp; B &lt;/script&gt;', false)
                 ->assertDontSee('__LANDING_');
+            $this->assertMatchesRegularExpression('/class="public-hero__emblem"[^>]*>\s*<svg/', (string) $built->getContent());
+
+            config(['app.brand_logo' => 'configured-landing-mark.svg']);
+            $asset = asset('configured-landing-mark.svg');
+            $this->get('/')->assertOk()
+                ->assertSee('<img src="'.$asset.'" width="36" height="36" alt="">', false)
+                ->assertSee('<img src="'.$asset.'" width="72" height="72" alt="">', false);
+            config(['app.brand_logo' => null]);
 
             foreach (['app.landing_pilot', 'app.react_workspace'] as $flag) {
                 config([$flag => false]);
@@ -152,6 +163,7 @@ class PublicLandingPilotTest extends TestCase
             $missingSlot = str_replace('__LANDING_ACTION__', 'missing', $signIn);
             foreach ([
                 '[broken',
+                json_encode([...$build, 'version' => 1], JSON_THROW_ON_ERROR),
                 json_encode([...$build, 'manifest' => str_repeat('0', 64)], JSON_THROW_ON_ERROR),
                 json_encode([...$build, 'signIn' => $missingSlot], JSON_THROW_ON_ERROR),
                 json_encode([...$build, 'signIn' => $missingSlot, 'integrity' => hash('sha256', $public."\n".$missingSlot)], JSON_THROW_ON_ERROR),

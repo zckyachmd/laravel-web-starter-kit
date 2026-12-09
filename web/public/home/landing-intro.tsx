@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 
-type LandingPage = {
+export type LandingPage = {
     label: string;
     title: string;
     description: string;
