@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { JSDOM } from 'jsdom';
@@ -19,7 +19,7 @@ try {
     const [result] = Array.isArray(chunks) ? chunks : [chunks];
     const entry = result.output.find((chunk) => chunk.type === 'chunk' && chunk.isEntry);
     assert.ok(entry);
-    const { fixtures, buildLoginFixtures, buildLoginBridgeFixtures } = await import(pathToFileURL(join(output, entry.fileName)));
+    const { fixtures, buildLoginFixtures } = await import(pathToFileURL(join(output, entry.fileName)));
     for (const [state, html] of Object.entries(buildLoginFixtures())) {
         const { window } = new JSDOM(html);
         try {
@@ -56,27 +56,8 @@ try {
             window.close();
         }
     }
-    if (process.env.LOGIN_SSR_TEST_ARTIFACTS) {
-        for (const [name, html] of Object.entries(buildLoginBridgeFixtures())) {
-            const { window } = new JSDOM(html);
-            try {
-                const { document } = window;
-                // Verify the component output, not an artifact patched to look safe.
-                assert.equal(document.querySelector('[aria-controls="auth-password"], #auth-password-visibility'), null);
-                const description = document.querySelector('#auth-password').getAttribute('aria-describedby') ?? '';
-                assert.ok(!description.split(/\s+/).includes('auth-password-visibility'));
-                const root = document.createElement('div');
-                root.className = 'contents';
-                root.setAttribute('data-login-ssr-proof-body', '');
-                root.append(...document.body.childNodes);
-                await writeFile(join(process.env.LOGIN_SSR_TEST_ARTIFACTS, name + '.html'), root.outerHTML, { flag: 'wx' });
-            } finally {
-                window.close();
-            }
-        }
-    }
     console.log('Login build-time SSR: native form, locale, feature links and escaped validation passed.');
-    console.log('Fixture only: no Laravel slot binder, hydration, password-reveal behavior or document cutover.');
+    console.log('Static fixture check only. Run the Laravel Login SSR browser suite to exercise the opt-in pilot.');
 } finally {
     await rm(output, { recursive: true, force: true });
 }

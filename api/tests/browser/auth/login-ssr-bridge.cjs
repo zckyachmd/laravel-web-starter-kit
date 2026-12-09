@@ -1,4 +1,7 @@
 const assert = require('node:assert/strict');
+const { readFile, rename, writeFile } = require('node:fs/promises');
+const { join } = require('node:path');
+const { createHash } = require('node:crypto');
 const { chromium } = require('playwright');
 
 const [, , origin, enabled] = process.argv;
@@ -15,7 +18,7 @@ assert.ok(process.env.FIXTURE_PASSWORD);
             page.setDefaultTimeout(12_000);
             await context.route('**/*', (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
             try {
-                const body = page.locator('[data-login-ssr-proof-body]');
+                const body = page.locator('[data-login-ssr-body]');
                 const form = body.locator('form[action="/login"]');
                 const expectedLinks = enabled === 'true' ? ['/forgot-password', '/login/passkey', '/register'] : [];
                 const username = 'login-bridge-' + language;
@@ -36,7 +39,7 @@ assert.ok(process.env.FIXTURE_PASSWORD);
                 };
                 const assertBound = async (response) => {
                     assert.equal(response.status(), 200);
-                    assert.equal(response.headers()['x-login-ssr-proof'], 'bound');
+                    assert.equal(await body.count(), 1);
                     assert.match(response.headers()['cache-control'], /no-store/);
                     await form.waitFor();
                     assert.equal(await form.count(), 1);
@@ -121,11 +124,15 @@ assert.ok(process.env.FIXTURE_PASSWORD);
                 await password.press('Enter');
                 const dashboard = await landing;
                 assert.equal(dashboard.status(), 200);
-                assert.equal(dashboard.headers()['x-login-ssr-proof'], undefined);
+                assert.ok(!(await dashboard.text()).includes('data-login-ssr-body'));
                 console.log('Cached Laravel + build-time Login HTML, features ' + enabled + ': real JS-off/keyboard, errors and POST/419:', language);
             } finally {
                 await context.close();
             }
+        }
+        if (enabled === 'true') {
+            await checkFallbacks(browser);
+            await checkEnhancement(browser);
         }
     } finally {
         await browser.close();
@@ -134,3 +141,80 @@ assert.ok(process.env.FIXTURE_PASSWORD);
     console.error(String(error).replace(/\/reset-password\/[^\s"'?]+(?:\?[^\s"']+)?/g, '/reset-password/[redacted]'));
     process.exitCode = 1;
 });
+
+async function checkFallbacks(browser) {
+    const artifact = join(process.env.LARAVEL_STORAGE_PATH, 'app/private/login-ssr-pilot.json');
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const { request } = context;
+    const issued = await readFile(artifact, 'utf8');
+    const assertFallback = async (response) => {
+        assert.equal(response.status(), 200);
+        const html = await response.text();
+        assert.ok(!html.includes('data-login-ssr-body'));
+        assert.match(html, /name="_token" value="[^"]+"/);
+    };
+    const fallbackLogin = async () => assertFallback(await request.get(origin + '/login'));
+    try {
+        await assertFallback(await request.get(origin + '/register'));
+        const opening = await request.get(origin + '/login');
+        assert.match(await opening.text(), /data-login-ssr-body/);
+        // Native required-field validation is not a supported binder state.
+        const csrf = (await opening.text()).match(/name="_token" value="([^"]+)"/)?.[1];
+        assert.ok(csrf && csrf !== 'csrf-slot');
+        const invalid = await request.post(origin + '/login', { form: { _token: csrf, login: 'fixture' } });
+        await assertFallback(invalid);
+        assert.match(await invalid.text(), /id="auth-password-error"/);
+        await rename(artifact, artifact + '.saved');
+        await fallbackLogin();
+        await rename(artifact + '.saved', artifact);
+        await writeFile(artifact, 'malformed json');
+        await fallbackLogin();
+        const stale = JSON.parse(issued);
+        stale.manifest = 'stale-build';
+        await writeFile(artifact, JSON.stringify(stale));
+        await fallbackLogin();
+        const damaged = JSON.parse(issued);
+        damaged.templates.en.html = damaged.templates.en.html.replace('csrf-slot', 'bad');
+        await writeFile(artifact, JSON.stringify(damaged)); // Wrong template digest.
+        await fallbackLogin();
+        damaged.templates.en.sha256 = createHash('sha256').update(damaged.templates.en.html).digest('hex');
+        await writeFile(artifact, JSON.stringify(damaged)); // Structurally invalid despite a matching digest.
+        await fallbackLogin();
+        assert.equal((await request.get(origin + '/storage/login-ssr-pilot.json')).status(), 404);
+        console.log('Login SSR: non-Login route, unhandled password error, missing/malformed/stale/invalid artifact and public exposure guards passed.');
+    } finally {
+        await writeFile(artifact, issued);
+        await context.close();
+    }
+}
+
+async function checkEnhancement(browser) {
+    for (const blocked of [false, true]) {
+        const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+        try {
+            const page = await context.newPage();
+            await context.route('**/*', (route) => {
+                const url = new URL(route.request().url());
+                const entry = /^\/build\/assets\/entry-.*\.js$/.test(url.pathname);
+                return url.origin !== origin || (entry && blocked) ? route.abort() : route.continue();
+            });
+            const response = await page.goto(origin + '/login?lang=id');
+            assert.match(await response.text(), /data-login-ssr-body/);
+            assert.ok(!(await response.text()).includes('csrf-slot'));
+            assert.ok(!(await response.text()).includes('submit-slot'));
+            if (blocked) {
+                assert.equal(await page.locator('[data-login-ssr-body] form:visible').count(), 1);
+                assert.equal(await page.locator('button[aria-controls="auth-password"]').count(), 0);
+            } else {
+                await page.locator('[data-auth-entry="login"] form:visible').waitFor();
+                assert.equal(await page.locator('[data-login-ssr-body]').count(), 0);
+                await page.locator('#auth-password').focus();
+                await page.keyboard.press('F2');
+                assert.equal(await page.locator('#auth-password').getAttribute('type'), 'text');
+            }
+        } finally {
+            await context.close();
+        }
+    }
+    console.log('Login SSR: existing React enhancement and native no-bundle fallback passed.');
+}

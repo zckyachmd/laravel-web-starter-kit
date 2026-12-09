@@ -46,6 +46,9 @@
     @elseif ($reactVerifyEmail)
         <div class="contents" data-auth-verify-email-fallback>
     @endif
+    @if (isset($loginSsrBody))
+        {{ $loginSsrBody }}
+    @else
     @if ($reactChallenge)
         <div class="contents" data-auth-challenge-fallback>
     @endif
@@ -208,6 +211,8 @@
         </div>
         <div class="contents" data-password-recovery-navigation hidden></div>
         @include('pages.auth.components.password-recovery-handoff')
+    @endif
+
     @endif
 
     @if ($reactEntry)
