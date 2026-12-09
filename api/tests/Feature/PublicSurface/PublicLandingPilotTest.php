@@ -9,10 +9,10 @@ use Tests\TestCase;
 class PublicLandingPilotTest extends TestCase
 {
     #[DataProvider('deployments')]
-    public function test_landing_preview_is_opt_in_and_preserves_public_html(string $mode, string $flag, bool $available): void
+    public function test_canonical_landing_preserves_server_html_and_preview_is_opt_in(string $mode, string $flag, string $react, bool $available): void
     {
         $previous = $_ENV;
-        $_ENV = [...$_ENV, 'APP_MODE' => $mode, 'APP_LANDING_PILOT' => $flag];
+        $_ENV = [...$_ENV, 'APP_MODE' => $mode, 'APP_LANDING_PILOT' => $flag, 'APP_REACT_WORKSPACE' => $react];
 
         try {
             $this->refreshApplication();
@@ -29,10 +29,20 @@ class PublicLandingPilotTest extends TestCase
         if ($mode === 'internal') {
             $this->get('/')->assertRedirectToRoute('login');
         } else {
-            $this->get('/')->assertOk()
+            $landing = $this->get('/')->assertOk()
                 ->assertHeader('X-Robots-Tag', 'noindex')
-                ->assertSee('Selamat datang di Portable Example')
-                ->assertDontSee('landing-intro-pilot', false);
+                ->assertSee('<h1 id="landing-title">Selamat datang di Portable Example</h1>', false)
+                ->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+            if ($mode === 'hybrid') {
+                $landing->assertSee('href="'.route('login').'"', false);
+            } else {
+                $landing->assertDontSee('href="'.url('/login').'"', false);
+            }
+            if ($react === 'true') {
+                $landing->assertSee('data-react-landing-intro', false);
+            } else {
+                $landing->assertDontSee('data-react-landing-intro', false);
+            }
         }
 
         $response = $this->get('/landing/pilot');
@@ -48,9 +58,8 @@ class PublicLandingPilotTest extends TestCase
             ->assertHeader('Content-Language', 'id')
             ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
             ->assertSee('aria-labelledby="landing-title"', false)
-            ->assertSee('id="landing-intro-fallback"', false)
-            ->assertSee('<h1 id="landing-title">Selamat datang di Portable Example</h1>', false)
-            ->assertSee('id="landing-intro-pilot" hidden', false);
+            ->assertSee('data-react-landing-intro', false)
+            ->assertSee('<h1 id="landing-title">Selamat datang di Portable Example</h1>', false);
 
         if ($mode === 'hybrid') {
             $response->assertSee('href="'.route('login').'"', false);
@@ -59,15 +68,15 @@ class PublicLandingPilotTest extends TestCase
         }
     }
 
-    /** @return array<string, array{string, string, bool}> */
+    /** @return array<string, array{string, string, string, bool}> */
     public static function deployments(): array
     {
         return [
-            'hybrid off' => ['hybrid', 'false', false],
-            'hybrid on' => ['hybrid', 'true', true],
-            'public on' => ['public', 'true', true],
-            'public off' => ['public', 'false', false],
-            'internal on' => ['internal', 'true', false],
+            'hybrid off' => ['hybrid', 'false', 'true', false],
+            'hybrid on' => ['hybrid', 'true', 'false', true],
+            'public on' => ['public', 'true', 'true', true],
+            'public off' => ['public', 'false', 'false', false],
+            'internal on' => ['internal', 'true', 'true', false],
         ];
     }
 }

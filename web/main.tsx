@@ -22,7 +22,7 @@ if (profileEditFields.length) {
         .catch(() => { /* Keep the native edit fields if the React module cannot load. */ });
 }
 
-const landingIntro = document.getElementById('landing-intro-pilot');
+const landingIntro = document.querySelector<HTMLElement>('[data-react-landing-intro]');
 
 if (landingIntro) {
     void import('./public/home/landing-intro')

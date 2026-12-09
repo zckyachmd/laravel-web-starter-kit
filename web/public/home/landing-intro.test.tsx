@@ -2,47 +2,41 @@ import { act } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { mountLandingIntro } from './landing-intro';
 
-test('enhances the localized landing intro without touching the sign-in link or focus', async () => {
+test('hydrates the localized server nodes in place without touching the sign-in link or focus', async () => {
     const container = document.createElement('div');
     container.innerHTML = `
         <section aria-labelledby="landing-title">
-            <div id="landing-intro-fallback">
-                <span class="public-hero__label"><span aria-hidden="true"></span>Beranda</span>
-                <h1 id="landing-title">Selamat datang di A &amp; B</h1>
-                <p>Deskripsi lokal</p>
-            </div>
-            <div id="landing-intro-pilot" hidden></div>
+            <div class="public-hero__intro" data-react-landing-intro><span class="public-hero__label"><span aria-hidden="true"></span>Beranda</span><h1 id="landing-title">Selamat datang di A &amp; B</h1><p>Deskripsi lokal</p></div>
             <a href="/login">Masuk</a>
         </section>`;
     document.body.append(container);
+    let react: ReturnType<typeof mountLandingIntro>;
 
     try {
         const link = container.querySelector('a')!;
-        const root = container.querySelector<HTMLElement>('#landing-intro-pilot')!;
+        const root = container.querySelector<HTMLElement>('[data-react-landing-intro]')!;
+        const serverNodes = [...root.children];
         link.focus();
 
-        await act(async () => { mountLandingIntro(root); });
+        await act(async () => { react = mountLandingIntro(root); });
 
-        expect(root.hidden).toBe(false);
-        expect(container.querySelector('#landing-intro-fallback')).toBeNull();
+        expect(root.hasAttribute('data-react-ready')).toBe(true);
         expect(container.querySelectorAll('#landing-title')).toHaveLength(1);
-        expect(root.querySelector('#landing-title')?.textContent).toBe('Selamat datang di A & B');
-        expect(root.querySelector('p')?.textContent).toBe('Deskripsi lokal');
-        expect(root.querySelector('.public-hero__label')?.textContent).toBe('Beranda');
+        expect(root.querySelector('h1')?.textContent).toBe('Selamat datang di A & B');
+        serverNodes.forEach((node, index) => expect(root.children[index]).toBe(node));
         expect(container.querySelector('a')).toBe(link);
         expect(document.activeElement).toBe(link);
     } finally {
+        await act(async () => react?.unmount());
         container.remove();
     }
 });
 
-test('keeps Blade content visible when the mount source is incomplete', () => {
-    const container = document.createElement('div');
-    container.innerHTML = '<div id="landing-intro-fallback"><h1 id="landing-title">Welcome</h1></div><div hidden></div>';
-    const root = container.lastElementChild as HTMLElement;
+test('leaves incomplete server markup untouched', () => {
+    const root = document.createElement('div');
+    root.innerHTML = '<h1 id="landing-title">Welcome</h1>';
+    const heading = root.firstElementChild;
 
-    mountLandingIntro(root);
-
-    expect(root.hidden).toBe(true);
-    expect(container.firstElementChild?.textContent).toBe('Welcome');
+    expect(mountLandingIntro(root)).toBeUndefined();
+    expect(root.firstElementChild).toBe(heading);
 });
