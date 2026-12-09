@@ -37,16 +37,21 @@ class PrerenderedMaintenanceTest extends TestCase
             $this->assertDirectoryDoesNotExist($fixture.'/bootstrap');
             $this->assertDirectoryDoesNotExist($fixture.'/public/build');
 
-            $listener = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
-            $this->assertIsResource($listener, $error);
-            $address = stream_socket_get_name($listener, false);
-            fclose($listener);
-            $this->assertIsString($address);
-
-            $server = new Process([PHP_BINARY, '-S', $address, '-t', 'public'], $fixture);
+            $address = null;
+            $server = new Process([PHP_BINARY, '-S', '127.0.0.1:0', '-t', 'public'], $fixture);
             $server->setTimeout(5);
             $server->start();
-            $this->assertTrue($server->waitUntil(fn (string $type, string $output): bool => str_contains($output, 'Development Server (http://'.$address.') started')));
+            $ready = $server->waitUntil(function (string $type, string $output) use (&$address): bool {
+                if (preg_match('/Development Server \(http:\/\/(127\.0\.0\.1:\d+)\) started/', $output, $match) !== 1) {
+                    return false;
+                }
+
+                $address = $match[1];
+
+                return true;
+            });
+            $this->assertTrue($ready);
+            $this->assertIsString($address);
 
             $context = stream_context_create(['http' => ['ignore_errors' => true, 'header' => 'Accept: text/html', 'timeout' => 5]]);
             $html = file_get_contents('http://'.$address.'/maintenance-probe', context: $context);
