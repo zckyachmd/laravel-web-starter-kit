@@ -13,6 +13,8 @@ Adopt [shadcn/ui Select (Base UI)](https://ui.shadcn.com/docs/components/base/se
 
 The public landing at `/` keeps Laravel-rendered HTML in `public` and `hybrid`. With `APP_REACT_WORKSPACE=true`, React hydrates the localized hero body and its native sign-in link in place. Laravel still supplies the initial HTML, metadata, artwork, and a single sign-in destination shared by the hero and document header. Disabling the flag rolls the canonical route back to Blade-only, and disabling JavaScript still leaves the complete page. `APP_LANDING_PILOT=true` separately enables the noindex comparison URL `/landing/pilot` in modes with public pages. Use it with `APP_REACT_WORKSPACE=false` to verify React hydration without enabling it on the canonical URL. The pilot is disabled by default and is never available in internal mode. This slice does not enable search indexing or change internal-mode redirects.
 
+The React workspace handles unexpected route render, loader, and chunk failures without displaying internal diagnostics. Its recovery actions make native requests, so server routing, authorization, and direct HTTP error statuses still apply. Expected API states remain page-owned.
+
 ## Blade
 
 | What owns it? | Where it lives |

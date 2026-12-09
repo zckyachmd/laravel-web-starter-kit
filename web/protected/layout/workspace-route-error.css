@@ -1,0 +1,58 @@
+.app-shell-content:has(> .workspace-route-error),
+.workspace-route-error-page {
+    align-content: safe center;
+    justify-items: center;
+}
+
+.workspace-route-error-page {
+    display: grid;
+    min-block-size: 100svh;
+    padding: var(--space-section) var(--space-page-inline);
+}
+
+.ds-state.workspace-route-error {
+    inline-size: 100%;
+    max-inline-size: 26rem;
+    gap: calc(var(--space-group) * .75);
+    padding: var(--space-panel);
+    border-color: light-dark(var(--border), transparent);
+    background: var(--elevated);
+}
+
+.workspace-route-error .workspace-route-error__badge {
+    inline-size: 2.5rem;
+    min-block-size: 2.5rem;
+    border: 0;
+    color: var(--muted-foreground);
+    font-size: var(--type-support-size);
+    font-weight: var(--type-label-weight);
+    font-variant-numeric: tabular-nums;
+    background: color-mix(in oklab, var(--foreground) 7%, var(--elevated));
+}
+
+/* Let translations wrap naturally while keeping a short, readable copy measure. */
+.workspace-route-error .ds-state__copy { max-inline-size: 34ch; }
+.workspace-route-error__heading { text-wrap: balance; }
+
+/* Only the non-interactive announcement target receives programmatic focus. */
+.workspace-route-error__heading:focus { outline: none; }
+
+@media (width <= 22rem) {
+    .workspace-route-error__actions { inline-size: min(100%, 13rem); }
+
+    .workspace-route-error__actions > :is(button, a) {
+        flex: 1 1 100%;
+        white-space: normal;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .workspace-route-error {
+        animation: workspace-route-error-enter var(--motion-normal) var(--ease-enter-token) both;
+    }
+}
+
+@keyframes workspace-route-error-enter {
+    from { opacity: .65; transform: translateY(.25rem); }
+    to { opacity: 1; transform: none; }
+}
