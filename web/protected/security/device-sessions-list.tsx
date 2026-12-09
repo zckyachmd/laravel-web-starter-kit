@@ -8,7 +8,7 @@ type SessionRow = {
 };
 type SessionList = { rows: SessionRow[] } | { empty: string };
 
-export function DeviceSessionsList({ data }: { data: SessionList }) {
+export function DeviceSessionsList({ data, showActions = true }: { data: SessionList; showActions?: boolean }) {
     if ('empty' in data) {
         return <p className="ui-text ui-text--sm ui-text--muted">{data.empty}</p>;
     }
@@ -27,9 +27,9 @@ export function DeviceSessionsList({ data }: { data: SessionList }) {
                         <h3 className="ui-heading ui-heading--label">{device}</h3>
                         <p className="ui-text ui-text--sm ui-text--muted">{active}</p>
                     </div>
-                    <a className="ui-button ui-button--ghost ui-button--lg" href={action.href} aria-label={action.label}>
+                    {showActions && <a className="ui-button ui-button--ghost ui-button--lg" href={action.href} aria-label={action.label}>
                         {action.name}
-                    </a>
+                    </a>}
                 </li>
             ))}
         </ul>

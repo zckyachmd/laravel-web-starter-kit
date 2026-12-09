@@ -21,7 +21,7 @@ const copy = {
         title: 'Device sessions', description: 'See the browsers that are still signed in to your account.', back: 'Back to security', current: 'This device',
         stay: 'You will stay signed in on this device.', others: 'Other devices', endOthers: 'Sign out other devices', endOne: 'Sign out',
         endNamed: 'Sign out :device', active: 'Last active :time', empty: 'No other active devices.', pages: 'Device session pages',
-        prev: 'Previous', next: 'Next', hint: 'Device names are estimated from browser information.', confirm: 'Sign out devices?',
+        preview: 'Read-only preview. These are sample devices.', prev: 'Previous', next: 'Next', hint: 'Device names are estimated from browser information.', confirm: 'Sign out devices?',
         confirmOne: 'This device will need to sign in again. You will stay signed in here.',
         confirmOthers: 'Your other devices will need to sign in again. You will stay signed in here.',
         cancel: 'Cancel', loading: 'Loading device sessions…', failed: 'Could not load device sessions.', retry: 'Try again',
@@ -32,7 +32,7 @@ const copy = {
         title: 'Sesi perangkat', description: 'Lihat browser yang masih masuk ke akunmu.', back: 'Kembali ke keamanan', current: 'Perangkat ini',
         stay: 'Sesi yang ini tidak akan ikut keluar.', others: 'Perangkat lain', endOthers: 'Keluarkan sesi lain', endOne: 'Keluarkan',
         endNamed: 'Keluarkan :device', active: 'Terakhir aktif :time', empty: 'Tidak ada perangkat aktif lainnya.', pages: 'Halaman sesi perangkat',
-        prev: 'Sebelumnya', next: 'Berikutnya', hint: 'Nama perangkat hanya perkiraan dari informasi browser.', confirm: 'Keluarkan perangkat?',
+        preview: 'Pratinjau hanya baca. Perangkat ini hanya contoh.', prev: 'Sebelumnya', next: 'Berikutnya', hint: 'Nama perangkat hanya perkiraan dari informasi browser.', confirm: 'Keluarkan perangkat?',
         confirmOne: 'Perangkat yang dipilih harus masuk lagi. Kamu akan tetap masuk di sini.',
         confirmOthers: 'Perangkat lain harus masuk lagi. Kamu akan tetap masuk di sini.',
         cancel: 'Batal', loading: 'Memuat sesi perangkat…', failed: 'Sesi perangkat belum bisa dimuat.', retry: 'Coba lagi',
@@ -43,11 +43,12 @@ const copy = {
 
 export function SessionsPage({ language }: { language: Language }) {
     const location = useLocation();
+    const readOnly = document.getElementById('workspace-app')?.hasAttribute('data-security-sessions-preview') ?? false;
     return <SessionsScreen key={location.pathname + location.search} language={language}
-        confirming={location.pathname.endsWith('/confirm')} search={location.search} />;
+        confirming={!readOnly && location.pathname.endsWith('/confirm')} search={location.search} readOnly={readOnly} />;
 }
 
-function SessionsScreen({ language, confirming, search }: { language: Language; confirming: boolean; search: string }) {
+function SessionsScreen({ language, confirming, search, readOnly }: { language: Language; confirming: boolean; search: string; readOnly: boolean }) {
     const t = copy[language];
     const navigate = useNavigate();
     const [data, setData] = useState<Sessions>();
@@ -96,7 +97,7 @@ function SessionsScreen({ language, confirming, search }: { language: Language; 
 
     async function revoke(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (pending || (reference === null && scope !== 'others')) return;
+        if (readOnly || pending || (reference === null && scope !== 'others')) return;
         setPending(true);
         setMutationFailed(false);
         const body: RevokeBody = reference === null ? { scope: 'others', confirmed: true } : { session_reference: reference, confirmed: true };
@@ -130,7 +131,7 @@ function SessionsScreen({ language, confirming, search }: { language: Language; 
             </Link>
             <header className="grid gap-field">
                 <h1 className="ui-heading ui-heading--display">{t.title}</h1>
-                <p className="ui-text ui-text--base ui-text--muted">{t.description}</p>
+                <p className="ui-text ui-text--base ui-text--muted">{readOnly ? t.preview : t.description}</p>
             </header>
             {!data ? <div className="ds-card grid gap-action">
                 <p role={status === 'loading' ? 'status' : 'alert'}>{status === 'loading' ? t.loading : status === 'missing' ? t.missing : t.failed}</p>
@@ -150,9 +151,9 @@ function SessionsScreen({ language, confirming, search }: { language: Language; 
                 <section className="ds-card" aria-labelledby="other-devices-title">
                     <header className="account-session-header">
                         <h2 id="other-devices-title" className="ui-heading ui-heading--subsection">{t.others}</h2>
-                        {data.has_others && <Link reloadDocument to={path + '/confirm?scope=others'} className="ui-button ui-button--outline ui-button--lg">{t.endOthers}</Link>}
+                        {!readOnly && data.has_others && <Link reloadDocument to={path + '/confirm?scope=others'} className="ui-button ui-button--outline ui-button--lg">{t.endOthers}</Link>}
                     </header>
-                    <DeviceSessionsList data={data.sessions.length ? { rows: data.sessions.map((device) => ({
+                    <DeviceSessionsList showActions={!readOnly} data={data.sessions.length ? { rows: data.sessions.map((device) => ({
                         device: device.device,
                         active: t.active.replace(':time', () => device.active_at),
                         action: { href: path + '/confirm?' + new URLSearchParams({ session: device.reference }), label: t.endNamed.replace(':device', () => device.device), name: t.endOne },
