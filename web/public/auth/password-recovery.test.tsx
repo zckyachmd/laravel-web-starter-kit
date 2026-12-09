@@ -1,6 +1,6 @@
 import { act } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
-import { mountRecoveryControls } from './password-recovery';
+import { mountRecoveryBody, mountRecoveryControls } from './password-recovery';
 
 const data = {
     screen: 'reset-password',
@@ -91,4 +91,54 @@ it('leaves the native form for a bad payload or the wrong screen', () => {
         expect(target.hidden).toBe(true);
         expect(fallback.isConnected).toBe(true);
     }
+});
+
+function setupBody(screen: 'forgot-sent' | 'reset-invalid' | 'reset-password', body: Record<string, unknown>) {
+    document.body.innerHTML = '<div id="fallback"><div role="alert">Blade feedback</div></div><div id="body" hidden></div>'
+        + '<div id="links-fallback"><a href="/login">Native back</a></div><div id="links" hidden></div>'
+        + '<script type="application/json"></script>';
+    const root = document.querySelector<HTMLElement>('#body')!;
+    const fallback = document.querySelector<HTMLElement>('#fallback')!;
+    const links = document.querySelector<HTMLElement>('#links')!;
+    const linksFallback = document.querySelector<HTMLElement>('#links-fallback')!;
+    const script = document.querySelector<HTMLScriptElement>('script')!;
+    script.textContent = JSON.stringify({ screen, body: {
+        status: null, message: null, errors: [], errorHeading: 'Check the form', request: null, back: null, ...body,
+    } });
+    const render = () => act(() => mountRecoveryBody(root, fallback, links, linksFallback, script));
+    return { root, fallback, links, linksFallback, render };
+}
+
+it('shows server sent feedback once and keeps a native same-origin back link', () => {
+    const { root, fallback, links, render } = setupBody('forgot-sent', {
+        message: 'Check your spam folder.', back: { url: '/login', label: 'Back to sign in' },
+    });
+    render();
+    expect(fallback.isConnected).toBe(false);
+    expect(root.querySelector('[role=status]')?.textContent).toBe('Check your spam folder.');
+    expect(document.querySelectorAll('[role=status]')).toHaveLength(1);
+    expect(links.querySelector('a')?.getAttribute('href')).toBe('/login');
+});
+
+it('offers a new link on an invalid reset and leaves focus/native copy for an unsafe handoff', () => {
+    const unsafe = setupBody('reset-invalid', { request: { url: 'https://example.test/forgot-password', label: 'Try again' } });
+    unsafe.render();
+    expect(unsafe.fallback.isConnected).toBe(true);
+    expect(unsafe.root.hidden).toBe(true);
+
+    const safe = setupBody('reset-invalid', { request: { url: '/forgot-password', label: 'Request a new link' } });
+    const active = safe.linksFallback.querySelector('a')!;
+    active.focus();
+    safe.render();
+    expect(document.activeElement).toBe(active);
+    active.blur();
+    safe.render();
+    expect(safe.links.querySelector('a')?.getAttribute('href')).toBe('/forgot-password');
+});
+
+it('replaces native form-wide feedback with one alert without discarding native form state', () => {
+    const { root, render } = setupBody('reset-password', { errors: ['Try again'] });
+    render();
+    expect(document.querySelectorAll('[role=alert]')).toHaveLength(1);
+    expect(root.querySelector('li')?.textContent).toBe('Try again');
 });

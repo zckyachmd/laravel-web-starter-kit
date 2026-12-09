@@ -40,6 +40,9 @@
         <div class="contents" data-auth-entry-fallback>
     @endif
 
+    @if ($reactPasswordRecovery)
+        <div class="contents" data-password-recovery-feedback-fallback>
+    @endif
     @isset($status)
         @if ($screen === 'verify-email' && isset($message))
             <x-ui.alert>{{ $status }} {{ __('auth-screens.messages.'.$message) }}</x-ui.alert>
@@ -64,6 +67,11 @@
     @endisset
     @if (isset($message) && ($screen !== 'verify-email' || ! isset($status)))
         <x-ui.alert>{{ __('auth-screens.messages.'.$message) }}</x-ui.alert>
+    @endif
+
+    @if ($reactPasswordRecovery)
+        </div>
+        <div class="contents" data-password-recovery-body hidden></div>
     @endif
 
     @if ($canConfirmWithPasskey)
@@ -119,7 +127,7 @@
 
         @if ($reactPasswordRecovery)
             </div>
-            @include('pages.auth.components.password-recovery-handoff')
+            <div class="contents" data-password-recovery-controls="{{ $screen }}" hidden></div>
         @elseif ($reactChallenge)
             </div>
             @include('pages.auth.components.challenge-handoff')
@@ -130,6 +138,10 @@
         @else
             </div>
         @endif
+    @endif
+
+    @if ($reactPasswordRecovery)
+        <div class="contents" data-password-recovery-navigation-fallback>
     @endif
 
     @isset($recoveryLink)
@@ -185,6 +197,12 @@
             <a class="auth-link" href="{{ $navigation['url'] }}">{{ $navigation['label'] }}</a>
         </div>
     @endif
+    @if ($reactPasswordRecovery)
+        </div>
+        <div class="contents" data-password-recovery-navigation hidden></div>
+        @include('pages.auth.components.password-recovery-handoff')
+    @endif
+
     @if ($reactEntry)
         </div>
         @include('pages.auth.components.entry-handoff')
