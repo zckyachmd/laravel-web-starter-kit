@@ -51,11 +51,7 @@ class PreferencesController
 
     public function update(Request $request): RedirectResponse
     {
-        $values = $request->validate($this->rules(), [
-            'appearance.in' => __('account.preferences.invalid_appearance'),
-            'locale.in' => __('account.preferences.invalid_locale'),
-            'timezone.in' => __('account.preferences.invalid_timezone'),
-        ]);
+        $values = $request->validate($this->rules(), $this->validationMessages());
 
         $this->save($this->account($request), $values);
 
@@ -70,7 +66,7 @@ class PreferencesController
             $input = Validator::make(['preferences' => $request->json()->all()], [
                 'preferences' => ['array:appearance,locale,timezone'],
             ])->validate()['preferences'];
-            $values = Validator::make($input, $this->rules())->validate();
+            $values = Validator::make($input, $this->rules(), $this->validationMessages())->validate();
         } catch (ValidationException $error) {
             return response()->json(['code' => 'validation_failed', 'errors' => $error->errors()], 422);
         }
@@ -105,6 +101,16 @@ class PreferencesController
         $this->save($this->account($request), $values);
 
         return response()->noContent();
+    }
+
+    /** @return array<string, string> */
+    private function validationMessages(): array
+    {
+        return [
+            'appearance.in' => __('account.preferences.invalid_appearance'),
+            'locale.in' => __('account.preferences.invalid_locale'),
+            'timezone.in' => __('account.preferences.invalid_timezone'),
+        ];
     }
 
     /** @param array<string, string|null> $values */
