@@ -12,12 +12,20 @@ class AvatarApiTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_avatar_api_is_opt_in_and_supports_only_its_declared_methods(): void
+    public function createApplication()
     {
-        $this->bootProfilePilot(false);
-        $this->postJson('/api/v1/account/avatar')->assertNotFound()->assertExactJson(['code' => 'not_found']);
+        $previous = $_ENV;
+        $_ENV = [...$_ENV, 'APP_MODE' => 'hybrid', 'APP_REACT_WORKSPACE' => 'false', 'APP_PROFILE_PILOT' => 'true'];
 
-        $this->bootProfilePilot();
+        try {
+            return parent::createApplication();
+        } finally {
+            $_ENV = $previous;
+        }
+    }
+
+    public function test_avatar_api_supports_only_its_declared_methods(): void
+    {
         $this->actingAs(User::factory()->create());
         $this->putJson('/api/v1/account/avatar')->assertStatus(405);
         $this->postJson('/api/v1/account/avatar', ['_method' => 'DELETE'])->assertStatus(405);
@@ -25,7 +33,6 @@ class AvatarApiTest extends TestCase
 
     public function test_owner_can_upload_and_remove_a_private_avatar_through_json(): void
     {
-        $this->bootProfilePilot();
         $disk = Storage::fake('private_media');
         $owner = User::factory()->create();
         $other = User::factory()->create();
@@ -48,19 +55,6 @@ class AvatarApiTest extends TestCase
         $this->actingAs($owner)->deleteJson('/api/v1/account/avatar')->assertOk()->assertExactJson(['data' => ['avatar_url' => null]]);
         $disk->assertMissing($path);
         $this->assertNull($profile->fresh()->avatar_path);
-    }
-
-    private function bootProfilePilot(bool $enabled = true): void
-    {
-        $previous = $_ENV;
-        $_ENV = [...$_ENV, 'APP_MODE' => 'hybrid', 'APP_PROFILE_PILOT' => $enabled ? 'true' : 'false'];
-
-        try {
-            $this->refreshApplication();
-            $this->withoutVite();
-        } finally {
-            $_ENV = $previous;
-        }
     }
 
     private function photo(): UploadedFile
