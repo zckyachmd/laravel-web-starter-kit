@@ -1,10 +1,11 @@
 const assert = require('node:assert/strict');
 const { mkdirSync } = require('node:fs');
+const { readFile } = require('node:fs/promises');
 const { join } = require('node:path');
 const { chromium } = require('playwright');
 
 const { LANDING_HYBRID: hybrid, LANDING_PUBLIC: publicOnly, LANDING_INTERNAL: internal,
-    LANDING_ROLLBACK: rollback, LANDING_CAPTURE_DIR: captures, LANDING_FIXTURE_PASSWORD: password } = process.env;
+    LANDING_ROLLBACK: rollback, LANDING_CAPTURE_DIR: captures, LANDING_SSR_TEST_DOCS: serverRendered, LANDING_FIXTURE_PASSWORD: password } = process.env;
 
 for (const origin of [hybrid, publicOnly, internal, rollback]) assert.match(origin ?? '', /^http:\/\/localhost:\d+$/);
 assert.ok(password?.length >= 12);
@@ -149,6 +150,43 @@ async function verify() {
         await nativeFallback.page.locator('.public-hero a').press('Enter');
         await nativeFallback.page.waitForURL(rollback + '/login');
         await nativeFallback.context.close();
+
+        // Optional: exercise the React-built fragment in the original Laravel shell, never in production.
+        if (serverRendered) {
+            for (const [mode, origin, options, lang, theme] of [
+                ['hybrid', hybrid, desktopLight, 'en', 'light'],
+                ['public', publicOnly, device, 'id', 'dark'],
+            ]) {
+                const useLanding = async (bridged) => {
+                    const browserSession = await session(origin, { ...options, javaScriptEnabled: false });
+                    try {
+                        const { context, page } = browserSession;
+                        await appearance(context, origin, theme);
+                        if (bridged) {
+                            const html = await readFile(join(serverRendered, mode + '.html'), 'utf8');
+                            await page.route(origin + '/', async route => {
+                                const original = await route.fetch({ maxRedirects: 0 });
+                                await route.fulfill({ response: original, body: html });
+                            });
+                        }
+                        await verifyLanding(page, origin, { lang, theme, react: false, hasCTA: mode === 'hybrid' });
+                        await page.evaluate(() => document.fonts.ready);
+                        const screenshot = await page.screenshot({ animations: 'disabled' });
+                        if (mode === 'hybrid') {
+                            await page.locator('.public-hero a').press('Enter');
+                            await page.waitForURL(origin + '/login');
+                        }
+                        return screenshot;
+                    } finally {
+                        await browserSession.context.close();
+                    }
+                };
+                const native = await useLanding(false);
+                const built = await useLanding(true);
+                assert.equal(built.equals(native), true, mode + ': React static hero must render identically without JavaScript');
+            }
+            console.log('PASS: React build-time hero in the Laravel shell, JavaScript off, pixel-exact hybrid/public initial render and native CTA.');
+        }
 
         const closed = await session(internal, device);
         await closed.page.goto(internal);

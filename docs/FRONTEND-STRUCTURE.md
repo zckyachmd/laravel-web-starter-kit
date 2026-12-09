@@ -13,6 +13,8 @@ Adopt [shadcn/ui Select (Base UI)](https://ui.shadcn.com/docs/components/base/se
 
 The public landing at `/` keeps Laravel-rendered HTML in `public` and `hybrid`. With `APP_REACT_WORKSPACE=true`, React hydrates the localized hero body and its native sign-in link in place. Laravel still supplies the initial HTML, metadata, artwork, and a single sign-in destination shared by the hero and document header. Disabling the flag rolls the canonical route back to Blade-only, and disabling JavaScript still leaves the complete page. `APP_LANDING_PILOT=true` separately enables the noindex comparison URL `/landing/pilot` in modes with public pages. Use it with `APP_REACT_WORKSPACE=false` to verify React hydration without enabling it on the canonical URL. The pilot is disabled by default and is never available in internal mode. This slice does not enable search indexing or change internal-mode redirects.
 
+Run `node web/scripts/check-landing-hero-ssr.mjs` to prove the same React hero can render at build time without Laravel. With the disposable landing browser fixture running, also pass its `LANDING_HYBRID`, `LANDING_PUBLIC`, and `LANDING_INTERNAL` loopback URLs to verify the real presenter's markup and mode/noindex fences. For the optional browser comparison, set `LANDING_SSR_TEST_DOCS` to the same empty temporary directory for this check and `api/tests/browser/public-surface/landing-hydration.cjs`. The fixture substitutes only the hero in the browser test; production initial HTML still uses Blade.
+
 ## Blade
 
 | What owns it? | Where it lives |

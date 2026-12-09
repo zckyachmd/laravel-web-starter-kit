@@ -10,11 +10,7 @@ type LandingPage = {
 
 const signInClass = 'ui-button ui-button--primary ui-button--lg';
 
-function LandingHero({ copy, element }: { copy: LandingPage; element: HTMLElement }) {
-    useEffect(() => {
-        element.setAttribute('data-react-ready', '');
-    }, [element]);
-
+export function LandingHero({ copy }: { copy: LandingPage }) {
     return <>
         <div className="public-hero__intro">
             <span className="public-hero__label"><span aria-hidden="true" />{copy.label}</span>
@@ -23,6 +19,14 @@ function LandingHero({ copy, element }: { copy: LandingPage; element: HTMLElemen
         </div>
         {copy.signIn && <a className={signInClass} href={copy.signIn.href}>{copy.signIn.label}</a>}
     </>;
+}
+
+function HydratedLandingHero({ copy, element }: { copy: LandingPage; element: HTMLElement }) {
+    useEffect(() => {
+        element.setAttribute('data-react-ready', '');
+    }, [element]);
+
+    return <LandingHero copy={copy} />;
 }
 
 function isText(value: unknown): value is string {
@@ -68,5 +72,5 @@ export function mountLandingIntro(element: HTMLElement) {
         || (copy.signIn && (!link?.matches('a') || link.getAttribute('href') !== copy.signIn.href
             || link.className !== signInClass || link.textContent !== copy.signIn.label))) return;
 
-    return hydrateRoot(element, <LandingHero copy={copy} element={element} />);
+    return hydrateRoot(element, <HydratedLandingHero copy={copy} element={element} />);
 }
