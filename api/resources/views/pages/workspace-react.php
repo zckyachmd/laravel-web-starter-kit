@@ -26,8 +26,9 @@ $securityNotice = $securityOverview && in_array(session('status'), [
     ? session('status')
     : null;
 
+$workspaceAssetsUnavailable ??= false;
 $workspaceAssetTags = '';
-if (! ($workspaceAssetsUnavailable ?? false)) {
+if (! $workspaceAssetsUnavailable) {
     try {
         $vite = app(Vite::class);
         if ($sessionsPage || $securityOverview || $factorConfirmation || $recoveryPage || $authenticatorSetup || $passkeySetup) {
@@ -54,9 +55,13 @@ if (! ($workspaceAssetsUnavailable ?? false)) {
     <meta name="color-scheme" content="light dark">
     <meta name="robots" content="noindex">
     <title><?= e(__($comparison[0] ?? 'workspace.title')) ?></title>
-    <?= view('partials.head.appearance')->render() ?>
-    <?= view('partials.head.fonts')->render() ?>
-    <?= $workspaceAssetTags ?>
+    <?php if ($workspaceAssetsUnavailable) { ?>
+        <?= view('pages.workspace.components.boot-unavailable-styles')->render() ?>
+    <?php } else { ?>
+        <?= view('partials.head.appearance')->render() ?>
+        <?= view('partials.head.fonts')->render() ?>
+        <?= $workspaceAssetTags ?>
+    <?php } ?>
 </head>
 <body class="app-shell-page">
     <div id="workspace-app" data-brand="<?= e(config('app.name')) ?>"

@@ -37,7 +37,9 @@ class WorkspaceManifestRecoveryTest extends TestCase
                 ->assertSee('id="workspace-boot"', false)
                 ->assertSeeText(__('workspace.boot_reload'))
                 ->assertSee('href="'.e(route('dashboard')).'"', false)
-                ->assertDontSee('type="module"', false)
+                ->assertSee('id="workspace-boot-unavailable-styles"', false)
+                ->assertDontSee('fonts.googleapis.com')
+                ->assertDontSee('<script', false)
                 ->assertDontSee('manifest.json')
                 ->assertDontSee($public);
 
