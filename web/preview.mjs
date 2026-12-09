@@ -8,7 +8,10 @@ const profileShellPath = '/api/v1/account/profile-shell';
 const dashboardHtml = workspaceHtml
     .replace('data-shell-url=""', `data-shell-url="${profileShellPath}"`)
     .replace('data-brand=""', 'data-brand="Workspace preview"');
-const profileHtml = await readFile(new URL('profile.html', output));
+const profileHtml = workspaceHtml
+    .replace('id="workspace-app"', 'id="workspace-app" data-profile-pilot')
+    .replace('<title>Workspace</title>', '<title>Account profile</title>')
+    .replace('JavaScript is required for the workspace.', 'JavaScript is required for this profile view.');
 const preferencesHtml = workspaceHtml
     .replace('id="workspace-app"', 'id="workspace-app" data-preferences-pilot')
     .replace('<title>Workspace</title>', '<title>Account preferences</title>')
