@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { paths } from '../../shared/api/generated/avatar-v1';
 import { Button } from '../../shared/ui/button';
 import './avatar-picker.css';
@@ -38,9 +38,9 @@ const copy = {
     },
 } satisfies Record<'en' | 'id', Copy>;
 
-type Props = { language: 'en' | 'id'; name: string; avatar: Avatar; onChanged: (avatar: Avatar) => void };
+type Props = { language: 'en' | 'id'; name: string; avatar: Avatar; onChanged: (avatar: Avatar) => void; isOpen?: boolean; onOpenChange?: (open: boolean) => void };
 
-export function AvatarPicker({ language, name, avatar, onChanged }: Props) {
+export function AvatarPicker({ language, name, avatar, onChanged, isOpen, onOpenChange }: Props) {
     const text = copy[language];
     const dialog = useRef<HTMLDialogElement>(null);
     const [confirming, setConfirming] = useState(false);
@@ -48,6 +48,15 @@ export function AvatarPicker({ language, name, avatar, onChanged }: Props) {
     const [message, setMessage] = useState('');
     const [file, setFile] = useState<File>();
     const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0] ?? '').join('').toUpperCase();
+
+    useEffect(() => {
+        const panel = dialog.current;
+        if (isOpen && panel && !panel.open) {
+            panel.showModal();
+        } else if (isOpen === false && panel?.open) {
+            panel.close();
+        }
+    }, [isOpen]);
 
     async function request(method: 'POST' | 'DELETE', body?: FormData): Promise<Avatar | undefined> {
         const csrf = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/)?.[1];
@@ -89,13 +98,14 @@ export function AvatarPicker({ language, name, avatar, onChanged }: Props) {
     function open() {
         setMessage('');
         setConfirming(false);
-        dialog.current?.showModal();
-        dialog.current?.focus({ preventScroll: true });
+        if (onOpenChange) onOpenChange(true);
+        else dialog.current?.showModal();
     }
 
     return <>
         <Button variant="outline" className="ui-button--lg" onClick={open}>{text.title}</Button>
         <dialog ref={dialog} className="ds-native-overlay avatar-picker" data-variant={confirming ? 'confirm' : 'modal'}
+            onClose={() => { if (isOpen) onOpenChange?.(false); }}
             onCancel={(event) => { if (busy) event.preventDefault(); }}
             aria-labelledby="avatar-picker-title" aria-describedby="avatar-picker-description">
             <div className="ds-overlay-panel">

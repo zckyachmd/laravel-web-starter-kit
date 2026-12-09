@@ -124,6 +124,7 @@ export interface components {
                 value: "system" | "light" | "dark";
                 url: string;
             };
+            timezone: string;
             csrf_token: string;
         };
     };
@@ -649,7 +650,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Profile and preferences pilots both disabled */
+            /** @description Workspace unavailable or shared React shell disabled */
             404: {
                 headers: {
                     [name: string]: unknown;

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { WorkspaceLink } from './workspace-link';
 import { Button } from '../../shared/ui/button';
 import type { components } from '../../shared/api/generated/account-v1';
 import './protected-layout.css';
@@ -6,13 +7,13 @@ import './protected-layout.css';
 const copy = {
     en: {
         workspace: 'Workspace', skip: 'Skip to content', navigation: 'Workspace navigation', open: 'Open workspace navigation',
-        toggle: 'Toggle sidebar', close: 'Close', version: 'Version', search: 'Search workspace', searchLabel: 'Search navigation',
+        toggle: 'Toggle sidebar', close: 'Close', version: 'Version', search: 'Search workspace', searchLabel: 'Search navigation', resultsLabel: 'Search results', navigationGroup: 'Navigation', preferencesGroup: 'Preferences', noResults: 'No results.',
         account: 'Account', signedIn: 'Signed in', appearance: 'Toggle appearance', themeFailed: 'Theme could not be saved. Try again.',
         logout: 'Sign out', cancel: 'Cancel', logoutTitle: 'Sign out of this account?', logoutNote: 'You will need to sign in again to return to your account.',
     },
     id: {
         workspace: 'Workspace', skip: 'Lewati ke konten', navigation: 'Navigasi ruang kerja', open: 'Buka navigasi ruang kerja',
-        toggle: 'Ciutkan atau perluas sidebar', close: 'Tutup', version: 'Versi', search: 'Cari halaman atau aksi', searchLabel: 'Cari navigasi',
+        toggle: 'Ciutkan atau perluas sidebar', close: 'Tutup', version: 'Versi', search: 'Cari halaman atau aksi', searchLabel: 'Cari navigasi', resultsLabel: 'Hasil pencarian', navigationGroup: 'Navigasi', preferencesGroup: 'Preferensi', noResults: 'Tidak ada hasil.',
         account: 'Akun', signedIn: 'Sudah masuk', appearance: 'Ubah tampilan', themeFailed: 'Tema belum tersimpan. Coba lagi.',
         logout: 'Keluar', cancel: 'Batal', logoutTitle: 'Keluar dari akun ini?', logoutNote: 'Kamu perlu masuk kembali untuk menggunakan akun ini.',
     },
@@ -24,7 +25,7 @@ const icons: Record<string, string> = {
     grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
     info: 'M12 11v5m0-8h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
     panel: 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM9 5v14',
-    menu: 'M4 6h16M4 12h16M4 18h16', close: 'm6 6 12 12M18 6 6 18', chevron: 'm10 6 6 6-6 6',
+    menu: 'M4 6h16M4 12h16M4 18h16', close: 'm6 6 12 12M18 6 6 18', chevron: 'm10 6 6 6-6 6', chevronDown: 'm6 9 6 6 6-6',
     search: 'm21 21-4.3-4.3M19 10.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0Z',
     users: 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v-2a4 4 0 0 0-3-3.87M14 3.13a4 4 0 0 1 0 7.75M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
     user: 'M20 21a8 8 0 0 0-16 0m12-14a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
@@ -46,26 +47,28 @@ type Link = components['schemas']['ShellLink'];
 type Group = { label: string; links: Link[] };
 type Bootstrap = components['schemas']['ProfileShell'];
 type Props = {
-    language: keyof typeof copy; brand?: string; title: string; shellUrl: string; version?: string; revision?: number; children: ReactNode | ((shell: Bootstrap | null) => ReactNode);
+    language: keyof typeof copy; brand?: string; title: string; shellUrl: string; version?: string; revision?: number; pathname?: string; children: ReactNode | ((shell: Bootstrap | null) => ReactNode);
 };
 
-function Navigation({ label, groups }: { label: string; groups: Group[] }) {
+function Navigation({ label, groups, pathname }: { label: string; groups: Group[]; pathname: string }) {
     return <nav aria-label={label} className="app-shell-nav">{groups.map((group) => (
         <div className="app-shell-nav__group" key={group.label}>
             <p className="app-shell-nav__heading">{group.label}</p>
             <ul>{group.links.map((link) => <li key={link.url}>
-                <a className="app-shell-nav__link" href={link.url} title={link.label}
-                    aria-current={link.url === window.location.pathname ? 'page' : undefined}><Icon name={link.icon} /><span>{link.label}</span></a>
+                <WorkspaceLink className="app-shell-nav__link" href={link.url} title={link.label}
+                    aria-current={link.url === pathname ? 'page' : undefined}><Icon name={link.icon} /><span>{link.label}</span></WorkspaceLink>
             </li>)}</ul>
         </div>
     ))}</nav>;
 }
 
-export function ProtectedLayout({ language, brand, title, shellUrl, version, revision = 0, children }: Props) {
+export function ProtectedLayout({ language, brand, title, shellUrl, version, revision = 0, pathname = window.location.pathname, children }: Props) {
     const label = copy[language];
     const brandName = brand || label.workspace;
     const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('starter-kit:sidebar') === 'collapsed'; } catch { return false; } });
     const [shell, setShell] = useState<Bootstrap | null>(null);
+    const [failedAvatar, setFailedAvatar] = useState<string | null>(null);
+    const accountMenu = useRef<HTMLDetailsElement>(null);
     const [query, setQuery] = useState('');
     const [themeError, setThemeError] = useState(false);
     const [themePending, setThemePending] = useState(false);
@@ -84,6 +87,7 @@ export function ProtectedLayout({ language, brand, title, shellUrl, version, rev
         fetch(shellUrl, { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: controller.signal })
             .then((response) => { if (!response.ok) throw new Error('Shell unavailable'); return response.json() as Promise<{ data: Bootstrap }>; })
             .then(({ data }) => {
+                if (controller.signal.aborted) return;
                 setShell(data);
                 setAppearance(data.appearance.value);
                 document.documentElement.dataset.theme = data.appearance.value;
@@ -105,9 +109,12 @@ export function ProtectedLayout({ language, brand, title, shellUrl, version, rev
         }
         desktop.addEventListener('change', closeOnDesktop);
         const shortcuts = (event: KeyboardEvent) => {
-            if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && palette && shell) {
-                event.preventDefault(); palette.showModal(); palette.querySelector<HTMLInputElement>('input')?.focus();
-            }
+            if ((!event.metaKey && !event.ctrlKey) || event.altKey || event.shiftKey ||
+                event.key.toLowerCase() !== 'k' || !palette || dialog.open || !shell ||
+                document.getElementById('workspace-sign-out')?.matches('[open]')) return;
+            event.preventDefault();
+            if (palette.open) palette.close();
+            else palette.showModal();
         };
         window.addEventListener('keydown', shortcuts);
         return () => { desktop.removeEventListener('change', closeOnDesktop); window.removeEventListener('keydown', shortcuts); };
@@ -119,11 +126,38 @@ export function ProtectedLayout({ language, brand, title, shellUrl, version, rev
         return () => window.removeEventListener('account-sidebar-change', update);
     }, []);
 
+    useEffect(() => {
+        drawer.current?.close();
+        command.current?.close();
+        if (accountMenu.current) accountMenu.current.open = false;
+        setQuery('');
+    }, [pathname]);
+
     const groups = shell?.navigation ?? [];
     const brandContent = <><span className="app-shell-brand__mark"><Icon name="layers" /></span><span className="app-shell-brand__name"><strong>{brandName}</strong></span></>;
-    const navigation = <Navigation label={label.navigation} groups={groups} />;
+    const navigation = <Navigation label={label.navigation} groups={groups} pathname={pathname} />;
     const dark = appearance === 'dark' || (appearance === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
-    const results = (shell?.commands ?? []).filter((link) => link.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+    const search = query.trim().toLocaleLowerCase(language);
+    const results = (shell?.commands ?? []).filter((link) => search
+        ? link.label.toLocaleLowerCase(language).includes(search)
+        : link.meta === groups[0]?.label);
+    const matchesAppearance = label.appearance.toLocaleLowerCase(language).includes(search);
+
+    function navigateCommand(event: ReactKeyboardEvent<HTMLDialogElement>) {
+        if (event.nativeEvent.isComposing || !['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) return;
+        const field = event.currentTarget.querySelector('input');
+        const actions = [...event.currentTarget.querySelectorAll<HTMLElement>('.app-shell-command__result')];
+        const active = document.activeElement;
+        const index = actions.findIndex((action) => action === active);
+        if (!actions.length || (active !== field && index < 0)) return;
+        if (event.key === 'Enter') {
+            if (active === field) { event.preventDefault(); actions[0].click(); }
+            return;
+        }
+        event.preventDefault();
+        const next = event.key === 'ArrowDown' ? index + 1 : index < 0 ? actions.length - 1 : index - 1;
+        (actions[next] ?? field)?.focus();
+    }
 
     async function toggleAppearance() {
         if (!shell || themePending) return;
@@ -153,7 +187,7 @@ export function ProtectedLayout({ language, brand, title, shellUrl, version, rev
         data-shell-dialog-ready={dialogReady ? '' : undefined}>
         <a className="app-shell-skip" href="#workspace-content">{label.skip}</a>
         {!!groups.length && <aside className="app-shell-sidebar" id="workspace-sidebar">
-            <a href={shell?.navigation[0]?.links[0]?.url ?? '#workspace-content'} className="app-shell-brand" aria-label={brandName}>{brandContent}</a>
+            <WorkspaceLink href={shell?.navigation[0]?.links[0]?.url ?? '#workspace-content'} className="app-shell-brand" aria-label={brandName}>{brandContent}</WorkspaceLink>
             <div className="app-shell-sidebar__body">{navigation}</div>
         </aside>}
         <div className="app-shell-panel">
@@ -163,7 +197,7 @@ export function ProtectedLayout({ language, brand, title, shellUrl, version, rev
                         aria-label={label.toggle} aria-controls="workspace-sidebar" aria-expanded={!collapsed} onClick={() => { const next = !collapsed; setCollapsed(next); try { localStorage.setItem('starter-kit:sidebar', next ? 'collapsed' : 'expanded'); window.dispatchEvent(new Event('account-sidebar-change')); } catch { /* Storage may be unavailable. */ } }}><Icon name="panel" className="ui-button__icon" /></Button></span>
                     {dialogReady && <Button ref={openButton} variant="ghost" className="ui-button--icon" aria-label={label.open}
                         aria-haspopup="dialog" aria-controls="workspace-navigation" data-shell-open="workspace-navigation" onClick={() => drawer.current?.showModal()}><Icon name="menu" className="ui-button__icon" /></Button>}
-                    <a href={shell?.navigation[0]?.links[0]?.url ?? '#workspace-content'} className="app-shell-mobile-brand" aria-label={brandName}>{brandContent}</a>
+                    <WorkspaceLink href={shell?.navigation[0]?.links[0]?.url ?? '#workspace-content'} className="app-shell-mobile-brand" aria-label={brandName}>{brandContent}</WorkspaceLink>
                     <p className="app-shell-topbar__crumb">{label.workspace}</p><Icon name="chevron" className="ui-icon--sm app-shell-topbar__crumb" />
                 </>}
                 <p className="app-shell-topbar__title">{title}</p>
@@ -171,7 +205,7 @@ export function ProtectedLayout({ language, brand, title, shellUrl, version, rev
             {shell && <div className="app-shell-topbar__actions">
                 <Button variant="secondary" className="app-shell-search-trigger" aria-label={label.search}
                     aria-haspopup="dialog" aria-controls="workspace-command" aria-keyshortcuts="Control+K Meta+K"
-                    onClick={() => { command.current?.showModal(); command.current?.querySelector('input')?.focus(); }}>
+                    onClick={() => command.current?.showModal()}>
                     <Icon name="search" className="ui-button__icon" /><span>{label.search}</span>
                     <kbd className="ui-kbd" aria-hidden="true"><span>{/Mac|iPhone|iPad/i.test(navigator.platform) ? '⌘' : 'Ctrl'}</span><span>K</span></kbd>
                 </Button>
@@ -185,10 +219,14 @@ export function ProtectedLayout({ language, brand, title, shellUrl, version, rev
                         <p className="app-shell-menu-note">{language === 'id' ? 'Belum ada notifikasi.' : 'No notifications yet.'}</p>
                     </div>
                 </details>
-                <details className="app-shell-utility app-shell-account-menu" name="profile-topbar">
-                    <summary aria-label={`${label.account}: ${shell.account.name}`}><span className="app-shell-account-avatar">{shell.account.avatar ? <img src={shell.account.avatar} alt="" /> : shell.account.initials}</span><strong className="app-shell-account-menu__name">{shell.account.name}</strong><Icon name="chevron" /></summary>
+                <details ref={accountMenu} className="app-shell-utility app-shell-account-menu" name="profile-topbar">
+                    <summary aria-label={`${label.account}: ${shell.account.name}`}><span aria-hidden="true" className="ui-avatar ui-avatar--sm">
+                        <span>{shell.account.initials}</span>
+                        {shell.account.avatar && shell.account.avatar !== failedAvatar && <img src={shell.account.avatar}
+                            alt="" onError={() => setFailedAvatar(shell.account.avatar)} />}
+                    </span><strong className="app-shell-account-menu__name">{shell.account.name}</strong><Icon name="chevronDown" className="ui-icon--sm" /></summary>
                     <div className="app-shell-utility__surface"><div className="app-shell-account-menu__identity"><strong>{shell.account.name}</strong><small>{label.signedIn}</small></div>
-                        {shell.account.links.map((link) => <a className="app-shell-menu-row" key={link.url} href={link.url}><Icon name={link.icon} />{link.label}</a>)}
+                        {shell.account.links.map((link) => <WorkspaceLink className="app-shell-menu-row" key={link.url} href={link.url} aria-current={link.url === pathname ? 'page' : undefined}><Icon name={link.icon} />{link.label}</WorkspaceLink>)}
                         {shell.account.logout && <button className="app-shell-menu-row app-shell-account-menu__sign-out" type="button" onClick={() => (document.getElementById('workspace-sign-out') as HTMLDialogElement | null)?.showModal()}><Icon name="logout" />{label.logout}</button>}
                     </div>
                 </details>
@@ -197,7 +235,7 @@ export function ProtectedLayout({ language, brand, title, shellUrl, version, rev
             <main className="app-shell-content" id="workspace-content" tabIndex={-1}>{typeof children === 'function' ? children(shell) : children}</main>
             {themeError && <p role="status" className="protected-layout__status">{label.themeFailed}</p>}
             <footer className="app-shell-footer"><p>© {new Date().getFullYear()} {brandName}</p>
-                {shell && <div className="app-shell-footer__links"><a href={shell.navigation.at(-1)?.links[0]?.url}>{shell.navigation.at(-1)?.links[0]?.label}</a>
+                {shell && <div className="app-shell-footer__links"><WorkspaceLink href={shell.navigation.at(-1)?.links[0]?.url}>{shell.navigation.at(-1)?.links[0]?.label}</WorkspaceLink>
                     {version && <span className="app-shell-footer__version"><span className="sr-only">{label.version} {version}</span><span aria-hidden="true">{/^\d/.test(version) ? `v${version}` : version}</span></span>}</div>}
             </footer>
         </div>
@@ -208,20 +246,36 @@ export function ProtectedLayout({ language, brand, title, shellUrl, version, rev
             </div>
         </dialog>}
         {!!groups.length && <dialog ref={drawer} id="workspace-navigation" className="app-shell-dialog app-shell-drawer" aria-label={label.navigation}
-            onClose={() => { if (openButton.current?.getClientRects().length) openButton.current.focus(); else collapseButton.current?.focus(); }}>
+            onClose={() => { if (document.activeElement?.id === 'workspace-content') return; if (openButton.current?.getClientRects().length) openButton.current.focus(); else collapseButton.current?.focus(); }}>
             <div className="app-shell-drawer__heading">{brandContent}<form method="dialog"><Button autoFocus type="submit" variant="ghost" className="ui-button--icon" aria-label={label.close}><Icon name="close" /></Button></form></div>
             <div className="app-shell-drawer__body">{navigation}
                 {shell && <div className="app-shell-drawer__utilities">{appearanceControl}</div>}
             </div>
         </dialog>}
-        {shell && <dialog ref={command} id="workspace-command" className="app-shell-dialog app-shell-command" aria-label={label.searchLabel}>
-            <div className="app-shell-command__header"><label className="sr-only" htmlFor="workspace-command-search">{label.searchLabel}</label>
-                <div className="ds-search-control app-shell-command__field"><Icon name="search" /><input id="workspace-command-search" type="search" maxLength={100} autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
+        {shell && <dialog ref={command} id="workspace-command" closedby="any" className="app-shell-dialog app-shell-command"
+            aria-label={label.search} onKeyDown={navigateCommand} onClose={() => setQuery('')}>
+            <div className="app-shell-command__header">
+                <label className="sr-only" htmlFor="workspace-command-search">{label.searchLabel}</label>
+                <div className="ds-search-control app-shell-command__field"><Icon name="search" className="ui-icon--lg" />
+                    <input id="workspace-command-search" type="search" maxLength={100} autoComplete="off" autoFocus
+                        placeholder={label.search + '…'} aria-controls="workspace-command-results"
+                        value={query} onChange={(event) => setQuery(event.target.value)} />
+                </div>
                 <form method="dialog"><button className="app-shell-command__close" type="submit" aria-label={label.close}><Icon name="close" /></button></form>
             </div>
-            <div className="app-shell-command__body" role="region" aria-label={label.searchLabel}><div data-shell-command-group><ul>{results.map((link) => <li key={link.url}><a className="app-shell-command__result" href={link.url}><Icon name={link.icon} /><span>{link.label}</span><small>{link.meta}</small></a></li>)}</ul></div>
-                <div data-shell-command-group><ul><li><button type="button" className="app-shell-command__result" onClick={toggleAppearance}><Icon name={dark ? 'moon' : 'sun'} /><span>{label.appearance}</span></button></li></ul></div>
-                {!results.length && <p role="status">{language === 'id' ? 'Tidak ada hasil.' : 'No results.'}</p>}
+            <div id="workspace-command-results" className="app-shell-command__body" role="region" aria-label={label.resultsLabel}>
+                {!!results.length && <div data-shell-command-group><h3>{label.navigationGroup}</h3>
+                    <ul>{results.map((link) => <li key={link.url}>
+                        <WorkspaceLink className="app-shell-command__result" href={link.url} onClick={() => command.current?.close()}>
+                            <Icon name={link.icon} /><span>{link.label}</span><small aria-hidden="true">{link.meta}</small>
+                        </WorkspaceLink>
+                    </li>)}</ul>
+                </div>}
+                {matchesAppearance && <div data-shell-command-group><h3>{label.preferencesGroup}</h3>
+                    <ul><li><button type="button" className="app-shell-command__result" aria-pressed={dark} disabled={themePending}
+                        onClick={toggleAppearance}><Icon name={dark ? 'moon' : 'sun'} /><span>{label.appearance}</span></button></li></ul>
+                </div>}
+                {!results.length && !matchesAppearance && <p role="status">{label.noResults}</p>}
             </div>
         </dialog>}
     </div>;

@@ -45,8 +45,8 @@ export function Select({
             >
                 <BaseSelect.Value placeholder={placeholder} data-ui-select-value />
                 <BaseSelect.Icon className="react-select__chevron" aria-hidden="true">
-                    <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
-                        <path d="M4 6.25 8 10l4-3.75" />
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="m6 9 6 6 6-6" />
                     </svg>
                 </BaseSelect.Icon>
             </BaseSelect.Trigger>

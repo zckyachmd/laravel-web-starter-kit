@@ -100,7 +100,7 @@ if (config('app.users_pilot') === true) {
     });
 }
 
-if (config('app.profile_pilot') === true) {
+if (config('app.react_workspace') === true || config('app.profile_pilot') === true) {
     Route::get('/api/v1/account/profile', [ProfileController::class, 'json'])
         ->middleware(['auth', ...$verified])->name('api.v1.account.profile');
     Route::post('/api/v1/account/avatar', [AvatarController::class, 'store'])
@@ -115,12 +115,12 @@ if (config('app.profile_pilot') === true) {
     }
 }
 
-if (config('app.profile_pilot') === true || config('app.preferences_pilot') === true) {
+if (config('app.react_workspace') === true || config('app.profile_pilot') === true || config('app.preferences_pilot') === true) {
     Route::get('/api/v1/account/profile-shell', ProfileShellController::class)
         ->middleware(['auth', ...$verified])->name('api.v1.account.profile-shell');
 }
 
-if (config('app.preferences_pilot') === true) {
+if (config('app.react_workspace') === true || config('app.preferences_pilot') === true) {
     Route::get('/api/v1/account/preferences', [PreferencesController::class, 'json'])
         ->middleware(['auth', ...$verified])->name('api.v1.account.preferences');
     Route::put('/api/v1/account/preferences', [PreferencesController::class, 'updateJson'])
@@ -150,17 +150,22 @@ if ($totp || $passkeys || $deviceSessions || Features::enabled(Features::updateP
 }
 
 Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->group(function () use ($totp, $deviceSessions): void {
+    $react = config('app.react_workspace') === true;
+
     Route::redirect('/', '/account/profile')->name('index');
-    Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+    ($react ? Route::view('/profile', 'pages.workspace-react') : Route::get('/profile', [ProfileController::class, 'show']))
+        ->name('profile.show');
     if (config('app.profile_pilot') === true) {
         Route::get('/profile/pilot', [ProfileController::class, 'show'])->name('profile.pilot');
         Route::view('/profile/react', 'pages.account.profile.react')->name('profile.react');
     }
-    Route::get('/profile/photo/edit', [ProfileController::class, 'show'])->name('avatar.edit');
+    ($react ? Route::view('/profile/photo/edit', 'pages.workspace-react') : Route::get('/profile/photo/edit', [ProfileController::class, 'show']))
+        ->name('avatar.edit');
     Route::get('/profile/photo/{version}', [AvatarController::class, 'show'])->whereUuid('version')->name('avatar.show');
     Route::put('/profile/photo', [AvatarController::class, 'update'])->middleware('throttle:auth-write')->name('avatar.update');
     Route::delete('/profile/photo', [AvatarController::class, 'destroy'])->middleware('throttle:auth-write')->name('avatar.destroy');
-    Route::get('/preferences', [PreferencesController::class, 'edit'])->name('preferences.edit');
+    ($react ? Route::view('/preferences', 'pages.workspace-react') : Route::get('/preferences', [PreferencesController::class, 'edit']))
+        ->name('preferences.edit');
     if (config('app.preferences_pilot') === true) {
         Route::get('/preferences/pilot', [PreferencesController::class, 'edit'])->name('preferences.pilot');
         Route::view('/preferences/react', 'pages.account.preferences.react')->name('preferences.react');
@@ -172,7 +177,8 @@ Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->
         ->withoutMiddleware('verified')->name('preferences.appearance.update');
 
     if (Features::enabled(Features::updateProfileInformation())) {
-        Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
+        Route::get('/profile/edit', [ProfileController::class, 'edit'])
+            ->name('profile.edit');
         if (config('app.profile_pilot') === true) {
             Route::get('/profile/pilot/edit', [ProfileController::class, 'edit'])->name('profile.pilot.edit');
         }

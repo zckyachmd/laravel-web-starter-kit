@@ -3,6 +3,7 @@ import { readFile, readdir } from 'node:fs/promises';
 
 const output = new URL('./dist/', import.meta.url);
 const html = await readFile(new URL('index.html', output));
+const workspaceHtml = await readFile(new URL('workspace.html', output));
 const profileHtml = await readFile(new URL('profile.html', output));
 const preferencesHtml = await readFile(new URL('preferences.html', output));
 const assets = new Set(await readdir(new URL('assets/', output)));
@@ -13,6 +14,9 @@ const pageSizes = [10, 25, 50];
 createServer(async (request, response) => {
     const { pathname, searchParams } = new URL(request.url, 'http://127.0.0.1');
     if (request.method !== 'GET') return response.writeHead(405).end();
+    if (['/account/profile', '/account/profile/edit', '/account/profile/photo/edit', '/account/preferences'].includes(pathname)) {
+        return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(workspaceHtml);
+    }
     if (pathname === '/account/profile/react') {
         return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(profileHtml);
     }

@@ -54,6 +54,7 @@ return [
     'landing_pilot' => env('APP_LANDING_PILOT', false),
     'sessions_pilot' => env('APP_SESSIONS_PILOT', false),
     'preferences_pilot' => env('APP_PREFERENCES_PILOT', false),
+    'react_workspace' => env('APP_REACT_WORKSPACE', true),
     'profile_pilot' => env('APP_PROFILE_PILOT', false),
     'account_password_pilot' => env('APP_ACCOUNT_PASSWORD_PILOT', false),
     'security_overview_pilot' => env('APP_SECURITY_OVERVIEW_PILOT', false),

@@ -1,8 +1,6 @@
 .protected-layout .profile-route { padding: 0; }
 .protected-layout #workspace-content:focus-visible { outline: 2px solid var(--ring, Highlight); outline-offset: -2px; }
 .protected-layout__status { padding: .625rem 1rem; color: var(--danger); font-size: .8125rem; }
-.protected-layout .app-shell-account-avatar { display: grid; place-items: center; inline-size: 2rem; block-size: 2rem; overflow: hidden; border-radius: 50%; background: var(--muted); font-size: .75rem; font-weight: 700; }
-.protected-layout .app-shell-account-avatar img { inline-size: 100%; block-size: 100%; object-fit: cover; }
 .protected-layout .app-shell-account-menu form { margin: 0; }
 .protected-layout .app-shell-account-menu form button { border: 0; background: none; color: inherit; font: inherit; }
 .protected-layout .app-shell-command__field input { flex: 1; min-inline-size: 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; }

@@ -1,5 +1,6 @@
 import { AvatarPicker } from './avatar-picker';
 import { useEffect, useState } from 'react';
+import { toast } from '../../shared/ui/sonner';
 import { Button } from '../../shared/ui/button';
 import { getOwnProfile, type OwnProfile } from './profile-api';
 import { AccountNavigation } from './account-navigation';
@@ -15,7 +16,7 @@ const labels = {
         verified: 'Terverifikasi', unverified: 'Belum terverifikasi', not_required: 'Verifikasi tidak diperlukan',
         loading: 'Memuat profil…', expired: 'Sesi berakhir. Masuk kembali untuk melihat profil.',
         denied: 'Profil tidak tersedia untuk akun ini.', error: 'Profil belum bisa dimuat.',
-        retry: 'Coba lagi', signIn: 'Masuk kembali',
+        saved: 'Profil diperbarui.', retry: 'Coba lagi', signIn: 'Masuk kembali',
     },
     en: {
         account: 'Account settings', heading: 'Profile', description: 'Manage your profile, preferences, and account security.',
@@ -24,7 +25,7 @@ const labels = {
         verified: 'Verified', unverified: 'Not verified', not_required: 'Verification not required',
         loading: 'Loading profile…', expired: 'Your session ended. Sign in to view your profile.',
         denied: 'Profile is unavailable for this account.', error: 'Could not load your profile.',
-        retry: 'Try again', signIn: 'Sign in again',
+        saved: 'Profile updated.', retry: 'Try again', signIn: 'Sign in again',
     },
 } as const;
 
@@ -45,8 +46,10 @@ function ProfileAvatar({ name, path }: { name: string; path: string | null }) {
     );
 }
 
-export function ProfilePage({ language, onEditingChange, onProfileChanged }: {
-    language: 'id' | 'en'; onEditingChange?: (editing: boolean) => void; onProfileChanged?: () => void;
+export function ProfilePage({ language, editing: routeEditing, photoOpen, onEditingChange, onPhotoOpenChange, onProfileChanged }: {
+    language: 'id' | 'en'; editing?: boolean; photoOpen?: boolean;
+    onEditingChange?: (editing: boolean) => void; onPhotoOpenChange?: (open: boolean) => void;
+    onProfileChanged?: () => void;
 }) {
     const copy = labels[language];
     const [result, setResult] = useState<Result>({ kind: 'loading' });
@@ -73,7 +76,7 @@ export function ProfilePage({ language, onEditingChange, onProfileChanged }: {
         onEditingChange?.(value);
     }
 
-    if (editing && result.kind === 'ready') {
+    if ((routeEditing ?? editing) && result.kind === 'ready' && result.profile.can_edit_profile) {
         return <ProfileEditor profile={result.profile} language={language}
             onCancel={() => changeEditing(false)}
             onSaved={(saved) => {
@@ -82,9 +85,14 @@ export function ProfilePage({ language, onEditingChange, onProfileChanged }: {
                     return;
                 }
                 changeEditing(false);
+                toast.success(copy.saved);
                 onProfileChanged?.();
-                setResult({ kind: 'loading' });
-                setAttempt((value) => value + 1);
+                if (saved.email !== result.profile.email) {
+                    setResult({ kind: 'loading' });
+                    setAttempt((value) => value + 1);
+                } else {
+                    setResult({ kind: 'ready', profile: { ...result.profile, name: saved.name, username: saved.username } });
+                }
             }} />;
     }
 
@@ -113,7 +121,7 @@ export function ProfilePage({ language, onEditingChange, onProfileChanged }: {
                                 {result.profile.can_edit_profile && (
                                     <Button variant="primary" className="ui-button--lg" onClick={() => changeEditing(true)}>{copy.edit}</Button>
                                 )}
-                                <AvatarPicker language={language} name={result.profile.name} avatar={result.profile.avatar_url}
+                                <AvatarPicker language={language} isOpen={photoOpen} onOpenChange={onPhotoOpenChange} name={result.profile.name} avatar={result.profile.avatar_url}
                                     onChanged={(avatar_url) => {
                                         setResult((current) => current.kind === 'ready'
                                             ? { ...current, profile: { ...current.profile, avatar_url } }

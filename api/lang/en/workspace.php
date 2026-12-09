@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'javascript_required' => 'Enable JavaScript to use the workspace.',
     'title' => 'Workspace',
     'dashboard' => 'Dashboard',
     'no_data_heading' => 'No workspace data yet',
