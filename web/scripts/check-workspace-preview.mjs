@@ -1,13 +1,10 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { readFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import Ajv2020 from 'ajv/dist/2020.js';
-import { parse } from 'yaml';
+import { profileShellPath as shellPath, readProfileShellContract } from './profile-shell-contract.mjs';
 
-const shellPath = '/api/v1/account/profile-shell';
 const child = spawn(process.execPath, [fileURLToPath(new URL('../preview.mjs', import.meta.url))], {
     env: { ...process.env, WEB_PREVIEW_PORT: '0' },
     stdio: ['ignore', 'pipe', 'inherit'],
@@ -39,15 +36,7 @@ try {
     assert.equal(shell.status, 200);
     assert.match(shell.headers.get('cache-control'), /no-store/);
     const payload = await shell.json();
-    const contract = parse(await readFile(new URL('../../docs/contracts/account-v1.openapi.yaml', import.meta.url), 'utf8'));
-    const schema = contract.paths[shellPath].get.responses['200'].content['application/json'].schema;
-    const ajv = new Ajv2020({ strict: false });
-    ajv.addSchema(contract, 'account-v1');
-    const validate = ajv.compile({
-        ...schema,
-        properties: { data: { $ref: `account-v1${schema.properties.data.$ref}` } },
-    });
-    assert.ok(validate(payload), ajv.errorsText(validate.errors));
+    (await readProfileShellContract()).assertSuccess(payload);
     const targets = payload.data.navigation.flatMap(({ links }) => links.map(({ url }) => url));
     assert.deepEqual(targets, ['/dashboard', '/dashboard/help']);
     assert.deepEqual(payload.data.commands.map(({ url }) => url), targets);
