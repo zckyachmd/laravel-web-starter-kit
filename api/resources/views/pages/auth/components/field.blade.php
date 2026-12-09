@@ -1,4 +1,4 @@
-@props(['field', 'live' => false, 'link' => null, 'initialValue' => null, 'errorBag' => 'default', 'reactField' => false, 'readOnly' => false, 'inlineErrorFirst' => false])
+@props(['field', 'live' => false, 'link' => null, 'initialValue' => null, 'errorBag' => 'default', 'reactField' => false, 'readOnly' => false, 'inlineErrorFirst' => false, 'loginField' => null])
 
 @php
     [$name, $type, $autocomplete] = match ($field) {
@@ -15,16 +15,24 @@
     };
     $id = 'auth-'.$field;
     $mountReact = $reactField && $live && ! $link && in_array($field, ['login', 'name', 'username', 'email'], true);
-    $value = $live && $type !== 'password' ? ($readOnly ? $initialValue : old($name, $initialValue)) : null;
-    $hint = $readOnly && $field === 'email'
-        ? __('auth-screens.hints.reset_email')
-        : (in_array($field, ['new_password', 'code', 'recovery_code'], true) ? __('auth-screens.hints.'.$field) : null);
-    $error = $live ? (($errors ?? null)?->getBag($errorBag)->first($name) ?: null) : null;
+    $label = $loginField['label'] ?? __('auth-screens.fields.'.$field);
+    if ($loginField !== null) {
+        $value = $loginField['value'];
+        $hint = $loginField['hint'];
+        $error = $loginField['error'];
+        $link = $loginField['link'];
+    } else {
+        $value = $live && $type !== 'password' ? ($readOnly ? $initialValue : old($name, $initialValue)) : null;
+        $hint = $readOnly && $field === 'email'
+            ? __('auth-screens.hints.reset_email')
+            : (in_array($field, ['new_password', 'code', 'recovery_code'], true) ? __('auth-screens.hints.'.$field) : null);
+        $error = $live ? (($errors ?? null)?->getBag($errorBag)->first($name) ?: null) : null;
+    }
 @endphp
 
 <div class="auth-field" @if ($mountReact) data-auth-field-fallback @endif>
     <div class="auth-field__heading">
-        <x-ui.label :for="$id">{{ __('auth-screens.fields.'.$field) }}</x-ui.label>
+        <x-ui.label :for="$id">{{ $label }}</x-ui.label>
         @if ($link)
             <a class="auth-text-link" href="{{ $link['url'] }}">{{ $link['label'] }}</a>
         @endif
