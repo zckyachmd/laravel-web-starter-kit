@@ -40,6 +40,11 @@ const copy = {
 
 type Props = { language: 'en' | 'id'; name: string; avatar: Avatar; onChanged: (avatar: Avatar) => void; isOpen?: boolean; onOpenChange?: (open: boolean) => void };
 
+function showAvatarDialog(panel: HTMLDialogElement) {
+    panel.showModal();
+    panel.querySelector<HTMLElement>('[data-avatar-dialog-panel]')?.focus();
+}
+
 export function AvatarPicker({ language, name, avatar, onChanged, isOpen, onOpenChange }: Props) {
     const text = copy[language];
     const dialog = useRef<HTMLDialogElement>(null);
@@ -52,7 +57,7 @@ export function AvatarPicker({ language, name, avatar, onChanged, isOpen, onOpen
     useEffect(() => {
         const panel = dialog.current;
         if (isOpen && panel && !panel.open) {
-            panel.showModal();
+            showAvatarDialog(panel);
         } else if (isOpen === false && panel?.open) {
             panel.close();
         }
@@ -99,7 +104,7 @@ export function AvatarPicker({ language, name, avatar, onChanged, isOpen, onOpen
         setMessage('');
         setConfirming(false);
         if (onOpenChange) onOpenChange(true);
-        else dialog.current?.showModal();
+        else if (dialog.current) showAvatarDialog(dialog.current);
     }
 
     return <>
@@ -108,7 +113,7 @@ export function AvatarPicker({ language, name, avatar, onChanged, isOpen, onOpen
             onClose={() => { if (isOpen) onOpenChange?.(false); }}
             onCancel={(event) => { if (busy) event.preventDefault(); }}
             aria-labelledby="avatar-picker-title" aria-describedby="avatar-picker-description">
-            <div className="ds-overlay-panel">
+            <div className="ds-overlay-panel" data-avatar-dialog-panel tabIndex={-1}>
             <div className="ds-overlay-header"><h2 id="avatar-picker-title" className="ui-heading ui-heading--subsection">{confirming ? text.confirmTitle : text.title}</h2>
                 <Button variant="ghost" className="ui-button--icon ui-button--sm"
                     aria-label={language === 'id' ? 'Tutup dialog' : 'Close dialog'} disabled={busy}
