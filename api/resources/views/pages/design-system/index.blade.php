@@ -45,6 +45,8 @@
         @include('pages.design-system.components.topbar')
 
         <main class="mx-auto grid min-w-0 max-w-workspace grid-cols-[minmax(0,1fr)] gap-section px-page-inline py-section">
+            @include('pages.design-system.components.dashboard-overview-example')
+
             @include('pages.design-system.components.workspace-form-example')
 
             @include('pages.workspace.components.listings-preview')
