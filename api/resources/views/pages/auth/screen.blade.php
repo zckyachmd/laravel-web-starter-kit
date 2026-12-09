@@ -39,6 +39,9 @@
     @if ($reactEntry)
         <div class="contents" data-auth-entry-fallback>
     @endif
+    @if ($reactChallenge)
+        <div class="contents" data-auth-challenge-fallback>
+    @endif
 
     @if ($reactPasswordRecovery)
         <div class="contents" data-password-recovery-feedback-fallback>
@@ -100,8 +103,6 @@
                 <x-pages::auth.components.field field="email" :live="$live" :initial-value="$fieldValues['email']" read-only />
             @endif
             <div class="contents" data-password-recovery-fallback>
-        @elseif ($reactChallenge)
-            <div class="contents" data-auth-challenge-fallback>
         @endif
         @foreach ($fields ?? [] as $field)
             @continue($reactPasswordRecovery && $screen === 'reset-password' && $field === 'email')
@@ -128,9 +129,6 @@
         @if ($reactPasswordRecovery)
             </div>
             <div class="contents" data-password-recovery-controls="{{ $screen }}" hidden></div>
-        @elseif ($reactChallenge)
-            </div>
-            @include('pages.auth.components.challenge-handoff')
         @endif
 
         @if ($live)
@@ -206,5 +204,9 @@
     @if ($reactEntry)
         </div>
         @include('pages.auth.components.entry-handoff')
+    @endif
+    @if ($reactChallenge)
+        </div>
+        @include('pages.auth.components.challenge-handoff')
     @endif
 </x-layouts::auth>

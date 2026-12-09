@@ -279,6 +279,16 @@ class AuthenticationFactorsTest extends TestCase
                 'hint' => __('auth-screens.hints.'.$field, [], 'id'),
                 'error' => null,
                 'submit' => __('auth-screens.screens.'.$screen.'.action', [], 'id'),
+                'action' => route('two-factor.login.store'),
+                'csrf' => session()->token(),
+                'status' => null,
+                'errors' => [],
+                'errorHeading' => __('auth-screens.messages.form_error', [], 'id'),
+                'navigation' => [
+                    'url' => route('two-factor.login', $field === 'code' ? ['method' => 'recovery'] : []),
+                    'label' => __('auth-screens.links.'.($field === 'code' ? 'recovery' : 'authenticator'), [], 'id'),
+                    'ariaLabel' => __('auth-screens.links.verification_navigation', [], 'id'),
+                ],
             ], json_decode($matches[1], true, flags: JSON_THROW_ON_ERROR));
         }
 
