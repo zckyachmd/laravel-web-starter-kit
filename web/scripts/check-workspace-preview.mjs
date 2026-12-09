@@ -48,15 +48,17 @@ try {
         assert.equal(response.status, 200);
         assert.match(await response.text(), /data-shell-url=""/);
     }
-    const preferences = await get('/account/preferences/react');
-    assert.equal(preferences.status, 200);
-    const preferencesMarkup = await preferences.text();
-    assert.match(preferencesMarkup, /id="workspace-app" data-preferences-pilot/);
-    assert.match(preferencesMarkup, /<title>Account preferences<\/title>/);
-    const preferencesAsset = preferencesMarkup.match(/src="(\/assets\/[^"]+\.js)"/)?.[1];
-    assert.ok(preferencesAsset && (await get(preferencesAsset)).ok);
+    for (const [feature, title] of [['profile', 'Account profile'], ['preferences', 'Account preferences']]) {
+        const comparison = await get(`/account/${feature}/react`);
+        assert.equal(comparison.status, 200);
+        const markup = await comparison.text();
+        assert.ok(markup.includes(`id="workspace-app" data-${feature}-pilot`));
+        assert.ok(markup.includes(`<title>${title}</title>`));
+        const asset = markup.match(/src="(\/assets\/[^"]+\.js)"/)?.[1];
+        assert.ok(asset && (await get(asset)).ok);
+    }
 
-    for (const path of ['/account/profile/react', '/admin/users', '/api/v1/users',
+    for (const path of ['/admin/users', '/api/v1/users',
         '/api/v1/account/profile', '/api/v1/account/preferences']) {
         assert.equal((await get(path)).status, 200);
     }

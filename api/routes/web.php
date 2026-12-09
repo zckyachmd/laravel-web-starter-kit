@@ -185,7 +185,7 @@ Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->
         ->name('profile.show');
     if (config('app.profile_pilot') === true) {
         Route::get('/profile/pilot', [ProfileController::class, 'show'])->name('profile.pilot');
-        Route::view('/profile/react', 'pages.account.profile.react')->name('profile.react');
+        Route::view('/profile/react', 'pages.workspace-react')->name('profile.react');
     }
     ($react ? Route::view('/profile/photo/edit', 'pages.workspace-react') : Route::get('/profile/photo/edit', [ProfileController::class, 'show']))
         ->name('avatar.edit');
