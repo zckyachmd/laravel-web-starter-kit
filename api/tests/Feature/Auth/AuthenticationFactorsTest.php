@@ -253,13 +253,26 @@ class AuthenticationFactorsTest extends TestCase
         $user = $this->withAuthenticator();
         config(['app.react_workspace' => true]);
         $this->post('/login', ['login' => $user->email, 'password' => self::PASSWORD])->assertRedirect('/two-factor-challenge');
-        $this->get('/two-factor-challenge?lang=id')->assertOk()
+        $challenge = $this->get('/two-factor-challenge?lang=id')->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertSee('data-auth-challenge-controls', false)
             ->assertSee('data-auth-challenge-fallback', false)
             ->assertSee('name="_token"', false)
             ->assertSee('name="code"', false)
             ->assertSee(route('two-factor.cancel'));
+
+        $recovery = $this->get('/two-factor-challenge?method=recovery')->assertOk();
+        foreach ([[$challenge, 'code', 'two-factor'], [$recovery, 'recovery_code', 'recovery-code']] as [$response, $field, $screen]) {
+            preg_match('~<script type="application/json" id="auth-challenge-data">(.+?)</script>~s', (string) $response->getContent(), $matches);
+            $this->assertArrayHasKey(1, $matches);
+            $this->assertSame([
+                'name' => $field,
+                'label' => __('auth-screens.fields.'.$field, [], 'id'),
+                'hint' => __('auth-screens.hints.'.$field, [], 'id'),
+                'error' => null,
+                'submit' => __('auth-screens.screens.'.$screen.'.action', [], 'id'),
+            ], json_decode($matches[1], true, flags: JSON_THROW_ON_ERROR));
+        }
 
         $this->from('/two-factor-challenge')->post('/two-factor-challenge', ['code' => '11111'])
             ->assertRedirect('/two-factor-challenge')
@@ -269,7 +282,8 @@ class AuthenticationFactorsTest extends TestCase
         config(['app.react_workspace' => false]);
         $this->get('/two-factor-challenge?method=recovery')->assertOk()
             ->assertSee('name="recovery_code"', false)
-            ->assertDontSee('data-auth-challenge-controls', false);
+            ->assertDontSee('data-auth-challenge-controls', false)
+            ->assertDontSee('auth-challenge-data');
 
         $this->post(route('two-factor.cancel'))->assertRedirect(route('login'));
         $this->get('/two-factor-challenge')->assertRedirect(route('login'));

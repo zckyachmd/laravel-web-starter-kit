@@ -492,7 +492,7 @@ async function requestPasswordReset(browser, engine) {
         const messages = [];
         for (const address of [browserEmail(engine), 'nonexistent-auth-browser@example.test']) {
             await page.goto(entry + '/forgot-password');
-            await page.locator("#auth-title[data-auth-intro-ready]").first().waitFor({ state: 'visible', timeout: 10000 });
+            await page.locator('#auth-title').waitFor();
             const form = page.locator('form.auth-form[action$="/forgot-password"]');
             await form.locator('[data-password-recovery-controls]:not([hidden]) input[name="email"], [data-auth-text-field="email"]:not([hidden]) input').waitFor({ timeout: 10000 });
             await form.locator('[data-password-recovery-controls]:not([hidden]) button[type="submit"], [data-auth-submit]:not([hidden]) button[type="submit"]').waitFor({ timeout: 10000 });
@@ -517,9 +517,9 @@ async function requestPasswordReset(browser, engine) {
 
         const resetUrl = await getCapturedLink(browserEmail(engine), 'Atur ulang kata sandi Anda', entry, /^\/reset-password\/[^/]+$/);
         await page.goto(resetUrl);
-        await page.locator("#auth-title[data-auth-intro-ready]").first().waitFor({ state: 'visible', timeout: 10000 });
+        await page.locator('#auth-title').waitFor();
         const form = page.locator('form.auth-form[action$="/reset-password"]');
-        await form.locator('[data-password-recovery-controls]:not([hidden]) input[name="email"], [data-auth-text-field="email"]:not([hidden]) input').waitFor({ timeout: 10000 });
+        await form.locator('input[name="email"][readonly]').waitFor();
         await form.locator('[data-password-recovery-controls]:not([hidden]) button[type="submit"], [data-auth-submit]:not([hidden]) button[type="submit"]').waitFor({ timeout: 10000 });
         assert.equal(await form.locator('[name="email"]').inputValue(), browserEmail(engine));
         const updatedPassword = 'revised-' + password;

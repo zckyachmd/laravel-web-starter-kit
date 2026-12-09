@@ -17,7 +17,7 @@
         && in_array($screen, ['two-factor', 'recovery-code'], true);
     $challengeNavigation = isset($cancelAction, $navigation) && in_array($screen, ['two-factor', 'recovery-code'], true);
 @endphp
-<x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'" :back-link="$backLink ?? null" :passkey-client="$canConfirmWithPasskey || ($live && $screen === 'two-factor')" :react-intro="$reactChallenge || $reactPasswordRecovery || (! request()->routeIs('dev.*') && config('app.auth_presentation_pilot') === true)" :react-fields="$reactFields">
+<x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'" :back-link="$backLink ?? null" :passkey-client="$canConfirmWithPasskey || ($live && $screen === 'two-factor')" :react-intro="! request()->routeIs('dev.*') && config('app.auth_presentation_pilot') === true" :react-fields="$reactFields">
     @if ($challengeNavigation)
         <x-slot:backNavigation>
             <form method="post" action="{{ $cancelAction }}" data-auth-challenge-back>
@@ -45,7 +45,7 @@
     @endisset
 
     @if ($formErrors !== [])
-        <x-ui.alert variant="danger" :data-password-recovery-feedback="$reactPasswordRecovery ? '' : null">
+        <x-ui.alert variant="danger">
             <p>{{ __('auth-screens.messages.form_error') }}</p>
             <ul>
                 @foreach (array_merge(...array_values($formErrors)) as $error)
@@ -59,7 +59,7 @@
         <x-ui.alert>{{ $feedback }}</x-ui.alert>
     @endisset
     @if (isset($message) && ($screen !== 'verify-email' || ! isset($status)))
-        <x-ui.alert :data-password-recovery-feedback="$reactPasswordRecovery ? '' : null">{{ __('auth-screens.messages.'.$message) }}</x-ui.alert>
+        <x-ui.alert>{{ __('auth-screens.messages.'.$message) }}</x-ui.alert>
     @endif
 
     @if ($canConfirmWithPasskey)
@@ -84,6 +84,9 @@
         @endif
 
         @if ($reactPasswordRecovery)
+            @if ($screen === 'reset-password')
+                <x-pages::auth.components.field field="email" :live="$live" :initial-value="$fieldValues['email']" read-only />
+            @endif
             <div class="contents" data-password-recovery-fallback>
         @elseif ($reactEntry)
             <div class="contents" data-auth-entry-fallback>
@@ -91,6 +94,7 @@
             <div class="contents" data-auth-challenge-fallback>
         @endif
         @foreach ($fields ?? [] as $field)
+            @continue($reactPasswordRecovery && $screen === 'reset-password' && $field === 'email')
             <x-pages::auth.components.field :field="$field" :live="$live" :react-field="$reactFields" :link="$fieldLinks[$field] ?? null" :initial-value="$fieldValues[$field] ?? null" :read-only="in_array($field, $readOnlyFields ?? [], true)" />
         @endforeach
         @if ($remember ?? false)
@@ -113,13 +117,13 @@
 
         @if ($reactPasswordRecovery)
             </div>
-            <div class="contents" data-password-recovery-controls hidden></div>
+            @include('pages.auth.components.password-recovery-handoff')
         @elseif ($reactEntry)
             </div>
             @include('pages.auth.components.entry-handoff')
         @elseif ($reactChallenge)
             </div>
-            <div class="contents" data-auth-challenge-controls hidden></div>
+            @include('pages.auth.components.challenge-handoff')
         @endif
 
         @if ($live)
@@ -130,7 +134,7 @@
     @endif
 
     @isset($recoveryLink)
-        <div class="contents" @if ($reactPasswordRecovery) data-password-recovery-navigation @endif>
+        <div class="contents">
             <x-ui.button :href="$recoveryLink" size="lg">{{ __($copy.'.action') }}</x-ui.button>
         </div>
     @endisset
@@ -180,7 +184,7 @@
     @endisset
 
     @if (! $challengeNavigation && ! empty($navigation))
-        <div class="auth-footer" @if ($reactPasswordRecovery) data-password-recovery-navigation @endif>
+        <div class="auth-footer">
             @isset($prompt)
                 <span>{{ __('auth-screens.prompts.'.$prompt) }}</span>
             @endisset

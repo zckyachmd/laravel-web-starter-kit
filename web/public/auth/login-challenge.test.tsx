@@ -2,34 +2,44 @@ import { act, fireEvent } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { mountChallengeControls } from './login-challenge';
 
-function setup(name: 'code' | 'recovery_code') {
+function setup(name: 'code' | 'recovery_code', raw?: string) {
     document.body.innerHTML = `<form method="post" action="/two-factor-challenge">
         <input type="hidden" name="_token" value="csrf-fixture">
         <div data-auth-challenge-fallback>
-          <label for="auth-${name}">Authentication code</label>
+          <label for="auth-${name}">Native fallback label</label>
           <input id="auth-${name}" name="${name}" type="text" required>
-          <small id="auth-${name}-hint">Enter an unused code.</small>
-          <small id="auth-${name}-error">Check the code and try again.</small>
+
           <button type="submit">Verify</button>
         </div>
         <div data-auth-challenge-controls hidden></div>
+        <script type="application/json"></script>
     </form>`;
+    const fallback = document.querySelector<HTMLElement>('[data-auth-challenge-fallback]')!;
+    const target = document.querySelector<HTMLElement>('[data-auth-challenge-controls]')!;
+    const script = document.querySelector('script')!;
+    script.textContent = raw ?? JSON.stringify({
+        name, label: 'Authentication code', hint: 'Enter an unused code.', error: 'Check the code and try again.', submit: 'Verify code',
+    });
 
     return {
         form: document.querySelector('form')!,
         fallback: document.querySelector<HTMLInputElement>('input:not([type=hidden])')!,
-        target: document.querySelector<HTMLElement>('[data-auth-challenge-controls]')!,
+        target, script,
+        mount: () => act(() => mountChallengeControls(target, fallback, script)),
     };
 }
 
 afterEach(() => document.body.replaceChildren());
 
 it('uses six decorative cells and one native OTP input with paste and caret synchronization', () => {
-    const { form, target } = setup('code');
-    act(() => mountChallengeControls(target));
+    const { form, target, script, mount } = setup('code');
+    mount();
 
     const input = form.querySelector<HTMLInputElement>('input[name=code]')!;
     const cells = target.querySelector('.auth-otp__slots')!;
+    expect(script.isConnected).toBe(false);
+    expect(target.querySelector('label')?.textContent).toBe('Authentication code');
+    expect(target.querySelector('button')?.textContent).toBe('Verify code');
     expect(cells.children).toHaveLength(6);
     expect(cells.getAttribute('aria-hidden')).toBe('true');
     expect(input.autocomplete).toBe('one-time-code');
@@ -49,8 +59,8 @@ it('uses six decorative cells and one native OTP input with paste and caret sync
 });
 
 it('preserves the native recovery form and one accessible error without retaining a secret', () => {
-    const { form, target } = setup('recovery_code');
-    act(() => mountChallengeControls(target));
+    const { form, target, mount } = setup('recovery_code');
+    mount();
     const input = form.querySelector<HTMLInputElement>('input[name=recovery_code]')!;
     expect(input.value).toBe('');
     expect(input.maxLength).toBe(64);
@@ -59,13 +69,23 @@ it('preserves the native recovery form and one accessible error without retainin
 });
 
 it('keeps a focused or already populated native fallback rather than replacing it', () => {
-    const { fallback, target } = setup('code');
+    const { fallback, target, mount } = setup('code');
     fallback.focus();
-    act(() => mountChallengeControls(target));
+    mount();
     expect(target.hidden).toBe(true);
     fallback.blur();
     fallback.value = '123456';
-    act(() => mountChallengeControls(target));
+    mount();
+    expect(target.hidden).toBe(true);
+    expect(fallback.isConnected).toBe(true);
+});
+
+it.each([
+    '{', 'null', '{"name":"wrong"}',
+    '{"name":"recovery_code","label":"Code","hint":"Use an unused code.","submit":"Verify"}',
+])('leaves the native form on an invalid or mismatched handoff', (raw) => {
+    const { fallback, target, mount } = setup('code', raw);
+    mount();
     expect(target.hidden).toBe(true);
     expect(fallback.isConnected).toBe(true);
 });
