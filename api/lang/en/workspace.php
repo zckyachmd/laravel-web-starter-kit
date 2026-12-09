@@ -2,6 +2,9 @@
 
 return [
     'javascript_required' => 'Enable JavaScript to use the workspace.',
+    'boot_help' => 'If this page doesn’t open, reload to try again.',
+    'boot_reload' => 'Reload page',
+    'boot_dashboard' => 'Go to dashboard',
     'title' => 'Workspace',
     'dashboard' => 'Dashboard',
     'no_data_heading' => 'No activity to display',

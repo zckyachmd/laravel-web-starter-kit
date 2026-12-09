@@ -61,10 +61,22 @@ $securityNotice = $securityOverview && in_array(session('status'), [
         <?php } ?>
         <?php if ($recoveryPage) { ?> data-security-recovery <?php } ?>
         data-version="<?= e(config('app.version')) ?>"></div>
-    <noscript><?php if ($comparison !== null) { ?>
-        <a href="<?= e(route($comparison[1])) ?>"><?= e(__($comparison[0])) ?></a>
-    <?php } else { ?>
-        <?= e(__('workspace.javascript_required')) ?>
-    <?php } ?></noscript>
+    <main id="workspace-boot" class="workspace-boot" aria-labelledby="workspace-boot-title">
+        <section class="ds-state ds-state--centered workspace-boot__panel">
+            <div class="ds-state__copy">
+                <h1 id="workspace-boot-title" class="ui-heading ui-heading--title"><?= e(__($comparison[0] ?? 'workspace.title')) ?></h1>
+                <p class="ui-text ui-text--base ui-text--muted"><?= e(__('workspace.boot_help')) ?></p>
+                <noscript><p class="ui-text ui-text--base ui-text--muted"><?= e(__('workspace.javascript_required')) ?></p></noscript>
+            </div>
+            <div class="ds-state__actions">
+                <a href="<?= e(request()->fullUrl()) ?>" class="ui-button ui-button--primary ui-button--lg"><?= e(__('workspace.boot_reload')) ?></a>
+                <?php if ($comparison !== null) { ?>
+                    <noscript><a href="<?= e(route($comparison[1])) ?>" class="ui-button ui-button--ghost ui-button--lg"><?= e(__($comparison[0])) ?></a></noscript>
+                <?php } elseif (! request()->routeIs('dashboard')) { ?>
+                    <a href="<?= e(route('dashboard', absolute: false)) ?>" class="ui-button ui-button--ghost ui-button--lg"><?= e(__('workspace.boot_dashboard')) ?></a>
+                <?php } ?>
+            </div>
+        </section>
+    </main>
 </body>
 </html>
