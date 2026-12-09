@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Actions\Auth\AccountCredentials;
 use App\Actions\Auth\AccountPasswordBrokerManager;
 use App\Actions\Auth\AccountSessionGuard;
+use App\Actions\Auth\ChallengeFailureResponse;
 use App\Actions\Auth\DispatchPasswordReset;
 use App\Actions\Auth\EligibleAccountProvider;
 use App\Actions\Auth\InvalidResetResponse;
@@ -31,6 +32,7 @@ use Illuminate\Support\ServiceProvider;
 use Laravel\Fortify\Actions\CompletePasswordReset;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\FailedPasswordResetResponse;
+use Laravel\Fortify\Contracts\FailedTwoFactorLoginResponse;
 use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 use Laravel\Fortify\Fortify;
@@ -53,6 +55,7 @@ class FortifyServiceProvider extends ServiceProvider
         $this->app->bind(FailedPasswordResetLinkRequestResponse::class, ResetLinkResponse::class);
         $this->app->bind(SuccessfulPasswordResetLinkRequestResponse::class, ResetLinkResponse::class);
         $this->app->bind(FailedPasswordResetResponse::class, InvalidResetResponse::class);
+        $this->app->bind(FailedTwoFactorLoginResponse::class, ChallengeFailureResponse::class);
     }
 
     public function boot(): void

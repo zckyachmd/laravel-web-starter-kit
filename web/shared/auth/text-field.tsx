@@ -27,7 +27,7 @@ function IdentityField({ field, label, defaultValue, error }: {
             <Input {...definitions[field]} id={id} name={field} defaultValue={defaultValue} required
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? `${id}-error` : undefined} />
-            {error && <small id={`${id}-error`}>{error}</small>}
+            {error && <small id={`${id}-error`} className="ui-field-error">{error}</small>}
         </div>
     );
 }

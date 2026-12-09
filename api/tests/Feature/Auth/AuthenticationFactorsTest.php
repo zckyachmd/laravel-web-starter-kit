@@ -210,7 +210,10 @@ class AuthenticationFactorsTest extends TestCase
 
         $this->post('/logout')->assertRedirect();
         $this->post('/login', ['login' => $user->email, 'password' => self::PASSWORD])->assertRedirect('/two-factor-challenge');
-        $this->from('/two-factor-challenge?method=recovery')->post('/two-factor-challenge', ['recovery_code' => $unused])->assertSessionHasErrors();
+        $this->from('/two-factor-challenge?method=recovery')->post('/two-factor-challenge', ['recovery_code' => $unused])
+            ->assertRedirect(route('two-factor.login', ['method' => 'recovery']))
+            ->assertSessionHasErrors(['recovery_code' => __('auth.challenge.recovery_invalid')])
+            ->assertSessionMissing('_old_input.recovery_code');
         $this->assertGuest();
     }
 
@@ -224,6 +227,34 @@ class AuthenticationFactorsTest extends TestCase
         $this->post('/two-factor-challenge', ['code' => $code])->assertRedirect('/dashboard');
 
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_challenge_keeps_native_fields_and_cancel_with_or_without_react(): void
+    {
+        $user = $this->withAuthenticator();
+        config(['app.react_workspace' => true]);
+        $this->post('/login', ['login' => $user->email, 'password' => self::PASSWORD])->assertRedirect('/two-factor-challenge');
+        $this->get('/two-factor-challenge?lang=id')->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertSee('data-auth-challenge-controls', false)
+            ->assertSee('data-auth-challenge-fallback', false)
+            ->assertSee('name="_token"', false)
+            ->assertSee('name="code"', false)
+            ->assertSee(route('two-factor.cancel'));
+
+        $this->from('/two-factor-challenge')->post('/two-factor-challenge', ['code' => '11111'])
+            ->assertRedirect('/two-factor-challenge')
+            ->assertSessionHasErrors(['code' => __('auth.challenge.code_format', [], 'id')])
+            ->assertSessionMissing('_old_input.code');
+
+        config(['app.react_workspace' => false]);
+        $this->get('/two-factor-challenge?method=recovery')->assertOk()
+            ->assertSee('name="recovery_code"', false)
+            ->assertDontSee('data-auth-challenge-controls', false);
+
+        $this->post(route('two-factor.cancel'))->assertRedirect(route('login'));
+        $this->get('/two-factor-challenge')->assertRedirect(route('login'));
+        $this->assertGuest();
     }
 
     public function test_pending_challenge_cannot_outlive_account_credentials(): void

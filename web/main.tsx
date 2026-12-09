@@ -107,3 +107,23 @@ if (authEntry) {
         .then(({ mountAuthEntry }) => mountAuthEntry(authEntry))
         .catch(() => { /* Native sign-in and registration remain available. */ });
 }
+
+const confirmPassword = document.querySelector<HTMLElement>('[data-auth-confirm-password-react]');
+
+if (confirmPassword) {
+    void import('./protected/auth/confirm-password')
+        .then(({ mountConfirmPassword }) => mountConfirmPassword(confirmPassword))
+        .catch(() => { /* The native identity confirmation form remains available. */ });
+}
+
+const challengeControls = document.querySelector<HTMLElement>('[data-auth-challenge-controls]');
+const challengeNavigation = document.querySelector<HTMLElement>('[data-auth-challenge-navigation]');
+
+if (challengeControls || challengeNavigation) {
+    void import('./public/auth/login-challenge')
+        .then(({ mountChallengeControls, hydrateChallengeNavigation }) => {
+            if (challengeControls) mountChallengeControls(challengeControls);
+            if (challengeNavigation) hydrateChallengeNavigation(challengeNavigation);
+        })
+        .catch(() => { /* Keep the native challenge and its cancel form usable. */ });
+}

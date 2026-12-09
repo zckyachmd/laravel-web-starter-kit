@@ -32,7 +32,9 @@
         @endif
         <div class="auth-card__body">
             <div class="auth-card__heading">
-                @if ($backLink)
+                @if (isset($backNavigation))
+                    {{ $backNavigation }}
+                @elseif ($backLink)
                     <x-ui.button :href="$backLink['url']" variant="back">{{ $backLink['label'] }}</x-ui.button>
                 @endif
                 <header class="auth-intro">

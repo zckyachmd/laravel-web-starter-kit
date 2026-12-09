@@ -29,7 +29,7 @@ function RecoveryFields({ fields, action, language }: { fields: Field[]; action:
                     ? <Input {...properties} type="email" autoComplete="email" defaultValue={value} readOnly={readOnly} />
                     : <PasswordInput {...properties} autoComplete="new-password" language={language} />}
                 {hint && <small id={`${id}-hint`}>{hint}</small>}
-                {error && <small id={`${id}-error`}>{error}</small>}
+                {error && <small id={`${id}-error`} className="ui-field-error">{error}</small>}
             </div>;
         })}
         <Button type="submit" className="ui-button--lg w-full">{action}</Button>

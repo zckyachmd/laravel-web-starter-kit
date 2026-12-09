@@ -61,7 +61,7 @@
         <small id="{{ $id }}-hint">{{ $hint }}</small>
     @endif
     @if ($error)
-        <small id="{{ $id }}-error">{{ $error }}</small>
+        <small id="{{ $id }}-error" class="ui-field-error" role="alert">{{ $error }}</small>
     @endif
 </div>
 @if ($mountReact)

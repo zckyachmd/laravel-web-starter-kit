@@ -42,7 +42,7 @@ function EntryFields({ fields, rememberLabel, submitLabel, language }: {
                     ? <PasswordInput language={language} {...props} />
                     : <Input {...props} type={field.type} defaultValue={field.defaultValue} />}
                 {field.hint && <small id={`${field.id}-hint`}>{field.hint}</small>}
-                {field.error && <small id={`${field.id}-error`}>{field.error}</small>}
+                {field.error && <small id={`${field.id}-error`} className="ui-field-error">{field.error}</small>}
             </div>;
         })}
         {rememberLabel && <label className="auth-remember">

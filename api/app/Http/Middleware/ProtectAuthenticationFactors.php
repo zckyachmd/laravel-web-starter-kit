@@ -109,6 +109,13 @@ class ProtectAuthenticationFactors
             $request->validate([
                 'code' => ['nullable', 'required_without:recovery_code', 'prohibits:recovery_code', 'regex:/\A[0-9]{6}\z/'],
                 'recovery_code' => ['nullable', 'required_without:code', 'string', 'max:64'],
+            ], [
+                'code.required_without' => __('auth.challenge.code_format'),
+                'code.regex' => __('auth.challenge.code_format'),
+                'code.prohibits' => __('auth.challenge.choose_one'),
+                'recovery_code.required_without' => __('auth.challenge.recovery_format'),
+                'recovery_code.string' => __('auth.challenge.recovery_format'),
+                'recovery_code.max' => __('auth.challenge.recovery_format'),
             ]);
         }
 

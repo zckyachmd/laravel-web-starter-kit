@@ -40,6 +40,7 @@ it('mounts each reset control in the native form and preserves hidden inputs and
     expect(form.querySelectorAll('[name=password]')).toHaveLength(1);
     expect(form.querySelector('input[name=password]')?.getAttribute('aria-describedby')).toContain('auth-new_password-hint');
     expect(form.querySelector('input[name=password_confirmation]')?.getAttribute('aria-invalid')).toBe('true');
+    expect(form.querySelector('#auth-password_confirmation-error')?.classList.contains('ui-field-error')).toBe(true);
     expect(form.querySelector<HTMLButtonElement>('button[type=submit]')?.form).toBe(form);
 });
 
