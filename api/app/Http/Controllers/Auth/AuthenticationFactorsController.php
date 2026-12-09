@@ -48,7 +48,11 @@ class AuthenticationFactorsController
 
     public function showPasskeySetup(Request $request): Response
     {
-        return $this->page($this->account($request), overlay: 'passkey-setup');
+        $account = $this->account($request);
+
+        return config('app.react_workspace') === true
+            ? response()->view('pages.workspace-react')
+            : $this->page($account, overlay: 'passkey-setup');
     }
 
     public function confirmAuthenticatorDisable(Request $request): Response

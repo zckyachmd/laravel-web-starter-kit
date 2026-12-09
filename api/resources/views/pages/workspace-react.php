@@ -7,6 +7,7 @@ $passwordPage = request()->routeIs('account.password.edit');
 $securityOverview = request()->routeIs('account.security');
 $factorConfirmation = request()->routeIs('account.security.totp.disable.confirm', 'account.security.passkeys.remove.confirm');
 $authenticatorSetup = request()->routeIs('account.security.totp.setup');
+$passkeySetup = request()->routeIs('account.security.passkeys.create');
 $recoveryPage = request()->routeIs('account.security.recovery', 'account.security.recovery.confirm');
 $securityNotice = $securityOverview && in_array(session('status'), [
     'passkey-registered', 'passkey-renamed', 'passkey-deleted',
@@ -26,10 +27,10 @@ $securityNotice = $securityOverview && in_array(session('status'), [
     <title><?= e(__('workspace.title')) ?></title>
     <?= view('partials.head.appearance')->render() ?>
     <?= view('partials.head.fonts')->render() ?>
-    <?php if ($sessionsPage || $securityOverview || $factorConfirmation || $recoveryPage || $authenticatorSetup) { ?>
+    <?php if ($sessionsPage || $securityOverview || $factorConfirmation || $recoveryPage || $authenticatorSetup || $passkeySetup) { ?>
         <?= app(Vite::class)(['resources/css/pages/account/authenticator.css']) ?>
     <?php } ?>
-    <?php if ($passwordPage || $securityOverview || $factorConfirmation || $recoveryPage || $authenticatorSetup) { ?>
+    <?php if ($passwordPage || $securityOverview || $factorConfirmation || $recoveryPage || $authenticatorSetup || $passkeySetup) { ?>
         <?= app(Vite::class)(['resources/css/layouts/auth.css']) ?>
     <?php } ?>
     <?= app(Vite::class)(['resources/css/app.css', 'resources/css/layouts/admin.css', 'resources/css/pages/account/layout.css', 'resources/css/pages/account/profile.css', 'resources/css/pages/account/preferences.css', 'resources/js/workspace-react.js']) ?>
@@ -43,6 +44,12 @@ $securityNotice = $securityOverview && in_array(session('status'), [
         <?php if ($securityNotice !== null) { ?> data-security-notice="<?= e($securityNotice) ?>" <?php } ?>
         <?php if ($factorConfirmation) { ?> data-security-factor-confirmation <?php } ?>
         <?php if ($authenticatorSetup) { ?> data-security-authenticator-setup <?php } ?>
+        <?php if ($passkeySetup) { ?>
+            data-security-passkey-setup
+            data-passkey-options-url="<?= e(route('passkey.registration-options', absolute: false)) ?>"
+            data-passkey-store-url="<?= e(route('passkey.store', absolute: false)) ?>"
+            data-passkey-origin-allowed="<?= in_array(request()->getSchemeAndHttpHost(), config('passkeys.allowed_origins', []), true) ? 'true' : 'false' ?>"
+        <?php } ?>
         <?php if ($recoveryPage) { ?> data-security-recovery <?php } ?>
         data-version="<?= e(config('app.version')) ?>"></div>
     <noscript><?= e(__('workspace.javascript_required')) ?></noscript>
