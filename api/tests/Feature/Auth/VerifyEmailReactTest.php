@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
-use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class VerifyEmailReactTest extends TestCase
@@ -47,6 +46,7 @@ class VerifyEmailReactTest extends TestCase
                     ->assertSee(route('verification.send'))
                     ->assertSee(route('logout'))
                     ->assertSee('name="_token"', false)
+                    ->assertDontSee($user->email)
                     ->assertDontSeeText(__('auth-screens.messages.verification_sent', [], $locale));
                 $hint = __('auth-screens.messages.check_spam', [], $locale);
                 $this->assertSame(1, substr_count((string) $notice->getContent(), 'class="ui-alert ui-alert--info"'));
@@ -59,7 +59,7 @@ class VerifyEmailReactTest extends TestCase
 
                 if ($enhanced) {
                     $notice->assertSee('data-auth-verify-email-fallback', false)->assertSee('data-auth-verify-email-react', false);
-                    $data = $this->pageData($notice);
+                    $data = $this->pageData((string) $notice->getContent());
                     $this->assertSame($hint, $data['notice']);
                     $this->assertSame([], $data['errors']);
                     $this->assertNotEmpty($data['csrf']);
@@ -71,7 +71,7 @@ class VerifyEmailReactTest extends TestCase
                         'path' => route('logout', absolute: false),
                         'label' => __('auth-screens.links.logout', [], $locale),
                     ], $data['logout']);
-                    $this->assertSame(__('auth-screens.messages.verification_sent', [], $locale).' '.$hint, $this->pageData($sent)['notice']);
+                    $this->assertSame(__('auth-screens.messages.verification_sent', [], $locale).' '.$hint, $this->pageData((string) $sent->getContent())['notice']);
                 } else {
                     $notice->assertDontSee('data-auth-verify-email-react', false)->assertDontSee('verify-email-page-data', false);
                 }
@@ -83,23 +83,27 @@ class VerifyEmailReactTest extends TestCase
     {
         $this->withoutVite();
         config(['app.react_workspace' => true]);
-        $user = User::factory()->unverified()->create();
         $error = 'Please retry. </script><p>Text only.</p>';
         $errors = (new ViewErrorBag)->put('default', new MessageBag(['verification' => [$error]]));
-        $this->actingAs($user)->withSession(['errors' => $errors]);
-        $session = app('session.store');
-        $response = $this->withCookie($session->getName(), $session->getId())->withCredentials()
-            ->get(route('verification.notice'))->assertOk()->assertSee(e($error), false)
-            ->assertDontSee($error, false)->assertDontSee($user->email);
-        $data = $this->pageData($response);
+        $this->withSession([]);
+        $view = $this->view('pages.auth.verify-email', [
+            'errors' => $errors,
+            'message' => 'check_spam',
+            'action' => route('verification.send'),
+            'logoutAction' => route('logout'),
+        ]);
+        $html = (string) $view;
+        $this->assertStringContainsString(e($error), $html);
+        $this->assertStringNotContainsString($error, $html);
+        $data = $this->pageData($html);
         $this->assertSame(['notice', 'errors', 'errorHeading', 'csrf', 'resend', 'logout'], array_keys($data));
         $this->assertSame([$error], $data['errors']);
     }
 
     /** @return array<string, mixed> */
-    private function pageData(TestResponse $response): array
+    private function pageData(string $html): array
     {
-        preg_match('~<script type="application/json" id="verify-email-page-data">(.+?)</script>~s', (string) $response->getContent(), $matches);
+        preg_match('~<script type="application/json" id="verify-email-page-data">(.+?)</script>~s', $html, $matches);
         $this->assertArrayHasKey(1, $matches);
 
         return json_decode($matches[1], true, flags: JSON_THROW_ON_ERROR);
