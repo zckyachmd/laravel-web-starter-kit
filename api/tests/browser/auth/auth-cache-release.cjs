@@ -17,7 +17,11 @@ function client() {
             const [value] = cookie.split(';');
             cookies.set(value.split('=')[0], value);
         }
-        return { html: await response.text(), location: response.headers.get('location') };
+        return {
+            html: await response.text(),
+            location: response.headers.get('location'),
+            robots: response.headers.get('x-robots-tag'),
+        };
     };
 }
 
@@ -37,10 +41,27 @@ function nativeForm(html, path, fields) {
         '/two-factor-challenge?method=recovery', '/login/passkey', '/passkeys/login/options'];
     const featurePosts = ['/register', '/forgot-password', '/reset-password', '/email/verification-notification',
         '/user/confirm-password', '/two-factor-challenge', '/two-factor-challenge/cancel', '/passkeys/login'];
+    await guest('/landing/pilot', 404);
+    if (scenario !== 'internal') {
+        const { html, robots } = await guest('/', 200);
+        const publicOnly = scenario === 'public';
+        const description = publicOnly ? 'This page is open to everyone.' : 'Sign in to continue to the application.';
+        assert.equal(robots, 'noindex');
+        assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
+        assert.match(html, /<title>[^<]+<\/title>/);
+        assert.match(html, /<h1 id="landing-title">Welcome to [^<]+<\/h1>/);
+        assert.ok(html.includes('<meta name="description" content="' + description + '">'));
+        assert.ok(html.includes('<p>' + description + '</p>'));
+        assert.equal(html.includes('data-react-landing-intro'), scenario !== 'hybrid-blade');
+        if (publicOnly) {
+            assert.doesNotMatch(html, /href="[^"]*\/(?:login|sign-in)"/);
+            await guest('/sign-in', 404);
+        } else {
+            assert.match(html, /href="[^"]*\/login"/);
+            assert.equal(new URL((await guest('/sign-in', 302)).location).pathname, '/login');
+        }
+    }
     if (scenario === 'public') {
-        const { html } = await guest('/', 200);
-        assert.match(html, /<h1 id="landing-title">/);
-        assert.doesNotMatch(html, /href="[^"]*\/login"/);
         for (const path of ['/login', '/dashboard', ...featureGets]) await guest(path, 404);
         for (const path of ['/login', ...featurePosts]) await guest(path, 404, {});
     } else if (scenario === 'internal') {
