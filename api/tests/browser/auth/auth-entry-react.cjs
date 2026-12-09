@@ -35,7 +35,51 @@ async function verify() {
             await controls.locator('input[name=login][aria-invalid=true]').waitFor();
             assert.equal(await controls.locator('input[name=login]').inputValue(), 'missing-' + device);
             assert.equal(await controls.locator('input[name=password]').inputValue(), '');
+            const error = controls.locator('#auth-login-error');
+            const expected = lang === 'id'
+                ? 'Belum bisa masuk. Periksa email atau nama pengguna dan kata sandi, lalu coba lagi.'
+                : 'We couldn’t sign you in. Check your email or username and password, then try again.';
+            assert.equal(await error.innerText(), expected);
             await shot('02-login-error');
+            await controls.locator('input[name=login]').fill('entry-known');
+            await controls.locator('input[name=password]').fill('incorrect synthetic password');
+            await controls.locator('button[type=submit]').click();
+            await controls.locator('input[name=login][aria-invalid=true]').waitFor();
+            assert.equal(await controls.locator('input[name=login]').inputValue(), 'entry-known');
+            assert.equal(await controls.locator('input[name=password]').inputValue(), '');
+            assert.equal(await error.innerText(), expected);
+
+            await page.locator('a[href$="/login/passkey"]').click();
+            await page.waitForURL((url) => url.pathname === '/login/passkey');
+            const passkeyForm = page.locator('[data-passkey-form]');
+            const passkeyButton = passkeyForm.locator('button[type=submit]:enabled');
+            await passkeyButton.waitFor();
+            assert.equal(await passkeyForm.getByRole('alert').count(), 0);
+            await shot('05-passkey-sign-in');
+
+            await page.evaluate(() => {
+                navigator.credentials.get = () => Promise.reject(new DOMException('Synthetic cancel', 'NotAllowedError'));
+            });
+            await passkeyButton.click();
+            const passkeyError = passkeyForm.getByRole('alert');
+            await passkeyError.waitFor();
+            const cancellation = lang === 'id' ? 'Permintaan passkey ditutup atau kedaluwarsa. Kamu bisa coba lagi.'
+                : 'The passkey prompt was closed or timed out. You can try again.';
+            assert.equal(await passkeyError.innerText(), cancellation);
+            await passkeyButton.evaluate((button) => {
+                if (button.getAttribute('aria-disabled') === 'true') throw new Error('Retry remains disabled.');
+            });
+            await page.evaluate(() => {
+                navigator.credentials.get = () => Promise.reject(new DOMException('Synthetic failure', 'UnknownError'));
+            });
+            await passkeyButton.click();
+            const failure = lang === 'id' ? 'Passkey tidak bisa digunakan. Coba lagi atau gunakan kata sandi.'
+                : 'Could not use a passkey. Try again or use your password.';
+            await passkeyError.getByText(failure, { exact: true }).waitFor();
+            assert.equal(await passkeyForm.getByRole('status').innerText(), '');
+            await shot('06-passkey-error');
+            await page.locator('.auth-footer a[href$="/login"]').click();
+            await controls.waitFor();
             await page.locator('a[href$="/register"]').click();
             const register = page.locator('[data-auth-entry=register]:not([hidden])');
             await register.waitFor();

@@ -9,6 +9,16 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
     const wizard = registering ? form.closest('[data-account-passkey-wizard]') : null;
     const button = wizard?.querySelector('[data-passkey-submit]') ?? form.querySelector('button[type="submit"]');
     const feedback = form.querySelector('[role="status"]');
+    const loginError = form.querySelector('[data-passkey-login-error]');
+    const showFailure = (message) => {
+        if (!loginError) {
+            feedback.textContent = message;
+            return;
+        }
+        feedback.textContent = '';
+        loginError.hidden = false;
+        loginError.textContent = message;
+    };
     const name = registering ? form.elements.namedItem('name') : null;
     name?.addEventListener('input', () => name.setCustomValidity(''));
     const validOrigin = window.isSecureContext && form.dataset.originAllowed === 'true';
@@ -35,13 +45,17 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
         }
         pending = true;
         button.setAttribute('aria-disabled', 'true');
+        if (loginError) {
+            loginError.hidden = true;
+            loginError.textContent = '';
+        }
         feedback.textContent = form.dataset.waiting;
 
         try {
             const headers = { Accept: 'application/json', 'X-CSRF-TOKEN': form.elements._token.value };
             const optionsResponse = await fetch(form.dataset.options, { headers, cache: 'no-store' });
             if (optionsResponse.status === 401 || optionsResponse.status === 423 || optionsResponse.status === 419) {
-                feedback.textContent = form.dataset.expired;
+                showFailure(form.dataset.expired);
                 return;
             }
             if (!optionsResponse.ok || !optionsResponse.headers.get('content-type')?.includes('application/json')) {
@@ -53,7 +67,7 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
                 ? await navigator.credentials.create({ publicKey: authenticator.parseCreationOptionsFromJSON(options) })
                 : await navigator.credentials.get({ publicKey: authenticator.parseRequestOptionsFromJSON(options) });
             if (!credential) {
-                feedback.textContent = form.dataset.cancelled;
+                showFailure(form.dataset.cancelled);
                 return;
             }
 
@@ -66,7 +80,7 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
                 body: JSON.stringify(payload),
             });
             if (result.status === 401 || result.status === 419 || result.status === 423) {
-                feedback.textContent = form.dataset.expired;
+                showFailure(form.dataset.expired);
                 return;
             }
             if (!result.ok) throw new Error();
@@ -81,9 +95,9 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
             const destination = new URL(data.redirect ?? '/dashboard', window.location.origin);
             window.location.assign(destination.origin === window.location.origin ? destination.href : '/dashboard');
         } catch (error) {
-            feedback.textContent = ['NotAllowedError', 'AbortError'].includes(error?.name)
+            showFailure(['NotAllowedError', 'AbortError'].includes(error?.name)
                 ? form.dataset.cancelled
-                : error?.name === 'SecurityError' ? form.dataset.unavailable : form.dataset.error;
+                : error?.name === 'SecurityError' ? form.dataset.unavailable : form.dataset.error);
         } finally {
             pending = false;
             button.removeAttribute('aria-disabled');

@@ -32,5 +32,8 @@
             {{ __($label) }}
         </x-ui.button>
     @endunless
+    @if ($mode === 'login')
+        <p class="ui-alert ui-alert--danger" role="alert" data-passkey-login-error hidden></p>
+    @endif
     <p class="auth-factor-feedback" role="status">{{ $mode === 'confirm' ? '' : __($register ? 'account-security.passkey_setup.startup' : 'auth-screens.passkey.startup') }}</p>
 </form>

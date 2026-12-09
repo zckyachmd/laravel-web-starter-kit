@@ -3,7 +3,7 @@
 return [
     'username_taken' => 'This username is already in use.',
     'email_taken' => 'This email address is already in use.',
-    'failed' => 'These credentials do not match our records.',
+    'failed' => 'We couldn’t sign you in. Check your email or username and password, then try again.',
     'password' => 'The password is incorrect.',
     'throttle' => 'Too many login attempts. Try again in :seconds seconds.',
     'password_bytes' => 'The password must be at most 72 bytes and cannot contain null characters.',

@@ -3,7 +3,7 @@
 return [
     'username_taken' => 'Nama pengguna ini sudah digunakan.',
     'email_taken' => 'Alamat email ini sudah digunakan.',
-    'failed' => 'Kredensial ini tidak cocok dengan catatan kami.',
+    'failed' => 'Belum bisa masuk. Periksa email atau nama pengguna dan kata sandi, lalu coba lagi.',
     'password' => 'Kata sandi salah.',
     'throttle' => 'Terlalu banyak percobaan masuk. Coba lagi dalam :seconds detik.',
     'password_bytes' => 'Kata sandi maksimal 72 bita dan tidak boleh mengandung karakter null.',
