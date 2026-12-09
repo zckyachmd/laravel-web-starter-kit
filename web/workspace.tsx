@@ -22,6 +22,8 @@ const RecoveryPage = lazy(() => import('./protected/security/recovery-page').the
 
 const AuthenticatorSetupPage = lazy(() => import('./protected/security/authenticator-setup-page').then(({ AuthenticatorSetupPage }) => ({ default: AuthenticatorSetupPage })));
 
+const PasskeySetupPage = lazy(() => import('./protected/security/passkey-setup-page').then(({ PasskeySetupPage }) => ({ default: PasskeySetupPage })));
+
 const root = document.getElementById('workspace-app');
 
 if (root) {
@@ -84,8 +86,20 @@ if (root) {
         </>;
     }
 
+    function AccountPasskeySetup() {
+        const { csrfToken, timeZone } = useOutletContext<WorkspaceContext>();
+        return <>
+            <SecurityOverviewPage language={language} csrfToken={csrfToken} timeZone={timeZone} />
+            <PasskeySetupPage language={language} optionsUrl={root?.dataset.passkeyOptionsUrl ?? ''}
+                storeUrl={root?.dataset.passkeyStoreUrl ?? ''} originAllowed={root?.dataset.passkeyOriginAllowed === 'true'} />
+        </>;
+    }
+
     const sessionsTitle = language === 'id' ? 'Sesi perangkat' : 'Device sessions';
     const routes = [
+        ...(root.hasAttribute('data-security-passkey-setup') ? [
+            { path: '/account/security/passkeys/new', Component: AccountPasskeySetup },
+        ] : []),
         ...(root.hasAttribute('data-security-authenticator-setup') ? [
             { path: '/account/security/authenticator/setup', Component: AccountAuthenticatorSetup },
         ] : []),
