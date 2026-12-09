@@ -36,6 +36,23 @@ try {
         assert.ok(asset && (await get(asset)).ok);
     }
 
+    for (const screen of ['login', 'register']) {
+        const path = `/__preview/auth/${screen}`;
+        const document = await get(path);
+        assert.equal(document.status, 200);
+        assert.equal(document.headers.get('set-cookie'), null);
+        assert.equal(document.headers.get('cache-control'), 'no-store');
+        assert.match(document.headers.get('content-security-policy'), /form-action 'none'/);
+        const markup = await document.text();
+        assert.match(markup, /name="robots" content="noindex"/);
+        assert.match(markup, /id="auth-preview"/);
+        assert.doesNotMatch(markup, /<form\b/);
+        const asset = markup.match(/src="(\/assets\/[^"]+\.js)"/)?.[1];
+        assert.ok(asset && (await get(asset)).ok);
+        assert.equal((await get(path, { method: 'POST' })).status, 405);
+        assert.equal((await get(`/${screen}`)).status, 404);
+    }
+
     const shell = await get(shellPath);
     assert.equal(shell.status, 200);
     assert.match(shell.headers.get('cache-control'), /no-store/);
@@ -108,7 +125,7 @@ try {
     assert.equal(home.status, 302);
     assert.equal(home.headers.get('location'), '/admin/users');
     assert.equal((await get('/dashboard/not-a-route')).status, 404);
-    console.log('Standalone workspace smoke passed: Dashboard/Help, Security/Device Sessions, OpenAPI reads and read-only boundary.');
+    console.log('Standalone workspace smoke passed: Dashboard/Help, Security/Device Sessions, read-only auth previews and OpenAPI reads.');
 } finally {
     lines.close();
     child.kill();

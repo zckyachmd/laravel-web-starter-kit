@@ -41,3 +41,11 @@ main { max-width: 65rem; margin: 2rem auto; }
 #workspace-app:is([data-security-sessions-preview], [data-security-overview]) main .account-session-list { padding-inline-start: 0; }
 #workspace-app:is([data-security-sessions-preview], [data-security-overview]) main .account-session-list :is(h3, p) { margin-block: .25rem; }
 #workspace-app:is([data-security-sessions-preview], [data-security-overview]) main .account-session-row { min-block-size: 2.75rem; }
+
+.auth-preview { max-inline-size: 26rem; }
+.auth-preview fieldset { display: grid; gap: 1rem; min-inline-size: 0; margin: 1rem 0; }
+.auth-preview .auth-field { display: grid; gap: .375rem; }
+.auth-preview .ui-password-input { display: flex; gap: .375rem; }
+.auth-preview .ui-input { min-inline-size: 0; inline-size: 100%; box-sizing: border-box; }
+.auth-preview .ui-icon { inline-size: 1rem; block-size: 1rem; fill: none; stroke: currentColor; }
+.auth-preview .sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }

@@ -3,6 +3,7 @@ import { readFile, readdir } from 'node:fs/promises';
 
 const output = new URL('./dist/', import.meta.url);
 const html = await readFile(new URL('index.html', output));
+const authPreviewHtml = await readFile(new URL('auth-preview.html', output));
 const workspaceHtml = await readFile(new URL('workspace.html', output), 'utf8');
 const profileShellPath = '/api/v1/account/profile-shell';
 const securityPath = '/account/security';
@@ -75,6 +76,13 @@ createServer(async (request, response) => {
     if (request.method !== 'GET') return response.writeHead(405).end();
     if ([securityPath, sessionsPath, securityApi, sessionsApi].includes(pathname)) {
         return securityPreview(pathname, searchParams, response);
+    }
+    if (pathname === '/__preview/auth/login' || pathname === '/__preview/auth/register') {
+        return response.writeHead(200, {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-store',
+            'Content-Security-Policy': "default-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
+        }).end(authPreviewHtml);
     }
     if (pathname === '/dashboard' || pathname === '/dashboard/help') {
         return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(dashboardHtml);
