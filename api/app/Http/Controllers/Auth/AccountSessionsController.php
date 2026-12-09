@@ -19,7 +19,7 @@ class AccountSessionsController
 {
     public function index(Request $request): Response
     {
-        return $this->rendersReact() && $request->routeIs('account.security.sessions')
+        return config('app.react_workspace') === true && $request->routeIs('account.security.sessions')
             ? response()->view('pages.workspace-react')
             : $this->page($request);
     }
@@ -28,14 +28,9 @@ class AccountSessionsController
     {
         $this->confirmTarget($request);
 
-        return $this->rendersReact()
+        return config('app.react_workspace') === true
             ? response()->view('pages.workspace-react')
             : $this->page($request, confirming: true);
-    }
-
-    private function rendersReact(): bool
-    {
-        return config('app.react_workspace') === true && config('app.react_security') === true;
     }
 
     public function json(Request $request): JsonResponse

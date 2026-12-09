@@ -57,15 +57,15 @@ class WorkspaceReactTest extends TestCase
         $this->getJson('/api/v1/account/profile-shell')->assertForbidden();
     }
 
-    public function test_password_route_stays_blade_until_opted_in_and_rolls_back_with_the_workspace(): void
+    public function test_password_route_uses_react_and_rolls_back_with_the_workspace(): void
     {
-        foreach ([[true, false], [true, true], [false, true]] as [$workspace, $security]) {
-            $this->bootWorkspace('hybrid', $workspace, security: $security);
+        foreach ([true, false] as $workspace) {
+            $this->bootWorkspace('hybrid', $workspace);
             $this->get('/account/password')->assertRedirectToRoute('login');
             $this->actingAs(User::factory()->make());
             $page = $this->get('/account/password')->assertOk();
 
-            if ($workspace && $security) {
+            if ($workspace) {
                 $page->assertViewIs('pages.workspace-react')->assertSee('data-security-password', false);
             } else {
                 $page->assertViewIs('pages.account.security.password')->assertDontSee('data-security-password', false);
@@ -84,14 +84,13 @@ class WorkspaceReactTest extends TestCase
         ];
     }
 
-    private function bootWorkspace(string $mode, bool $react, bool $verification = false, bool $updates = true, bool $security = false): void
+    private function bootWorkspace(string $mode, bool $react, bool $verification = false, bool $updates = true): void
     {
         $previous = $_ENV;
         $_ENV = [
             ...$_ENV,
             'APP_MODE' => $mode,
             'APP_REACT_WORKSPACE' => $react ? 'true' : 'false',
-            'APP_REACT_SECURITY' => $security ? 'true' : 'false',
             'AUTH_EMAIL_VERIFICATION' => $verification ? 'true' : 'false',
             'AUTH_PROFILE_UPDATE' => $updates ? 'true' : 'false',
         ];

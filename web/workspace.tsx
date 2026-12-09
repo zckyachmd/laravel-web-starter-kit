@@ -45,14 +45,13 @@ if (root) {
     }
 
     const sessionsTitle = language === 'id' ? 'Sesi perangkat' : 'Device sessions';
-    const passwordTitle = language === 'id' ? 'Ganti kata sandi' : 'Change password';
     const routes = [
         ...(root.hasAttribute('data-security-sessions') ? [
             { path: '/account/security/sessions', element: <SessionsPage language={language} />, handle: sessionsTitle },
             { path: '/account/security/sessions/confirm', element: <SessionsPage language={language} />, handle: sessionsTitle },
         ] : []),
         ...(root.hasAttribute('data-security-password') ? [
-            { path: '/account/password', element: <PasswordPage language={language} />, handle: passwordTitle },
+            { path: '/account/password', element: <PasswordPage language={language} /> },
         ] : []),
         { path: '/dashboard', element: <DashboardPage locale={language} />, handle: 'Dashboard' },
         { path: '/dashboard/help', element: <WorkspaceHelpPage locale={language} />, handle: language === 'id' ? 'Bantuan' : 'Help' },

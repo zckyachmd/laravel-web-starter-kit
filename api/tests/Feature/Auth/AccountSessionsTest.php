@@ -117,7 +117,7 @@ class AccountSessionsTest extends TestCase
     public function test_react_sessions_use_the_same_scope_and_recent_confirmation_checks(): void
     {
         $previous = $_ENV;
-        $_ENV = [...$_ENV, 'APP_REACT_WORKSPACE' => 'true', 'APP_REACT_SECURITY' => 'true'];
+        $_ENV = [...$_ENV, 'APP_REACT_WORKSPACE' => 'true'];
 
         try {
             $this->refreshApplication();

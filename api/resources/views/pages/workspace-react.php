@@ -2,9 +2,8 @@
 
 use Illuminate\Foundation\Vite;
 
-$securityEnabled = config('app.react_security') === true;
-$sessionsPage = $securityEnabled && request()->routeIs('account.security.sessions', 'account.security.sessions.confirm');
-$passwordPage = $securityEnabled && request()->routeIs('account.password.edit');
+$sessionsPage = request()->routeIs('account.security.sessions', 'account.security.sessions.confirm');
+$passwordPage = request()->routeIs('account.password.edit');
 ?>
 <!doctype html>
 <html lang="<?= e(app()->getLocale()) ?>" data-density-options="comfortable compact" data-account-theme data-theme="<?= e(request()->attributes->get('account.theme') ?? 'system') ?>" data-palette="sand" data-accent="zinc" data-appearance-options="system light dark">
