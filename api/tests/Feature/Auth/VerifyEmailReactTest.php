@@ -7,8 +7,7 @@ use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
-use Illuminate\Support\MessageBag;
-use Illuminate\Support\ViewErrorBag;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Tests\TestCase;
 
 class VerifyEmailReactTest extends TestCase
@@ -40,6 +39,7 @@ class VerifyEmailReactTest extends TestCase
                 config(['app.react_workspace' => $enhanced]);
                 $notice = $this->get(route('verification.notice'))
                     ->assertOk()
+                    ->assertViewIs('pages.auth.screen')
                     ->assertSee('content="noindex, nofollow"', false)
                     ->assertSeeText(__('auth-screens.screens.verify-email.title', [], $locale))
                     ->assertSeeText(__('auth-screens.messages.check_spam', [], $locale))
@@ -84,15 +84,13 @@ class VerifyEmailReactTest extends TestCase
         $this->withoutVite();
         config(['app.react_workspace' => true]);
         $error = 'Please retry. </script><p>Text only.</p>';
-        $errors = (new ViewErrorBag)->put('default', new MessageBag(['verification' => [$error]]));
-        $this->withSession([]);
-        $view = $this->view('pages.auth.verify-email', [
-            'errors' => $errors,
-            'message' => 'check_spam',
-            'action' => route('verification.send'),
-            'logoutAction' => route('logout'),
-        ]);
-        $html = (string) $view;
+        // Supply a synthetic error at the view boundary; the real resend route does not echo arbitrary input.
+        $this->withoutMiddleware(ShareErrorsFromSession::class)->withViewErrors(['verification' => [$error]]);
+        $user = User::factory()->unverified()->create();
+        $page = $this->actingAs($user)->get(route('verification.notice'))
+            ->assertOk()->assertViewIs('pages.auth.screen')
+            ->assertDontSee($user->email);
+        $html = (string) $page->getContent();
         $this->assertStringContainsString(e($error), $html);
         $this->assertStringNotContainsString($error, $html);
         $data = $this->pageData($html);
