@@ -138,7 +138,8 @@ export function PasskeySetupPage({ language, optionsUrl, storeUrl, originAllowed
                             placeholder={t.placeholder} onChange={(event) => event.currentTarget.setCustomValidity('')} />
                     </div>
                 </form>
-                {status && <p className="auth-factor-feedback" role="status">{t[status]}</p>}
+                {status === 'cancelled' ? <p className="ui-alert ui-alert--danger" role="alert">{t[status]}</p>
+                    : status && <p className="auth-factor-feedback" role="status">{t[status]}</p>}
                 <p className="ui-text ui-text--sm ui-text--muted">{t.fallback}</p>
             </div>
             <footer className="ds-overlay-footer">

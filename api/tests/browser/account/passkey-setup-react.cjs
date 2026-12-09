@@ -50,7 +50,10 @@ async function verify() {
                 };
             });
             await submit.click();
-            await dialog.getByRole('status').getByText('Belum ada passkey yang ditambahkan.', { exact: false }).waitFor();
+            const cancellation = dialog.getByRole('alert').filter({ hasText: 'Belum ada passkey yang ditambahkan.' });
+            await cancellation.waitFor();
+            assert.ok(await cancellation.evaluate((node) => node.classList.contains('ui-alert--danger')));
+            assert.ok(await submit.isEnabled());
 
             await submit.click();
             await page.waitForURL(origin + '/account/security#passkeys-title');
