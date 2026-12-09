@@ -7,6 +7,8 @@ use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Tests\TestCase;
 
 class VerifyEmailReactTest extends TestCase
@@ -44,9 +46,10 @@ class VerifyEmailReactTest extends TestCase
                     ->assertSee(route('verification.send'))
                     ->assertSee(route('logout'))
                     ->assertSee('name="_token"', false)
+                    ->assertDontSee($user->email)
                     ->assertDontSeeText(__('auth-screens.messages.verification_sent', [], $locale));
                 $hint = __('auth-screens.messages.check_spam', [], $locale);
-                $this->assertSame(1, substr_count((string) $notice->getContent(), e($hint)));
+                $this->assertSame(1, substr_count((string) $notice->getContent(), 'class="ui-alert ui-alert--info"'));
                 $sent = $this->withSession(['status' => 'verification-link-sent'])->get(route('verification.notice'))
                     ->assertOk()
                     ->assertSeeText(__('auth-screens.messages.verification_sent', [], $locale).' '.$hint);
@@ -56,11 +59,54 @@ class VerifyEmailReactTest extends TestCase
 
                 if ($enhanced) {
                     $notice->assertSee('data-auth-verify-email-fallback', false)->assertSee('data-auth-verify-email-react', false);
+                    $data = $this->pageData((string) $notice->getContent());
+                    $this->assertSame($hint, $data['notice']);
+                    $this->assertSame([], $data['errors']);
+                    $this->assertNotEmpty($data['csrf']);
+                    $this->assertSame([
+                        'path' => route('verification.send', absolute: false),
+                        'label' => __('auth-screens.screens.verify-email.action', [], $locale),
+                    ], $data['resend']);
+                    $this->assertSame([
+                        'path' => route('logout', absolute: false),
+                        'label' => __('auth-screens.links.logout', [], $locale),
+                    ], $data['logout']);
+                    $this->assertSame(__('auth-screens.messages.verification_sent', [], $locale).' '.$hint, $this->pageData((string) $sent->getContent())['notice']);
                 } else {
-                    $notice->assertDontSee('data-auth-verify-email-react', false);
+                    $notice->assertDontSee('data-auth-verify-email-react', false)->assertDontSee('verify-email-page-data', false);
                 }
             }
         }
+    }
+
+    public function test_the_page_handoff_encodes_server_errors_as_plain_text_without_account_data(): void
+    {
+        $this->withoutVite();
+        config(['app.react_workspace' => true]);
+        $error = 'Please retry. </script><p>Text only.</p>';
+        $errors = (new ViewErrorBag)->put('default', new MessageBag(['verification' => [$error]]));
+        $this->withSession([]);
+        $view = $this->view('pages.auth.verify-email', [
+            'errors' => $errors,
+            'message' => 'check_spam',
+            'action' => route('verification.send'),
+            'logoutAction' => route('logout'),
+        ]);
+        $html = (string) $view;
+        $this->assertStringContainsString(e($error), $html);
+        $this->assertStringNotContainsString($error, $html);
+        $data = $this->pageData($html);
+        $this->assertSame(['notice', 'errors', 'errorHeading', 'csrf', 'resend', 'logout'], array_keys($data));
+        $this->assertSame([$error], $data['errors']);
+    }
+
+    /** @return array<string, mixed> */
+    private function pageData(string $html): array
+    {
+        preg_match('~<script type="application/json" id="verify-email-page-data">(.+?)</script>~s', $html, $matches);
+        $this->assertArrayHasKey(1, $matches);
+
+        return json_decode($matches[1], true, flags: JSON_THROW_ON_ERROR);
     }
 
     public function test_fortify_owns_resend_feedback_throttling_and_signed_verification(): void
