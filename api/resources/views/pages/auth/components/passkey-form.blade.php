@@ -1,4 +1,4 @@
-@props(['mode', 'formId' => null, 'footerSubmit' => false, 'confirmationAlert' => false])
+@props(['mode', 'formId' => null, 'footerSubmit' => false, 'confirmationAlert' => false, 'reactLogin' => false])
 
 @php
     [$optionsRoute, $submitRoute, $label] = match ($mode) {
@@ -42,4 +42,7 @@
         </x-ui.button>
     @endunless
     <p class="auth-factor-feedback" role="status">{{ $mode === 'confirm' ? '' : __($register ? 'account-security.passkey_setup.startup' : 'auth-screens.passkey.startup') }}</p>
+    @if ($mode === 'login' && $reactLogin)
+        <div class="contents" data-auth-passkey-sign-in hidden></div>
+    @endif
 </form>

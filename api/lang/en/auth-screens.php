@@ -142,7 +142,7 @@ return [
         'or_password' => 'Or use your password',
         'use_password' => 'Use your password instead',
         'waiting' => 'Follow the prompt from your device or password manager.',
-        'startup' => 'If passkeys do not load, sign in with your password instead.',
+        'startup' => 'If passkeys are unavailable, sign in with your password instead.',
         'unavailable' => 'Passkeys are unavailable on this page.',
         'unsupported' => 'Passkeys are not available in this browser or connection.',
         'cancelled' => 'The passkey prompt was closed or timed out. You can try again.',
