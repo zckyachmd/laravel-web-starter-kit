@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -10,6 +11,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Actions\GenerateNewRecoveryCodes;
+use Laravel\Passkeys\Passkey;
 
 class AuthenticationFactorsController
 {
@@ -17,16 +19,28 @@ class AuthenticationFactorsController
 
     public function __invoke(Request $request): Response
     {
-        return $this->page($this->account($request));
+        $user = $this->account($request);
+
+        return config('app.react_workspace') === true && $request->routeIs('account.security')
+            ? response()->view('pages.workspace-react')
+            : $this->page($user);
     }
 
     public function summary(Request $request): JsonResponse
     {
         $user = $this->account($request);
 
+        $passkeysAvailable = Route::has('passkey.store');
+
         return response()->json(['data' => [
             'authenticator_confirmed' => Route::has('two-factor.enable') ? $user->two_factor_confirmed_at !== null : null,
-            'passkeys_available' => Route::has('passkey.store'),
+            'passkeys_available' => $passkeysAvailable,
+            'passkeys' => $passkeysAvailable ? $this->passkeys($user)->map(fn (Passkey $key): array => [
+                'id' => (string) $key->getKey(),
+                'name' => $key->name,
+                'created_at' => $key->created_at?->toAtomString(),
+                'last_used_at' => $key->last_used_at?->toAtomString(),
+            ])->all() : [],
             'device_sessions_available' => Route::has('account.security.sessions'),
             'password_update_available' => Route::has('account.password.edit'),
         ]]);
@@ -100,7 +114,7 @@ class AuthenticationFactorsController
             'user' => $user,
             'totp' => Route::has('two-factor.enable'),
             'passkeys' => Route::has('passkey.store')
-                ? $user->passkeys()->select(['id', 'name', 'user_id', 'created_at', 'last_used_at'])->latest('id')->limit(100)->get()
+                ? $this->passkeys($user)
                 : null,
             'overlay' => $overlay,
             'codes' => $codes,
@@ -108,6 +122,12 @@ class AuthenticationFactorsController
             'wizard' => $wizard,
             'removal' => $removal,
         ])->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
+    }
+
+    /** @return Collection<int, Passkey> */
+    private function passkeys(User $user): Collection
+    {
+        return $user->passkeys()->select(['id', 'name', 'user_id', 'created_at', 'last_used_at'])->latest('id')->limit(100)->get();
     }
 
     private function account(Request $request): User
@@ -126,7 +146,7 @@ class AuthenticationFactorsController
         return $user;
     }
 
-    public function renamePasskey(Request $request, string $passkeyId): RedirectResponse
+    public function renamePasskey(Request $request, string $passkeyId): RedirectResponse|Response
     {
         $user = $request->user();
         abort_unless($user instanceof User, 403);
@@ -141,6 +161,10 @@ class AuthenticationFactorsController
             ]);
             $key->update(['name' => $validated['name']]);
         }, 3);
+
+        if ($request->expectsJson()) {
+            return response()->noContent();
+        }
 
         return redirect()->route('account.security', [], 303)
             ->with('status', 'passkey-renamed');

@@ -131,11 +131,13 @@ if ($totp || $passkeys || $deviceSessions || Features::enabled(Features::updateP
         ->middleware(['auth', ...$verified, ...$securityMiddleware])
         ->name('account.security');
 
-    if (config('app.security_overview_pilot') === true) {
+    if (config('app.react_workspace') === true || config('app.security_overview_pilot') === true) {
         Route::get('/api/v1/account/security', [AuthenticationFactorsController::class, 'summary'])
             ->middleware(['auth', ...$verified, ...$securityMiddleware])
             ->name('api.v1.account.security');
+    }
 
+    if (config('app.security_overview_pilot') === true) {
         Route::get('/account/security/pilot', AuthenticationFactorsController::class)
             ->middleware(['auth', ...$verified, ...$securityMiddleware])
             ->name('account.security.pilot');

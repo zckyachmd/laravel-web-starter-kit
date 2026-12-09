@@ -10,7 +10,7 @@ paths:
       operationId: getOwnSecuritySummary
       summary: Read the signed-in account's security availability and authenticator status
       description: >
-        Available in hybrid and internal modes when the security overview pilot and
+        Available in hybrid and internal modes when the React workspace or security overview pilot and
         at least one security feature are enabled. Uses the same-origin session and
         the same verification and identity confirmation gates as the Blade overview.
         Responses are private and not stored by caches.
@@ -27,17 +27,29 @@ paths:
                   data:
                     type: object
                     additionalProperties: false
-                    required: [authenticator_confirmed, passkeys_available, device_sessions_available, password_update_available]
+                    required: [authenticator_confirmed, passkeys_available, passkeys, device_sessions_available, password_update_available]
                     properties:
                       authenticator_confirmed:
                         type: [boolean, 'null']
                         description: Null when authenticator setup is unavailable.
                       passkeys_available: { type: boolean }
+                      passkeys:
+                        type: array
+                        maxItems: 100
+                        items:
+                          type: object
+                          additionalProperties: false
+                          required: [id, name, created_at, last_used_at]
+                          properties:
+                            id: { type: string, pattern: '^[0-9]+$' }
+                            name: { type: string, maxLength: 100 }
+                            created_at: { type: [string, 'null'], format: date-time }
+                            last_used_at: { type: [string, 'null'], format: date-time }
                       device_sessions_available: { type: boolean }
                       password_update_available: { type: boolean }
         '401': { description: No authenticated session, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '403': { description: Account is not eligible, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-        '404': { description: Security overview pilot is unavailable, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Security overview API is unavailable, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '423':
           description: Recent identity confirmation required
           content:
@@ -48,6 +60,43 @@ paths:
                 properties:
                   message: { type: string }
         '500': { description: Unexpected server failure, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /account/security/passkeys/{passkeyId}:
+    patch:
+      operationId: renameOwnPasskey
+      summary: Rename a passkey after recent identity confirmation
+      parameters:
+        - { name: passkeyId, in: path, required: true, schema: { type: string, pattern: '^[0-9]+$' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        '204': { description: Name updated }
+        '401': { description: No authenticated session }
+        '403': { description: Account is not eligible }
+        '404': { description: Passkey is unavailable }
+        '419': { description: Session or CSRF token expired }
+        '422':
+          description: Invalid name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, errors]
+                properties:
+                  message: { type: string }
+                  errors:
+                    type: object
+                    additionalProperties:
+                      type: array
+                      items: { type: string }
+        '423': { description: Recent identity confirmation required }
+        '429': { description: Too many requests }
   /api/v1/account/security/sessions:
     get:
       operationId: listOwnSessions

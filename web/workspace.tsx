@@ -14,6 +14,8 @@ const PreferencesPage = lazy(() => import('./protected/preferences/preferences-p
 const SessionsPage = lazy(() => import('./protected/security/sessions-page').then(({ SessionsPage }) => ({ default: SessionsPage })));
 const PasswordPage = lazy(() => import('./protected/security/password-page').then(({ PasswordPage }) => ({ default: PasswordPage })));
 
+const SecurityOverviewPage = lazy(() => import('./protected/security/security-overview-page').then(({ SecurityOverviewPage }) => ({ default: SecurityOverviewPage })));
+
 const root = document.getElementById('workspace-app');
 
 if (root) {
@@ -44,8 +46,14 @@ if (root) {
         return <PreferencesPage language={language} showSecurity={showSecurity} />;
     }
 
+    function AccountSecurityOverview() {
+        const { csrfToken, timeZone } = useOutletContext<WorkspaceContext>();
+        return <SecurityOverviewPage language={language} csrfToken={csrfToken} timeZone={timeZone} notice={root?.dataset.securityNotice} />;
+    }
+
     const sessionsTitle = language === 'id' ? 'Sesi perangkat' : 'Device sessions';
     const routes = [
+        ...(root.hasAttribute('data-security-overview') ? [{ path: '/account/security', Component: AccountSecurityOverview }] : []),
         ...(root.hasAttribute('data-security-sessions') ? [
             { path: '/account/security/sessions', element: <SessionsPage language={language} />, handle: sessionsTitle },
             { path: '/account/security/sessions/confirm', element: <SessionsPage language={language} />, handle: sessionsTitle },
