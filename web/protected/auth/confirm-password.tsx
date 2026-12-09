@@ -18,9 +18,7 @@ function ConfirmPassword({ label, submit, error, language, passkeyEnabled, passk
             <label htmlFor="auth-password" className="ui-label">{label}</label>
             <PasswordInput id="auth-password" name="password" autoComplete="current-password" required language={language}
                 aria-invalid={error ? true : undefined} aria-describedby={error ? 'auth-password-error' : undefined} />
-            {error && <div id="auth-password-error" className="ui-alert ui-alert--danger" role="alert">
-                <div className="ui-alert__content">{error}</div>
-            </div>}
+            {error && <small id="auth-password-error" className="ui-field-error" role="alert">{error}</small>}
         </div>
         <Button type="submit" variant={passkeyReady ? 'outline' : 'primary'} className="ui-button--lg w-full"
             data-password-fallback={passkeyEnabled ? '' : undefined}>{submit}</Button>

@@ -31,7 +31,7 @@
                 <x-ui.label for="auth-password">{{ __('auth-screens.fields.password') }}</x-ui.label>
                 <x-ui.input id="auth-password" name="password" type="password" autocomplete="current-password" :error="$error" reveal required />
                 @if ($error)
-                    <x-ui.alert id="auth-password-error" variant="danger">{{ $error }}</x-ui.alert>
+                    <small id="auth-password-error" class="ui-field-error" role="alert">{{ $error }}</small>
                 @endif
             </div>
             <x-ui.button type="submit" size="lg" class="w-full" :data-password-fallback="$passkeyConfirmation ? '' : null">{{ __($copy.'.action') }}</x-ui.button>

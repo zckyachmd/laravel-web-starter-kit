@@ -32,12 +32,15 @@ it('keeps Fortify’s form, posted password name, CSRF input, and native submiss
     expect(target.querySelector('button[type=submit]')?.classList.contains('ui-button--primary')).toBe(true);
 });
 
-it('uses the shared danger alert and keeps password as fallback when a passkey is ready', () => {
+it('uses the shared inline field error and keeps password as fallback when a passkey is ready', () => {
     const target = setup(true, true);
     act(() => mountConfirmPassword(target));
 
     expect(target.querySelector('button[type=submit]')?.classList.contains('ui-button--outline')).toBe(true);
-    expect(target.querySelector('[role=alert]')?.textContent).toBe('Password is incorrect.');
+    const error = target.querySelector('[role=alert]');
+    expect(error?.textContent).toBe('Password is incorrect.');
+    expect(error?.classList.contains('ui-field-error')).toBe(true);
+    expect(error?.closest('.auth-field')?.contains(target.querySelector('input'))).toBe(true);
     expect(target.querySelector('input')?.getAttribute('aria-describedby')).toContain('auth-password-error');
 });
 

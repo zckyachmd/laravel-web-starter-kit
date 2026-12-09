@@ -6,6 +6,17 @@ const { chromium } = require('playwright');
 const { AUTH_ENTRY_ORIGIN: origin, AUTH_ENTRY_ROLLBACK_ORIGIN: rollback, AUTH_ENTRY_CAPTURE_DIR: captures } = process.env;
 for (const url of [origin, rollback]) assert.match(url ?? '', /^http:\/\/localhost:\d+$/);
 
+async function assertRedFieldError(error) {
+    assert.ok(await error.evaluate((node) => {
+        const reference = document.createElement('span');
+        reference.style.color = 'var(--danger)';
+        node.append(reference);
+        const isRed = getComputedStyle(node).color === getComputedStyle(reference).color;
+        reference.remove();
+        return isRed;
+    }));
+}
+
 async function verify() {
     const browser = await chromium.launch({ executablePath: process.env.SELECT_CHROMIUM_PATH || undefined });
     try {
@@ -40,6 +51,7 @@ async function verify() {
                 ? 'Belum bisa masuk. Periksa email atau nama pengguna dan kata sandi, lalu coba lagi.'
                 : 'We couldn’t sign you in. Check your email or username and password, then try again.';
             assert.equal(await error.innerText(), expected);
+            await assertRedFieldError(error);
             await shot('02-login-error');
             await controls.locator('input[name=login]').fill('entry-known');
             await controls.locator('input[name=password]').fill('incorrect synthetic password');
@@ -109,7 +121,9 @@ async function verify() {
             await register.locator('input[name=password_confirmation]').fill('misstated registration passphrase');
             await register.locator('button[type=submit]').click();
             await register.locator('input[name=password][aria-invalid=true]').waitFor();
-            await register.getByText(lang === 'id' ? 'Konfirmasi kata sandi tidak cocok.' : 'The password and confirmation don’t match.', { exact: true }).waitFor();
+            const mismatch = register.getByText(lang === 'id' ? 'Konfirmasi kata sandi tidak cocok.' : 'The password and confirmation don’t match.', { exact: true });
+            await mismatch.waitFor();
+            await assertRedFieldError(mismatch);
             assert.equal(await register.locator('input[name=password]').inputValue(), '');
             await shot('04-register-error');
             await register.locator('input[name=password]').fill('a disposable registration passphrase');

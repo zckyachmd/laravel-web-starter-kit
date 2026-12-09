@@ -71,7 +71,7 @@ function ChallengeControls({ name, label, hint, error, submit }: Challenge) {
                 : <Input id={id} name="recovery_code" type="text" required autoComplete="off" autoCapitalize="none"
                     maxLength={64} spellCheck={false} aria-invalid={error ? true : undefined} aria-describedby={describedBy} />}
             {hint && <small id={`${id}-hint`}>{hint}</small>}
-            {error && <small id={`${id}-error`} role="alert">{error}</small>}
+            {error && <small id={`${id}-error`} className="ui-field-error" role="alert">{error}</small>}
         </div>
         <Button type="submit" className="ui-button--lg w-full">{submit}</Button>
     </>;
@@ -109,13 +109,9 @@ function NavigationCopy({ text, marker }: { text: string; marker?: HTMLElement }
 }
 
 export function hydrateChallengeNavigation(navigation: HTMLElement) {
-    // Keep the native cancel form, CSRF and the server's alternate-method URL.
+    // Keep the alternate method's server URL and the independent native cancel form.
     const alternate = navigation.querySelector('a > span');
-    const cancel = navigation.querySelector('form[method="post"] button[type="submit"]');
     if (alternate?.childNodes.length === 1 && alternate.firstChild?.nodeType === Node.TEXT_NODE) {
-        hydrateRoot(alternate, <NavigationCopy text={alternate.textContent ?? ''} />);
-    }
-    if (cancel?.childNodes.length === 1 && cancel.firstChild?.nodeType === Node.TEXT_NODE) {
-        hydrateRoot(cancel, <NavigationCopy text={cancel.textContent ?? ''} marker={navigation} />);
+        hydrateRoot(alternate, <NavigationCopy text={alternate.textContent ?? ''} marker={navigation} />);
     }
 }

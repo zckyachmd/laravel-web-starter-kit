@@ -18,6 +18,15 @@
     $challengeNavigation = isset($cancelAction, $navigation) && in_array($screen, ['two-factor', 'recovery-code'], true);
 @endphp
 <x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'" :back-link="$backLink ?? null" :passkey-client="$canConfirmWithPasskey || ($live && $screen === 'two-factor')" :react-intro="$reactChallenge || $reactPasswordRecovery || (! request()->routeIs('dev.*') && config('app.auth_presentation_pilot') === true)" :react-fields="$reactFields || $reactEntry">
+    @if ($challengeNavigation)
+        <x-slot:backNavigation>
+            <form method="post" action="{{ $cancelAction }}" data-auth-challenge-back>
+                @csrf
+                <x-ui.button variant="back" type="submit">{{ __('auth-screens.links.back_to_login') }}</x-ui.button>
+            </form>
+        </x-slot:backNavigation>
+    @endif
+
     @if (isset($catalogUrl, $themeUrl))
         <x-slot:headerActions>
             <nav class="auth-preview-controls" aria-label="{{ __('auth-screens.catalog') }}">
@@ -151,14 +160,10 @@
     @endif
 
     @if ($challengeNavigation)
-        <nav @class(['auth-challenge-navigation', 'auth-challenge-navigation--recovery' => $screen === 'recovery-code'])
+        <nav class="auth-challenge-navigation"
             aria-label="{{ __('auth-screens.links.verification_navigation') }}"
             @if ($reactChallenge) data-auth-challenge-navigation @endif>
-            <x-ui.button :href="$navigation['url']" variant="outline" :size="$screen === 'recovery-code' ? 'lg' : 'md'" leading-icon="key">@if ($reactChallenge)<span>{{ $navigation['label'] }}</span>@else{{ $navigation['label'] }}@endif</x-ui.button>
-            <form method="post" action="{{ $cancelAction }}">
-                @csrf
-                <x-ui.button variant="ghost" type="submit">{{ __('auth-screens.links.back_to_login') }}</x-ui.button>
-            </form>
+            <x-ui.button :href="$navigation['url']" variant="outline" size="lg" leading-icon="key">@if ($reactChallenge)<span>{{ $navigation['label'] }}</span>@else{{ $navigation['label'] }}@endif</x-ui.button>
         </nav>
     @elseif (isset($cancelAction))
         <form class="auth-footer" method="post" action="{{ $cancelAction }}">

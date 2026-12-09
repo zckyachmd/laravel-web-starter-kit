@@ -40,7 +40,7 @@ class ConfirmPasswordReactTest extends TestCase
             ->assertSee('autocomplete="current-password"', false)
             ->assertSee('name="_token"', false);
         $this->from($confirm)->post($confirm, ['password' => 'fixture-incorrect'])->assertRedirect($confirm)
-            ->assertSessionHasErrors('password');
+            ->assertSessionHasErrors(['password' => 'Kata sandi tidak cocok. Coba lagi.']);
         $this->post($confirm, ['password' => $password])->assertRedirect('/account/security');
         $this->getJson('/user/confirmed-password-status')->assertExactJson(['confirmed' => true]);
     }

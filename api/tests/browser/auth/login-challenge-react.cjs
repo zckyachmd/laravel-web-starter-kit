@@ -43,17 +43,36 @@ async function verify() {
             const username = 'challenge-' + mode;
             const controls = page.locator('[data-auth-challenge-controls]:not([hidden])');
             const nav = page.locator('[data-auth-challenge-navigation][data-auth-challenge-ready]');
+            const back = page.locator('[data-auth-challenge-back] button[type=submit]');
             const form = page.locator('form[action$="/two-factor-challenge"]');
             const otp = controls.locator('input[name=code]');
             const recoveryField = controls.locator('input[name=recovery_code]');
             const submit = controls.locator('button[type=submit]');
             const shot = async (name) => {
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+                const heading = await page.locator('#auth-title').boundingBox();
+                const backBox = await back.boundingBox();
+                assert.ok(backBox && heading && backBox.y + backBox.height <= heading.y);
+                assert.ok(Math.abs(backBox.x - heading.x) < 1 && backBox.height >= 44);
                 if (capture) {
                     const values = await controls.locator('input').evaluateAll((inputs) => inputs.map((input) => input.value));
                     assert.ok(values.every((value) => value === ''), 'Never capture an entered code');
+                    await page.evaluate(() => document.fonts.ready);
                     await page.screenshot({ path: join(capture, mode + '-' + name + '.png'), animations: 'disabled' });
                 }
+            };
+            const redError = async (field) => {
+                assert.ok(await field.evaluate((input) => {
+                    const error = document.getElementById(input.id + '-error');
+                    const hint = document.getElementById(input.id + '-hint');
+                    const reference = document.createElement('span');
+                    reference.style.color = 'var(--danger)';
+                    error.append(reference);
+                    const color = getComputedStyle(error).color;
+                    const matches = color === getComputedStyle(reference).color && color !== getComputedStyle(hint).color;
+                    reference.remove();
+                    return matches && input.getAttribute('aria-describedby').split(' ').includes(error.id);
+                }));
             };
             const currentCode = () => execFileSync('php', ['-r',
                 String.raw`require "vendor/autoload.php"; $app=require "bootstrap/app.php"; $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap(); $user=\App\Models\User::where("username",$argv[1])->firstOrFail(); echo app(\PragmaRX\Google2FA\Google2FA::class)->getCurrentOtp(\Laravel\Fortify\Fortify::currentEncrypter()->decrypt($user->two_factor_secret));`,
@@ -72,6 +91,7 @@ async function verify() {
             await otp.fill(wrong);
             await Promise.all([page.waitForNavigation(), submit.click()]);
             await controls.getByRole('alert').filter({ hasText: /kode terbaru|latest code/i }).waitFor();
+            await redError(otp);
             await shot('02-authenticator-error');
 
             const code = currentCode();
@@ -110,8 +130,9 @@ async function verify() {
             await Promise.all([page.waitForNavigation(), submit.click()]);
             assert.ok(page.url().endsWith('?method=recovery'));
             await controls.getByRole('alert').filter({ hasText: /sudah dipakai|already been used/i }).waitFor();
+            await redError(recoveryField);
             await shot('04-recovery-code-error');
-            await Promise.all([page.waitForURL(origin + '/login'), nav.getByRole('button').click()]);
+            await Promise.all([page.waitForURL(origin + '/login'), back.click()]);
             await page.goto(origin + '/two-factor-challenge');
             await page.waitForURL(origin + '/login');
             await context.close();

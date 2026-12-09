@@ -29,7 +29,18 @@ async function verify(browser, { origin, mode, width, height, theme, javascript,
     };
     const shot = async (name) => {
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-        if (evidence && enhanced) await page.screenshot({ path: join(evidence, mode + '-' + name + '.png'), animations: 'disabled' });
+        if (!evidence || !enhanced) return;
+
+        if (name.startsWith('confirmed-')) {
+            // The redirect completes before React has fetched the security settings.
+            await page.locator('#security-password').waitFor();
+            await page.locator('#security-passkeys').waitFor();
+        } else {
+            await card.locator('[data-auth-confirm-password-react] input[name=password]').waitFor();
+            assert.equal(await card.locator('input[name=password]').inputValue(), '');
+        }
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({ path: join(evidence, mode + '-' + name + '.png'), animations: 'disabled' });
     };
 
     try {
@@ -65,11 +76,24 @@ async function verify(browser, { origin, mode, width, height, theme, javascript,
         await form.locator('button[type=submit]').click();
         const error = card.locator('#auth-password-error');
         await error.waitFor();
-        if (enhanced) {
-            await target.waitFor();
-            assert.equal(await error.getAttribute('role'), 'alert');
-            assert.ok(await error.evaluate((node) => node.classList.contains('ui-alert--danger')));
-        }
+        if (enhanced) await target.waitFor();
+        assert.equal(await error.getAttribute('role'), 'alert');
+        const language = await page.locator('html').getAttribute('lang');
+        assert.equal(await error.innerText(), language === 'id' ? 'Kata sandi tidak cocok. Coba lagi.' : 'The provided password was incorrect.');
+        const appearance = await error.evaluate((node) => {
+            const field = node.closest('.auth-field');
+            const input = field?.querySelector('input');
+            const submit = node.closest('form')?.querySelector('button[type=submit]');
+            const errorBox = node.getBoundingClientRect();
+            const tone = document.createElement('span');
+            tone.style.color = 'var(--danger)';
+            node.append(tone);
+            const red = getComputedStyle(node).color === getComputedStyle(tone).color;
+            tone.remove();
+            return { red, inline: !!field && !node.closest('.ui-alert'),
+                ordered: input.getBoundingClientRect().bottom <= errorBox.top && errorBox.bottom <= submit.getBoundingClientRect().top };
+        });
+        assert.deepEqual(appearance, { red: true, inline: true, ordered: true });
         assert.equal(await input.getAttribute('aria-invalid'), 'true');
         assert.equal(await input.inputValue(), '');
         await shot('password-error');
@@ -118,6 +142,7 @@ async function verify(browser, { origin, mode, width, height, theme, javascript,
         const passkeyError = card.locator('[data-passkey-confirmation-error]');
         await passkeyError.waitFor();
         assert.equal(await passkeyError.getAttribute('role'), 'alert');
+        assert.ok((await passkeyError.boundingBox()).y < (await passkey.boundingBox()).y);
         assert.ok(await input.isVisible());
         await shot('passkey-cancelled');
         await passkey.press('Enter');
