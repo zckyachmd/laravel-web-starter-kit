@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Foundation\Vite;
+use Illuminate\Foundation\ViteException;
+use Symfony\Component\HttpFoundation\Response;
 
 $profilePilot = request()->routeIs('account.profile.react');
 $preferencesPilot = request()->routeIs('account.preferences.react');
@@ -23,6 +25,26 @@ $securityNotice = $securityOverview && in_array(session('status'), [
 ], true)
     ? session('status')
     : null;
+
+$workspaceAssetTags = '';
+if (! ($workspaceAssetsUnavailable ?? false)) {
+    try {
+        $vite = app(Vite::class);
+        if ($sessionsPage || $securityOverview || $factorConfirmation || $recoveryPage || $authenticatorSetup || $passkeySetup) {
+            $workspaceAssetTags .= $vite(['resources/css/pages/account/authenticator.css']);
+        }
+        if ($passwordPage || $securityOverview || $factorConfirmation || $recoveryPage || $authenticatorSetup || $passkeySetup) {
+            $workspaceAssetTags .= $vite(['resources/css/layouts/auth.css']);
+        }
+        $workspaceAssetTags .= $vite(['resources/css/app.css', 'resources/css/layouts/admin.css', 'resources/css/pages/account/layout.css', 'resources/css/pages/account/profile.css', 'resources/css/pages/account/preferences.css', 'resources/js/workspace-react.js']);
+    } catch (ViteException $exception) {
+        report($exception);
+
+        abort(response()->view('pages.workspace-react', ['workspaceAssetsUnavailable' => true], Response::HTTP_SERVICE_UNAVAILABLE, [
+            'Cache-Control' => 'no-store, private',
+        ]));
+    }
+}
 ?>
 <!doctype html>
 <html lang="<?= e(app()->getLocale()) ?>" data-density-options="comfortable compact" data-account-theme data-theme="<?= e(request()->attributes->get('account.theme') ?? 'system') ?>" data-palette="sand" data-accent="zinc" data-appearance-options="system light dark">
@@ -34,13 +56,7 @@ $securityNotice = $securityOverview && in_array(session('status'), [
     <title><?= e(__($comparison[0] ?? 'workspace.title')) ?></title>
     <?= view('partials.head.appearance')->render() ?>
     <?= view('partials.head.fonts')->render() ?>
-    <?php if ($sessionsPage || $securityOverview || $factorConfirmation || $recoveryPage || $authenticatorSetup || $passkeySetup) { ?>
-        <?= app(Vite::class)(['resources/css/pages/account/authenticator.css']) ?>
-    <?php } ?>
-    <?php if ($passwordPage || $securityOverview || $factorConfirmation || $recoveryPage || $authenticatorSetup || $passkeySetup) { ?>
-        <?= app(Vite::class)(['resources/css/layouts/auth.css']) ?>
-    <?php } ?>
-    <?= app(Vite::class)(['resources/css/app.css', 'resources/css/layouts/admin.css', 'resources/css/pages/account/layout.css', 'resources/css/pages/account/profile.css', 'resources/css/pages/account/preferences.css', 'resources/js/workspace-react.js']) ?>
+    <?= $workspaceAssetTags ?>
 </head>
 <body class="app-shell-page">
     <div id="workspace-app" data-brand="<?= e(config('app.name')) ?>"
