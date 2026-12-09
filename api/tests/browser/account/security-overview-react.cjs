@@ -41,7 +41,11 @@ async function verify() {
         const removal = page.getByRole('dialog', { name: 'Hapus passkey ini?' });
         await removal.waitFor();
         const cancel = removal.getByRole('link', { name: 'Batal', exact: true });
-        assert.equal(await cancel.evaluate((node) => node === document.activeElement), true);
+        assert.equal(await removal.locator('[data-factor-confirmation-panel]')
+            .evaluate((node) => node === document.activeElement), true);
+        assert.equal(await cancel.evaluate((node) => node.matches(':focus-visible')), false);
+        await p.keyboard.press('Tab');
+        assert.equal(await cancel.evaluate((node) => node === document.activeElement && node.matches(':focus-visible')), true);
         await p.keyboard.press('Escape');
         await p.waitForURL(origin + '/account/security');
         await page.getByText('Laptop review', { exact: true }).waitFor();

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { paths } from '../../shared/api/generated/account-v1';
 import { buttonVariants } from '../../shared/ui/button';
 import { securityClient } from './security-api';
+import './factor-confirmation-page.css';
 
 const endpoint = '/api/v1/account/security/confirmation';
 const back = '/account/security';
@@ -32,7 +33,7 @@ export function FactorConfirmationPage({ language, factor, passkeyId, csrfToken 
     const [data, setData] = useState<Confirmation>();
     const [unavailable, setUnavailable] = useState(false);
     const dialog = useRef<HTMLDialogElement>(null);
-    const cancel = useRef<HTMLAnchorElement>(null);
+    const panel = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -50,7 +51,7 @@ export function FactorConfirmationPage({ language, factor, passkeyId, csrfToken 
         const element = dialog.current;
         if (!data || !element || element.open) return;
         element.showModal();
-        cancel.current?.focus();
+        panel.current?.focus({ preventScroll: true });
         return () => element.close();
     }, [data]);
 
@@ -60,18 +61,18 @@ export function FactorConfirmationPage({ language, factor, passkeyId, csrfToken 
     </div>;
 
     const passkey = data.factor === 'passkey';
-    return <dialog ref={dialog} className="ds-native-overlay" data-variant="confirm"
+    return <dialog ref={dialog} className="ds-native-overlay factor-confirmation" data-variant="confirm"
         aria-labelledby="factor-confirm-title" aria-describedby="factor-confirm-description"
         onCancel={(event) => { event.preventDefault(); window.location.assign(back); }}>
-        <div className="ds-overlay-panel" data-account-security-dialog>
+        <div ref={panel} className="ds-overlay-panel" data-account-security-dialog data-factor-confirmation-panel tabIndex={-1}>
             <header className="ds-overlay-header">
                 <h2 id="factor-confirm-title" className="ui-heading ui-heading--section">{passkey ? t.removeTitle : t.disableTitle}</h2>
             </header>
             <div className="ds-overlay-body">
-                <p id="factor-confirm-description" className="ui-text ui-text--muted">{passkey ? t.removeNote(data.name ?? '') : t.disableNote}</p>
+                <p id="factor-confirm-description" className="ui-text">{passkey ? t.removeNote(data.name ?? '') : t.disableNote}</p>
             </div>
             <footer className="ds-overlay-footer">
-                <a ref={cancel} className={buttonVariants('outline') + ' ui-button--lg'} href={back}>{t.cancel}</a>
+                <a className={buttonVariants('outline') + ' ui-button--lg'} href={back}>{t.cancel}</a>
                 <form method="post" action={data.action}>
                     <input type="hidden" name="_token" value={csrfToken ?? ''} />
                     <input type="hidden" name="_method" value="DELETE" />
