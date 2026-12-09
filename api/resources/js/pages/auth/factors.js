@@ -15,7 +15,6 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
     const reactLogin = form.querySelector('[data-auth-passkey-sign-in]');
     const publishLoginPresentation = () => {
         if (!reactLogin) return;
-        form.dataset.passkeyLoginBound = '';
         form.dispatchEvent(new CustomEvent('passkey-login-presentation', {
             detail: {
                 disabled: button.disabled,

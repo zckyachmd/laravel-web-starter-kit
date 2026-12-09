@@ -74,7 +74,7 @@
         <x-ui.alert>{{ $feedback }}</x-ui.alert>
     @endisset
     @if ($reactVerifyEmail)
-        <x-ui.alert data-auth-verify-email-note>{{ $verificationNotice }}</x-ui.alert>
+        <x-ui.alert>{{ $verificationNotice }}</x-ui.alert>
     @elseif (isset($message) && ($screen !== 'verify-email' || ! isset($status)))
         <x-ui.alert>{{ __('auth-screens.messages.'.$message) }}</x-ui.alert>
     @endif
