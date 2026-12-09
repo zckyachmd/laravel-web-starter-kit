@@ -126,6 +126,53 @@ paths:
         '403': { description: Account is not eligible }
         '404': { description: Factor unavailable }
         '423': { description: Recent identity confirmation required }
+  /api/v1/account/security/recovery/reveal:
+    post:
+      operationId: revealOwnRecoveryCodes
+      summary: Explicitly reveal existing recovery codes after recent confirmation
+      description: Responses are private and must not be cached or persisted.
+      responses:
+        '200':
+          description: Existing one-time recovery codes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [codes]
+                    properties:
+                      codes: { type: array, maxItems: 8, items: { type: string } }
+        '401': { description: No authenticated session }
+        '403': { description: Account is not eligible }
+        '404': { description: Authenticator unavailable }
+        '419': { description: Session or CSRF token expired }
+        '423': { description: Recent identity confirmation required }
+        '429': { description: Too many requests }
+  /api/v1/account/security/recovery/replace:
+    post:
+      operationId: replaceOwnRecoveryCodes
+      summary: Invalidate existing codes and generate a new set, without revealing it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirmed]
+              properties:
+                confirmed: { const: true }
+      responses:
+        '204': { description: Codes replaced; reveal separately }
+        '401': { description: No authenticated session }
+        '403': { description: Account is not eligible }
+        '404': { description: Authenticator unavailable }
+        '419': { description: Session or CSRF token expired }
+        '422': { description: Explicit confirmation missing }
+        '423': { description: Recent identity confirmation required }
+        '429': { description: Too many requests }
   /api/v1/account/security/sessions:
     get:
       operationId: listOwnSessions

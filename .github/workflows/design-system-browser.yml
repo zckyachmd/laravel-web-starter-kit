@@ -206,6 +206,18 @@ jobs:
               'email' => 'security-reviewer@example.test',
               'password' => getenv('AUTH_BROWSER_PASSWORD'),
           ]);
+          $totpReviewer = \App\Models\User::factory()->create([
+              'name' => 'Recovery Reviewer',
+              'username' => 'security-totp',
+              'email' => 'security-totp@example.test',
+              'password' => getenv('AUTH_BROWSER_PASSWORD'),
+          ]);
+          $encrypter = \Laravel\Fortify\Fortify::currentEncrypter();
+          $totpReviewer->forceFill([
+              'two_factor_secret' => $encrypter->encrypt(app(\PragmaRX\Google2FA\Google2FA::class)->generateSecretKey()),
+              'two_factor_recovery_codes' => $encrypter->encrypt(json_encode(['unused-test-recovery-code'], JSON_THROW_ON_ERROR)),
+              'two_factor_confirmed_at' => now(),
+          ])->save();
           $reviewer->passkeys()->create([
               'name' => 'Laptop kerja',
               'credential_id' => 'Zml4dHVyZQ',
@@ -236,6 +248,19 @@ jobs:
           timeout 30s node tests/browser/account/password-pilot.cjs
           timeout 45s node tests/browser/account/security-react.cjs
           timeout 45s node tests/browser/account/security-overview-react.cjs
+          export SECURITY_TOTP_CODE
+          SECURITY_TOTP_CODE="$(php <<'PHP'
+          <?php
+          require 'vendor/autoload.php';
+          $app = require 'bootstrap/app.php';
+          $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+          $user = \App\Models\User::where('username', 'security-totp')->firstOrFail();
+          $secret = \Laravel\Fortify\Fortify::currentEncrypter()->decrypt($user->two_factor_secret);
+          echo app(\PragmaRX\Google2FA\Google2FA::class)->getCurrentOtp($secret);
+          PHP
+          )"
+          timeout 45s node tests/browser/account/security-recovery-react.cjs
+          unset SECURITY_TOTP_CODE
           if ! AUTH_BROWSER_ORIGIN="$auth_browser_blade_origin" timeout 180s node tests/browser/auth/fortify-auth-smoke.cjs; then
             grep -h -E 'http\.request\.failed|auth\.reset_mail_failed' storage/logs/*.log 2>/dev/null || true
             exit 1

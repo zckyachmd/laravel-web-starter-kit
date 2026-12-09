@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Fortify\Fortify;
 use Tests\TestCase;
 
 class ReactSecurityOverviewTest extends TestCase
@@ -81,5 +82,41 @@ class ReactSecurityOverviewTest extends TestCase
             'action' => route('two-factor.disable', absolute: false),
             'name' => null,
         ]])->assertDontSee('fixture-enrollment-secret');
+    }
+
+    public function test_react_recovery_requires_confirmed_identity_and_explicit_reveal_or_rotation(): void
+    {
+        $this->withoutVite();
+
+        $old = ['fixture-recovery-before-rotation'];
+        $encrypt = Fortify::currentEncrypter();
+        $owner = User::factory()->create([
+            'two_factor_secret' => $encrypt->encrypt('fixture-authenticator-secret'),
+            'two_factor_confirmed_at' => now(),
+            'two_factor_recovery_codes' => $encrypt->encrypt(json_encode($old, JSON_THROW_ON_ERROR)),
+        ]);
+        $url = '/account/security/recovery-codes';
+        $endpoint = '/api/v1/account/security/recovery';
+
+        $this->postJson($endpoint.'/reveal')->assertUnauthorized();
+        $this->actingAs($owner)->postJson($endpoint.'/reveal')->assertStatus(423);
+        $this->postJson($endpoint.'/replace', ['confirmed' => true])->assertStatus(423);
+        $this->withSession(['auth.password_confirmed_at' => time()]);
+        $this->get($url)->assertOk()->assertViewIs('pages.workspace-react')
+            ->assertSee('data-security-recovery', false)->assertDontSee($old[0]);
+        $this->get($url.'/replace')->assertOk()->assertDontSee($old[0]);
+        $this->getJson($endpoint.'/reveal')->assertMethodNotAllowed();
+        $this->postJson($endpoint.'/replace')->assertUnprocessable();
+        $this->assertSame($old, $owner->fresh()->recoveryCodes());
+
+        $revealed = $this->postJson($endpoint.'/reveal')->assertOk()->assertExactJson(['data' => ['codes' => $old]]);
+        $this->assertTrue($revealed->headers->hasCacheControlDirective('no-store'));
+        $this->assertTrue($revealed->headers->hasCacheControlDirective('private'));
+        $this->postJson($endpoint.'/replace', ['confirmed' => true])->assertNoContent();
+        $new = $owner->fresh()->recoveryCodes();
+        $this->assertCount(8, $new);
+        $this->assertSame([], array_values(array_intersect($old, $new)));
+        $this->get($url)->assertOk()->assertDontSee($new[0])->assertDontSee($old[0]);
+        $this->postJson($endpoint.'/reveal')->assertOk()->assertExactJson(['data' => ['codes' => $new]]);
     }
 }

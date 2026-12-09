@@ -1,0 +1,72 @@
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+
+const { SECURITY_BROWSER_ORIGIN: origin, AUTH_BROWSER_PASSWORD: password, SECURITY_TOTP_CODE: code } = process.env;
+assert.match(origin ?? '', /^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/);
+assert.ok(password && password.length >= 12);
+assert.match(code ?? '', /^\d{6}$/);
+const recovery = '/account/security/recovery-codes';
+(async()=>{
+ const browser = await chromium.launch({ executablePath: process.env.SELECT_CHROMIUM_PATH || undefined });
+ try{
+  const c=await browser.newContext({viewport:{width:320,height:780},colorScheme:'dark',acceptDownloads:true});
+  await c.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+  const p=await c.newPage();p.setDefaultTimeout(7000);
+  await p.goto(origin+recovery);
+  const login=p.locator('form.auth-form[action$="/login"]');
+  await login.locator('[name=login]').fill('security-totp');
+  await login.locator('[name=password]').fill(password);
+  await login.locator('button[type=submit]').click();
+  await p.waitForURL(origin+'/two-factor-challenge');
+  const challenge=p.locator('form[action$="/two-factor-challenge"]');
+  await challenge.locator('input[name=code]').fill(code);
+  await challenge.locator('button[type=submit]').click();
+  await p.waitForURL(origin+'/user/confirm-password');
+  const confirm=p.locator('form[action$="/user/confirm-password"]');
+  await confirm.locator('[name=password]').fill(password);
+  await confirm.locator('button[type=submit]').click();
+  await p.waitForURL(origin+recovery);
+  const dialog=p.getByRole('dialog',{name:'Kode pemulihan',exact:true});
+  const codes=dialog.getByRole('list',{name:'Kode pemulihan',exact:true}).getByRole('listitem');
+  const hidden=dialog.getByRole('heading',{name:'Disembunyikan demi privasi',exact:true});
+  await hidden.waitFor();
+  assert.equal(await codes.count(),0);
+  assert.ok(await dialog.locator('[data-factor-confirmation-panel]').evaluate(e=>e===document.activeElement));
+  async function reveal(){
+   const [res]=await Promise.all([p.waitForResponse(r=>r.url()===origin+'/api/v1/account/security/recovery/reveal'&&r.request().method()==='POST'),dialog.getByRole('button',{name:'Tampilkan kode'}).click()]);
+   assert.equal(res.status(),200);
+   assert.match(res.headers()['cache-control'],/no-store/);
+   await codes.first().waitFor();
+   return codes.allInnerTexts();
+  }
+  const first=await reveal();
+  assert.ok(first.length>0);
+  const [file]=await Promise.all([p.waitForEvent('download'),dialog.getByRole('button',{name:'Unduh kode'}).click()]);
+  const stream=await file.createReadStream();
+  const chunks=[]; for await (const part of stream) chunks.push(part);
+  assert.ok(Buffer.concat(chunks).toString()===first.join('\n')+'\n','Download should contain only the selected codes');
+  await p.reload();
+  await hidden.waitFor();
+  assert.equal(await codes.count(),0);
+  await reveal();
+  await dialog.getByRole('link',{name:'Ganti semua kode'}).click();
+  const replacement=p.getByRole('dialog',{name:'Ganti semua kode pemulihan?'});
+  await replacement.waitFor();
+  await replacement.getByRole('link',{name:'Batal',exact:true}).click();
+  await p.waitForURL(origin+recovery);
+  const unchanged=await reveal();
+  assert.ok(unchanged.join()===first.join(),'Cancelling must not rotate the set');
+  await dialog.getByRole('link',{name:'Ganti semua kode'}).click();
+  await replacement.getByRole('button',{name:'Ganti semua kode',exact:true}).click();
+  await hidden.waitFor();
+  assert.equal(await codes.count(),0);
+  const next=await reveal();
+  assert.equal(next.length,8);
+  assert.ok(next.every(code=>!first.includes(code)),'Rotation must replace the full set');
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await p.reload();
+  await hidden.waitFor();
+  assert.equal(await codes.count(),0);
+  console.log('React recovery: identity confirmation, explicit reveal, download, hide on refresh, cancel, and rotation passed.');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
