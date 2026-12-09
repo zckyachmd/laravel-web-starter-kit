@@ -35,16 +35,22 @@ export function WorkspaceRouteError({ locale, standalone = false }: { locale: ke
         heading.current?.focus();
     }, [key, standalone, title]);
 
-    const content = <section className="ds-state" aria-labelledby="workspace-route-error-title">
+    const content = <section className="ds-state ds-state--centered workspace-route-error" aria-labelledby="workspace-route-error-title">
+        <div className="ds-state__icon workspace-route-error__icon" aria-hidden="true">
+            <svg className="ui-icon ui-icon--lg" viewBox="0 0 24 24" fill="none" focusable="false">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 8v4.5m0 3.5h.01" />
+            </svg>
+        </div>
         <div className="ds-state__copy">
-            <h1 ref={heading} id="workspace-route-error-title" tabIndex={-1} className="ui-heading ui-heading--section workspace-route-error__heading">{title}</h1>
+            <h1 ref={heading} id="workspace-route-error-title" tabIndex={-1} className="ui-heading ui-heading--display workspace-route-error__heading">{title}</h1>
             <p className="ui-text ui-text--base ui-text--muted">{missing ? text.missingHelp : text.help}</p>
         </div>
-        <div className="flex flex-wrap gap-action">
+        <div className="ds-state__actions workspace-route-error__actions">
             {!missing && <Button className="ui-button--lg" onClick={() => window.location.reload()}>{text.retry}</Button>}
             <a className={buttonVariants(missing ? 'primary' : 'outline', 'ui-button--lg')} href="/dashboard">{text.home}</a>
         </div>
     </section>;
 
-    return standalone ? <main className="mx-auto max-w-2xl p-4 sm:p-8">{content}</main> : content;
+    return standalone ? <main className="workspace-route-error-page">{content}</main> : content;
 }

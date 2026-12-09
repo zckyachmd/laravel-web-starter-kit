@@ -1,2 +1,50 @@
+.app-shell-content:has(> .workspace-route-error),
+.workspace-route-error-page {
+    align-content: safe center;
+    justify-items: center;
+}
+
+.workspace-route-error-page {
+    display: grid;
+    min-block-size: 100svh;
+    padding: var(--space-section) var(--space-page-inline);
+}
+
+.ds-state.workspace-route-error {
+    inline-size: 100%;
+    max-inline-size: 31rem;
+    gap: var(--space-group);
+    padding: clamp(1.125rem, 4vw, 2.5rem);
+    border-color: light-dark(var(--border), transparent);
+    background: var(--elevated);
+}
+
+.workspace-route-error .workspace-route-error__icon {
+    inline-size: 3.25rem;
+    min-block-size: 3.25rem;
+    border: 0;
+    color: var(--foreground);
+}
+
 /* Only the non-interactive announcement target receives programmatic focus. */
 .workspace-route-error__heading:focus { outline: none; }
+
+@media (width <= 26rem) {
+    .workspace-route-error__actions { inline-size: 100%; }
+
+    .workspace-route-error__actions > :is(button, a) {
+        flex: 1 1 100%;
+        white-space: normal;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .workspace-route-error {
+        animation: workspace-route-error-enter var(--motion-moderate) var(--ease-enter-token) both;
+    }
+}
+
+@keyframes workspace-route-error-enter {
+    from { opacity: 0; transform: translateY(.375rem); }
+    to { opacity: 1; transform: none; }
+}
