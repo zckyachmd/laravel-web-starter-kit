@@ -41,6 +41,23 @@ export interface paths {
         patch: operations["renameOwnPasskey"];
         trace?: never;
     };
+    "/api/v1/account/security/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read display metadata for a protected factor-removal confirmation */
+        get: operations["getOwnFactorConfirmation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/account/security/sessions": {
         parameters: {
             query?: never;
@@ -386,6 +403,64 @@ export interface operations {
             };
             /** @description Too many requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getOwnFactorConfirmation: {
+        parameters: {
+            query: {
+                factor: "authenticator" | "passkey";
+                passkey_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Display name and same-origin Fortify action */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {string} */
+                            factor: "authenticator" | "passkey";
+                            action: string;
+                            name: string | null;
+                        };
+                    };
+                };
+            };
+            /** @description No authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account is not eligible */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Factor unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Recent identity confirmation required */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };

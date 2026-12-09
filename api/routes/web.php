@@ -137,6 +137,12 @@ if ($totp || $passkeys || $deviceSessions || Features::enabled(Features::updateP
             ->name('api.v1.account.security');
     }
 
+    if (($totp || $passkeys) && config('app.react_workspace') === true) {
+        Route::get('/api/v1/account/security/confirmation', [AuthenticationFactorsController::class, 'factorConfirmation'])
+            ->middleware(['auth', ...$verified, 'password.confirm'])
+            ->name('api.v1.account.security.confirmation');
+    }
+
     if (config('app.security_overview_pilot') === true) {
         Route::get('/account/security/pilot', AuthenticationFactorsController::class)
             ->middleware(['auth', ...$verified, ...$securityMiddleware])

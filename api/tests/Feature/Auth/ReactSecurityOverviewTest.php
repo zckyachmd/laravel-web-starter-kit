@@ -46,6 +46,8 @@ class ReactSecurityOverviewTest extends TestCase
         $this->get('/account/security')->assertRedirect('/login');
         $this->actingAs($owner)->get($api)->assertStatus(423);
         $this->patchJson($edit, ['name' => 'Updated'])->assertStatus(423);
+        $confirmation = '/api/v1/account/security/confirmation?factor=passkey&passkey_id=';
+        $this->getJson($confirmation.$owned->getKey())->assertStatus(423);
         $this->withSession(['auth.password_confirmed_at' => time()]);
         $this->get('/account/security')->assertOk()->assertViewIs('pages.workspace-react')
             ->assertSee('data-security-overview', false)->assertDontSee('Owner laptop');
@@ -59,5 +61,25 @@ class ReactSecurityOverviewTest extends TestCase
         $this->patchJson($edit, ['name' => 'Updated'])->assertNoContent();
         $this->assertSame('Updated', $owned->fresh()->name);
         $this->assertSame(['fixture-private' => true], $owned->fresh()->credential);
+
+        $this->get(route('account.security.passkeys.remove.confirm', $owned))->assertOk()
+            ->assertViewIs('pages.workspace-react')->assertSee('data-security-factor-confirmation', false)
+            ->assertDontSee('Updated');
+        $this->getJson($confirmation.$foreign->getKey())->assertNotFound();
+        $this->getJson($confirmation.'missing')->assertNotFound();
+        $this->getJson($confirmation.$owned->getKey())->assertOk()->assertExactJson(['data' => [
+            'factor' => 'passkey',
+            'action' => route('passkey.destroy', $owned, false),
+            'name' => 'Updated',
+        ]]);
+        $this->getJson('/api/v1/account/security/confirmation?factor=authenticator')->assertNotFound();
+        $owner->forceFill(['two_factor_secret' => encrypt('fixture-enrollment-secret'), 'two_factor_confirmed_at' => now()])->save();
+        $this->get(route('account.security.totp.disable.confirm'))->assertOk()
+            ->assertViewIs('pages.workspace-react')->assertSee('data-security-factor-confirmation', false);
+        $this->getJson('/api/v1/account/security/confirmation?factor=authenticator')->assertOk()->assertExactJson(['data' => [
+            'factor' => 'authenticator',
+            'action' => route('two-factor.disable', absolute: false),
+            'name' => null,
+        ]])->assertDontSee('fixture-enrollment-secret');
     }
 }

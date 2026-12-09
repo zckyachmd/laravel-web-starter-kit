@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createBrowserRouter, matchPath, Outlet, RouterProvider, useLocation, useMatches, useNavigate, useOutletContext } from 'react-router';
+import { createBrowserRouter, matchPath, Outlet, RouterProvider, useLocation, useMatches, useNavigate, useOutletContext, useParams } from 'react-router';
 import { DashboardPage } from './protected/dashboard/dashboard-page';
 import { WorkspaceHelpPage } from './protected/help/workspace-help-page';
 import { createUsersRoutes } from './protected/users/users-routes';
@@ -15,6 +15,8 @@ const SessionsPage = lazy(() => import('./protected/security/sessions-page').the
 const PasswordPage = lazy(() => import('./protected/security/password-page').then(({ PasswordPage }) => ({ default: PasswordPage })));
 
 const SecurityOverviewPage = lazy(() => import('./protected/security/security-overview-page').then(({ SecurityOverviewPage }) => ({ default: SecurityOverviewPage })));
+
+const FactorConfirmationPage = lazy(() => import('./protected/security/factor-confirmation-page').then(({ FactorConfirmationPage }) => ({ default: FactorConfirmationPage })));
 
 const root = document.getElementById('workspace-app');
 
@@ -51,8 +53,22 @@ if (root) {
         return <SecurityOverviewPage language={language} csrfToken={csrfToken} timeZone={timeZone} notice={root?.dataset.securityNotice} />;
     }
 
+    function AccountFactorConfirmation() {
+        const { passkeyId } = useParams();
+        const { csrfToken, timeZone } = useOutletContext<WorkspaceContext>();
+        return <>
+            <SecurityOverviewPage language={language} csrfToken={csrfToken} timeZone={timeZone} />
+            <FactorConfirmationPage key={passkeyId ?? 'authenticator'} language={language} csrfToken={csrfToken}
+                factor={passkeyId ? 'passkey' : 'authenticator'} passkeyId={passkeyId} />
+        </>;
+    }
+
     const sessionsTitle = language === 'id' ? 'Sesi perangkat' : 'Device sessions';
     const routes = [
+        ...(root.hasAttribute('data-security-factor-confirmation') ? [
+            { path: '/account/security/authenticator/disable', Component: AccountFactorConfirmation },
+            { path: '/account/security/passkeys/:passkeyId/remove', Component: AccountFactorConfirmation },
+        ] : []),
         ...(root.hasAttribute('data-security-overview') ? [{ path: '/account/security', Component: AccountSecurityOverview }] : []),
         ...(root.hasAttribute('data-security-sessions') ? [
             { path: '/account/security/sessions', element: <SessionsPage language={language} />, handle: sessionsTitle },
