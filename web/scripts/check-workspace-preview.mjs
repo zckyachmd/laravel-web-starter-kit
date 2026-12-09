@@ -3,6 +3,10 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { readFile } from 'node:fs/promises';
+import Ajv2020 from 'ajv/dist/2020.js';
+import addFormats from 'ajv-formats';
+import { parse } from 'yaml';
 import { profileShellPath as shellPath, readProfileShellContract } from './profile-shell-contract.mjs';
 
 const child = spawn(process.execPath, [fileURLToPath(new URL('../preview.mjs', import.meta.url))], {
@@ -62,11 +66,49 @@ try {
         '/api/v1/account/profile', '/api/v1/account/preferences']) {
         assert.equal((await get(path)).status, 200);
     }
+    const overviewPath = '/account/security';
+    const sessionsPath = overviewPath + '/sessions';
+    for (const [path, marker] of [[overviewPath, 'data-security-overview'], [sessionsPath, 'data-security-sessions-preview']]) {
+        const response = await get(path);
+        assert.equal(response.status, 200);
+        assert.match(response.headers.get('cache-control'), /no-store/);
+        const markup = await response.text();
+        assert.match(markup, /name="robots" content="noindex"/);
+        assert.ok(markup.includes(marker));
+        assert.doesNotMatch(markup, /preview-only-firefox/);
+        const asset = markup.match(/src="(\/assets\/[^"]+\.js)"/)?.[1];
+        assert.ok(asset && (await get(asset)).ok);
+    }
+    const account = parse(await readFile(new URL('../../docs/contracts/account-v1.openapi.yaml', import.meta.url), 'utf8'));
+    const ajv = new Ajv2020({ strict: false });
+    addFormats(ajv);
+    for (const [path, query] of [[overviewPath, ''], [sessionsPath, ''], [sessionsPath, '?page=2'], [sessionsPath, '?page=3']]) {
+        const api = '/api/v1' + path;
+        const wire = account.paths[api].get.responses['200'];
+        const definition = wire.$ref ? account.components.responses[wire.$ref.split('/').at(-1)] : wire;
+        const verify = ajv.compile(definition.content['application/json'].schema);
+        const response = await get(api + query);
+        assert.equal(response.status, 200);
+        assert.match(response.headers.get('cache-control'), /no-store/);
+        const payload = await response.json();
+        assert.ok(verify(payload), ajv.errorsText(verify.errors));
+        if (path === sessionsPath) {
+            const index = query === '?page=3' ? 2 : query === '?page=2' ? 1 : 0;
+            assert.equal(payload.data.sessions.length, index === 2 ? 0 : 1);
+            assert.equal(payload.data.previous_page, index || null);
+            assert.equal(payload.data.next_page, index === 0 ? 2 : null);
+            assert.ok(payload.data.sessions.every(({ reference }) => reference.startsWith('preview-only-')));
+        } else assert.equal(payload.data.device_sessions_available, true);
+    }
+    for (const path of [sessionsPath, '/api/v1' + sessionsPath]) {
+        assert.equal((await get(path + '/confirm?scope=others')).status, 404);
+        assert.equal((await get(path, { method: 'DELETE' })).status, 405);
+    }
     const home = await get('/', { redirect: 'manual' });
     assert.equal(home.status, 302);
     assert.equal(home.headers.get('location'), '/admin/users');
     assert.equal((await get('/dashboard/not-a-route')).status, 404);
-    console.log('Standalone workspace smoke passed: Dashboard/Help, OpenAPI shell, read-only boundary and existing previews.');
+    console.log('Standalone workspace smoke passed: Dashboard/Help, Security/Device Sessions, OpenAPI reads and read-only boundary.');
 } finally {
     lines.close();
     child.kill();
