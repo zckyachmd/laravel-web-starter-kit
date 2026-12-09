@@ -29,35 +29,53 @@ function PasskeySignIn({ label, disabled, pending, status, error }: PasskeyPrese
     </>;
 }
 
-export function mountPasskeySignIn(target: HTMLElement) {
+function readLabel(script: HTMLScriptElement): string | undefined {
+    try {
+        const data = JSON.parse(script.textContent ?? '') as { label?: unknown } | null;
+        if (typeof data?.label === 'string' && data.label.trim()) return data.label;
+    } catch {
+        // The independently loaded native ceremony stays available.
+    }
+}
+
+function stateFromEvent(event: Event): PasskeyPresentation | undefined {
+    if (!(event instanceof CustomEvent)) return;
+    const state: Partial<PasskeyPresentation> | null = event.detail;
+    if (typeof state?.disabled === 'boolean' && typeof state.pending === 'boolean'
+        && typeof state.status === 'string' && typeof state.error === 'string') {
+        return { disabled: state.disabled, pending: state.pending, status: state.status, error: state.error };
+    }
+}
+
+export function mountPasskeySignIn(target: HTMLElement, script: HTMLScriptElement) {
     const form = target.closest<HTMLFormElement>('form[data-passkey-form][data-mode="login"]');
     const button = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
     const feedback = form?.querySelector<HTMLElement>('[role="status"]');
     const failure = form?.querySelector<HTMLElement>('[data-passkey-login-error]');
-    const label = button?.textContent?.trim();
+    const label = readLabel(script);
     if (!form || !button || !feedback || !failure || !label) return;
 
-    const enhance = () => {
-        // Leave an already focused or in-progress fallback undisturbed.
-        if (button === document.activeElement || button.hasAttribute('aria-busy')) return;
+    form.addEventListener(presentationEvent, (event) => {
+        const initial = stateFromEvent(event);
+        // Keep the native control if its interaction already started.
+        if (!initial || initial.pending || button === document.activeElement || button.hasAttribute('aria-busy')) return;
 
         const root = createRoot(target);
         const render = (state: PasskeyPresentation) => root.render(<PasskeySignIn label={label} {...state} />);
-        flushSync(() => render({
-            disabled: button.disabled,
-            pending: false,
-            status: feedback.textContent,
-            error: failure.textContent,
-        }));
-        if (!target.querySelector('button')) return;
+        flushSync(() => render(initial));
+        if (!target.querySelector('button')) {
+            root.unmount();
+            return;
+        }
 
-        form.addEventListener(presentationEvent, (event) => render((event as CustomEvent<PasskeyPresentation>).detail));
+        form.addEventListener(presentationEvent, (next) => {
+            const state = stateFromEvent(next);
+            if (state) render(state);
+        });
         button.remove();
         feedback.remove();
         failure.remove();
+        script.remove();
         target.hidden = false;
-    };
-
-    if (form.hasAttribute('data-passkey-login-bound')) enhance();
-    else form.addEventListener(presentationEvent, enhance, { once: true });
+    }, { once: true });
 }

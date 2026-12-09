@@ -40,9 +40,16 @@ class AuthenticationFactorsTest extends TestCase
                 ->assertSee(route('passkey.login'))
                 ->assertSee(__('auth-screens.passkey.use_password', [], 'id'));
 
-            $react
-                ? $response->assertSee('data-auth-passkey-sign-in hidden', false)
-                : $response->assertDontSee('data-auth-passkey-sign-in', false);
+            if ($react) {
+                $response->assertSee('data-auth-passkey-sign-in hidden', false);
+                preg_match('~<script type="application/json" id="passkey-sign-in-data">(.+?)</script>~s', (string) $response->getContent(), $matches);
+                $this->assertArrayHasKey(1, $matches);
+                $this->assertSame([
+                    'label' => __('auth-screens.passkey.continue', [], 'id'),
+                ], json_decode($matches[1], true, flags: JSON_THROW_ON_ERROR));
+            } else {
+                $response->assertDontSee('data-auth-passkey-sign-in', false)->assertDontSee('passkey-sign-in-data');
+            }
         }
     }
 

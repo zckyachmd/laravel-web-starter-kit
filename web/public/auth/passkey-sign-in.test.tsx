@@ -2,19 +2,22 @@ import { act } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { mountPasskeySignIn } from './passkey-sign-in';
 
-function fixture(bound: boolean) {
+function fixture(raw = JSON.stringify({ label: 'Continue with a passkey' })) {
     document.body.innerHTML = `
-        <form method="post" data-passkey-form data-mode="login" ${bound ? 'data-passkey-login-bound' : ''}>
+        <form method="post" data-passkey-form data-mode="login">
             <input type="hidden" name="_token" value="fixture-csrf">
-            <p data-passkey-login-error role="alert" hidden></p>
-            <button type="submit" ${bound ? '' : 'disabled'}>Continue with a passkey</button>
-            <p role="status"></p>
+            <p data-passkey-login-error role="alert" hidden>Fallback error</p>
+            <button type="submit" disabled>Native label</button>
+            <p role="status">Fallback status</p>
             <div data-auth-passkey-sign-in hidden></div>
+            <script type="application/json"></script>
         </form>`;
     const form = document.querySelector('form')!;
     const target = form.querySelector<HTMLElement>('[data-auth-passkey-sign-in]')!;
     const button = form.querySelector('button')!;
-    return { form, target, button };
+    const script = form.querySelector('script')!;
+    script.textContent = raw;
+    return { form, target, button, script, mount: () => act(() => mountPasskeySignIn(target, script)) };
 }
 
 const ready = { disabled: false, pending: false, status: '', error: '' };
@@ -25,16 +28,19 @@ function publish(form: HTMLFormElement, state = ready) {
 afterEach(() => document.body.replaceChildren());
 
 it('waits for the native form binding, then renders waiting and the cancellation alert before the retry button', () => {
-    const { form, target, button: fallback } = fixture(false);
-    act(() => mountPasskeySignIn(target));
+    const { form, target, button: fallback, script, mount } = fixture();
+    mount();
     expect(target.hidden).toBe(true);
     expect(fallback.isConnected).toBe(true);
-    fallback.disabled = false;
     publish(form);
 
     expect(target.hidden).toBe(false);
     const button = target.querySelector('button')!;
     expect(button.form).toBe(form);
+    expect(button.textContent).toBe('Continue with a passkey');
+    expect(button.disabled).toBe(false);
+    expect(script.isConnected).toBe(false);
+    expect(target.querySelector('[role=status]')?.textContent).toBe('');
     expect(new FormData(form).get('_token')).toBe('fixture-csrf');
     expect(form.querySelectorAll('button[type=submit]')).toHaveLength(1);
     expect(button.hasAttribute('aria-busy')).toBe(false);
@@ -51,9 +57,27 @@ it('waits for the native form binding, then renders waiting and the cancellation
 });
 
 it('leaves focus and the native fallback untouched if a user already reached the button', () => {
-    const { target, button } = fixture(true);
+    const { form, target, button, mount } = fixture();
+    button.disabled = false;
     button.focus();
-    act(() => mountPasskeySignIn(target));
+    mount();
+    publish(form);
     expect(document.activeElement).toBe(button);
+    expect(target.hidden).toBe(true);
+});
+
+it('takes initial unsupported status from the ceremony event, not fallback content', () => {
+    const { form, target, mount } = fixture();
+    mount();
+    publish(form, { ...ready, disabled: true, status: 'This connection does not support passkeys.' });
+    expect(target.querySelector('button')?.disabled).toBe(true);
+    expect(target.querySelector('[role=status]')?.textContent).toBe('This connection does not support passkeys.');
+});
+
+it.each(['{', 'null', '{"label":""}'])('keeps native controls when data is invalid', (data) => {
+    const { form, button, target, mount } = fixture(data);
+    mount();
+    publish(form);
+    expect(button.isConnected).toBe(true);
     expect(target.hidden).toBe(true);
 });

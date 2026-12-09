@@ -77,11 +77,3 @@ if (authSubmit) {
         .then(({ mountAuthSubmit }) => mountAuthSubmit(authSubmit))
         .catch(() => { /* Keep the native submit button. */ });
 }
-
-const passkeySignIn = document.querySelector<HTMLElement>('[data-auth-passkey-sign-in]');
-
-if (passkeySignIn) {
-    void import('./public/auth/passkey-sign-in')
-        .then(({ mountPasskeySignIn }) => mountPasskeySignIn(passkeySignIn))
-        .catch(() => { /* Keep the native passkey form and password link. */ });
-}
