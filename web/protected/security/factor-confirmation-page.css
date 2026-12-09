@@ -5,6 +5,19 @@ dialog.factor-confirmation[data-variant='confirm']:has([data-account-security-di
     border-color: color-mix(in srgb, var(--control-boundary) 72%, var(--border));
 }
 
+
+@media (forced-colors: none) {
+    :root[data-theme='dark'] dialog.factor-confirmation[data-variant='confirm']:has([data-account-security-dialog]) {
+        border-color: transparent;
+    }
+}
+
+@media (prefers-color-scheme: dark) and (forced-colors: none) {
+    :root[data-theme='system'] dialog.factor-confirmation[data-variant='confirm']:has([data-account-security-dialog]) {
+        border-color: transparent;
+    }
+}
+
 .factor-confirmation::backdrop {
     background: color-mix(in srgb, var(--ref-black) 62%, transparent);
 }
