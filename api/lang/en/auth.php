@@ -7,6 +7,13 @@ return [
     'password' => 'The password is incorrect.',
     'throttle' => 'Too many login attempts. Try again in :seconds seconds.',
     'password_bytes' => 'The password must be at most 72 bytes and cannot contain null characters.',
+    'challenge' => [
+        'code_invalid' => 'The authenticator code did not match. Try the latest code from your app.',
+        'recovery_invalid' => 'The recovery code is invalid or has already been used. Try a different unused code.',
+        'code_format' => 'Enter the six-digit code from your authenticator app.',
+        'recovery_format' => 'Enter one unused recovery code.',
+        'choose_one' => 'Use one verification method. Do not enter both codes at once.',
+    ],
     'reset_link' => 'If an eligible account uses that email, we will send a password reset link.',
     'reset_subject' => 'Reset your password',
     'reset_description' => 'We received a request to reset the password for your account. This link expires in 60 minutes.',

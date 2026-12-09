@@ -13,9 +13,11 @@
     $canConfirmWithPasskey = $live && ($passkeyConfirmation ?? false);
     $reactSubmit = $reactFields && ! $canConfirmWithPasskey
         && in_array($screen, ['login', 'register', 'forgot-password', 'reset-password'], true);
+    $reactChallenge = $live && config('app.react_workspace') === true && request()->routeIs('two-factor.login')
+        && in_array($screen, ['two-factor', 'recovery-code'], true);
     $challengeNavigation = isset($cancelAction, $navigation) && in_array($screen, ['two-factor', 'recovery-code'], true);
 @endphp
-<x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'" :back-link="$backLink ?? null" :passkey-client="$canConfirmWithPasskey || ($live && $screen === 'two-factor')" :react-intro="$reactPasswordRecovery || (! request()->routeIs('dev.*') && config('app.auth_presentation_pilot') === true)" :react-fields="$reactFields || $reactEntry">
+<x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'" :back-link="$backLink ?? null" :passkey-client="$canConfirmWithPasskey || ($live && $screen === 'two-factor')" :react-intro="$reactChallenge || $reactPasswordRecovery || (! request()->routeIs('dev.*') && config('app.auth_presentation_pilot') === true)" :react-fields="$reactFields || $reactEntry">
     @if (isset($catalogUrl, $themeUrl))
         <x-slot:headerActions>
             <nav class="auth-preview-controls" aria-label="{{ __('auth-screens.catalog') }}">
@@ -76,6 +78,8 @@
             <div class="contents" data-password-recovery-fallback>
         @elseif ($reactEntry)
             <div class="contents" data-auth-entry-fallback>
+        @elseif ($reactChallenge)
+            <div class="contents" data-auth-challenge-fallback>
         @endif
         @foreach ($fields ?? [] as $field)
             <x-pages::auth.components.field :field="$field" :live="$live" :react-field="$reactFields" :link="$fieldLinks[$field] ?? null" :initial-value="$fieldValues[$field] ?? null" :read-only="in_array($field, $readOnlyFields ?? [], true)" />
@@ -84,7 +88,7 @@
             <label class="auth-remember"><x-ui.checkbox :name="$live ? 'remember' : null" value="1" /> {{ __('auth-screens.remember') }}</label>
         @endif
         @if ($live)
-            <x-ui.button type="submit" size="lg" :class="($reactPasswordRecovery || $reactEntry) ? 'w-full' : null" :data-auth-submit-fallback="$reactSubmit ? '' : null"
+            <x-ui.button type="submit" size="lg" :class="($reactPasswordRecovery || $reactEntry || $reactChallenge) ? 'w-full' : null" :data-auth-submit-fallback="$reactSubmit ? '' : null"
                 :data-password-fallback="$canConfirmWithPasskey ? '' : null">{{ __($copy.'.action') }}</x-ui.button>
             @if ($reactSubmit)
                 <div data-auth-submit hidden></div>
@@ -104,6 +108,9 @@
         @elseif ($reactEntry)
             </div>
             <div data-auth-entry="{{ $screen }}" hidden></div>
+        @elseif ($reactChallenge)
+            </div>
+            <div class="contents" data-auth-challenge-controls hidden></div>
         @endif
 
         @if ($live)
@@ -145,8 +152,9 @@
 
     @if ($challengeNavigation)
         <nav @class(['auth-challenge-navigation', 'auth-challenge-navigation--recovery' => $screen === 'recovery-code'])
-            aria-label="{{ __('auth-screens.links.verification_navigation') }}">
-            <x-ui.button :href="$navigation['url']" variant="outline" :size="$screen === 'recovery-code' ? 'lg' : 'md'" leading-icon="key">{{ $navigation['label'] }}</x-ui.button>
+            aria-label="{{ __('auth-screens.links.verification_navigation') }}"
+            @if ($reactChallenge) data-auth-challenge-navigation @endif>
+            <x-ui.button :href="$navigation['url']" variant="outline" :size="$screen === 'recovery-code' ? 'lg' : 'md'" leading-icon="key">@if ($reactChallenge)<span>{{ $navigation['label'] }}</span>@else{{ $navigation['label'] }}@endif</x-ui.button>
             <form method="post" action="{{ $cancelAction }}">
                 @csrf
                 <x-ui.button variant="ghost" type="submit">{{ __('auth-screens.links.back_to_login') }}</x-ui.button>

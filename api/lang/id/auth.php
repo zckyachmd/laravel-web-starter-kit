@@ -7,6 +7,13 @@ return [
     'password' => 'Kata sandi salah.',
     'throttle' => 'Terlalu banyak percobaan masuk. Coba lagi dalam :seconds detik.',
     'password_bytes' => 'Kata sandi maksimal 72 bita dan tidak boleh mengandung karakter null.',
+    'challenge' => [
+        'code_invalid' => 'Kode autentikator tidak cocok. Coba kode terbaru dari aplikasimu.',
+        'recovery_invalid' => 'Kode pemulihan tidak valid atau sudah dipakai. Coba kode lain yang belum dipakai.',
+        'code_format' => 'Masukkan kode enam digit dari aplikasi autentikator.',
+        'recovery_format' => 'Masukkan satu kode pemulihan yang belum pernah dipakai.',
+        'choose_one' => 'Pilih satu cara verifikasi. Jangan memasukkan dua kode sekaligus.',
+    ],
     'reset_link' => 'Jika alamat email tersebut digunakan oleh akun yang memenuhi syarat, kami akan mengirim tautan atur ulang kata sandi.',
     'reset_subject' => 'Atur ulang kata sandi Anda',
     'reset_description' => 'Kami menerima permintaan untuk mengatur ulang kata sandi Anda. Tautan ini berlaku selama 60 menit.',
