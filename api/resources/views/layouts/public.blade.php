@@ -1,9 +1,12 @@
-@props(['title', 'description' => null, 'showSignIn' => true, 'pageStyles' => [], 'pageScripts' => [], 'theme' => 'system', 'appearance' => false])
+@props(['title', 'description' => null, 'showSignIn' => true, 'signIn' => null, 'pageStyles' => [], 'pageScripts' => [], 'theme' => 'system', 'appearance' => false])
 
 @php
     $preview = request()->routeIs('dev.*');
     $accountTheme = $preview ? null : request()->attributes->get('account.theme');
     $browserTheme = $preview ? null : request()->cookie('starter_kit_appearance');
+    if ($showSignIn && $signIn === null && (Route::has('login') || Route::has('public.sign-in'))) {
+        $signIn = ['href' => Route::has('login') ? route('login') : route('public.sign-in'), 'label' => __('public.sign_in')];
+    }
     $initialTheme = $accountTheme ?? (in_array($browserTheme, ['system', 'light', 'dark'], true) ? $browserTheme : $theme);
 @endphp
 
@@ -30,18 +33,14 @@
     <header class="public-frame public-topbar">
         <a class="public-brand" href="{{ url('/') }}">
             <span class="public-brand__mark" aria-hidden="true">
-                @if (filled(config('app.brand_logo')))
-                    <img src="{{ asset(config('app.brand_logo')) }}" width="36" height="36" alt="">
-                @else
-                    <x-ui.icon :name="config('app.brand_icon') ?: 'layers'" />
-                @endif
+                <x-layouts::public.components.brand-mark :size="36" />
             </span>
             <span>{{ config('app.name') }}</span>
         </a>
-        @if ($showSignIn && (Route::has('login') || Route::has('public.sign-in')))
+        @if ($showSignIn && $signIn !== null)
             <nav aria-label="{{ __('public.navigation') }}">
-                <x-ui.button :href="Route::has('login') ? route('login') : route('public.sign-in')" variant="outline">
-                    {{ __('public.sign_in') }}
+                <x-ui.button :href="$signIn['href']" variant="outline">
+                    {{ $signIn['label'] }}
                 </x-ui.button>
             </nav>
         @endif
