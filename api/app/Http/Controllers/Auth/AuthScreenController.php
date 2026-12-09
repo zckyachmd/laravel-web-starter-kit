@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Auth\AccountPasswordBroker;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
@@ -30,26 +32,22 @@ class AuthScreenController
                 'navigation' => $link('login', 'login'),
                 'prompt' => 'existing_account',
             ],
-            'forgot-password' => $status === __('auth.reset_link')
-                ? [
-                    'screen' => 'forgot-sent',
-                    'showAction' => false,
-                    'message' => 'check_spam',
-                    'backLink' => $link('password.request', 'change_email'),
-                    'navigation' => $link('login', 'back_to_login'),
-                ]
-                : [
-                    'action' => route('password.email'),
-                    'fields' => ['email'],
-                    'backLink' => $link('login', 'back_to_login'),
-                ],
-            'reset-password' => [
-                'action' => route('password.update'),
-                'fields' => ['email', 'new_password', 'password_confirmation'],
-                'resetToken' => $request->route('token'),
-                'fieldValues' => ['email' => $request->query('email')],
-                'backLink' => $link('login', 'back_to_login'),
-            ],
+            'forgot-password' => ($request->query->all()['reset'] ?? null) === 'invalid'
+                ? $this->invalidResetScreen()
+                : ($status === __('auth.reset_link')
+                    ? [
+                        'screen' => 'forgot-sent',
+                        'showAction' => false,
+                        'message' => 'check_spam',
+                        'backLink' => $link('password.request', 'change_email'),
+                        'navigation' => $link('login', 'back_to_login'),
+                    ]
+                    : [
+                        'action' => route('password.email'),
+                        'fields' => ['email'],
+                        'backLink' => $link('login', 'back_to_login'),
+                    ]),
+            'reset-password' => $this->resetScreen($request),
             'confirm-password' => [
                 'action' => route('password.confirm.store'),
                 'fields' => ['password'],
@@ -83,7 +81,13 @@ class AuthScreenController
             default => abort(404),
         };
 
-        return view($screen === 'update-password' ? 'pages.account.security.password' : 'pages.auth.screen', [
+        $view = match (true) {
+            $screen === 'update-password' => 'pages.account.security.password',
+            $screen === 'verify-email' && config('app.react_workspace') === true => 'pages.auth.verify-email',
+            default => 'pages.auth.screen',
+        };
+
+        return view($view, [
             'screen' => $screen,
             'status' => match ($status) {
                 Fortify::PASSWORD_UPDATED => __('auth-screens.messages.password_updated'),
@@ -93,6 +97,41 @@ class AuthScreenController
             },
             ...$data,
         ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function resetScreen(Request $request): array
+    {
+        $broker = Password::broker(config('fortify.passwords'));
+        $token = $request->route('token');
+        $email = $broker instanceof AccountPasswordBroker
+            ? $broker->previewResetEmail($request->query->all()['email'] ?? null, $token)
+            : null;
+
+        if ($email === null) {
+            return $this->invalidResetScreen();
+        }
+
+        return [
+            'action' => route('password.update'),
+            'fields' => ['email', 'new_password', 'password_confirmation'],
+            'resetToken' => $token,
+            'fieldValues' => ['email' => $email],
+            'readOnlyFields' => ['email'],
+            'backLink' => ['url' => route('login'), 'label' => __('auth-screens.links.back_to_login')],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function invalidResetScreen(): array
+    {
+        return [
+            'screen' => 'reset-invalid',
+            'context' => 'security',
+            'showAction' => false,
+            'recoveryLink' => route('password.request'),
+            'navigation' => ['url' => route('login'), 'label' => __('auth-screens.links.back_to_login')],
+        ];
     }
 
     private function canConfirmWithPasskey(Request $request): bool

@@ -218,9 +218,11 @@ class AuthBackendTest extends TestCase
         $this->from('/forgot-password')->post('/forgot-password', ['email' => 'absent@example.test'])
             ->assertRedirect('/forgot-password');
         $this->get('/forgot-password')->assertOk()->assertSee(__('auth-screens.screens.forgot-sent.title'));
-        $this->get('/reset-password/fixture-token?email=starter%40example.test')->assertOk()
+        $user = User::factory()->create(['email' => 'starter@example.test']);
+        $token = Password::broker()->createToken($user);
+        $this->get(route('password.reset', ['token' => $token, 'email' => $user->email]))->assertOk()
             ->assertSee(route('password.update'))
-            ->assertSee('name="token" value="fixture-token"', false)
+            ->assertSee('name="token" value="'.$token.'"', false)
             ->assertSee('value="starter@example.test"', false);
     }
 

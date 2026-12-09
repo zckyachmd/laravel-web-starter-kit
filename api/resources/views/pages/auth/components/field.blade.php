@@ -1,4 +1,4 @@
-@props(['field', 'live' => false, 'link' => null, 'initialValue' => null, 'errorBag' => 'default', 'reactField' => false])
+@props(['field', 'live' => false, 'link' => null, 'initialValue' => null, 'errorBag' => 'default', 'reactField' => false, 'readOnly' => false])
 
 @php
     [$name, $type, $autocomplete] = match ($field) {
@@ -15,8 +15,10 @@
     };
     $id = 'auth-'.$field;
     $mountReact = $reactField && $live && ! $link && in_array($field, ['login', 'name', 'username', 'email'], true);
-    $value = $live && $type !== 'password' ? old($name, $initialValue) : null;
-    $hint = in_array($field, ['new_password', 'code', 'recovery_code'], true) ? __('auth-screens.hints.'.$field) : null;
+    $value = $live && $type !== 'password' ? ($readOnly ? $initialValue : old($name, $initialValue)) : null;
+    $hint = $readOnly && $field === 'email'
+        ? __('auth-screens.hints.reset_email')
+        : (in_array($field, ['new_password', 'code', 'recovery_code'], true) ? __('auth-screens.hints.'.$field) : null);
     $error = $live ? (($errors ?? null)?->getBag($errorBag)->first($name) ?: null) : null;
 @endphp
 
@@ -51,6 +53,7 @@
         :maxlength="$field === 'code' ? 6 : null"
         :pattern="$field === 'code' ? '[0-9]{6}' : null"
         :required="$live"
+        :readonly="$readOnly"
         :spellcheck="in_array($field, ['code', 'recovery_code'], true) ? 'false' : null"
     />
     @endif

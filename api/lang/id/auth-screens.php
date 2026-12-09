@@ -34,18 +34,23 @@ return [
         ],
         'forgot-password' => [
             'title' => 'Lupa kata sandi?',
-            'description' => 'Masukkan alamat email akunmu untuk meminta tautan reset.',
+            'description' => 'Masukkan email yang kamu pakai untuk akun ini. Kami akan mengirim tautan untuk mengganti kata sandi.',
             'action' => 'Minta tautan reset',
         ],
         'forgot-sent' => [
             'title' => 'Periksa emailmu',
-            'description' => 'Jika alamat email terdaftar, instruksi untuk mengatur ulang kata sandi akan dikirim ke alamat tersebut.',
+            'description' => 'Kalau email itu terdaftar, kami akan mengirim tautan untuk mengganti kata sandi.',
             'action' => '',
         ],
         'reset-password' => [
             'title' => 'Atur ulang kata sandi',
             'description' => 'Pilih kata sandi baru yang belum pernah kamu gunakan.',
             'action' => 'Simpan kata sandi',
+        ],
+        'reset-invalid' => [
+            'title' => 'Tautan ini tidak bisa dipakai',
+            'description' => 'Tautan untuk mengganti kata sandi hanya bisa dipakai sekali dan bisa kedaluwarsa.',
+            'action' => 'Minta tautan baru',
         ],
         'update-password' => [
             'title' => 'Ganti kata sandi',
@@ -54,7 +59,7 @@ return [
         ],
         'verify-email' => [
             'title' => 'Verifikasi alamat email',
-            'description' => 'Buka tautan verifikasi dari email untuk melanjutkan.',
+            'description' => 'Buka email dari kami, lalu pilih tautan untuk mengonfirmasi alamat emailmu.',
             'action' => 'Kirim ulang tautan',
         ],
         'confirm-password' => [
@@ -91,6 +96,7 @@ return [
         'recovery_code' => 'Kode pemulihan',
     ],
     'hints' => [
+        'reset_email' => 'Email ini berasal dari tautan dan tidak bisa diubah.',
         'new_password' => 'Gunakan kata sandi yang kuat dan unik.',
         'code' => 'Masukkan atau tempel kode enam digit.',
         'recovery_code' => 'Setiap kode hanya bisa digunakan sekali.',
@@ -117,7 +123,7 @@ return [
         'password_updated' => 'Kata sandi berhasil diganti.',
         'verification_sent' => 'Tautan verifikasi baru sudah dikirim.',
         'form_error' => 'Periksa isian berikut.',
-        'check_spam' => 'Kalau pesannya belum terlihat, periksa folder spam sebelum meminta tautan baru.',
+        'check_spam' => 'Belum melihat emailnya? Cek folder spam sebelum meminta tautan baru.',
     ],
     'providers' => [
         'google' => 'Lanjutkan dengan Google',

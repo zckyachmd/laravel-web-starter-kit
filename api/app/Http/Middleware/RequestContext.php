@@ -37,7 +37,7 @@ class RequestContext
                 $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
             }
 
-            if ($jsonApi || $request->is('admin', 'admin/*', 'account', 'account/*', 'dashboard', 'dashboard/*') ||
+            if ($jsonApi || $request->routeIs('password.reset') || $request->is('admin', 'admin/*', 'account', 'account/*', 'dashboard', 'dashboard/*') ||
                 str_starts_with($request->route()?->getControllerClass() ?? '', 'Laravel\\Fortify\\')) {
                 $response->headers->set('Cache-Control', 'no-store, private');
             }

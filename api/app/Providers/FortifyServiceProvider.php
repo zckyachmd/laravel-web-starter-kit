@@ -7,6 +7,7 @@ use App\Actions\Auth\AccountPasswordBrokerManager;
 use App\Actions\Auth\AccountSessionGuard;
 use App\Actions\Auth\DispatchPasswordReset;
 use App\Actions\Auth\EligibleAccountProvider;
+use App\Actions\Auth\InvalidResetResponse;
 use App\Actions\Auth\ResetLinkResponse;
 use App\Actions\Auth\UpdateAccountProfile;
 use App\Http\Controllers\Auth\AuthScreenController;
@@ -35,7 +36,6 @@ use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\Http\Controllers\PasswordController;
 use Laravel\Fortify\Http\Controllers\VerifyEmailController;
-use Laravel\Fortify\Http\Responses\FailedPasswordResetResponse as InvalidResetResponse;
 use Laravel\Passkeys\Contracts\PasskeyUser;
 use Laravel\Passkeys\Events\PasskeyRegistered;
 use Laravel\Passkeys\Passkeys;
@@ -52,7 +52,7 @@ class FortifyServiceProvider extends ServiceProvider
         $this->app->bind(VerifyEmailController::class, VerifyAccountEmailController::class);
         $this->app->bind(FailedPasswordResetLinkRequestResponse::class, ResetLinkResponse::class);
         $this->app->bind(SuccessfulPasswordResetLinkRequestResponse::class, ResetLinkResponse::class);
-        $this->app->bind(FailedPasswordResetResponse::class, fn () => new InvalidResetResponse('passwords.token'));
+        $this->app->bind(FailedPasswordResetResponse::class, InvalidResetResponse::class);
     }
 
     public function boot(): void
