@@ -78,14 +78,6 @@ if (authSubmit) {
         .catch(() => { /* Keep the native submit button. */ });
 }
 
-const confirmPassword = document.querySelector<HTMLElement>('[data-auth-confirm-password-react]');
-
-if (confirmPassword) {
-    void import('./protected/auth/confirm-password')
-        .then(({ mountConfirmPassword }) => mountConfirmPassword(confirmPassword))
-        .catch(() => { /* The native identity confirmation form remains available. */ });
-}
-
 const passkeySignIn = document.querySelector<HTMLElement>('[data-auth-passkey-sign-in]');
 
 if (passkeySignIn) {

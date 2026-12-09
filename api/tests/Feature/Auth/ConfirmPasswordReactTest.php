@@ -34,11 +34,20 @@ class ConfirmPasswordReactTest extends TestCase
         $account->preferences()->create(['locale' => 'id']);
 
         $this->actingAs($account)->get('/account/security')->assertRedirectToRoute('password.confirm');
-        $this->get($confirm)->assertOk()
+        $response = $this->get($confirm)->assertOk()
             ->assertSee('data-auth-confirm-password-react', false)
             ->assertSee('data-auth-confirm-password-fallback', false)
             ->assertSee('autocomplete="current-password"', false)
-            ->assertSee('name="_token"', false);
+            ->assertSee('name="_token"', false)
+            ->assertDontSee($password);
+        preg_match('~<script type="application/json" id="confirm-password-page-data">(.*?)</script>~s', $response->getContent(), $handoff);
+        $this->assertSame([
+            'label' => __('auth-screens.fields.password', [], 'id'),
+            'submit' => __('auth-screens.screens.confirm-password.action', [], 'id'),
+            'error' => null,
+            'language' => 'id',
+            'passkeyEnabled' => false,
+        ], json_decode($handoff[1], true, flags: JSON_THROW_ON_ERROR));
         $this->from($confirm)->post($confirm, ['password' => 'fixture-incorrect'])->assertRedirect($confirm)
             ->assertSessionHasErrors(['password' => 'Kata sandi tidak cocok. Coba lagi.']);
         $this->post($confirm, ['password' => $password])->assertRedirect('/account/security');
@@ -66,6 +75,7 @@ class ConfirmPasswordReactTest extends TestCase
         config(['app.react_workspace' => false]);
         $this->get('http://localhost'.$confirm)->assertOk()
             ->assertDontSee('data-auth-confirm-password-react', false)
+            ->assertDontSee('confirm-password-page-data', false)
             ->assertDontSee('data-passkey-confirmation-error', false)
             ->assertSee('Use a passkey')
             ->assertSee('name="password"', false);

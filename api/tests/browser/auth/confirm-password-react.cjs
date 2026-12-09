@@ -9,9 +9,18 @@ assert.ok(password && password.length >= 12);
 const security = '/account/security';
 const identity = '/user/confirm-password';
 
-async function verify(browser, { origin, mode, width, height, theme, javascript, enhanced }) {
+async function verify(browser, { origin, mode, width, height, theme, javascript, enhanced, blockBundle = false }) {
     const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, javaScriptEnabled: javascript });
-    await context.route('**/*', (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    let blocked = 0;
+    await context.route('**/*', (route) => {
+        const url = new URL(route.request().url());
+        if (url.origin !== origin) return route.abort();
+        if (blockBundle && /\/confirm-password(?:-[^/]+)?\.js$/.test(url.pathname)) {
+            blocked++;
+            return route.abort();
+        }
+        return route.continue();
+    });
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
     const card = page.locator('.auth-card');
@@ -49,6 +58,10 @@ async function verify(browser, { origin, mode, width, height, theme, javascript,
         const form = card.locator('form[action$="/user/confirm-password"]');
         if (enhanced) await target.waitFor();
         else assert.equal(await target.isVisible(), false);
+        if (blockBundle) {
+            assert.equal(await target.count(), 1);
+            assert.ok(blocked > 0, 'Exercise the native form with the real dedicated entry blocked.');
+        }
         const input = form.locator('[name=password]');
         assert.ok(await input.isVisible());
         assert.equal(await input.getAttribute('autocomplete'), 'current-password');
@@ -166,9 +179,10 @@ async function verify(browser, { origin, mode, width, height, theme, javascript,
             { origin: react, mode: 'mobile', width: 320, height: 780, theme: 'dark', javascript: true, enhanced: true },
             { origin: react, mode: 'desktop', width: 1280, height: 900, theme: 'light', javascript: true, enhanced: true },
             { origin: react, mode: 'no-js', width: 320, height: 780, theme: 'dark', javascript: false, enhanced: false },
+            { origin: react, mode: 'blocked', width: 1280, height: 900, theme: 'light', javascript: true, enhanced: false, blockBundle: true },
             { origin: blade, mode: 'blade', width: 1280, height: 900, theme: 'light', javascript: true, enhanced: false },
         ]) await verify(browser, entry);
-        console.log('PASS identity confirmation: no autofocus, cancel, password error and submit, virtual passkey with cancel/retry, no JS and Blade rollback.');
+        console.log('PASS identity confirmation: no autofocus, cancel, password error and submit, virtual passkey with cancel/retry, no JS, blocked bundle and Blade rollback.');
     } finally {
         await browser.close();
     }
