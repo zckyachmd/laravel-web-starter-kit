@@ -28,13 +28,14 @@ class PasswordRecoveryPresentationTest extends TestCase
 
         $this->assertOnlyRecoveryPresentation($forgot->getContent(), ['email']);
 
-        $this->withSession(['status' => __('auth.reset_link', [], 'id')])
+        $sent = $this->withSession(['status' => __('auth.reset_link', [], 'id')])
             ->get('/forgot-password')
             ->assertOk()
             ->assertSeeText('Periksa emailmu')
             ->assertSeeText('Kembali ke halaman masuk')
-            ->assertDontSee('id="password-recovery-data"', false)
+            ->assertSee('data-password-recovery-body hidden', false)
             ->assertDontSee('data-password-recovery-controls', false);
+        $this->assertOnlyRecoveryPresentation($sent->getContent(), []);
 
         $user = User::factory()->create(['email' => 'recovery@example.test']);
         $token = Password::broker()->createToken($user);
@@ -125,9 +126,10 @@ class PasswordRecoveryPresentationTest extends TestCase
     {
         $this->assertSame(1, preg_match('/<script type="application\/json" id="password-recovery-data">([^<]+)<\/script>/', $html, $matches));
 
-        /** @var array{screen: string, language: string, fields: array<string, array<string, string|null>>, submitLabel: string} $page */
+        /** @var array{screen: string, language: string, fields: array<string, array<string, string|null>>, submitLabel: ?string, body: array<string, mixed>} $page */
         $page = json_decode($matches[1], true, flags: JSON_THROW_ON_ERROR);
-        $this->assertSame(['screen', 'language', 'fields', 'submitLabel'], array_keys($page));
+        $this->assertSame(['screen', 'language', 'fields', 'submitLabel', 'body'], array_keys($page));
+        $this->assertSame(['status', 'message', 'errors', 'errorHeading', 'request', 'back'], array_keys($page['body']));
         $this->assertSame($fields, array_keys($page['fields']));
         foreach ($page['fields'] as $field) {
             $this->assertSame(['label', 'hint', 'error'], array_keys($field));
@@ -139,13 +141,15 @@ class PasswordRecoveryPresentationTest extends TestCase
 
     private function assertInvalidResetScreen(string $url): void
     {
-        $this->get($url)->assertOk()
+        $invalid = $this->get($url)->assertOk()
             ->assertSeeText('Tautan ini tidak bisa dipakai')
             ->assertSeeText('Minta tautan baru')
             ->assertSee('href="'.route('password.request').'"', false)
-            ->assertDontSee('id="password-recovery-data"', false)
+            ->assertSee('data-password-recovery-body hidden', false)
+            ->assertDontSee('data-password-recovery-controls', false)
             ->assertDontSee('name="token"', false)
             ->assertDontSee('name="email"', false)
             ->assertDontSee('name="password"', false);
+        $this->assertOnlyRecoveryPresentation($invalid->getContent(), []);
     }
 }
