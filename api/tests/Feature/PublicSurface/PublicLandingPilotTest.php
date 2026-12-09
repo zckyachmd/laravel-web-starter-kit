@@ -80,6 +80,20 @@ class PublicLandingPilotTest extends TestCase
         }
     }
 
+    public function test_handoff_encodes_brand_text_without_ending_the_json_script(): void
+    {
+        config(['app.react_workspace' => true, 'app.name' => 'A & B </script>']);
+        $this->withoutVite();
+
+        $response = $this->get('/')->assertOk()
+            ->assertSee('A &amp; B &lt;/script&gt;', false);
+        $matched = preg_match('~<script type="application/json" id="landing-hero-data">([^<]+)</script>~', (string) $response->getContent(), $matches);
+
+        $this->assertSame(1, $matched);
+        $page = json_decode($matches[1], associative: true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame(__('public.welcome', ['app' => 'A & B </script>']), $page['title']);
+    }
+
     /** @return array<string, array{string, string, string, bool, string}> */
     public static function deployments(): array
     {
