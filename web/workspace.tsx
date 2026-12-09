@@ -1,6 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, matchPath, Outlet, RouterProvider, useLocation, useMatches, useNavigate, useOutletContext } from 'react-router';
+import { DashboardPage } from './protected/dashboard/dashboard-page';
+import { WorkspaceHelpPage } from './protected/help/workspace-help-page';
+import { createUsersRoutes } from './protected/users/users-routes';
 import { ProtectedLayout } from './protected/layout/protected-layout';
 import { WorkspacePaths } from './protected/layout/workspace-link';
 import { ReactToaster } from './shared/ui/sonner';
@@ -39,6 +42,9 @@ if (root) {
     }
 
     const routes = [
+        { path: '/dashboard', element: <DashboardPage locale={language} />, handle: 'Dashboard' },
+        { path: '/dashboard/help', element: <WorkspaceHelpPage locale={language} />, handle: language === 'id' ? 'Bantuan' : 'Help' },
+        ...createUsersRoutes({ locale: language }),
         { path: profilePath, Component: AccountProfile },
         { path: editPath, Component: AccountProfile },
         { path: photoPath, Component: AccountProfile },
@@ -62,7 +68,7 @@ if (root) {
             }
         }, [pathname, title]);
 
-        return <WorkspacePaths.Provider value={(url) => routes.some(({ path }) => matchPath(path, url))}>
+        return <WorkspacePaths.Provider value={(url) => routes.some(({ path }) => path !== undefined && matchPath(path, url))}>
             <ProtectedLayout language={language} title={title} brand={brand} shellUrl={shellUrl ?? ''}
                 version={version} revision={revision} pathname={pathname}>
                 {(shell) => <Suspense fallback={<p role="status">{loading}</p>}><Outlet context={{
