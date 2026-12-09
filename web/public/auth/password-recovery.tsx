@@ -1,6 +1,5 @@
-import { useEffect } from 'react';
 import { flushSync } from 'react-dom';
-import { createRoot, hydrateRoot } from 'react-dom/client';
+import { createRoot } from 'react-dom/client';
 import { Button } from '../../shared/ui/button';
 import { Input, PasswordInput } from '../../shared/ui/input';
 
@@ -10,13 +9,11 @@ type Field = {
     label: string;
     hint?: string;
     error?: string;
-    value?: string;
-    readOnly?: boolean;
 };
 
 function RecoveryFields({ fields, action, language }: { fields: Field[]; action: string; language: 'id' | 'en' }) {
     return <>
-        {fields.map(({ id, name, label, hint, error, value, readOnly }) => {
+        {fields.map(({ id, name, label, hint, error }) => {
             const properties = {
                 id, name, required: true,
                 'aria-invalid': error ? true : undefined,
@@ -26,81 +23,84 @@ function RecoveryFields({ fields, action, language }: { fields: Field[]; action:
             return <div className="auth-field" key={id}>
                 <div className="auth-field__heading"><label className="ui-label" htmlFor={id}>{label}</label></div>
                 {name === 'email'
-                    ? <Input {...properties} type="email" autoComplete="email" defaultValue={value} readOnly={readOnly} />
+                    ? <Input {...properties} type="email" autoComplete="email" />
                     : <PasswordInput {...properties} autoComplete="new-password" language={language} />}
                 {hint && <small id={`${id}-hint`}>{hint}</small>}
-                {error && <small id={`${id}-error`} className="ui-field-error">{error}</small>}
+                {error && <small id={`${id}-error`} className="ui-field-error" role="alert">{error}</small>}
             </div>;
         })}
         <Button type="submit" className="ui-button--lg w-full">{action}</Button>
     </>;
 }
 
-export function mountRecoveryControls(target: HTMLElement) {
-    const fallback = target.previousElementSibling;
-    const form = target.closest('form[method="post"]');
-    if (!(form instanceof HTMLFormElement) || !fallback?.hasAttribute('data-password-recovery-fallback')
-        || fallback.contains(document.activeElement)) return;
+const screenFields = {
+    'forgot-password': ['email'],
+    'reset-password': ['new_password', 'password_confirmation'],
+} as const;
 
-    const inputs = [...fallback.querySelectorAll('input')];
-    const expectedNames = inputs.length === 1 ? ['email'] : ['email', 'password', 'password_confirmation'];
-    if (inputs.length !== expectedNames.length || inputs.some((input, index) => input.name !== expectedNames[index])) return;
+type Screen = keyof typeof screenFields;
 
-    const submit = fallback.querySelector<HTMLButtonElement>('button[type="submit"]');
-    const action = submit?.textContent?.trim();
-    if (!action || submit?.form !== form) return;
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
 
-    const fields: Field[] = [];
-    for (const input of inputs) {
-        const wrapper = input.closest('.auth-field');
-        const label = wrapper?.querySelector('label')?.textContent?.trim();
-        const expectedId = input.name === 'password' ? 'auth-new_password' : `auth-${input.name}`;
-        const email = input.name === 'email';
+function optionalText(value: unknown): string | undefined {
+    return typeof value === 'string' && value.trim() ? value : undefined;
+}
 
-        // Preserve early user input or password manager autofill. Hidden CSRF and
-        // reset tokens stay inside the original native form, outside this island.
-        if (!label || input.id !== expectedId || !input.required || input.form !== form
-            || input.type !== (email ? 'email' : 'password')
-            || input.autocomplete !== (email ? 'email' : 'new-password')
-            || input.value !== input.defaultValue || (!email && input.value !== '')) return;
+function readRecoveryData(script: HTMLScriptElement, screen: Screen): { fields: Field[]; action: string; language: 'en' | 'id' } | undefined {
+    try {
+        const page: unknown = JSON.parse(script.textContent ?? '');
+        if (!isRecord(page) || page.screen !== screen || (page.language !== 'en' && page.language !== 'id')
+            || !isRecord(page.fields)) return;
 
-        const message = (suffix: string) => wrapper?.querySelector(`#${input.id}-${suffix}`)?.textContent?.trim();
-        fields.push({ id: input.id, name: input.name, label, hint: message('hint'), error: message('error'), value: email ? input.defaultValue : undefined, readOnly: input.readOnly });
+        const action = optionalText(page.submitLabel);
+        if (!action) return;
+
+        const fields: Field[] = [];
+        for (const key of screenFields[screen]) {
+            const field = page.fields[key];
+            if (!isRecord(field)) return;
+            const label = optionalText(field.label);
+            if (!label) return;
+
+            fields.push({
+                id: `auth-${key}`,
+                name: key === 'new_password' ? 'password' : key,
+                label,
+                hint: optionalText(field.hint),
+                error: optionalText(field.error),
+            });
+        }
+
+        return { fields, action, language: page.language };
+    } catch {
+        // Leave the native form in place if the handoff is unavailable.
     }
+}
 
-    const language = document.documentElement.lang === 'id' ? 'id' : 'en';
+export function mountRecoveryControls(target: HTMLElement, fallback: HTMLElement, script: HTMLScriptElement) {
+    const form = target.closest('form');
+    const screen = target.dataset.passwordRecoveryControls;
+    if (!form || form.method !== 'post' || fallback.closest('form') !== form
+        || script.closest('form') !== form || fallback.contains(document.activeElement)
+        || (screen !== 'forgot-password' && screen !== 'reset-password')) return;
+
+    const data = readRecoveryData(script, screen);
+    if (!data) return;
+
+    // Do not discard typed, prefilled (old input), or password-manager values.
+    // Read only whether editable controls are blank; never copy their values or
+    // touch the verified email, reset token, and CSRF fields outside the island.
+    if (data.fields.some(({ name, id }) => {
+        const input = form.elements.namedItem(name);
+        return !(input instanceof HTMLInputElement) || !fallback.contains(input) || input.id !== id
+            || input.type !== (name === 'email' ? 'email' : 'password') || input.value !== '';
+    })) return;
+
     const root = createRoot(target);
-    flushSync(() => root.render(<RecoveryFields fields={fields} action={action} language={language} />));
+    flushSync(() => root.render(<RecoveryFields {...data} />));
     fallback.remove();
+    script.remove();
     target.hidden = false;
-}
-
-function RecoveryText({ copy, marker }: { copy: string; marker: HTMLElement }) {
-    useEffect(() => marker.setAttribute('data-password-recovery-ready', ''), [marker]);
-
-    return copy;
-}
-
-export function hydrateRecoveryFeedback(element: HTMLElement) {
-    const content = element.querySelector<HTMLElement>('.ui-alert__content');
-    if (!content || content.hasAttribute('data-password-recovery-ready')) return;
-    if (content.childNodes.length === 1 && content.firstChild?.nodeType === Node.TEXT_NODE) {
-        hydrateRoot(content, <RecoveryText copy={content.textContent ?? ''} marker={content} />);
-        return;
-    }
-
-    // Form-wide errors use the same existing danger alert and retain their full list.
-    const summary = content.querySelector(':scope > p')?.textContent?.trim();
-    const messages = [...content.querySelectorAll(':scope > ul > li')].map((entry) => entry.textContent?.trim());
-    if (!summary || messages.length === 0 || messages.some((message) => !message)) return;
-    const root = createRoot(content);
-    flushSync(() => root.render(<><p>{summary}</p><ul>{messages.map((message, index) => <li key={index}>{message}</li>)}</ul></>));
-    content.setAttribute('data-password-recovery-ready', '');
-}
-
-export function hydrateRecoveryNavigation(element: HTMLElement) {
-    const link = element.querySelector('a');
-    if (!link || element.querySelector('span') || link.childNodes.length !== 1
-        || link.firstChild?.nodeType !== Node.TEXT_NODE) return;
-    hydrateRoot(link, <RecoveryText copy={link.textContent ?? ''} marker={element} />);
 }

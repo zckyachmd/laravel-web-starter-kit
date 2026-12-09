@@ -78,20 +78,6 @@ if (authSubmit) {
         .catch(() => { /* Keep the native submit button. */ });
 }
 
-const recoveryControls = document.querySelector<HTMLElement>('[data-password-recovery-controls]');
-const recoveryFeedback = document.querySelectorAll<HTMLElement>('[data-password-recovery-feedback]');
-const recoveryNavigation = document.querySelector<HTMLElement>('[data-password-recovery-navigation]');
-
-if (recoveryControls || recoveryFeedback.length || recoveryNavigation) {
-    void import('./public/auth/password-recovery')
-        .then(({ mountRecoveryControls, hydrateRecoveryFeedback, hydrateRecoveryNavigation }) => {
-            if (recoveryControls) mountRecoveryControls(recoveryControls);
-            recoveryFeedback.forEach(hydrateRecoveryFeedback);
-            if (recoveryNavigation) hydrateRecoveryNavigation(recoveryNavigation);
-        })
-        .catch(() => { /* The native Fortify screen remains available. */ });
-}
-
 const confirmPassword = document.querySelector<HTMLElement>('[data-auth-confirm-password-react]');
 
 if (confirmPassword) {

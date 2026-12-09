@@ -17,37 +17,41 @@ class PasswordRecoveryPresentationTest extends TestCase
         $this->withoutVite();
         config(['app.react_workspace' => true]);
 
-        $this->get('/forgot-password?lang=id')
+        $forgot = $this->get('/forgot-password?lang=id')
             ->assertOk()
             ->assertSeeText('Lupa kata sandi?')
-            ->assertSee('data-password-recovery-controls', false)
+            ->assertSee('data-password-recovery-controls="forgot-password"', false)
+            ->assertSee('id="password-recovery-data"', false)
             ->assertSee('name="_token"', false)
             ->assertSee('name="email"', false)
             ->assertDontSee('data-auth-text-field', false);
+
+        $this->assertOnlyRecoveryPresentation($forgot->getContent(), ['email']);
 
         $this->withSession(['status' => __('auth.reset_link', [], 'id')])
             ->get('/forgot-password')
             ->assertOk()
             ->assertSeeText('Periksa emailmu')
-            ->assertSee('data-password-recovery-feedback', false)
-            ->assertSee('data-password-recovery-navigation', false)
+            ->assertSeeText('Kembali ke halaman masuk')
+            ->assertDontSee('id="password-recovery-data"', false)
             ->assertDontSee('data-password-recovery-controls', false);
 
         $user = User::factory()->create(['email' => 'recovery@example.test']);
         $token = Password::broker()->createToken($user);
         $url = route('password.reset', ['token' => $token, 'email' => strtoupper($user->email), 'lang' => 'en']);
-        $this->withSession(['_old_input' => ['email' => 'tampered@example.test']])->get($url)
+        $reset = $this->withSession(['_old_input' => ['email' => 'tampered@example.test']])->get($url)
             ->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertHeader('Referrer-Policy', 'no-referrer')
             ->assertSee(route('password.update'))
-            ->assertSee('data-password-recovery-controls', false)
+            ->assertSee('data-password-recovery-controls="reset-password"', false)
             ->assertSee('name="token" value="'.$token.'"', false)
             ->assertSee('value="recovery@example.test"', false)
             ->assertDontSee('tampered@example.test')
             ->assertSee('readonly', false)
             ->assertSee('autocomplete="new-password"', false);
 
+        $this->assertOnlyRecoveryPresentation($reset->getContent(), ['new_password', 'password_confirmation'], [$token, $user->email]);
         $this->assertTrue(Password::broker()->tokenExists($user, $token), 'A GET must not consume a reset token.');
     }
 
@@ -112,7 +116,25 @@ class PasswordRecoveryPresentationTest extends TestCase
             ->assertSee(route('password.update'))
             ->assertSee('name="token" value="'.$token.'"', false)
             ->assertSee('readonly', false)
-            ->assertDontSee('data-password-recovery-controls', false);
+            ->assertDontSee('data-password-recovery-controls', false)
+            ->assertDontSee('id="password-recovery-data"', false);
+    }
+
+    /** @param list<string> $fields @param list<string> $secrets */
+    private function assertOnlyRecoveryPresentation(string $html, array $fields, array $secrets = []): void
+    {
+        $this->assertSame(1, preg_match('/<script type="application\/json" id="password-recovery-data">([^<]+)<\/script>/', $html, $matches));
+
+        /** @var array{screen: string, language: string, fields: array<string, array<string, string|null>>, submitLabel: string} $page */
+        $page = json_decode($matches[1], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame(['screen', 'language', 'fields', 'submitLabel'], array_keys($page));
+        $this->assertSame($fields, array_keys($page['fields']));
+        foreach ($page['fields'] as $field) {
+            $this->assertSame(['label', 'hint', 'error'], array_keys($field));
+        }
+        foreach ($secrets as $secret) {
+            $this->assertStringNotContainsString($secret, $matches[1]);
+        }
     }
 
     private function assertInvalidResetScreen(string $url): void
@@ -121,6 +143,7 @@ class PasswordRecoveryPresentationTest extends TestCase
             ->assertSeeText('Tautan ini tidak bisa dipakai')
             ->assertSeeText('Minta tautan baru')
             ->assertSee('href="'.route('password.request').'"', false)
+            ->assertDontSee('id="password-recovery-data"', false)
             ->assertDontSee('name="token"', false)
             ->assertDontSee('name="email"', false)
             ->assertDontSee('name="password"', false);
