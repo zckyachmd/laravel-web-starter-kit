@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Foundation\Vite;
+use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Js;
 
 $reactEntry = null;
 
@@ -30,7 +32,7 @@ $copy = [
 ];
 $theme = request()->attributes->get('account.theme') ?? request()->cookie('starter_kit_appearance');
 $theme = in_array($theme, ['system', 'light', 'dark'], true) ? $theme : 'system';
-$reference = \Illuminate\Support\Facades\Context::get('request_id');
+$reference = Context::get('request_id');
 ?>
 <!doctype html>
 <html lang="<?= e($locale) ?>" data-theme="<?= e($theme) ?>">
@@ -141,7 +143,7 @@ $reference = \Illuminate\Support\Facades\Context::get('request_id');
     </main>
     <footer><?= e(__('public.copyright', ['year' => now()->year, 'app' => $brand], $locale)) ?></footer>
     <?php if (isset($reactEntry)) { ?>
-        <script type="application/json" id="http-error-data"><?= \Illuminate\Support\Js::encode($copy) ?></script>
+        <script type="application/json" id="http-error-data"><?= Js::encode($copy) ?></script>
         <script type="module" src="<?= e($reactEntry) ?>"></script>
     <?php } ?>
 </body>
