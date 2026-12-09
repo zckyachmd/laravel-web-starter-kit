@@ -65,7 +65,11 @@ try {
                 document.querySelector('button[aria-controls="auth-password"]')?.remove();
                 document.querySelector('#auth-password-visibility')?.remove();
                 document.querySelector('#auth-password')?.removeAttribute('aria-describedby');
-                await writeFile(join(process.env.LOGIN_SSR_TEST_ARTIFACTS, name + '.html'), document.body.innerHTML, { flag: 'wx' });
+                const root = document.createElement('div');
+                root.className = 'contents';
+                root.setAttribute('data-login-ssr-proof-body', '');
+                root.append(...document.body.childNodes);
+                await writeFile(join(process.env.LOGIN_SSR_TEST_ARTIFACTS, name + '.html'), root.outerHTML, { flag: 'wx' });
             } finally {
                 window.close();
             }
