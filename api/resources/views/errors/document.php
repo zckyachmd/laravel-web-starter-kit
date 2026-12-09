@@ -1,15 +1,36 @@
 <?php
-    $locale = config('app.locale') === 'id' ? 'id' : 'en';
-    $brand = config('app.name') ?: 'Laravel';
-    $copy = [
-        'heading' => $status === 401 ? __('auth.unauthenticated', [], $locale) : __('errors.'.$messageKey.'.title', [], $locale),
-        'description' => __('errors.'.$messageKey.'.description', [], $locale),
-        'action' => __('public.'.($status === 503 ? 'retry' : 'back_home'), [], $locale),
-        'home' => url('/'),
-    ];
-    $theme = request()->attributes->get('account.theme') ?? request()->cookie('starter_kit_appearance');
-    $theme = in_array($theme, ['system', 'light', 'dark'], true) ? $theme : 'system';
-    $reference = \Illuminate\Support\Facades\Context::get('request_id');
+
+use Illuminate\Foundation\Vite;
+
+$reactEntry = null;
+
+if ($status >= 400 && $status < 500 && config('app.react_workspace') === true) {
+    try {
+        $vite = app(Vite::class);
+        if (! $vite->isRunningHot()) {
+            // The optional enhancement must always load from this request's origin.
+            $path = parse_url($vite->asset('resources/js/pages/errors/http-error.js'), PHP_URL_PATH);
+            if (is_string($path) && str_starts_with($path, '/') && ! str_starts_with($path, '//') && ! str_contains($path, '\\')) {
+                $reactEntry = $path;
+            }
+        }
+    } catch (Throwable) {
+        // A missing or damaged frontend build must never replace the native response.
+    }
+}
+
+$locale = config('app.locale') === 'id' ? 'id' : 'en';
+$brand = config('app.name') ?: 'Laravel';
+$copy = [
+    'status' => $status,
+    'heading' => $status === 401 ? __('auth.unauthenticated', [], $locale) : __('errors.'.$messageKey.'.title', [], $locale),
+    'description' => __('errors.'.$messageKey.'.description', [], $locale),
+    'action' => __('public.'.($status === 503 ? 'retry' : 'back_home'), [], $locale),
+    'home' => url('/'),
+];
+$theme = request()->attributes->get('account.theme') ?? request()->cookie('starter_kit_appearance');
+$theme = in_array($theme, ['system', 'light', 'dark'], true) ? $theme : 'system';
+$reference = \Illuminate\Support\Facades\Context::get('request_id');
 ?>
 <!doctype html>
 <html lang="<?= e($locale) ?>" data-theme="<?= e($theme) ?>">
@@ -120,7 +141,7 @@
     </main>
     <footer><?= e(__('public.copyright', ['year' => now()->year, 'app' => $brand], $locale)) ?></footer>
     <?php if (isset($reactEntry)) { ?>
-        <script type="application/json" id="error-404-data"><?= \Illuminate\Support\Js::encode($copy) ?></script>
+        <script type="application/json" id="http-error-data"><?= \Illuminate\Support\Js::encode($copy) ?></script>
         <script type="module" src="<?= e($reactEntry) ?>"></script>
     <?php } ?>
 </body>
