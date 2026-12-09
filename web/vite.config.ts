@@ -4,7 +4,7 @@ export default defineConfig({
     // public/ holds imported React screens, not files to copy untransformed.
     publicDir: false,
     build: {
-        rolldownOptions: { input: ['index.html', 'workspace.html'] },
+        rolldownOptions: { input: ['index.html', 'workspace.html', 'auth-preview.html'] },
         outDir: 'dist',
         emptyOutDir: true,
     },

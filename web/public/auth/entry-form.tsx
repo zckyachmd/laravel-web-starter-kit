@@ -37,7 +37,7 @@ type EntryFormData = {
     language: 'en' | 'id';
 };
 
-function EntryFields({ fields, rememberLabel, submitLabel, language }: EntryFormData) {
+export function EntryFields({ fields, rememberLabel, submitLabel, language }: EntryFormData) {
     return <>
         {fields.map((field) => {
             const description = [field.hint && `${field.id}-hint`, field.error && `${field.id}-error`].filter(Boolean).join(' ');
