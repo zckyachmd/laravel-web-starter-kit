@@ -402,7 +402,8 @@ paths:
       operationId: getOwnPreferences
       summary: Read the signed-in account's preferences
       description: >
-        Available in hybrid and internal modes with the preferences pilot enabled.
+        Available in hybrid and internal modes when APP_REACT_WORKSPACE or
+        APP_PREFERENCES_PILOT is enabled.
         Uses the same-origin session and requires email verification when configured.
         Null stored values inherit the corresponding default; system is an explicit
         appearance choice. Browser-local settings are excluded. Responses are private
@@ -444,7 +445,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '404':
-          description: Preferences pilot is unavailable
+          description: Preferences API is unavailable
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -457,7 +458,8 @@ paths:
       operationId: replaceOwnPreferences
       summary: Replace the signed-in account's preferences
       description: >
-        Available in hybrid and internal modes with the preferences pilot enabled.
+        Available in hybrid and internal modes when APP_REACT_WORKSPACE or
+        APP_PREFERENCES_PILOT is enabled.
         Uses the same-origin session, email verification when configured, and Laravel's
         session-bound CSRF proof. Send the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN.
         All fields are required; null inherits the application default, while system is
@@ -483,7 +485,7 @@ paths:
         '204': { description: Preferences saved }
         '401': { description: No authenticated session, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '403': { description: Account is not eligible, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-        '404': { description: Preferences pilot is unavailable, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Preferences API is unavailable, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '415': { description: JSON body required, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '419': { description: Missing or invalid CSRF proof, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '422':

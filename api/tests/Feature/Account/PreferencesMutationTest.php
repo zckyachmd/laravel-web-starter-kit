@@ -58,6 +58,25 @@ class PreferencesMutationTest extends TestCase
         $this->assertNull($owner->preferences()->first());
     }
 
+    public function test_json_validation_uses_the_same_localized_choice_messages_as_blade(): void
+    {
+        $owner = User::factory()->create();
+        $owner->preferences()->create(['locale' => 'id']);
+        $input = ['appearance' => 'bad', 'locale' => 'fr', 'timezone' => '+0700'];
+        $messages = [
+            'appearance' => __('account.preferences.invalid_appearance', [], 'id'),
+            'locale' => __('account.preferences.invalid_locale', [], 'id'),
+            'timezone' => __('account.preferences.invalid_timezone', [], 'id'),
+        ];
+        $this->actingAs($owner);
+        $this->putJson(self::URL, $input)
+            ->assertUnprocessable()->assertHeader('Content-Language', 'id')
+            ->assertExactJson(['code' => 'validation_failed', 'errors' => array_map(fn (string $message): array => [$message], $messages)]);
+        $this->from('/account/preferences')->put('/account/preferences', $input)
+            ->assertRedirect('/account/preferences')->assertSessionHasErrors($messages);
+        $this->assertDatabaseHas('user_preferences', ['user_id' => $owner->id, 'locale' => 'id', 'appearance' => null, 'timezone' => null]);
+    }
+
     public function test_stale_session_and_csrf_proof_are_enforced(): void
     {
         $owner = User::factory()->create(['auth_version' => 2]);
