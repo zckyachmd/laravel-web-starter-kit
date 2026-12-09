@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Actions\Auth\AccountPasswordBroker;
 use App\Models\User;
+use App\Support\LoginSsrBody;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -95,11 +96,16 @@ class AuthScreenController
             default => null,
         };
 
+        $loginPage = $screen === 'login' ? $this->loginPresentation($request, $data, $notice) : null;
+
         return view($view, [
             'screen' => $screen,
             'status' => $notice,
             ...$data,
-            ...($screen === 'login' ? ['loginPage' => $this->loginPresentation($request, $data, $notice)] : []),
+            ...($loginPage === null ? [] : [
+                'loginPage' => $loginPage,
+                'loginSsrBody' => LoginSsrBody::render($request, $loginPage),
+            ]),
         ]);
     }
 

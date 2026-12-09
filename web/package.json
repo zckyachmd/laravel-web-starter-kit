@@ -4,6 +4,7 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
+        "build:login-ssr-pilot": "node scripts/build-login-ssr-pilot.mjs",
         "preview": "node preview.mjs",
         "typecheck": "tsc -p tsconfig.json",
         "test": "vitest run",
