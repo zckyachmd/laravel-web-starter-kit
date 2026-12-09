@@ -571,7 +571,9 @@ paths:
       description: >
         Available in hybrid and internal modes when the profile pilot and Fortify profile
         updates are enabled. Email is optional to keep existing name/username clients
-        compatible. Requires the same-origin Fortify session and, when configured,
+        compatible. A persisted non-canonical email requires an explicit email and
+        confirm_legacy_email=true; otherwise the request returns profile_conflict.
+        Requires the same-origin Fortify session and, when configured,
         a verified email. Send the session's CSRF proof using Laravel's web middleware
         protocol. Browser clients can copy the fresh XSRF-TOKEN cookie, URL-decoded, into
         X-XSRF-TOKEN. The current password is required on every request. This operation
@@ -600,6 +602,9 @@ paths:
                   format: email
                   maxLength: 254
                   description: Optional. Trimmed and lowercased before validation. A changed email follows Fortify verification and session revocation behavior.
+                confirm_legacy_email:
+                  type: boolean
+                  description: Explicitly accepts normalization of a stored non-canonical email. Submit it only after user confirmation, with an explicit email. Case-only changes follow the same verification and session revocation behavior.
                 current_password:
                   type: string
                   format: password
@@ -647,7 +652,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '409':
-          description: The stored email requires the canonical profile flow
+          description: The stored email is non-canonical and was not explicitly confirmed
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -679,6 +684,7 @@ paths:
                       username: { $ref: '#/components/schemas/FieldErrors' }
                       email: { $ref: '#/components/schemas/FieldErrors' }
                       current_password: { $ref: '#/components/schemas/FieldErrors' }
+                      profile.confirm_legacy_email: { $ref: '#/components/schemas/FieldErrors' }
                       profile: { $ref: '#/components/schemas/FieldErrors' }
         '429':
           description: The shared profile-update limit was reached

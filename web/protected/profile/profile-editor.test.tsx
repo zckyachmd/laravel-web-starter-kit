@@ -124,3 +124,39 @@ test('does not send the password when there is no CSRF cookie', async () => {
     expect(fetch).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
 });
+
+test('requires explicit consent for a legacy email and clears consent when the email is edited', async () => {
+    const fetch = vi.fn(async (request: Request) => {
+        expect(await request.json()).toMatchObject({
+            email: 'Legacy@Example.test', current_password: 'fixture password', confirm_legacy_email: true,
+        });
+        return Response.json({ data: { name: 'Legacy Profile', username: 'legacy', email: 'legacy@example.test' } });
+    });
+    vi.stubGlobal('fetch', fetch);
+    render(<ProfileEditor profile={{ name: 'Legacy Profile', username: 'legacy', email: 'Legacy@Example.test', email_verification: 'verified' }}
+        language="en" onCancel={vi.fn()} onSaved={vi.fn()} />);
+
+    const consent = screen.getByRole('checkbox', { name: 'I agree to save this email' }) as HTMLInputElement;
+    const password = screen.getByLabelText('Current password') as HTMLInputElement;
+    expect(consent.checked).toBe(false);
+    expect(consent.required).toBe(true);
+    expect(screen.getByText(/verify this address again/)).toBeTruthy();
+    fireEvent.input(password, { target: { value: 'fixture password' } });
+    fireEvent.submit(password.form!);
+    expect(fetch).not.toHaveBeenCalled();
+
+    const email = screen.getByLabelText('Email address');
+    fireEvent.click(consent);
+    fireEvent.change(email, { target: { value: 'new@example.test' } });
+    expect(consent.checked).toBe(false);
+    fireEvent.click(consent);
+    (email as HTMLInputElement).value = 'Legacy@Example.test';
+    fireEvent.submit(password.form!);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(consent.checked).toBe(false);
+
+    fireEvent.click(consent);
+    fireEvent.submit(password.form!);
+    expect(await screen.findByText('Profile updated.')).toBeTruthy();
+    expect(fetch).toHaveBeenCalledTimes(1);
+});

@@ -25,8 +25,13 @@ const labels = {
         forbidden: 'This account cannot update the profile right now.',
         unavailable: 'Profile editing is unavailable right now.',
         limited: 'Too many attempts. Wait a minute before trying again.',
-        conflict: 'Use the standard profile form to update this account.',
+        conflict: 'This email needs confirmation before you can save.',
         standard: 'Open the standard profile form',
+        legacyHeading: 'Confirm the email format',
+        legacyHint: 'Saving uses lowercase for the email above and signs out your other sessions.',
+        legacyVerify: 'If email verification is enabled, you’ll need to verify this address again.',
+        legacyConsent: 'I agree to save this email',
+        legacyReconfirm: 'Confirm the email shown above before saving.',
         failed: 'Could not save your profile. Check your profile before trying again.',
     },
     id: {
@@ -43,8 +48,13 @@ const labels = {
         forbidden: 'Akun ini belum bisa memperbarui profil saat ini.',
         unavailable: 'Edit profil sedang tidak tersedia.',
         limited: 'Terlalu banyak percobaan. Tunggu satu menit sebelum mencoba lagi.',
-        conflict: 'Gunakan formulir profil standar untuk memperbarui akun ini.',
+        conflict: 'Konfirmasi alamat email ini sebelum menyimpan.',
         standard: 'Buka formulir profil standar',
+        legacyHeading: 'Konfirmasi format email',
+        legacyHint: 'Saat disimpan, alamat email di atas akan ditulis dengan huruf kecil dan sesi lainnya akan berakhir.',
+        legacyVerify: 'Jika verifikasi email aktif, alamat ini perlu diverifikasi ulang.',
+        legacyConsent: 'Saya setuju menyimpan email ini',
+        legacyReconfirm: 'Konfirmasi email yang ditampilkan di atas sebelum menyimpan.',
         failed: 'Profil gagal disimpan. Periksa profil sebelum mencoba lagi.',
     },
 } as const;
@@ -54,7 +64,7 @@ const failureMessages = {
     409: 'conflict', 419: 'refresh', 429: 'limited',
 } as const satisfies Partial<Record<keyof Mutation['responses'], keyof typeof labels.en>>;
 
-type Failure = typeof failureMessages[keyof typeof failureMessages] | 'failed';
+type Failure = typeof failureMessages[keyof typeof failureMessages] | 'failed' | 'legacyReconfirm';
 type Feedback = { kind: 'saving' | 'saved' } | { kind: 'error'; message?: Failure; errors?: Errors };
 
 type ProfileEditorProps = {
@@ -67,11 +77,15 @@ type ProfileEditorProps = {
 export function ProfileEditor({ profile, language, onCancel, onSaved }: ProfileEditorProps) {
     const copy = labels[language];
     const passwordId = useId();
+    const legacyHintId = useId();
     const formRef = useRef<HTMLFormElement>(null);
     const submitting = useRef(false);
     const [feedback, setFeedback] = useState<Feedback>();
+    const [confirmedLegacyAddress, setConfirmedLegacyAddress] = useState<string | null>(null);
+    const [legacyConflict, setLegacyConflict] = useState(false);
     const errors = feedback?.kind === 'error' ? feedback.errors : undefined;
     const saving = feedback?.kind === 'saving';
+    const legacy = legacyConflict || profile.email !== profile.email.trim().toLowerCase();
     const emailError = errors?.email?.[0];
     const passwordError = errors?.current_password?.[0];
 
@@ -88,12 +102,20 @@ export function ProfileEditor({ profile, language, onCancel, onSaved }: ProfileE
 
         const form = event.currentTarget;
         const fields = new FormData(form);
+        const email = String(fields.get('email') ?? '');
+        if (legacy && (fields.get('confirm_legacy_email') !== 'yes' || confirmedLegacyAddress !== email)) {
+            setConfirmedLegacyAddress(null);
+            setFeedback({ kind: 'error', message: 'legacyReconfirm' });
+            return;
+        }
+
         const password = form.elements.namedItem('current_password') as HTMLInputElement;
         const body = {
             name: String(fields.get('name') ?? ''),
             username: String(fields.get('username') ?? ''),
-            email: String(fields.get('email') ?? ''),
+            email,
             current_password: password.value,
+            ...(legacy ? { confirm_legacy_email: true } : {}),
         };
         password.value = '';
         submitting.current = true;
@@ -122,6 +144,7 @@ export function ProfileEditor({ profile, language, onCancel, onSaved }: ProfileE
                 const hasFieldError = invalid.name?.[0] || invalid.username?.[0] || invalid.email?.[0] || invalid.current_password?.[0];
                 setFeedback({ kind: 'error', message: hasFieldError ? undefined : 'failed', errors: invalid });
             } else {
+                if (response.status === 409 && error?.code === 'profile_conflict') setLegacyConflict(true);
                 const message = failureMessages[response.status as keyof typeof failureMessages] ?? 'failed';
                 setFeedback({ kind: 'error', message });
             }
@@ -156,7 +179,6 @@ export function ProfileEditor({ profile, language, onCancel, onSaved }: ProfileE
             {feedback?.kind === 'error' && feedback.message && (
                 <div data-profile-edit-error tabIndex={-1} className="ui-alert ui-alert--danger" role="alert">
                     <p>{copy[feedback.message]}</p>
-                    {feedback.message === 'conflict' && <a href="/account/profile/edit?legacy=1" className="underline">{copy.standard}</a>}
                 </div>
             )}
             <fieldset disabled={saving} className="account-profile-fields grid min-w-0 border-0">
@@ -179,12 +201,29 @@ export function ProfileEditor({ profile, language, onCancel, onSaved }: ProfileE
                         <div className="account-profile-field grid min-w-0 gap-field">
                             <label className="ui-label" htmlFor="profile-editor-email">{copy.email}</label>
                             <input id="profile-editor-email" name="email" type="email" autoComplete="email" maxLength={254}
-                                defaultValue={profile.email} required className="ui-input ui-input--lg"
+                                defaultValue={profile.email} onChange={() => setConfirmedLegacyAddress(null)} required className="ui-input ui-input--lg"
                                 aria-invalid={emailError ? true : undefined}
                                 aria-describedby={emailError ? 'profile-editor-email-error' : 'profile-editor-email-hint'} />
                             {emailError ? <small id="profile-editor-email-error" className="text-danger">{emailError}</small>
-                                : <p id="profile-editor-email-hint" className="ui-text ui-text--sm ui-text--muted">{profile.email_verification === 'not_required' ? copy.emailHint : copy.emailVerificationHint}</p>}
+                                : <p id="profile-editor-email-hint" className="ui-text ui-text--sm ui-text--muted">{legacy || profile.email_verification === 'not_required' ? copy.emailHint : copy.emailVerificationHint}</p>}
                         </div>
+                        {legacy && <div className="ui-alert col-span-full">
+                            <div className="ui-alert__content grid gap-field">
+                                <h4 className="ui-heading ui-heading--label">{copy.legacyHeading}</h4>
+                                <p id={legacyHintId}>{copy.legacyHint} {copy.legacyVerify}</p>
+                                <label className="ui-label flex min-h-11 items-center gap-action">
+                                    <input type="checkbox" name="confirm_legacy_email" value="yes" required
+                                        checked={confirmedLegacyAddress !== null} onChange={(event) => {
+                                            const form = event.currentTarget.form;
+                                            const value = form ? new FormData(form).get('email') : null;
+                                            setConfirmedLegacyAddress(event.currentTarget.checked && typeof value === 'string' ? value : null);
+                                        }}
+                                        className="ui-choice ui-choice--checkbox shrink-0" aria-describedby={legacyHintId} />
+                                    {copy.legacyConsent}
+                                </label>
+                                <a href="/account/profile/edit?legacy=1" className="ds-text-link justify-self-start">{copy.standard}</a>
+                            </div>
+                        </div>}
                     </div>
                 </section>
                 <section className="account-profile-group account-profile-group--confirm" aria-labelledby="profile-editor-confirm-group">
