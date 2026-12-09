@@ -26,7 +26,6 @@ const icons: Record<string, string> = {
     info: 'M12 11v5m0-8h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
     panel: 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM9 5v14',
     menu: 'M4 6h16M4 12h16M4 18h16', close: 'm6 6 12 12M18 6 6 18', chevron: 'm10 6 6 6-6 6', chevronDown: 'm6 9 6 6 6-6',
-    search: 'm21 21-4.3-4.3M19 10.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0Z',
     users: 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v-2a4 4 0 0 0-3-3.87M14 3.13a4 4 0 0 1 0 7.75M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
     user: 'M20 21a8 8 0 0 0-16 0m12-14a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
     shield: 'M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Zm-3-11 2 2 4-4',
@@ -39,7 +38,8 @@ const icons: Record<string, string> = {
 function Icon({ name, className = '' }: { name: string; className?: string }) {
     return <svg className={`ui-icon ${className}`} viewBox="0 0 24 24" width="24" height="24" fill="none"
         stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-        <path d={icons[name] ?? icons.info} />
+        {name === 'search' ? <><circle cx="10.5" cy="10.5" r="5.75" /><path d="m15 15 4 4" /></>
+            : <path d={icons[name] ?? icons.info} />}
     </svg>;
 }
 
