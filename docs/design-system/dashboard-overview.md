@@ -15,8 +15,12 @@ Do not render empty slots, their headings, separators, or spacing. A single Help
 
 The page owns data queries, permissions, routes, and localized copy. Shared heading, card, state, button, icon and badge contracts own appearance and interaction. Use the established surface, text, border, radius, and spacing tokens; do not create a parallel palette or padding system. Keep the composition page-local until a second real consumer can use it without page-specific flags.
 
+## Local specimen
+
+Open `/__dev/design-system#dashboard-overview` in a local or testing installation with accounts enabled (internal or hybrid). Compare the empty example with the populated example: the latter labels its fixture and date range and links to the matching sample list. The catalog does not publish these values or links to the live dashboard.
+
 ## Layout and review
 
 Keep DOM and keyboard order aligned with the anatomy above. Stack sections at narrow widths; on wider screens an optional neighboring panel may share a row, but it must not precede the main summary in reading order. Let long EN/ID labels wrap without hiding actions or causing horizontal page scroll. Use native links for navigation and keep focus visible. Do not rely on icons or color alone to identify a next step.
 
-Review the initial empty state in the real app with React and Blade rollback. For the full composition, verify 320/390, 768 and 1440 px, EN/ID, light/dark, 200% zoom, keyboard order, and missing optional slots. The populated catalog specimen and its visual approval are separate from the initial empty-state change.
+Review the initial empty state in the real app with React and Blade rollback. For the full composition, verify 320/390, 768 and 1440 px, EN/ID, light/dark, 200% zoom, keyboard order, and missing optional slots. Review the populated specimen separately from the live empty state; a fixture or a passing test does not approve a production data design.
