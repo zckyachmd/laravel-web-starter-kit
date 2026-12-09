@@ -13,7 +13,7 @@ export interface paths {
         };
         /**
          * Read the signed-in account's security availability and authenticator status
-         * @description Available in hybrid and internal modes when the security overview pilot and at least one security feature are enabled. Uses the same-origin session and the same verification and identity confirmation gates as the Blade overview. Responses are private and not stored by caches.
+         * @description Available in hybrid and internal modes when the React workspace or security overview pilot and at least one security feature are enabled. Uses the same-origin session and the same verification and identity confirmation gates as the Blade overview. Responses are private and not stored by caches.
          */
         get: operations["getOwnSecuritySummary"];
         put?: never;
@@ -22,6 +22,23 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/account/security/passkeys/{passkeyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename a passkey after recent identity confirmation */
+        patch: operations["renameOwnPasskey"];
         trace?: never;
     };
     "/api/v1/account/security/sessions": {
@@ -231,6 +248,14 @@ export interface operations {
                             /** @description Null when authenticator setup is unavailable. */
                             authenticator_confirmed: boolean | null;
                             passkeys_available: boolean;
+                            passkeys: {
+                                id: string;
+                                name: string;
+                                /** Format: date-time */
+                                created_at: string | null;
+                                /** Format: date-time */
+                                last_used_at: string | null;
+                            }[];
                             device_sessions_available: boolean;
                             password_update_available: boolean;
                         };
@@ -255,7 +280,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Security overview pilot is unavailable */
+            /** @description Security overview API is unavailable */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -283,6 +308,88 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Error"];
                 };
+            };
+        };
+    };
+    renameOwnPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                passkeyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Name updated */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account is not eligible */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Passkey is unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Session or CSRF token expired */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid name */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Recent identity confirmation required */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

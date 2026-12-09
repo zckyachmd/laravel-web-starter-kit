@@ -200,6 +200,17 @@ jobs:
               'email' => 'browser-security@example.test',
               'password' => getenv('AUTH_BROWSER_PASSWORD'),
           ]);
+          $reviewer = \App\Models\User::factory()->create([
+              'name' => 'Security Overview Reviewer',
+              'username' => 'security-reviewer',
+              'email' => 'security-reviewer@example.test',
+              'password' => getenv('AUTH_BROWSER_PASSWORD'),
+          ]);
+          $reviewer->passkeys()->create([
+              'name' => 'Laptop kerja',
+              'credential_id' => 'Zml4dHVyZQ',
+              'credential' => ['fixture' => true],
+          ]);
           PHP
           APP_URL="$AUTH_BROWSER_ORIGIN" APP_REACT_WORKSPACE=true APP_AUTH_PRESENTATION_PILOT=true APP_AUTH_FIELDS_PILOT=true APP_PROFILE_PILOT=true APP_PREFERENCES_PILOT=true APP_ACCOUNT_PASSWORD_PILOT=true AUTH_REGISTRATION=false AUTH_EMAIL_VERIFICATION=false AUTH_PASSWORD_RESET=true \
             php artisan serve --no-reload --host=127.0.0.1 --port=8177 >"$work/default.log" 2>&1 &
@@ -211,7 +222,7 @@ jobs:
           APP_URL="$auth_browser_blade_origin" APP_REACT_WORKSPACE=false APP_AUTH_PRESENTATION_PILOT=true APP_AUTH_FIELDS_PILOT=true APP_PROFILE_PILOT=true APP_PREFERENCES_PILOT=true APP_ACCOUNT_PASSWORD_PILOT=true AUTH_REGISTRATION=false AUTH_EMAIL_VERIFICATION=false AUTH_PASSWORD_RESET=true \
             php artisan serve --no-reload --host=127.0.0.1 --port=8179 >"$work/blade.log" 2>&1 &
           blade_pid=$!
-          APP_URL="$SECURITY_BROWSER_ORIGIN" APP_REACT_WORKSPACE=true SESSION_DRIVER=database AUTH_REGISTRATION=false AUTH_EMAIL_VERIFICATION=false \
+          APP_URL="$SECURITY_BROWSER_ORIGIN" APP_REACT_WORKSPACE=true SESSION_DRIVER=database AUTH_REGISTRATION=false AUTH_EMAIL_VERIFICATION=false AUTH_TWO_FACTOR=true AUTH_PASSKEYS=true \
             php artisan serve --no-reload --host=127.0.0.1 --port=8180 >"$work/security.log" 2>&1 &
           security_pid=$!
           trap 'kill "$default_pid" "$enabled_pid" "$blade_pid" "$security_pid" 2>/dev/null || true; docker stop "$mailpit" >/dev/null 2>&1 || true' EXIT
@@ -224,6 +235,7 @@ jobs:
           timeout 30s node tests/browser/account/preferences-theme-pilot.cjs
           timeout 30s node tests/browser/account/password-pilot.cjs
           timeout 45s node tests/browser/account/security-react.cjs
+          timeout 45s node tests/browser/account/security-overview-react.cjs
           if ! AUTH_BROWSER_ORIGIN="$auth_browser_blade_origin" timeout 180s node tests/browser/auth/fortify-auth-smoke.cjs; then
             grep -h -E 'http\.request\.failed|auth\.reset_mail_failed' storage/logs/*.log 2>/dev/null || true
             exit 1

@@ -1,0 +1,65 @@
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const { SECURITY_BROWSER_ORIGIN: origin, AUTH_BROWSER_PASSWORD: password } = process.env;
+assert.match(origin ?? '', /^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/);
+assert.ok(password && password.length >= 12);
+async function verify() {
+    const browser = await chromium.launch({ executablePath: process.env.SELECT_CHROMIUM_PATH || undefined });
+    try {
+        const context = await browser.newContext({ viewport: { width: 320, height: 780 }, colorScheme: 'dark' });
+        await context.route('**/*', (route) => new URL(route.request().url()).origin === origin
+            ? route.continue() : route.abort());
+        const p = await context.newPage();
+        p.setDefaultTimeout(7000);
+        await p.goto(origin + '/account/security');
+        const login = p.locator('form[action$="/login"]');
+        await login.locator('[name=login]').fill('security-reviewer');
+        await login.locator('[name=password]').fill(password);
+        await login.getByRole('button',{ name: 'Masuk',exact: true }).click();
+        await p.waitForURL(origin + '/user/confirm-password');
+        const confirm = p.locator('form[action$="/user/confirm-password"]');
+        await confirm.locator('[name=password]').fill(password);
+        await confirm.locator('button[type=submit]').click();
+        await p.waitForURL(origin + '/account/security');
+        const page = p.locator('#workspace-app');
+        await page.getByRole('heading',{ name: 'Verifikasi dua langkah',exact: true }).waitFor();
+        await page.getByRole('heading',{ name: 'Passkey',exact: true }).waitFor();
+        await page.getByText('Laptop kerja',{exact: true }).waitFor();
+        assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+        await page.locator('summary').filter({ hasText: 'Laptop kerja' }).click();
+        await page.getByLabel('Nama passkey').fill('Laptop review');
+        const [renamed] = await Promise.all([
+            p.waitForResponse((response) => response.request().method() === 'PATCH'),
+            page.getByRole('button', { name: 'Simpan nama', exact: true }).click(),
+        ]);
+        assert.equal(renamed.status(), 204);
+        await page.getByText('Laptop review',{exact: true }).waitFor();
+        await p.reload();
+        await page.getByText('Laptop review',{exact: true }).waitFor();
+        await page.locator('summary').filter({ hasText: 'Laptop review' }).click();
+        await page.getByRole('link',{ name: 'Hapus Laptop review',exact: true }).click();
+        await p.getByRole('heading',{ name: 'Hapus passkey ini?' }).waitFor();
+        assert.equal(await p.locator('#workspace-app').count(),0);
+        await p.goto(origin + '/account/security');
+        await page.getByRole('link',{ name: 'Kelola sesi',exact: true }).click();
+        await p.waitForURL(origin + '/account/security/sessions');
+        await page.getByRole('heading',{ name: 'Sesi perangkat',exact: true }).waitFor();
+        await p.goto(origin + '/account/security');
+        await page.getByRole('link',{ name: 'Ganti kata sandi',exact: true }).click();
+        await p.waitForURL(origin + '/account/password');
+        await page.getByRole('heading',{ name: 'Ganti kata sandi',exact: true }).waitFor();
+        await p.goto(origin + '/account/security');
+        await page.getByText('Laptop review',{exact: true }).waitFor();
+        await page.getByRole('button',{ name: 'Siapkan autentikator',exact: true }).click();
+        await p.waitForURL((url) => url.pathname === '/account/security/authenticator/setup');
+        assert.equal(await p.locator('#workspace-app').count(),0);
+        console.log('PASS overview: native identity gate, passkey rename and persistence, protected remove handoff, sessions/password links, and native authenticator handoff.');
+    } finally {
+        await browser.close();
+    }
+}
+
+verify().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+});

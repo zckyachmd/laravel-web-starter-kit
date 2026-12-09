@@ -4,6 +4,14 @@ use Illuminate\Foundation\Vite;
 
 $sessionsPage = request()->routeIs('account.security.sessions', 'account.security.sessions.confirm');
 $passwordPage = request()->routeIs('account.password.edit');
+$securityOverview = request()->routeIs('account.security');
+$securityNotice = $securityOverview && in_array(session('status'), [
+    'passkey-registered', 'passkey-renamed', 'passkey-deleted',
+    'two-factor-authentication-enabled', 'two-factor-authentication-confirmed', 'two-factor-authentication-disabled',
+    'recovery-codes-generated',
+], true)
+    ? session('status')
+    : null;
 ?>
 <!doctype html>
 <html lang="<?= e(app()->getLocale()) ?>" data-density-options="comfortable compact" data-account-theme data-theme="<?= e(request()->attributes->get('account.theme') ?? 'system') ?>" data-palette="sand" data-accent="zinc" data-appearance-options="system light dark">
@@ -15,10 +23,10 @@ $passwordPage = request()->routeIs('account.password.edit');
     <title><?= e(__('workspace.title')) ?></title>
     <?= view('partials.head.appearance')->render() ?>
     <?= view('partials.head.fonts')->render() ?>
-    <?php if ($sessionsPage) { ?>
+    <?php if ($sessionsPage || $securityOverview) { ?>
         <?= app(Vite::class)(['resources/css/pages/account/authenticator.css']) ?>
     <?php } ?>
-    <?php if ($passwordPage) { ?>
+    <?php if ($passwordPage || $securityOverview) { ?>
         <?= app(Vite::class)(['resources/css/layouts/auth.css']) ?>
     <?php } ?>
     <?= app(Vite::class)(['resources/css/app.css', 'resources/css/layouts/admin.css', 'resources/css/pages/account/layout.css', 'resources/css/pages/account/profile.css', 'resources/css/pages/account/preferences.css', 'resources/js/workspace-react.js']) ?>
@@ -28,6 +36,8 @@ $passwordPage = request()->routeIs('account.password.edit');
         data-shell-url="<?= e(route('api.v1.account.profile-shell', absolute: false)) ?>"
         <?php if ($sessionsPage) { ?> data-security-sessions <?php } ?>
         <?php if ($passwordPage) { ?> data-security-password <?php } ?>
+        <?php if ($securityOverview) { ?> data-security-overview <?php } ?>
+        <?php if ($securityNotice !== null) { ?> data-security-notice="<?= e($securityNotice) ?>" <?php } ?>
         data-version="<?= e(config('app.version')) ?>"></div>
     <noscript><?= e(__('workspace.javascript_required')) ?></noscript>
 </body>

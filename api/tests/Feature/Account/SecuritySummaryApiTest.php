@@ -27,6 +27,7 @@ class SecuritySummaryApiTest extends TestCase
             ->assertExactJson(['data' => [
                 'authenticator_confirmed' => null,
                 'passkeys_available' => false,
+                'passkeys' => [],
                 'device_sessions_available' => false,
                 'password_update_available' => true,
             ]]);
@@ -51,6 +52,7 @@ class SecuritySummaryApiTest extends TestCase
             ->get(self::ENDPOINT)->assertOk()->assertExactJson(['data' => [
                 'authenticator_confirmed' => true,
                 'passkeys_available' => false,
+                'passkeys' => [],
                 'device_sessions_available' => false,
                 'password_update_available' => true,
             ]]);
