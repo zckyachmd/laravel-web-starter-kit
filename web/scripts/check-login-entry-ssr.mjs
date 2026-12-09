@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { JSDOM } from 'jsdom';
@@ -19,7 +19,7 @@ try {
     const [result] = Array.isArray(chunks) ? chunks : [chunks];
     const entry = result.output.find((chunk) => chunk.type === 'chunk' && chunk.isEntry);
     assert.ok(entry);
-    const { fixtures, buildLoginFixtures } = await import(pathToFileURL(join(output, entry.fileName)));
+    const { fixtures, buildLoginFixtures, buildLoginBridgeFixtures } = await import(pathToFileURL(join(output, entry.fileName)));
     for (const [state, html] of Object.entries(buildLoginFixtures())) {
         const { window } = new JSDOM(html);
         try {
@@ -54,6 +54,21 @@ try {
             }
         } finally {
             window.close();
+        }
+    }
+    if (process.env.LOGIN_SSR_TEST_ARTIFACTS) {
+        for (const [name, html] of Object.entries(buildLoginBridgeFixtures())) {
+            const { window } = new JSDOM(html);
+            try {
+                const { document } = window;
+                // Do not ship inert React-only password UI into the JS-off proof surface.
+                document.querySelector('button[aria-controls="auth-password"]')?.remove();
+                document.querySelector('#auth-password-visibility')?.remove();
+                document.querySelector('#auth-password')?.removeAttribute('aria-describedby');
+                await writeFile(join(process.env.LOGIN_SSR_TEST_ARTIFACTS, name + '.html'), document.body.innerHTML, { flag: 'wx' });
+            } finally {
+                window.close();
+            }
         }
     }
     console.log('Login build-time SSR: native form, locale, feature links and escaped validation passed.');

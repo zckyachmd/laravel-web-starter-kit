@@ -33,3 +33,23 @@ export function buildLoginFixtures() {
             ]} />),
     };
 }
+
+// Test artifact shapes only: optional links/flash are deliberately outside this bridge.
+export function buildLoginBridgeFixtures() {
+    const templates: Record<string, string> = {};
+    for (const language of ['en', 'id'] as const) {
+        for (const rejected of [false, true]) {
+            templates[`${language}-${rejected ? 'error' : 'ready'}`] = renderToStaticMarkup(
+                <EntryScreen language={language} submitLabel="submit-slot" rememberLabel="remember-slot"
+                    action="/login" csrf="csrf-slot" errors={[]} errorHeading="form-errors-slot"
+                    fields={[
+                        { id: 'auth-login', name: 'login', type: 'text', autoComplete: 'username',
+                            label: 'identifier-label-slot', error: rejected ? 'identifier-error-slot' : undefined },
+                        { id: 'auth-password', name: 'password', type: 'password', autoComplete: 'current-password',
+                            label: 'password-label-slot' },
+                    ]} />,
+            );
+        }
+    }
+    return templates;
+}
