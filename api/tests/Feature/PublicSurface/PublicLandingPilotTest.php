@@ -72,11 +72,12 @@ class PublicLandingPilotTest extends TestCase
     public static function deployments(): array
     {
         return [
-            'hybrid off' => ['hybrid', 'false', 'true', false],
-            'hybrid on' => ['hybrid', 'true', 'false', true],
-            'public on' => ['public', 'true', 'true', true],
-            'public off' => ['public', 'false', 'false', false],
-            'internal on' => ['internal', 'true', 'true', false],
+            'hybrid preview off with React canonical' => ['hybrid', 'false', 'true', false],
+            'hybrid preview on with Blade canonical' => ['hybrid', 'true', 'false', true],
+            'public preview on with Blade canonical' => ['public', 'true', 'false', true],
+            'public preview on with React canonical' => ['public', 'true', 'true', true],
+            'public preview off with Blade canonical' => ['public', 'false', 'false', false],
+            'internal never serves preview' => ['internal', 'true', 'true', false],
         ];
     }
 }
