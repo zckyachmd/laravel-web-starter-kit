@@ -120,7 +120,7 @@ class ProfileMutationTest extends TestCase
         $this->assertSame($before, $owner->fresh()->getAttributes());
 
         foreach ([[], ['email' => 'Legacy@Example.test'],
-            ['email' => ' LEGACY@example.test ', 'confirm_legacy_email' => true]] as $emailInput) {
+            ['email' => ' LEGACY@example.test ']] as $emailInput) {
             $this->patchJson(self::URL, $this->input() + $emailInput)
                 ->assertOk()->assertExactJson(['data' => [
                     'name' => 'Updated Profile', 'username' => 'updated', 'email' => 'Legacy@Example.test',

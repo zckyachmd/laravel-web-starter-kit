@@ -23,10 +23,8 @@ class UpdateProfileController
 
         try {
             $input = Validator::make(['profile' => $profile], [
-                'profile' => ['array:name,username,email,current_password,confirm_legacy_email'],
-                'profile.confirm_legacy_email' => ['sometimes', 'boolean:strict'],
+                'profile' => ['array:name,username,email,current_password'],
             ])->validate()['profile'];
-            unset($input['confirm_legacy_email']);
             $update->update($account, [...$input, 'email' => $input['email'] ?? $account->email]);
         } catch (ValidationException $error) {
             return response()->json(['code' => 'validation_failed', 'errors' => $error->errors()], 422);

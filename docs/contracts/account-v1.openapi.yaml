@@ -602,10 +602,6 @@ paths:
                   format: email
                   maxLength: 254
                   description: Optional. A different address is trimmed and lowercased before validation and follows Fortify verification and session revocation behavior.
-                confirm_legacy_email:
-                  type: boolean
-                  deprecated: true
-                  description: Accepted for compatibility only. Does not change how email updates are handled.
                 current_password:
                   type: string
                   format: password
@@ -685,7 +681,6 @@ paths:
                       username: { $ref: '#/components/schemas/FieldErrors' }
                       email: { $ref: '#/components/schemas/FieldErrors' }
                       current_password: { $ref: '#/components/schemas/FieldErrors' }
-                      profile.confirm_legacy_email: { $ref: '#/components/schemas/FieldErrors' }
                       profile: { $ref: '#/components/schemas/FieldErrors' }
         '429':
           description: The shared profile-update limit was reached

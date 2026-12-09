@@ -1572,11 +1572,6 @@ export interface operations {
                      */
                     email?: string;
                     /**
-                     * @deprecated
-                     * @description Accepted for compatibility only. Does not change how email updates are handled.
-                     */
-                    confirm_legacy_email?: boolean;
-                    /**
                      * Format: password
                      * @description Current password, at most 72 bytes, with no NUL character.
                      */
@@ -1680,7 +1675,6 @@ export interface operations {
                             username?: components["schemas"]["FieldErrors"];
                             email?: components["schemas"]["FieldErrors"];
                             current_password?: components["schemas"]["FieldErrors"];
-                            "profile.confirm_legacy_email"?: components["schemas"]["FieldErrors"];
                             profile?: components["schemas"]["FieldErrors"];
                         };
                     };
