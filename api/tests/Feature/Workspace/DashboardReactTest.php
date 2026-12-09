@@ -55,7 +55,7 @@ class DashboardReactTest extends TestCase
         $previous = $_ENV;
         $_ENV = [...$_ENV, 'APP_MODE' => $mode, 'AUTH_EMAIL_VERIFICATION' => $verification];
 
-        unset($_ENV['APP_REACT_WORKSPACE']);
+        $_ENV['APP_REACT_WORKSPACE'] = 'true';
 
         try {
             $this->refreshApplication();

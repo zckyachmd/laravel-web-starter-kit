@@ -20,6 +20,7 @@ class UsersApiTest extends TestCase
         $_ENV = [
             ...$_ENV,
             'APP_MODE' => 'hybrid',
+            'APP_REACT_WORKSPACE' => 'true',
             'AUTH_EMAIL_VERIFICATION' => 'true',
         ];
 
