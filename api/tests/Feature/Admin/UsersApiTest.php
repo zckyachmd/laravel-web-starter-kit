@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Actions\Access\SyncAccessCatalog;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -79,6 +80,57 @@ class UsersApiTest extends TestCase
         Auth::forgetGuards();
         $this->get('/api/v1/users')->assertUnauthorized()->assertExactJson(['code' => 'unauthenticated']);
         $this->get('/admin/users')->assertRedirectToRoute('login');
+    }
+
+    public function test_losing_a_role_permission_removes_directory_access_without_signing_out(): void
+    {
+        $this->withoutVite();
+        $role = Role::create(['name' => 'directory-reviewer', 'guard_name' => SyncAccessCatalog::GUARD]);
+        $directory = Permission::findByName(SyncAccessCatalog::USER_DIRECTORY, SyncAccessCatalog::GUARD);
+        $role->givePermissionTo(SyncAccessCatalog::ADMIN_ACCESS, $directory);
+        $reviewer = User::factory()->create(['password' => 'synthetic test passphrase'])->assignRole($role);
+        $member = User::factory()->create();
+
+        $cookie = config('session.cookie');
+        $login = $this->post('/login', ['login' => $reviewer->username, 'password' => 'synthetic test passphrase'])
+            ->assertRedirectToRoute('dashboard')->assertCookie($cookie);
+        $this->withCookie($cookie, $login->getCookie($cookie)->getValue());
+
+        $list = '/admin/users';
+        $detail = $list.'/'.$member->uuid;
+        $api = '/api/v1/users';
+        $shell = '/api/v1/account/profile-shell';
+
+        Auth::forgetGuards();
+        $this->get($list)->assertOk();
+        $this->get($detail)->assertOk();
+        $this->getJson($api)->assertOk();
+        $this->getJson($api.'/'.$member->uuid)->assertOk()->assertJsonPath('data.uuid', $member->uuid);
+        $visible = $this->getJson($shell)->assertOk();
+        $this->assertContains($list, collect($visible->json('data.navigation'))->pluck('links')->flatten(1)->pluck('url'));
+        $this->assertContains($list, array_column($visible->json('data.commands'), 'url'));
+
+        // The existing session survives; only its effective role permissions change.
+        $role->revokePermissionTo($directory);
+        Auth::forgetGuards();
+
+        $this->get('/dashboard')->assertOk();
+        $hidden = $this->getJson($shell)->assertOk()->assertJsonPath('data.account.name', $reviewer->name);
+        $this->assertTrue($hidden->headers->hasCacheControlDirective('no-store'));
+        $this->assertNotContains($list, collect($hidden->json('data.navigation'))->pluck('links')->flatten(1)->pluck('url'));
+        $this->assertNotContains($list, array_column($hidden->json('data.commands'), 'url'));
+        $this->get($list)->assertForbidden();
+        $this->get($detail)->assertForbidden();
+        foreach ([$api, $api.'/'.$member->uuid] as $path) {
+            $denied = $this->getJson($path)->assertForbidden()->assertExactJson(['code' => 'forbidden']);
+            $this->assertTrue($denied->headers->hasCacheControlDirective('no-store'));
+        }
+
+        $role->givePermissionTo($directory);
+        Auth::forgetGuards();
+        $this->getJson($api.'/'.$member->uuid)->assertOk()->assertJsonPath('data.uuid', $member->uuid);
+        $restored = $this->getJson($shell)->assertOk();
+        $this->assertContains($list, array_column($restored->json('data.commands'), 'url'));
     }
 
     public function test_detail_is_read_only_and_uses_the_same_guards_and_cache_policy(): void
