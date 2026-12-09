@@ -5,6 +5,8 @@ return [
     'catalog_unknown' => 'Unknown catalog. Available: access.',
     'catalog_synced' => 'Access catalog synchronized. No user accounts were changed.',
     'key_required' => 'Configure APP_KEY before running the installer. Run php artisan key:generate only on a fresh environment.',
+    'database_busy' => 'Another installer is preparing this database. Wait for it to finish, then retry.',
+    'database_unavailable' => 'Could not lock the database for installation. Check that the configured database exists and is reachable, then retry.',
     'name' => 'Administrator full name',
     'username' => 'Administrator username',
     'email' => 'Administrator email',

@@ -22,7 +22,7 @@ php artisan app:install
 php artisan serve
 ```
 
-Open [localhost:8000](http://localhost:8000/). `composer setup` creates `api/.env` and generates an application key only when that file is missing. `app:install` runs migrations, syncs the access catalog, and prompts for the first admin in hybrid/internal mode. It prompts for the password without displaying it or accepting it as a CLI argument. Public mode does not create an admin. For a custom web server, use `api/public` as its document root.
+Open [localhost:8000](http://localhost:8000/). `composer setup` creates `api/.env` and generates an application key only when that file is missing. `app:install` runs migrations, syncs the access catalog, and prompts for the first admin in hybrid/internal mode. It prompts for the password without displaying it or accepting it as a CLI argument. Public mode does not create an admin. On MySQL, installers against the same existing database serialize migrations and catalog setup; the lock is released before prompting. If another setup holds the lock for 30 seconds, wait for it to finish and retry. For a custom web server, use `api/public` as its document root.
 
 <details>
 <summary>Already have a Laravel installation from before the folder move?</summary>

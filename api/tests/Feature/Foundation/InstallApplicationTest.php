@@ -6,6 +6,7 @@ use App\Actions\Access\SyncAccessCatalog;
 use App\Actions\Auth\AccountAccess;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Testing\PendingCommand;
@@ -43,6 +44,7 @@ class InstallApplicationTest extends TestCase
         $this->assertTrue(Hash::check($password, $admin->password));
         $this->assertTrue($admin->hasRole(SyncAccessCatalog::SUPER_ADMIN));
         $this->assertTrue($admin->can(SyncAccessCatalog::ADMIN_ACCESS));
+        $this->assertInstallerLockIsFree();
 
         $this->artisan('app:install', ['--no-interaction' => true])
             ->expectsOutput(__('installer.already_provisioned'))
@@ -51,6 +53,20 @@ class InstallApplicationTest extends TestCase
         $this->assertDatabaseCount('users', 1);
         $this->post('/login', ['login' => 'admin.local', 'password' => $password])->assertRedirectToRoute('dashboard');
         $this->assertAuthenticatedAs($admin);
+    }
+
+    public function test_install_cannot_reconnect_during_setup_and_releases_its_mysql_lock_on_failure(): void
+    {
+        $this->mock(SyncAccessCatalog::class, function ($catalog): void {
+            $catalog->shouldReceive('__invoke')->once()->andReturnUsing(fn () => DB::connection()->reconnect());
+        });
+
+        $this->artisan('app:install', ['--no-interaction' => true])
+            ->expectsOutput(__('installer.database_unavailable'))
+            ->assertFailed();
+
+        $this->assertInstallerLockIsFree();
+        $this->assertDatabaseCount('users', 0);
     }
 
     public function test_install_will_not_recover_or_bypass_a_disabled_initial_admin(): void
@@ -117,6 +133,13 @@ class InstallApplicationTest extends TestCase
 
         $this->assertDatabaseCount('users', 0);
         $this->assertDatabaseHas('roles', ['name' => SyncAccessCatalog::SUPER_ADMIN, 'guard_name' => 'web']);
+    }
+
+    private function assertInstallerLockIsFree(): void
+    {
+        $lock = substr('starter-kit:install:'.hash('sha256', DB::connection()->getDatabaseName()), 0, 64);
+        $state = DB::selectOne('SELECT IS_FREE_LOCK(?) AS available', [$lock], false);
+        $this->assertSame(1, (int) $state->available);
     }
 
     private function install(string $username, string $email, string $password, string $confirmation): PendingCommand

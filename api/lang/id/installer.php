@@ -5,6 +5,8 @@ return [
     'catalog_unknown' => 'Katalog tidak dikenal. Pilihan yang tersedia: access.',
     'catalog_synced' => 'Katalog akses sudah disinkronkan. Tidak ada akun pengguna yang diubah.',
     'key_required' => 'Siapkan APP_KEY sebelum menjalankan installer. Jalankan php artisan key:generate hanya di lingkungan baru.',
+    'database_busy' => 'Instalasi lain sedang menyiapkan database ini. Tunggu hingga selesai, lalu coba lagi.',
+    'database_unavailable' => 'Database tidak dapat dikunci untuk instalasi. Pastikan database yang dikonfigurasi sudah ada dan dapat dijangkau, lalu coba lagi.',
     'name' => 'Nama lengkap administrator',
     'username' => 'Nama pengguna administrator',
     'email' => 'Email administrator',
