@@ -25,11 +25,18 @@ class ReactDocumentHeadTest extends TestCase
             '/account/profile' => 'workspace-app',
             '/account/preferences' => 'workspace-app',
             '/account/profile/react' => 'profile-app',
-            '/account/preferences/react' => 'preferences-app',
+            '/account/preferences/react' => 'workspace-app',
         ] as $path => $mount) {
             $response = $this->get($path)->assertOk()
                 ->assertSee('id="'.$mount.'"', false)
                 ->assertSee('name="robots" content="noindex"', false);
+            if ($path === '/account/preferences/react') {
+                $response->assertSee('data-preferences-pilot', false)
+                    ->assertSeeInOrder(['<noscript>', 'href="'.route('account.preferences.edit').'"', '</noscript>'], false);
+            } else {
+                $response->assertDontSee('data-preferences-pilot', false);
+            }
+
             $this->assertSharedHead($response);
         }
     }
