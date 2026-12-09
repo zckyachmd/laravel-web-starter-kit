@@ -3,6 +3,7 @@
 namespace Tests\Feature\PublicSurface;
 
 use App\Mail\AccountNotice;
+use Illuminate\Foundation\Vite;
 use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +51,62 @@ class PublicSurfaceTest extends TestCase
             ->assertDontSee('<script', false);
         $this->withUnencryptedCookie('starter_kit_appearance', 'invalid')
             ->get('/missing-appearance-specimen')->assertNotFound()->assertSee('data-theme="system"', false);
+    }
+
+    public function test_not_found_renders_without_blade_or_an_optional_frontend_bundle(): void
+    {
+        config(['app.debug' => false, 'app.react_workspace' => true]);
+        app()->setLocale('id');
+        $resolver = app('view.engine.resolver');
+        $resolver->forget('blade');
+        $resolver->register('blade', static function (): never {
+            throw new \LogicException('The standalone 404 must not resolve the Blade engine.');
+        });
+        $this->app->instance(Vite::class, (new Vite)->useBuildDirectory('absent-404-fixture'));
+
+        Route::post('/error-404-fixture', fn () => abort(404, 'private diagnostic', ['X-Error-Fixture' => 'kept']));
+        $response = $this->withUnencryptedCookie('starter_kit_appearance', 'dark')
+            ->post('/error-404-fixture')
+            ->assertNotFound()->assertHeader('X-Error-Fixture', 'kept')
+            ->assertSee('lang="id" data-theme="dark"', false)
+            ->assertSee('content="noindex, nofollow"', false)
+            ->assertSee('Halaman tidak ditemukan')
+            ->assertSee('href="'.url('/').'"', false)
+            ->assertDontSee('private diagnostic')
+            ->assertDontSee('<script', false)
+            ->assertDontSee('<form', false);
+        $this->assertNotEmpty($response->headers->get('X-Request-ID'));
+        $response->assertSee((string) $response->headers->get('X-Request-ID'));
+        $this->getJson('/missing-json-resource')->assertNotFound()
+            ->assertHeader('Content-Type', 'application/json')->assertDontSee('<html', false);
+    }
+
+    public function test_not_found_keeps_native_content_when_the_manifest_is_unreadable(): void
+    {
+        config(['app.debug' => false, 'app.react_workspace' => true]);
+        $this->mock(Vite::class, function ($vite): void {
+            $vite->shouldReceive('isRunningHot')->once()->andReturn(false);
+            $vite->shouldReceive('asset')->once()->with('resources/js/pages/errors/not-found.js')
+                ->andThrow(new \TypeError('Invalid asset manifest fixture.'));
+        });
+
+        $this->get('/missing-frontend-asset-page')->assertNotFound()
+            ->assertSee('id="error-title"', false)->assertDontSee('<script', false);
+    }
+
+    public function test_not_found_emits_only_a_same_origin_optional_entry_with_visible_native_copy(): void
+    {
+        config(['app.debug' => false, 'app.react_workspace' => true]);
+        $this->mock(Vite::class, function ($vite): void {
+            $vite->shouldReceive('isRunningHot')->once()->andReturn(false);
+            $vite->shouldReceive('asset')->once()->with('resources/js/pages/errors/not-found.js')
+                ->andReturn('https://assets.example.invalid/build/assets/not-found-fixture.js');
+        });
+
+        $this->get('/missing-react-document')->assertNotFound()
+            ->assertSeeInOrder(['id="error-copy-native"', 'id="error-title"', 'id="error-404-data"', 'type="module" src="/build/assets/not-found-fixture.js"'], false)
+            ->assertDontSee('assets.example.invalid')
+            ->assertDontSee('workspace-react');
     }
 
     #[DataProvider('errorStatuses')]

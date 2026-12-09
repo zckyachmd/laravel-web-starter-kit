@@ -1,19 +1,24 @@
-@php
+<?php
     $locale = config('app.locale') === 'id' ? 'id' : 'en';
     $brand = config('app.name') ?: 'Laravel';
-    $heading = $status === 401 ? __('auth.unauthenticated', [], $locale) : __('errors.'.$messageKey.'.title', [], $locale);
+    $copy = [
+        'heading' => $status === 401 ? __('auth.unauthenticated', [], $locale) : __('errors.'.$messageKey.'.title', [], $locale),
+        'description' => __('errors.'.$messageKey.'.description', [], $locale),
+        'action' => __('public.'.($status === 503 ? 'retry' : 'back_home'), [], $locale),
+        'home' => url('/'),
+    ];
     $theme = request()->attributes->get('account.theme') ?? request()->cookie('starter_kit_appearance');
     $theme = in_array($theme, ['system', 'light', 'dark'], true) ? $theme : 'system';
     $reference = \Illuminate\Support\Facades\Context::get('request_id');
-@endphp
+?>
 <!doctype html>
-<html lang="{{ $locale }}" data-theme="{{ $theme }}">
+<html lang="<?= e($locale) ?>" data-theme="<?= e($theme) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="robots" content="noindex, nofollow">
-    <title>{{ $heading }} · {{ $brand }}</title>
+    <title><?= e($copy['heading']) ?> · <?= e($brand) ?></title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -82,21 +87,21 @@
         <span class="brand-mark" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>
         </span>
-        <span>{{ $brand }}</span>
+        <span><?= e($brand) ?></span>
     </header>
     <main>
         <article aria-labelledby="error-title">
             <div class="error-main">
-                <div class="error-copy">
+                <div class="error-copy"<?php if (isset($reactEntry)) { ?> id="error-copy-native"<?php } ?>>
                     <p class="status">
                         <svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M8 4.5v4M8 11h.01"/></svg>
-                        <span>HTTP {{ $status }}</span>
+                        <span>HTTP <?= e($status) ?></span>
                     </p>
-                    <h1 id="error-title">{{ $heading }}</h1>
-                    <p class="description">{{ __('errors.'.$messageKey.'.description', [], $locale) }}</p>
-                    <a class="action" href="{{ url('/') }}">
+                    <h1 id="error-title"><?= e($copy['heading']) ?></h1>
+                    <p class="description"><?= e($copy['description']) ?></p>
+                    <a class="action" href="<?= e($copy['home']) ?>">
                         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6-6 6 6 6M5 12h14"/></svg>
-                        {{ __('public.'.($status === 503 ? 'retry' : 'back_home'), [], $locale) }}
+                        <?= e($copy['action']) ?>
                     </a>
                 </div>
                 <div class="artwork" aria-hidden="true">
@@ -108,11 +113,15 @@
                     </svg>
                 </div>
             </div>
-            @if (is_string($reference) && $reference !== '')
-                <p class="reference"><span>{{ __('errors.reference', [], $locale) }}</span> <code>{{ $reference }}</code></p>
-            @endif
+            <?php if (is_string($reference) && $reference !== '') { ?>
+                <p class="reference"><span><?= e(__('errors.reference', [], $locale)) ?></span> <code><?= e($reference) ?></code></p>
+            <?php } ?>
         </article>
     </main>
-    <footer>{{ __('public.copyright', ['year' => now()->year, 'app' => $brand], $locale) }}</footer>
+    <footer><?= e(__('public.copyright', ['year' => now()->year, 'app' => $brand], $locale)) ?></footer>
+    <?php if (isset($reactEntry)) { ?>
+        <script type="application/json" id="error-404-data"><?= \Illuminate\Support\Js::encode($copy) ?></script>
+        <script type="module" src="<?= e($reactEntry) ?>"></script>
+    <?php } ?>
 </body>
 </html>
