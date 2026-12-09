@@ -41,9 +41,18 @@ class ReactEntryTest extends TestCase
             preg_match('~<script type="application/json" id="auth-entry-data">(.+?)</script>~s', (string) $response->getContent(), $matches);
             $this->assertArrayHasKey(1, $matches);
             $data = json_decode($matches[1], true, flags: JSON_THROW_ON_ERROR);
-            $this->assertSame(['screen', 'language', 'fields', 'rememberLabel', 'submitLabel'], array_keys($data));
+            $this->assertSame([
+                'screen', 'language', 'fields', 'rememberLabel', 'submitLabel', 'action', 'csrf', 'status',
+                'errors', 'errorHeading', 'passkey', 'navigation',
+            ], array_keys($data));
             $this->assertSame($screen, $data['screen']);
             $this->assertSame($lang, $data['language']);
+            $this->assertSame(route($screen.'.store'), $data['action']);
+            $this->assertNotEmpty($data['csrf']);
+            $this->assertNull($data['status']);
+            $this->assertSame([], $data['errors']);
+            $this->assertSame($screen === 'login' ? route('login.passkey') : null, $data['passkey']['url'] ?? null);
+            $this->assertSame(route($screen === 'login' ? 'register' : 'login'), $data['navigation']['url']);
             $this->assertSame($fields, array_keys($data['fields']));
             $this->assertSame(__("auth-screens.screens.$screen.action", [], $lang), $data['submitLabel']);
             foreach ($data['fields'] as $field => $entry) {

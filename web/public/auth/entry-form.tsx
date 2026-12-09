@@ -1,6 +1,6 @@
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { Button } from '../../shared/ui/button';
+import { Button, buttonVariants } from '../../shared/ui/button';
 import { Input, PasswordInput } from '../../shared/ui/input';
 
 const screenFields = {
@@ -65,6 +65,44 @@ function EntryFields({ fields, rememberLabel, submitLabel, language }: EntryForm
     </>;
 }
 
+type EntryScreenData = EntryFormData & {
+    action: string;
+    csrf: string;
+    status?: string;
+    errors: string[];
+    errorHeading: string;
+    passkey?: NonNullable<Field['link']>;
+    navigation?: NonNullable<Field['link']> & { prompt: string };
+};
+
+function EntryScreen({ action, csrf, status, errors, errorHeading, passkey, navigation, ...fields }: EntryScreenData) {
+    return <>
+        {status && <div className="ui-alert ui-alert--info" role="status">
+            <div className="ui-alert__content">{status}</div>
+        </div>}
+        {errors.length > 0 && <div className="ui-alert ui-alert--danger" role="alert">
+            <div className="ui-alert__content">
+                <p>{errorHeading}</p>
+                <ul>{errors.map((error, index) => <li key={index}>{error}</li>)}</ul>
+            </div>
+        </div>}
+        <form className="auth-form" method="post" action={action}>
+            <input type="hidden" name="_token" value={csrf} autoComplete="off" />
+            <EntryFields {...fields} />
+        </form>
+        {passkey && <a href={passkey.href} className={buttonVariants('outline', 'ui-button--md')}>
+            <svg className="ui-button__icon ui-icon ui-icon--md" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 3 5 6v5c0 4 3 8 7 10 4-2 7-6 7-10V6zM9 12l2 2 4-4" />
+            </svg>
+            {passkey.label}
+        </a>}
+        {navigation && <div className="auth-footer">
+            <span>{navigation.prompt}</span>
+            <a className="auth-link" href={navigation.href}>{navigation.label}</a>
+        </div>}
+    </>;
+}
+
 function isText(value: unknown): value is string {
     return typeof value === 'string' && value.trim().length > 0;
 }
@@ -73,19 +111,36 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
+function isSameOrigin(value: unknown): value is string {
+    if (!isText(value)) return false;
+    const url = new URL(value, location.origin);
+    return url.origin === location.origin && ['http:', 'https:'].includes(url.protocol);
+}
+
 function readLink(link: unknown): Field['link'] {
-    if (!isRecord(link) || !isText(link.url) || !isText(link.label)) return;
-    const url = new URL(link.url, location.origin);
-    if (url.origin !== location.origin || !['http:', 'https:'].includes(url.protocol)) return;
+    if (!isRecord(link) || !isSameOrigin(link.url) || !isText(link.label)) return;
     return { href: link.url, label: link.label };
 }
 
-function readEntryData(script: HTMLScriptElement, screen: string | undefined): EntryFormData | undefined {
+function readEntryData(script: HTMLScriptElement, screen: string | undefined): EntryScreenData | undefined {
     try {
         const page: unknown = JSON.parse(script.textContent ?? '');
         if (!isRecord(page) || (screen !== 'login' && screen !== 'register') || page.screen !== screen
             || (page.language !== 'id' && page.language !== 'en') || !isRecord(page.fields) || !isText(page.submitLabel)
-            || (screen === 'login' ? !isText(page.rememberLabel) : page.rememberLabel !== null)) return;
+            || (screen === 'login' ? !isText(page.rememberLabel) : page.rememberLabel !== null)
+            || !isSameOrigin(page.action) || !isText(page.csrf) || !isText(page.errorHeading)
+            || (page.status !== null && !isText(page.status))
+            || !Array.isArray(page.errors) || !page.errors.every(isText)) return;
+
+        const passkey = page.passkey === null ? undefined : readLink(page.passkey);
+        if (page.passkey !== null && (screen !== 'login' || !passkey)) return;
+
+        let navigation: EntryScreenData['navigation'];
+        if (page.navigation !== null) {
+            const link = readLink(page.navigation);
+            if (!link || !isRecord(page.navigation) || !isText(page.navigation.prompt)) return;
+            navigation = { ...link, prompt: page.navigation.prompt };
+        }
 
         const fields: Field[] = [];
         for (const key of screenFields[screen]) {
@@ -103,21 +158,24 @@ function readEntryData(script: HTMLScriptElement, screen: string | undefined): E
             });
         }
 
-        return { fields, language: page.language,
+        return {
+            fields, language: page.language, submitLabel: page.submitLabel, action: page.action, csrf: page.csrf,
+            status: page.status ?? undefined, errors: page.errors, errorHeading: page.errorHeading, passkey, navigation,
             rememberLabel: typeof page.rememberLabel === 'string' ? page.rememberLabel : undefined,
-            submitLabel: page.submitLabel };
+        };
     } catch {
         // The native form stays in place if its handoff cannot be read.
     }
 }
 
 export function mountAuthEntry(target: HTMLElement, fallback: HTMLElement, script: HTMLScriptElement) {
-    const form = target.closest('form');
-    if (!form || form.method !== 'post' || fallback.closest('form') !== form
-        || fallback.contains(document.activeElement)) return;
+    const form = fallback.querySelector<HTMLFormElement>('form.auth-form');
+    if (!form || form.method !== 'post' || fallback.contains(document.activeElement)) return;
 
     const data = readEntryData(script, target.dataset.authEntry);
-    if (!data) return;
+    const token = form.elements.namedItem('_token');
+    if (!data || form.action !== new URL(data.action, location.origin).href
+        || !(token instanceof HTMLInputElement) || token.value !== data.csrf) return;
 
     // Only inspect live controls to avoid discarding edits, autofill, or password reveal state.
     const changed = data.fields.some(({ id, name, type }) => {
@@ -129,7 +187,7 @@ export function mountAuthEntry(target: HTMLElement, fallback: HTMLElement, scrip
     if (changed || (data.rememberLabel && (!(remember instanceof HTMLInputElement) || remember.checked))) return;
 
     const root = createRoot(target);
-    flushSync(() => root.render(<EntryFields {...data} />));
+    flushSync(() => root.render(<EntryScreen {...data} />));
     if (!target.querySelector('button[type="submit"]')) {
         root.unmount();
         return;

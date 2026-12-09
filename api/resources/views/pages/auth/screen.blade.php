@@ -36,6 +36,10 @@
         </x-slot:headerActions>
     @endif
 
+    @if ($reactEntry)
+        <div class="contents" data-auth-entry-fallback>
+    @endif
+
     @isset($status)
         @if ($screen === 'verify-email' && isset($message))
             <x-ui.alert>{{ $status }} {{ __('auth-screens.messages.'.$message) }}</x-ui.alert>
@@ -88,8 +92,6 @@
                 <x-pages::auth.components.field field="email" :live="$live" :initial-value="$fieldValues['email']" read-only />
             @endif
             <div class="contents" data-password-recovery-fallback>
-        @elseif ($reactEntry)
-            <div class="contents" data-auth-entry-fallback>
         @elseif ($reactChallenge)
             <div class="contents" data-auth-challenge-fallback>
         @endif
@@ -118,9 +120,6 @@
         @if ($reactPasswordRecovery)
             </div>
             @include('pages.auth.components.password-recovery-handoff')
-        @elseif ($reactEntry)
-            </div>
-            @include('pages.auth.components.entry-handoff')
         @elseif ($reactChallenge)
             </div>
             @include('pages.auth.components.challenge-handoff')
@@ -185,5 +184,9 @@
             @endisset
             <a class="auth-link" href="{{ $navigation['url'] }}">{{ $navigation['label'] }}</a>
         </div>
+    @endif
+    @if ($reactEntry)
+        </div>
+        @include('pages.auth.components.entry-handoff')
     @endif
 </x-layouts::auth>
