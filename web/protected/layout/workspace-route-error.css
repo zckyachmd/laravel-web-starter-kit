@@ -1,0 +1,2 @@
+/* Only the non-interactive announcement target receives programmatic focus. */
+.workspace-route-error__heading:focus { outline: none; }

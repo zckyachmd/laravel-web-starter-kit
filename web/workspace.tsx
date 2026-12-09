@@ -6,6 +6,7 @@ import { WorkspaceHelpPage } from './protected/help/workspace-help-page';
 import { createUsersRoutes } from './protected/users/users-routes';
 import { ProtectedLayout } from './protected/layout/protected-layout';
 import { WorkspacePaths } from './protected/layout/workspace-link';
+import { WorkspaceRouteError } from './protected/layout/workspace-route-error';
 import { ReactToaster } from './shared/ui/sonner';
 
 const ProfilePage = lazy(() => import('./protected/profile/profile-page').then(({ ProfilePage }) => ({ default: ProfilePage })));
@@ -180,5 +181,9 @@ if (root) {
         </WorkspacePaths.Provider>;
     }
 
-    createRoot(root).render(<RouterProvider router={createBrowserRouter([{ Component: Workspace, children: routes }])} />);
+    createRoot(root).render(<RouterProvider router={createBrowserRouter([{
+        Component: Workspace,
+        errorElement: <WorkspaceRouteError locale={language} standalone />,
+        children: routes.map((route) => ({ ...route, errorElement: <WorkspaceRouteError locale={language} /> })),
+    }])} />);
 }
