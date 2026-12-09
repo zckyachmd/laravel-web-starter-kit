@@ -34,6 +34,18 @@ async function verify() {
         assert.ok(await region.evaluate((element) => element.scrollWidth > element.clientWidth),
             'the table scrolls inside its region, not the page');
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+        const search = page.getByRole('searchbox', { name: 'Cari pengguna' });
+        const filters = page.getByRole('button', { name: /^Filter/ });
+        for (const control of [search, filters]) {
+            const box = await control.boundingBox();
+            assert.ok(box && box.height >= 44, 'mobile search and filter must keep a usable touch target');
+        }
+        await filters.press('Enter');
+        assert.equal(await filters.getAttribute('aria-expanded'), 'true');
+        await page.locator('#pilot-users-status').waitFor();
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+        await filters.press('Enter');
+        assert.equal(await filters.getAttribute('aria-expanded'), 'false');
         const detail = new URL(await link.getAttribute('href'), origin);
         assert.equal(detail.searchParams.get('q'), 'Pilot Detail Fixture');
         assert.match(detail.pathname, /^\/admin\/users\/[0-9a-f-]{36}$/i);

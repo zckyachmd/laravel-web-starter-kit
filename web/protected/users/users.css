@@ -30,12 +30,31 @@
 }
 
 @media (width < 40rem) {
+    .ds-card.pilot-users { padding: 0; border: 0; background: transparent; box-shadow: none; }
+    .pilot-users .ds-table-stack { gap: .75rem; }
+    .pilot-users .ds-table-toolbar__controls { column-gap: var(--space-action); }
+    .pilot-users__search .ds-search-control > .ui-icon { margin-inline-start: .75rem; }
+    .pilot-users__search .ds-search-control > .ui-input { padding-inline-start: 2.25rem; }
+    .pilot-users__filters-toggle {
+        min-block-size: 2.75rem;
+        gap: .375rem;
+        padding-inline: .625rem;
+    }
     .pilot-users .ds-table :is(thead, tbody) th:first-child { position: sticky; inset-inline-start: 0; z-index: 1; }
     .pilot-users .ds-table thead th:first-child { background: color-mix(in srgb, var(--muted) 55%, var(--surface)); }
     .pilot-users .ds-table tbody th:first-child { background: var(--surface); }
     .pilot-users .ds-table tbody tr:focus-within th:first-child { background: var(--muted); }
     .pilot-users__identity > a { inline-size: fit-content; max-inline-size: 100%; }
-    .pilot-users__pager .ds-pagination__meta { align-items: start; }
+    .pilot-users__pager { padding: 0; }
+    .pilot-users__pager .ds-pagination__meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-action);
+    }
+    .pilot-users__pager .ds-pagination__meta > p { margin-inline-start: auto; }
+    .pilot-users__pager .ds-pagination__links { flex-basis: 100%; justify-content: space-between; }
+    .pilot-users__pager .ds-pagination__links > button { min-block-size: 2.75rem; min-inline-size: 2.75rem; }
 }
 
 @media (width >= 64rem) {
