@@ -17,6 +17,20 @@ async function assertRedFieldError(error) {
     }));
 }
 
+async function assertHandoff(response, screen, values, forbidden) {
+    const markup = await response.text();
+    const json = markup.match(/<script type="application\/json" id="auth-entry-data">(.+?)<\/script>/s)?.[1];
+    assert.ok(json, 'The canonical response should include an explicit entry handoff');
+    const data = JSON.parse(json);
+    assert.equal(data.screen, screen);
+    assert.deepEqual(Object.keys(data), ['screen', 'language', 'fields', 'rememberLabel', 'submitLabel']);
+    for (const [key, value] of Object.entries(values)) assert.equal(data.fields[key].value, value);
+    for (const key of ['password', 'new_password', 'password_confirmation']) {
+        if (key in data.fields) assert.equal(data.fields[key].value, null);
+    }
+    for (const secret of forbidden) assert.ok(!json.includes(secret));
+}
+
 async function verify() {
     const browser = await chromium.launch({ executablePath: process.env.SELECT_CHROMIUM_PATH || undefined });
     try {
@@ -38,11 +52,19 @@ async function verify() {
             assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'BODY');
             await controls.locator('a[href$="/forgot-password"]').waitFor();
             assert.equal(await page.locator('[data-auth-entry-fallback]').count(), 0);
+            assert.equal(await page.locator('#auth-entry-data').count(), 0);
+            if (device === 'mobile') {
+                const noToken = await context.request.post(origin + '/login', { form: {}, maxRedirects: 0 });
+                assert.equal(noToken.status(), 419);
+            }
             await page.locator('a[href$="/login/passkey"]').waitFor();
             await shot('01-login');
             await controls.locator('input[name=login]').fill('missing-' + device);
             await controls.locator('input[name=password]').fill('incorrect synthetic password');
+            const invalidLogin = page.waitForResponse((response) =>
+                response.request().method() === 'GET' && new URL(response.url()).pathname === '/login');
             await controls.getByRole('button', { name: lang === 'id' ? 'Masuk' : 'Sign in' }).click();
+            await assertHandoff(await invalidLogin, 'login', { login: 'missing-' + device }, ['incorrect synthetic password']);
             await controls.locator('input[name=login][aria-invalid=true]').waitFor();
             assert.equal(await controls.locator('input[name=login]').inputValue(), 'missing-' + device);
             assert.equal(await controls.locator('input[name=password]').inputValue(), '');
@@ -119,7 +141,12 @@ async function verify() {
             await password.press('F2');
             assert.equal(await password.getAttribute('type'), 'password');
             await register.locator('input[name=password_confirmation]').fill('misstated registration passphrase');
+            const invalidRegister = page.waitForResponse((response) =>
+                response.request().method() === 'GET' && new URL(response.url()).pathname === '/register');
             await register.locator('button[type=submit]').click();
+            await assertHandoff(await invalidRegister, 'register', {
+                name: 'Synthetic Review', username: 'entry-' + device, email: `entry-${device}@example.test`,
+            }, ['a disposable registration passphrase', 'misstated registration passphrase']);
             await register.locator('input[name=password][aria-invalid=true]').waitFor();
             const mismatch = register.getByText(lang === 'id' ? 'Konfirmasi kata sandi tidak cocok.' : 'The password and confirmation don’t match.', { exact: true });
             await mismatch.waitFor();
@@ -143,6 +170,31 @@ async function verify() {
         await fallback.waitForURL(origin + '/dashboard');
         await noJs.close();
 
+        const missingAsset = await browser.newContext();
+        let blockedEntry = false;
+        await missingAsset.route('**/*', (route) => {
+            const url = new URL(route.request().url());
+            if (/\/entry(?:-[^/]+)?\.js$/.test(url.pathname)) {
+                blockedEntry = true;
+                return route.abort();
+            }
+            return url.origin === origin ? route.continue() : route.abort();
+        });
+        const lostModule = await missingAsset.newPage();
+        await lostModule.goto(origin + '/register');
+        const nativeRegister = lostModule.locator('[data-auth-entry-fallback]');
+        assert.equal(blockedEntry, true);
+        assert.equal(await nativeRegister.isVisible(), true);
+        assert.equal(await lostModule.locator('[data-auth-entry=register]').isVisible(), false);
+        await nativeRegister.locator('input[name=name]').fill('Synthetic Native');
+        await nativeRegister.locator('input[name=username]').fill('entry-asset-failed');
+        await nativeRegister.locator('input[name=email]').fill('entry-asset-failed@example.test');
+        await nativeRegister.locator('input[name=password]').fill('a disposable registration passphrase');
+        await nativeRegister.locator('input[name=password_confirmation]').fill('a disposable registration passphrase');
+        await nativeRegister.locator('button[type=submit]').click();
+        await lostModule.waitForURL(origin + '/dashboard');
+        await missingAsset.close();
+
         const legacy = await browser.newPage();
         await legacy.goto(rollback + '/login');
         assert.equal(await legacy.locator('[data-auth-entry]').count(), 0);
@@ -150,7 +202,7 @@ async function verify() {
         await legacy.goto(rollback + '/register');
         assert.equal(await legacy.locator('[data-auth-entry]').count(), 0);
         await legacy.locator('input[name=password_confirmation]').waitFor();
-        console.log('PASS native sign-in/register: React and no-JS submissions, localized server errors, F2, passkey entry link and Blade rollback.');
+        console.log('PASS native sign-in/register: React, no-JS and failed-entry submissions; no CSRF fails; localized errors, safe handoff, F2, passkey and Blade rollback.');
     } finally {
         await browser.close();
     }

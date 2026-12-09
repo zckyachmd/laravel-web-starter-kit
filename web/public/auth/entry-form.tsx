@@ -8,6 +8,16 @@ const screenFields = {
     register: ['name', 'username', 'email', 'new_password', 'password_confirmation'],
 } as const;
 
+const nativeFields = {
+    login: ['login', 'text', 'username'],
+    password: ['password', 'password', 'current-password'],
+    name: ['name', 'text', 'name'],
+    username: ['username', 'text', 'username'],
+    email: ['email', 'email', 'email'],
+    new_password: ['password', 'password', 'new-password'],
+    password_confirmation: ['password_confirmation', 'password', 'new-password'],
+} as const;
+
 type Field = {
     id: string;
     name: string;
@@ -20,12 +30,14 @@ type Field = {
     link?: { href: string; label: string };
 };
 
-function EntryFields({ fields, rememberLabel, submitLabel, language }: {
+type EntryFormData = {
     fields: Field[];
     rememberLabel?: string;
     submitLabel: string;
     language: 'en' | 'id';
-}) {
+};
+
+function EntryFields({ fields, rememberLabel, submitLabel, language }: EntryFormData) {
     return <>
         {fields.map((field) => {
             const description = [field.hint && `${field.id}-hint`, field.error && `${field.id}-error`].filter(Boolean).join(' ');
@@ -42,7 +54,7 @@ function EntryFields({ fields, rememberLabel, submitLabel, language }: {
                     ? <PasswordInput language={language} {...props} />
                     : <Input {...props} type={field.type} defaultValue={field.defaultValue} />}
                 {field.hint && <small id={`${field.id}-hint`}>{field.hint}</small>}
-                {field.error && <small id={`${field.id}-error`} className="ui-field-error">{field.error}</small>}
+                {field.error && <small id={`${field.id}-error`} className="ui-field-error" role="alert">{field.error}</small>}
             </div>;
         })}
         {rememberLabel && <label className="auth-remember">
@@ -53,46 +65,77 @@ function EntryFields({ fields, rememberLabel, submitLabel, language }: {
     </>;
 }
 
-function readField(container: Element, key: string, form: HTMLFormElement): Field | undefined {
-    const id = `auth-${key}`;
-    const input = container.querySelector<HTMLInputElement>(`input[id="${id}"]`);
-    const label = container.querySelector(`label[for="${id}"]`)?.textContent?.trim();
-    if (!input || !label || !input.required || input.form !== form || input.value !== input.defaultValue) return;
-
-    const group = input.closest('.auth-field');
-    const link = group?.querySelector<HTMLAnchorElement>('.auth-text-link');
-    const href = link?.getAttribute('href');
-    const linkLabel = link?.textContent?.trim();
-    return {
-        id, name: input.name, type: input.type, autoComplete: input.autocomplete, label,
-        defaultValue: input.type === 'password' ? undefined : input.defaultValue,
-        hint: container.querySelector(`[id="${id}-hint"]`)?.textContent?.trim(),
-        error: container.querySelector(`[id="${id}-error"]`)?.textContent?.trim(),
-        link: href && linkLabel ? { href, label: linkLabel } : undefined,
-    };
+function isText(value: unknown): value is string {
+    return typeof value === 'string' && value.trim().length > 0;
 }
 
-export function mountAuthEntry(target: HTMLElement) {
-    const screen = target.dataset.authEntry;
-    const fallback = target.previousElementSibling;
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function readLink(link: unknown): Field['link'] {
+    if (!isRecord(link) || !isText(link.url) || !isText(link.label)) return;
+    const url = new URL(link.url, location.origin);
+    if (url.origin !== location.origin || !['http:', 'https:'].includes(url.protocol)) return;
+    return { href: link.url, label: link.label };
+}
+
+function readEntryData(script: HTMLScriptElement, screen: string | undefined): EntryFormData | undefined {
+    try {
+        const page: unknown = JSON.parse(script.textContent ?? '');
+        if (!isRecord(page) || (screen !== 'login' && screen !== 'register') || page.screen !== screen
+            || (page.language !== 'id' && page.language !== 'en') || !isRecord(page.fields) || !isText(page.submitLabel)
+            || (screen === 'login' ? !isText(page.rememberLabel) : page.rememberLabel !== null)) return;
+
+        const fields: Field[] = [];
+        for (const key of screenFields[screen]) {
+            const field = page.fields[key];
+            const [name, type, autoComplete] = nativeFields[key];
+            if (!isRecord(field) || !isText(field.label)) return;
+            const link = field.link === null ? undefined : readLink(field.link);
+            if (field.link !== null && (key !== 'password' || !link)) return;
+
+            fields.push({
+                id: `auth-${key}`, name, type, autoComplete, label: field.label, link,
+                defaultValue: type !== 'password' && typeof field.value === 'string' ? field.value : undefined,
+                hint: isText(field.hint) ? field.hint : undefined,
+                error: isText(field.error) ? field.error : undefined,
+            });
+        }
+
+        return { fields, language: page.language,
+            rememberLabel: typeof page.rememberLabel === 'string' ? page.rememberLabel : undefined,
+            submitLabel: page.submitLabel };
+    } catch {
+        // The native form stays in place if its handoff cannot be read.
+    }
+}
+
+export function mountAuthEntry(target: HTMLElement, fallback: HTMLElement, script: HTMLScriptElement) {
     const form = target.closest('form');
-    if (screen !== 'login' && screen !== 'register') return;
-    if (!fallback?.hasAttribute('data-auth-entry-fallback') || !form || form.method !== 'post' ||
-        (document.activeElement && fallback.contains(document.activeElement))) return;
+    if (!form || form.method !== 'post' || fallback.closest('form') !== form
+        || fallback.contains(document.activeElement)) return;
 
-    const fields = screenFields[screen].map((key) => readField(fallback, key, form));
-    if (!fields.every((field): field is Field => field !== undefined)) return;
-    const remember = fallback.querySelector<HTMLInputElement>('input[name="remember"]');
-    const rememberLabel = remember?.closest('label')?.textContent?.trim();
-    const submit = fallback.querySelector<HTMLButtonElement>('button[type="submit"]');
-    const submitLabel = submit?.textContent?.trim();
-    if ((screen === 'login' && (!rememberLabel || remember?.checked)) || !submitLabel || submit?.form !== form) return;
+    const data = readEntryData(script, target.dataset.authEntry);
+    if (!data) return;
 
-    const language = document.documentElement.lang === 'id' ? 'id' : 'en';
+    // Only inspect live controls to avoid discarding edits, autofill, or password reveal state.
+    const changed = data.fields.some(({ id, name, type }) => {
+        const input = form.elements.namedItem(name);
+        return !(input instanceof HTMLInputElement) || input.id !== id || input.type !== type
+            || input.value !== input.defaultValue;
+    });
+    const remember = form.elements.namedItem('remember');
+    if (changed || (data.rememberLabel && (!(remember instanceof HTMLInputElement) || remember.checked))) return;
+
     const root = createRoot(target);
-    flushSync(() => root.render(<EntryFields fields={fields} rememberLabel={rememberLabel} submitLabel={submitLabel} language={language} />));
-    if (!target.querySelector('button[type="submit"]')) return;
+    flushSync(() => root.render(<EntryFields {...data} />));
+    if (!target.querySelector('button[type="submit"]')) {
+        root.unmount();
+        return;
+    }
+
     fallback.remove();
-    target.classList.add('contents');
+    script.remove();
     target.hidden = false;
 }
