@@ -39,9 +39,21 @@ Skip this for a fresh setup. If you want to keep old accounts or uploads, stop t
 - Extend `api/resources/views/errors/<status>.blade.php` and `api/lang/{en,id}/errors.php` for error copy. Keep error views independent from Vite, browser JS, network fonts, sessions and service-backed settings. Run the `php artisan down` and `up` commands from `api/`; the generated HTML does not switch language per request.
 - Use `App\Mail\AccountNotice` for reusable transactional notices. It renders `mail.account-notice` through Laravel Markdown as HTML and plain text. Pass translated subject, heading, body and an optional action label with a trusted application-generated URL. Set the recipient locale using `->locale($recipientLocale)`. The class does not generate login/reset links or register a sending workflow. Email prefers Plus Jakarta Sans only when installed in the rendering client and otherwise uses system fonts; it does not load Google Fonts.
 
-## Frontend pilot
+## React and Blade fallback
 
-The application still ships Blade by default while [#72](https://github.com/zckyachmd/laravel-web-starter-kit/issues/72) moves browser UI to React over versioned HTTP APIs. Pilots share the existing origin and session: `APP_USERS_PILOT=true` enables the Users directory pilot, and `APP_PROFILE_PILOT=true` enables the account profile pilot and its [read API contract](docs/contracts/account-v1.openapi.yaml). Both flags are off by default. The opt-in `/account/profile/react` route renders the read-only page in React without a Blade view. It also runs against the synthetic API in `npm --prefix web run preview`. The canonical profile and account mutations still use Laravel views until cutover. Node builds and tests can run with the `api/` directory absent. See [M03-04](docs/M03-04.md) for the `web/` and `api/` ownership boundary.
+React is the default for migrated screens (`APP_REACT_WORKSPACE=true`). Use the canonical routes, not preview URLs:
+
+| `APP_MODE` | Canonical entry points |
+| --- | --- |
+| `public` | `/` serves the Laravel-rendered landing with a React intro. Account, login, and admin routes are not registered. |
+| `internal` | `/` redirects to `/login` for guests or `/dashboard` for signed-in users. |
+| `hybrid` (default) | Both the landing and the signed-in workspace are available. |
+
+In internal/hybrid mode, the migrated workspace includes `/dashboard`, `/dashboard/help`, `/admin/users`, and the canonical account pages. Laravel still owns authorization, sessions, Fortify requests, and the versioned HTTP APIs. Public HTML, email, and standalone error pages still use Laravel templates.
+
+To compare with Blade or roll back the presentation, set `APP_REACT_WORKSPACE=false` in `api/.env` and use the same URLs. If the deployment caches configuration/routes, rebuild both from `api/` with `php artisan config:cache && php artisan route:cache`. Disabling JavaScript is not the same as switching renderers. Keep comparison flags (`APP_*_PILOT`) off for a clean rollback; they can intentionally enable separate previews. The Node-only preview uses synthetic data and does not replace testing through Laravel.
+
+See [#72](https://github.com/zckyachmd/laravel-web-starter-kit/issues/72) for migration and verification, and [M03-04](docs/M03-04.md) for the `web/` and `api/` boundaries.
 
 ## Repository layout and orchestration
 
