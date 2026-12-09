@@ -126,6 +126,131 @@ paths:
         '403': { description: Account is not eligible }
         '404': { description: Factor unavailable }
         '423': { description: Recent identity confirmation required }
+  /api/v1/account/security/authenticator/state:
+    post:
+      operationId: getOwnPendingAuthenticatorStep
+      summary: Read the current session's pending authenticator setup step
+      description: >
+        This same-origin, CSRF-protected response is private and no-store. It returns the
+        pairing key and QR only at the pairing step, no secrets at the verification step,
+        and pending recovery codes only after verification. None of this data may be persisted by the client.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                step: { type: string, enum: [app, code, recovery] }
+      responses:
+        '200':
+          description: Server-authoritative wizard state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    oneOf:
+                      - type: object
+                        required: [step, setup, expires_in, secret, qr]
+                        properties:
+                          step: { const: app }
+                          setup: { type: string, format: uuid }
+                          expires_in: { type: integer, minimum: 0, maximum: 600 }
+                          secret: { type: string }
+                          qr: { type: string, contentEncoding: base64, contentMediaType: image/svg+xml }
+                      - type: object
+                        required: [step, setup, expires_in]
+                        properties:
+                          step: { const: code }
+                          setup: { type: string, format: uuid }
+                          expires_in: { type: integer, minimum: 0, maximum: 600 }
+                      - type: object
+                        required: [step, setup, expires_in, codes]
+                        properties:
+                          step: { const: recovery }
+                          setup: { type: string, format: uuid }
+                          expires_in: { type: integer, minimum: 0, maximum: 600 }
+                          codes: { type: array, minItems: 8, maxItems: 8, items: { type: string } }
+        '401': { description: No authenticated session }
+        '403': { description: Account is not eligible }
+        '404': { description: No pending setup in this session or feature unavailable }
+        '419': { description: Session or CSRF token expired }
+        '422': { description: Invalid step }
+        '423': { description: Recent identity confirmation required }
+        '429': { description: Too many requests }
+  /api/v1/account/security/authenticator/verify:
+    post:
+      operationId: verifyOwnPendingAuthenticator
+      summary: Verify possession without activating the factor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [setup, code]
+              properties:
+                setup: { type: string, format: uuid }
+                code: { type: string, pattern: '^[0-9]{6}$' }
+      responses:
+        '204': { description: Verified; read pending recovery codes separately }
+        '401': { description: No authenticated session }
+        '403': { description: Account is not eligible }
+        '404': { description: Feature unavailable }
+        '409': { description: Setup inactive, unavailable or expired }
+        '419': { description: Session or CSRF token expired }
+        '422': { description: Invalid verification code }
+        '423': { description: Recent identity confirmation required }
+        '429': { description: Too many requests }
+  /api/v1/account/security/authenticator/activate:
+    post:
+      operationId: activateOwnVerifiedAuthenticator
+      summary: Activate only after acknowledging that the pending recovery codes were saved
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [setup, stored]
+              properties:
+                setup: { type: string, format: uuid }
+                stored: { const: true }
+      responses:
+        '204': { description: Factor activated; no secret or codes returned }
+        '401': { description: No authenticated session }
+        '403': { description: Account is not eligible }
+        '404': { description: Feature unavailable }
+        '409': { description: Setup inactive, not yet verified, or expired }
+        '419': { description: Session or CSRF token expired }
+        '422': { description: Storage acknowledgement missing }
+        '423': { description: Recent identity confirmation required }
+        '429': { description: Too many requests }
+  /api/v1/account/security/authenticator/cancel:
+    post:
+      operationId: cancelOwnPendingAuthenticator
+      summary: Discard setup for this session without activating the factor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [setup]
+              properties:
+                setup: { type: string, format: uuid }
+      responses:
+        '204': { description: Setup cancelled or no longer present }
+        '401': { description: No authenticated session }
+        '403': { description: Account is not eligible }
+        '404': { description: Feature unavailable }
+        '409': { description: Authenticator already activated }
+        '419': { description: Session or CSRF token expired }
+        '422': { description: Invalid setup reference }
+        '423': { description: Recent identity confirmation required }
+        '429': { description: Too many requests }
   /api/v1/account/security/recovery/reveal:
     post:
       operationId: revealOwnRecoveryCodes

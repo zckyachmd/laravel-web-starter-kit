@@ -151,6 +151,14 @@ if ($totp || $passkeys || $deviceSessions || Features::enabled(Features::updateP
 }
 
 if ($totp && config('app.react_workspace') === true) {
+    Route::prefix('api/v1/account/security/authenticator')->name('api.v1.account.security.authenticator.')
+        ->middleware(['auth', ...$verified, 'password.confirm', 'throttle:auth-write'])->group(function (): void {
+            Route::post('/state', [AuthenticatorEnrollmentController::class, 'state'])->name('state');
+            Route::post('/verify', [AuthenticatorEnrollmentController::class, 'verify'])->name('verify');
+            Route::post('/activate', [AuthenticatorEnrollmentController::class, 'activate'])->name('activate');
+            Route::post('/cancel', [AuthenticatorEnrollmentController::class, 'cancel'])->name('cancel');
+        });
+
     Route::prefix('api/v1/account/security/recovery')->name('api.v1.account.security.recovery.')
         ->middleware(['auth', ...$verified, 'password.confirm', 'throttle:auth-write'])->group(function (): void {
             Route::post('/reveal', [AuthenticationFactorsController::class, 'revealRecovery'])->name('reveal');

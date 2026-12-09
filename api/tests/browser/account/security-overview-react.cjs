@@ -66,8 +66,9 @@ async function verify() {
         await page.getByText('Belum ada passkey yang ditambahkan.', { exact: true }).waitFor();
         await page.getByRole('button',{ name: 'Siapkan autentikator',exact: true }).click();
         await p.waitForURL((url) => url.pathname === '/account/security/authenticator/setup');
-        assert.equal(await p.locator('#workspace-app').count(),0);
-        console.log('PASS overview: native identity gate, passkey rename and persistence, protected remove and cancel, sessions/password links, and native authenticator handoff.');
+        const enrollment = page.getByRole('dialog', { name: 'Hubungkan autentikator', exact: true });
+        await enrollment.getByRole('button', { name: 'Lanjut ke kode', exact: true }).waitFor();
+        console.log('PASS overview: native identity gate, passkey rename and persistence, protected remove and cancel, sessions/password links, and React authenticator handoff.');
     } finally {
         await browser.close();
     }

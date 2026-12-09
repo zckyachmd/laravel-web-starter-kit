@@ -20,6 +20,8 @@ const FactorConfirmationPage = lazy(() => import('./protected/security/factor-co
 
 const RecoveryPage = lazy(() => import('./protected/security/recovery-page').then(({ RecoveryPage }) => ({ default: RecoveryPage })));
 
+const AuthenticatorSetupPage = lazy(() => import('./protected/security/authenticator-setup-page').then(({ AuthenticatorSetupPage }) => ({ default: AuthenticatorSetupPage })));
+
 const root = document.getElementById('workspace-app');
 
 if (root) {
@@ -74,8 +76,19 @@ if (root) {
         </>;
     }
 
+    function AccountAuthenticatorSetup() {
+        const { csrfToken, timeZone } = useOutletContext<WorkspaceContext>();
+        return <>
+            <SecurityOverviewPage language={language} csrfToken={csrfToken} timeZone={timeZone} />
+            <AuthenticatorSetupPage language={language} />
+        </>;
+    }
+
     const sessionsTitle = language === 'id' ? 'Sesi perangkat' : 'Device sessions';
     const routes = [
+        ...(root.hasAttribute('data-security-authenticator-setup') ? [
+            { path: '/account/security/authenticator/setup', Component: AccountAuthenticatorSetup },
+        ] : []),
         ...(root.hasAttribute('data-security-recovery') ? [
             { path: '/account/security/recovery-codes', Component: AccountRecovery },
             { path: '/account/security/recovery-codes/replace', Component: AccountRecovery },
