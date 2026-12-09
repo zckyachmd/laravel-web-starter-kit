@@ -54,7 +54,7 @@ async function verify(browser, origin, mode, { enhanced, mobile = false, javascr
             await page.locator('a[href$="/account/security/passkeys/new"]').click();
             const setup = page.locator('[data-account-security-dialog]');
             await setup.locator('input[name=name]').fill('Review fixture');
-            await setup.locator('button[type=submit]').click();
+            await setup.locator('button[type=submit]:not([data-overlay-close])').click();
             await page.waitForURL(origin + '/account/security#passkeys-title');
             const token = (await context.cookies(origin)).find((cookie) => cookie.name === 'XSRF-TOKEN');
             assert.ok(token);
