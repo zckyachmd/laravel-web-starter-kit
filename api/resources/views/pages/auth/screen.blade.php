@@ -169,11 +169,6 @@
             @if ($reactChallenge) data-auth-challenge-navigation @endif>
             <x-ui.button :href="$navigation['url']" variant="outline" size="lg" leading-icon="key">@if ($reactChallenge)<span>{{ $navigation['label'] }}</span>@else{{ $navigation['label'] }}@endif</x-ui.button>
         </nav>
-    @elseif (isset($cancelAction))
-        <form class="auth-footer" method="post" action="{{ $cancelAction }}">
-            @csrf
-            <x-ui.button variant="link" type="submit">{{ __('auth-screens.links.back_to_login') }}</x-ui.button>
-        </form>
     @endif
 
     @isset($logoutAction)

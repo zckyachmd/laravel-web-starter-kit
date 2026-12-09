@@ -270,6 +270,7 @@ class AuthenticationFactorsTest extends TestCase
 
         $recovery = $this->get('/two-factor-challenge?method=recovery')->assertOk();
         foreach ([[$challenge, 'code', 'two-factor'], [$recovery, 'recovery_code', 'recovery-code']] as [$response, $field, $screen]) {
+            $this->assertChallengeCancelForm($response->getContent());
             preg_match('~<script type="application/json" id="auth-challenge-data">(.+?)</script>~s', (string) $response->getContent(), $matches);
             $this->assertArrayHasKey(1, $matches);
             $this->assertSame([
@@ -287,14 +288,24 @@ class AuthenticationFactorsTest extends TestCase
             ->assertSessionMissing('_old_input.code');
 
         config(['app.react_workspace' => false]);
-        $this->get('/two-factor-challenge?method=recovery')->assertOk()
-            ->assertSee('name="recovery_code"', false)
-            ->assertDontSee('data-auth-challenge-controls', false)
-            ->assertDontSee('auth-challenge-data');
+        foreach (['' => 'code', '?method=recovery' => 'recovery_code'] as $query => $field) {
+            $response = $this->get('/two-factor-challenge'.$query)->assertOk()
+                ->assertSee('name="'.$field.'"', false)
+                ->assertDontSee('data-auth-challenge-controls', false)
+                ->assertDontSee('auth-challenge-data');
+            $this->assertChallengeCancelForm($response->getContent());
+        }
 
         $this->post(route('two-factor.cancel'))->assertRedirect(route('login'));
         $this->get('/two-factor-challenge')->assertRedirect(route('login'));
         $this->assertGuest();
+    }
+
+    private function assertChallengeCancelForm(string $html): void
+    {
+        $action = 'action="'.route('two-factor.cancel').'"';
+        $this->assertSame(1, substr_count($html, $action));
+        $this->assertStringContainsString('<form method="post" '.$action.' data-auth-challenge-back>', $html);
     }
 
     public function test_pending_challenge_cannot_outlive_account_credentials(): void
