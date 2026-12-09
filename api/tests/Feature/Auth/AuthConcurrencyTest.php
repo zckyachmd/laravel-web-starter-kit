@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Tests\TestCase;
 
@@ -365,6 +366,30 @@ class AuthConcurrencyTest extends TestCase
 
         $this->assertTrue($collided);
         $this->assertDatabaseMissing('users', ['email' => 'contender@example.test']);
+    }
+
+    public function test_profile_save_with_stale_credentials_cannot_overwrite_a_new_email(): void
+    {
+        Notification::fake();
+        $snapshot = User::factory()->create(['email' => 'Legacy@Example.test', 'password' => self::PASSWORD]);
+        $this->compete(fn () => User::query()->whereKey($snapshot->id)->update(['email' => 'replacement@example.test']));
+
+        try {
+            app(AccountCredentials::class)->updateProfileInformation($snapshot, [
+                'name' => 'Stale profile name',
+                'username' => $snapshot->username,
+                'email' => 'legacy@example.test',
+                'current_password' => self::PASSWORD,
+            ]);
+            $this->fail('Expected the locked credential check to reject a stale profile snapshot.');
+        } catch (HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+
+        $this->assertDatabaseHas('users', [
+            'id' => $snapshot->id, 'email' => 'replacement@example.test', 'name' => $snapshot->name,
+        ]);
+        Notification::assertNothingSent();
     }
 
     public function test_concurrent_profile_email_collision_rolls_back_revocation_and_mail(): void

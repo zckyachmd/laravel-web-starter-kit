@@ -22,7 +22,7 @@ test('submits only the editable fields and current password with same-origin CSR
         expect(request.redirect).toBe('error');
         expect(request.headers.get('X-XSRF-TOKEN')).toBe('fixture=');
         expect(await request.json()).toEqual({
-            name: 'Éka Wijanarko', username: ' EKA.42 ', email: 'eka@example.test', current_password: ' current password ',
+            name: 'Éka Wijanarko', username: ' EKA.42 ', current_password: ' current password ',
         });
 
         return Response.json({ data: { name: 'Éka Wijanarko', username: 'eka.42', email: 'eka@example.test' } });
@@ -123,4 +123,46 @@ test('does not send the password when there is no CSRF cookie', async () => {
     expect(password.value).toBe('');
     expect(fetch).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
+});
+
+test.each([
+    ['Legacy@Example.test', undefined],
+    ['legacy@example.test', undefined],
+    ['new@example.test', 'new@example.test'],
+])('saves a legacy profile using only a changed address (%s)', async (typed, submitted) => {
+    const fetch = vi.fn(async (request: Request) => {
+        expect(await request.json()).toEqual({
+            name: 'Legacy Profile', username: 'legacy', current_password: 'fixture password',
+            ...(submitted ? { email: submitted } : {}),
+        });
+        return Response.json({ data: { name: 'Legacy Profile', username: 'legacy', email: submitted ?? 'Legacy@Example.test' } });
+    });
+    vi.stubGlobal('fetch', fetch);
+    render(<ProfileEditor profile={{ name: 'Legacy Profile', username: 'legacy', email: 'Legacy@Example.test', email_verification: 'verified' }}
+        language="en" onCancel={vi.fn()} onSaved={vi.fn()} />);
+
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    const email = screen.getByLabelText('Email address') as HTMLInputElement;
+    const password = screen.getByLabelText('Current password') as HTMLInputElement;
+    fireEvent.input(email, { target: { value: typed } });
+    fireEvent.input(password, { target: { value: 'fixture password' } });
+    fireEvent.submit(password.form!);
+    expect(await screen.findByText('Profile updated.')).toBeTruthy();
+    expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+test('never submits an email value that silently changed in the DOM', () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    render(<ProfileEditor profile={{ name: 'Legacy Profile', username: 'legacy', email: 'Legacy@Example.test', email_verification: 'verified' }}
+        language="en" onCancel={vi.fn()} onSaved={vi.fn()} />);
+
+    const email = screen.getByLabelText('Email address') as HTMLInputElement;
+    const password = screen.getByLabelText('Current password') as HTMLInputElement;
+    email.value = 'silently-replaced@example.test';
+    fireEvent.input(password, { target: { value: 'fixture password' } });
+    fireEvent.submit(password.form!);
+    expect(screen.getByText(/edit it directly/)).toBeTruthy();
+    expect(document.activeElement).toBe(email);
+    expect(fetch).not.toHaveBeenCalled();
 });

@@ -17,7 +17,7 @@ const labels = {
         passwordHint: 'Required to confirm these changes.',
         edit: 'Edit profile', back: 'Back to profile', details: 'Update your name and sign-in identity.',
         nameGroup: 'Personal information', nameHint: 'Use the name shown on your account.',
-        identity: 'Sign-in details', identityHint: 'Use either one to sign in.', emailHint: 'You can also sign in with this email address.', emailVerificationHint: 'Changing your email requires verification again.',
+        identity: 'Sign-in details', identityHint: 'Use either one to sign in.', emailHint: 'You can also sign in with this email address.', emailVerificationHint: 'If email verification is on, you’ll need to verify the new address.',
         confirmIdentity: 'Confirm identity',
         cancel: 'Cancel edit', save: 'Save profile', saving: 'Saving profile…', saved: 'Profile updated.',
         expired: 'Your session has expired. Sign in again before retrying.',
@@ -25,8 +25,9 @@ const labels = {
         forbidden: 'This account cannot update the profile right now.',
         unavailable: 'Profile editing is unavailable right now.',
         limited: 'Too many attempts. Wait a minute before trying again.',
-        conflict: 'Use the standard profile form to update this account.',
+        conflict: 'Use the standard profile form to continue.',
         standard: 'Open the standard profile form',
+        emailEdit: 'Review the email address and edit it directly before saving.',
         failed: 'Could not save your profile. Check your profile before trying again.',
     },
     id: {
@@ -35,7 +36,7 @@ const labels = {
         passwordHint: 'Diperlukan untuk mengonfirmasi perubahan.',
         edit: 'Edit profil', back: 'Kembali ke profil', details: 'Perbarui nama dan informasi masuk.',
         nameGroup: 'Profil', nameHint: 'Nama tampil di workspace.',
-        identity: 'Informasi masuk', identityHint: 'Pakai salah satu untuk masuk.', emailHint: 'Alamat ini juga bisa dipakai untuk masuk.', emailVerificationHint: 'Alamat email baru perlu diverifikasi ulang.',
+        identity: 'Informasi masuk', identityHint: 'Pakai salah satu untuk masuk.', emailHint: 'Alamat ini juga bisa dipakai untuk masuk.', emailVerificationHint: 'Jika verifikasi email aktif, alamat baru perlu diverifikasi.',
         confirmIdentity: 'Konfirmasi identitas',
         cancel: 'Batal edit', save: 'Simpan profil', saving: 'Menyimpan profil…', saved: 'Profil diperbarui.',
         expired: 'Sesi berakhir. Masuk kembali sebelum mencoba lagi.',
@@ -43,8 +44,9 @@ const labels = {
         forbidden: 'Akun ini belum bisa memperbarui profil saat ini.',
         unavailable: 'Edit profil sedang tidak tersedia.',
         limited: 'Terlalu banyak percobaan. Tunggu satu menit sebelum mencoba lagi.',
-        conflict: 'Gunakan formulir profil standar untuk memperbarui akun ini.',
+        conflict: 'Gunakan formulir profil standar untuk melanjutkan.',
         standard: 'Buka formulir profil standar',
+        emailEdit: 'Periksa dan edit alamat email secara langsung sebelum menyimpan.',
         failed: 'Profil gagal disimpan. Periksa profil sebelum mencoba lagi.',
     },
 } as const;
@@ -70,6 +72,8 @@ export function ProfileEditor({ profile, language, onCancel, onSaved }: ProfileE
     const formRef = useRef<HTMLFormElement>(null);
     const submitting = useRef(false);
     const [feedback, setFeedback] = useState<Feedback>();
+    const [email, setEmail] = useState(profile.email);
+    const [emailNeedsReview, setEmailNeedsReview] = useState(false);
     const errors = feedback?.kind === 'error' ? feedback.errors : undefined;
     const saving = feedback?.kind === 'saving';
     const emailError = errors?.email?.[0];
@@ -88,11 +92,16 @@ export function ProfileEditor({ profile, language, onCancel, onSaved }: ProfileE
 
         const form = event.currentTarget;
         const fields = new FormData(form);
+        if (fields.get('email') !== email) {
+            setEmailNeedsReview(true);
+            setFeedback({ kind: 'error', errors: { email: [copy.emailEdit] } });
+            return;
+        }
         const password = form.elements.namedItem('current_password') as HTMLInputElement;
         const body = {
             name: String(fields.get('name') ?? ''),
             username: String(fields.get('username') ?? ''),
-            email: String(fields.get('email') ?? ''),
+            ...(email.trim().toLowerCase() === profile.email.trim().toLowerCase() ? {} : { email }),
             current_password: password.value,
         };
         password.value = '';
@@ -134,7 +143,7 @@ export function ProfileEditor({ profile, language, onCancel, onSaved }: ProfileE
         if (saved) {
             (form.elements.namedItem('name') as HTMLInputElement).value = saved.name;
             (form.elements.namedItem('username') as HTMLInputElement).value = saved.username;
-            (form.elements.namedItem('email') as HTMLInputElement).value = saved.email;
+            setEmail(saved.email);
             onSaved(saved);
         }
     }
@@ -156,7 +165,7 @@ export function ProfileEditor({ profile, language, onCancel, onSaved }: ProfileE
             {feedback?.kind === 'error' && feedback.message && (
                 <div data-profile-edit-error tabIndex={-1} className="ui-alert ui-alert--danger" role="alert">
                     <p>{copy[feedback.message]}</p>
-                    {feedback.message === 'conflict' && <a href="/account/profile/edit?legacy=1" className="underline">{copy.standard}</a>}
+                    {feedback.message === 'conflict' && <a href="/account/profile/edit?legacy=1" className="ds-text-link">{copy.standard}</a>}
                 </div>
             )}
             <fieldset disabled={saving} className="account-profile-fields grid min-w-0 border-0">
@@ -179,7 +188,13 @@ export function ProfileEditor({ profile, language, onCancel, onSaved }: ProfileE
                         <div className="account-profile-field grid min-w-0 gap-field">
                             <label className="ui-label" htmlFor="profile-editor-email">{copy.email}</label>
                             <input id="profile-editor-email" name="email" type="email" autoComplete="email" maxLength={254}
-                                defaultValue={profile.email} required className="ui-input ui-input--lg"
+                                value={email} onChange={(event) => {
+                                    setEmail(event.currentTarget.value);
+                                    if (emailNeedsReview) {
+                                        setEmailNeedsReview(false);
+                                        setFeedback(undefined);
+                                    }
+                                }} required className="ui-input ui-input--lg"
                                 aria-invalid={emailError ? true : undefined}
                                 aria-describedby={emailError ? 'profile-editor-email-error' : 'profile-editor-email-hint'} />
                             {emailError ? <small id="profile-editor-email-error" className="text-danger">{emailError}</small>

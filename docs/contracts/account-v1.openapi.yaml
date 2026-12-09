@@ -571,7 +571,9 @@ paths:
       description: >
         Available in hybrid and internal modes when the profile pilot and Fortify profile
         updates are enabled. Email is optional to keep existing name/username clients
-        compatible. Requires the same-origin Fortify session and, when configured,
+        compatible. Omitted email and addresses equivalent after trimming and lowercasing
+        leave the stored email, verification and sessions unchanged.
+        Requires the same-origin Fortify session and, when configured,
         a verified email. Send the session's CSRF proof using Laravel's web middleware
         protocol. Browser clients can copy the fresh XSRF-TOKEN cookie, URL-decoded, into
         X-XSRF-TOKEN. The current password is required on every request. This operation
@@ -599,7 +601,7 @@ paths:
                   type: string
                   format: email
                   maxLength: 254
-                  description: Optional. Trimmed and lowercased before validation. A changed email follows Fortify verification and session revocation behavior.
+                  description: Optional. A different address is trimmed and lowercased before validation and follows Fortify verification and session revocation behavior.
                 current_password:
                   type: string
                   format: password
@@ -647,7 +649,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '409':
-          description: The stored email requires the canonical profile flow
+          description: Legacy response from older deployments that required email format confirmation
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }

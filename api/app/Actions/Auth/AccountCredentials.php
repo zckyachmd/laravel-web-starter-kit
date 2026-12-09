@@ -76,10 +76,13 @@ class AccountCredentials implements CreatesNewUsers, ResetsUserPasswords, Update
         try {
             $account = DB::transaction(function () use ($user, $identity): User {
                 $account = $this->requireCurrentCredentials($user);
-                $emailChanged = $account->email !== $identity['email'];
+                $emailChanged = $identity['email'] !== Str::lower(trim($account->email));
                 if ($emailChanged) {
                     app(AccountAccess::class)->revoke($account);
                     $account->email_verified_at = null;
+                } else {
+                    // A casing-only edit must not overwrite the stored address.
+                    unset($identity['email']);
                 }
 
                 $account->fill($identity)->save();

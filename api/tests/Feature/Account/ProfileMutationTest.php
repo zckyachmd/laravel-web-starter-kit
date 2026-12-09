@@ -107,13 +107,67 @@ class ProfileMutationTest extends TestCase
         $this->assertSame($owner->getAttributes(), $owner->fresh()->getAttributes());
     }
 
-    public function test_legacy_email_is_never_normalized_by_this_endpoint(): void
+    public function test_legacy_email_is_preserved_for_missing_or_equivalent_input(): void
     {
+        Notification::fake();
         $owner = User::factory()->create(['email' => 'Legacy@Example.test'])->refresh();
+        $before = $owner->getAttributes();
+        $this->actingAs($owner)->withSession(['auth.password_confirmed_at' => 123]);
+        $this->getJson(self::URL)->assertOk();
 
-        $this->actingAs($owner)->patchJson(self::URL, $this->input())
-            ->assertConflict()->assertExactJson(['code' => 'profile_conflict']);
+        $this->patchJson(self::URL, $this->input('wrong'))
+            ->assertUnprocessable()->assertJsonValidationErrors('current_password');
+        $this->assertSame($before, $owner->fresh()->getAttributes());
+
+        foreach ([[], ['email' => 'Legacy@Example.test'],
+            ['email' => ' LEGACY@example.test ']] as $emailInput) {
+            $this->patchJson(self::URL, $this->input() + $emailInput)
+                ->assertOk()->assertExactJson(['data' => [
+                    'name' => 'Updated Profile', 'username' => 'updated', 'email' => 'Legacy@Example.test',
+                ]])->assertSessionHas('auth.password_confirmed_at', 123);
+        }
+
+        $account = $owner->fresh();
+        foreach (['email', 'email_verified_at', 'auth_version', 'remember_token'] as $field) {
+            $this->assertSame($before[$field], $account->getAttributes()[$field]);
+        }
+        $this->assertAuthenticatedAs($owner);
+        Notification::assertNothingSent();
+    }
+
+    public function test_legacy_email_change_requires_password_and_uses_existing_verification(): void
+    {
+        Notification::fake();
+        $owner = User::factory()->create(['email' => 'Legacy@Example.test'])->refresh();
+        $before = $owner->getAttributes();
+        $this->actingAs($owner);
+
+        $this->patchJson(self::URL, $this->input('wrong') + ['email' => 'New@Example.test'])
+            ->assertUnprocessable()->assertJsonValidationErrors('current_password');
+        $this->assertSame($before, $owner->fresh()->getAttributes());
+        Notification::assertNothingSent();
+
+        $this->patchJson(self::URL, $this->input() + ['email' => 'New@Example.test'])
+            ->assertOk()->assertJsonPath('data.email', 'new@example.test')
+            ->assertJsonPath('data.verification_url', route('verification.notice', absolute: false));
+        $this->assertNull($owner->fresh()->email_verified_at);
+        $this->assertSame($before['auth_version'] + 1, $owner->fresh()->auth_version);
+        Notification::assertSentToTimes($owner, VerifyEmail::class, 1);
+    }
+
+    public function test_a_legacy_edit_cannot_claim_an_existing_address(): void
+    {
+        Notification::fake();
+        $owner = User::factory()->create(['email' => 'Legacy@Example.test'])->refresh();
+        $other = User::factory()->create(['email' => 'other@example.test'])->refresh();
+
+        $this->actingAs($owner)->patchJson(self::URL, $this->input() + [
+            'email' => ' OTHER@EXAMPLE.TEST ',
+        ])->assertUnprocessable()->assertJsonValidationErrors('email');
+
         $this->assertSame($owner->getAttributes(), $owner->fresh()->getAttributes());
+        $this->assertSame($other->getAttributes(), $other->fresh()->getAttributes());
+        Notification::assertNothingSent();
     }
 
     public function test_session_and_verification_guards_apply_to_writes(): void
