@@ -75,7 +75,7 @@ type EntryScreenData = EntryFormData & {
     navigation?: NonNullable<Field['link']> & { prompt: string };
 };
 
-function EntryScreen({ action, csrf, status, errors, errorHeading, passkey, navigation, ...fields }: EntryScreenData) {
+export function EntryScreen({ action, csrf, status, errors, errorHeading, passkey, navigation, ...fields }: EntryScreenData) {
     return <>
         {status && <div className="ui-alert ui-alert--info" role="status">
             <div className="ui-alert__content">{status}</div>
