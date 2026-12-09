@@ -5,6 +5,9 @@
         && in_array($screen, ['forgot-password', 'forgot-sent', 'reset-password', 'reset-invalid'], true);
     $reactEntry = $live && config('app.react_workspace') === true && request()->routeIs('login', 'register')
         && in_array($screen, ['login', 'register'], true);
+    $reactVerifyEmail = $live && $screen === 'verify-email' && request()->routeIs('verification.notice')
+        && config('app.react_workspace') === true;
+    $verificationNotice = $reactVerifyEmail ? trim(($status ?? '').' '.__('auth-screens.messages.'.$message)) : null;
     $reactFields = ! $reactEntry && ! $reactPasswordRecovery && $live && ! request()->routeIs('dev.*') && config('app.auth_fields_pilot') === true
         && array_intersect($fields ?? [], ['login', 'name', 'username', 'email']) !== [];
     $copy = 'auth-screens.screens.'.$screen;
@@ -38,18 +41,20 @@
 
     @if ($reactEntry)
         <div class="contents" data-auth-entry-fallback>
+    @elseif ($reactVerifyEmail)
+        <div class="contents" data-auth-verify-email-fallback>
     @endif
 
     @if ($reactPasswordRecovery)
         <div class="contents" data-password-recovery-feedback-fallback>
     @endif
-    @isset($status)
+    @if (isset($status) && ! $reactVerifyEmail)
         @if ($screen === 'verify-email' && isset($message))
             <x-ui.alert>{{ $status }} {{ __('auth-screens.messages.'.$message) }}</x-ui.alert>
         @else
             <x-ui.alert>{{ $status }}</x-ui.alert>
         @endif
-    @endisset
+    @endif
 
     @if ($formErrors !== [])
         <x-ui.alert variant="danger">
@@ -65,7 +70,9 @@
     @isset($feedback)
         <x-ui.alert>{{ $feedback }}</x-ui.alert>
     @endisset
-    @if (isset($message) && ($screen !== 'verify-email' || ! isset($status)))
+    @if ($reactVerifyEmail)
+        <x-ui.alert data-auth-verify-email-note>{{ $verificationNotice }}</x-ui.alert>
+    @elseif (isset($message) && ($screen !== 'verify-email' || ! isset($status)))
         <x-ui.alert>{{ __('auth-screens.messages.'.$message) }}</x-ui.alert>
     @endif
 
@@ -206,5 +213,8 @@
     @if ($reactEntry)
         </div>
         @include('pages.auth.components.entry-handoff')
+    @elseif ($reactVerifyEmail)
+        </div>
+        @include('pages.auth.components.verify-email-handoff')
     @endif
 </x-layouts::auth>

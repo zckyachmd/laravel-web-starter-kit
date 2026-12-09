@@ -83,7 +83,6 @@ class AuthScreenController
 
         $view = match (true) {
             $screen === 'update-password' => 'pages.account.security.password',
-            $screen === 'verify-email' && config('app.react_workspace') === true => 'pages.auth.verify-email',
             $screen === 'confirm-password' && config('app.react_workspace') === true => 'pages.auth.confirm-password',
             default => 'pages.auth.screen',
         };
