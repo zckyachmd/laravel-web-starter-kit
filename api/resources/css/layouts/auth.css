@@ -235,7 +235,7 @@
 .auth-otp__slots { display: none; }
 @media (forced-colors: none) {
     .auth-otp.is-enhanced .auth-otp__slots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .375rem; pointer-events: none; }
-    .auth-otp__slots span { display: grid; place-items: center; min-block-size: 2.875rem; border: 1px solid var(--border); border-radius: .625rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .auth-otp__slots span { display: grid; place-items: center; min-block-size: 2.875rem; border: 1px solid var(--control-boundary); border-radius: .625rem; font-variant-numeric: tabular-nums; font-weight: 600; }
     .auth-otp.is-enhanced input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; }
     .auth-otp:focus-within .is-active { outline: 2px solid currentColor; outline-offset: 1px; }
 }
