@@ -122,7 +122,12 @@ function SessionsScreen({ language, confirming, search }: { language: Language; 
 
     return <div className="profile-route">
         <div className="profile-route__account mx-auto grid w-full max-w-[61.75rem] gap-group">
-            <Link reloadDocument to="/account/security" className="ui-button ui-button--back">{t.back}</Link>
+            <Link reloadDocument to="/account/security" className="ui-button ui-button--back ui-button--md">
+                <svg className="ui-icon ui-icon--md ui-button__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="m14 6-6 6 6 6" />
+                </svg>
+                <span className="ui-button__back-label">{t.back}</span>
+            </Link>
             <header className="grid gap-field">
                 <h1 className="ui-heading ui-heading--display">{t.title}</h1>
                 <p className="ui-text ui-text--base ui-text--muted">{t.description}</p>
@@ -145,7 +150,7 @@ function SessionsScreen({ language, confirming, search }: { language: Language; 
                 <section className="ds-card" aria-labelledby="other-devices-title">
                     <header className="account-session-header">
                         <h2 id="other-devices-title" className="ui-heading ui-heading--subsection">{t.others}</h2>
-                        {data.has_others && <Link to={path + '/confirm?scope=others'} className="ui-button ui-button--outline ui-button--lg">{t.endOthers}</Link>}
+                        {data.has_others && <Link reloadDocument to={path + '/confirm?scope=others'} className="ui-button ui-button--outline ui-button--lg">{t.endOthers}</Link>}
                     </header>
                     <DeviceSessionsList data={data.sessions.length ? { rows: data.sessions.map((device) => ({
                         device: device.device,

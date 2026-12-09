@@ -34,6 +34,7 @@ class AccountSessionsTest extends TestCase
         $foreign = $this->device(User::factory()->create(), 'Mozilla iPad Version/1 Safari/1');
         $expired = $this->device($owner, 'Mozilla Linux Firefox/140.0', expired: true);
 
+        $this->getJson('/api/v1/account/security/sessions')->assertNotFound();
         $this->get(route('account.security.sessions'))->assertOk()
             ->assertHeader('Referrer-Policy', 'no-referrer')
             ->assertSee('This device')->assertSee('Chrome on Android')
@@ -116,7 +117,7 @@ class AccountSessionsTest extends TestCase
     public function test_react_sessions_use_the_same_scope_and_recent_confirmation_checks(): void
     {
         $previous = $_ENV;
-        $_ENV = [...$_ENV, 'APP_REACT_WORKSPACE' => 'true'];
+        $_ENV = [...$_ENV, 'APP_REACT_WORKSPACE' => 'true', 'APP_REACT_SECURITY' => 'true'];
 
         try {
             $this->refreshApplication();
