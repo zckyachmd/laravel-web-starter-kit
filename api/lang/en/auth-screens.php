@@ -34,18 +34,23 @@ return [
         ],
         'forgot-password' => [
             'title' => 'Forgot your password?',
-            'description' => 'Enter your account email to request a reset link.',
+            'description' => 'Enter the email you use for this account. We’ll send you a link to change your password.',
             'action' => 'Request a reset link',
         ],
         'forgot-sent' => [
             'title' => 'Check your email',
-            'description' => 'If the address is registered, we will send instructions for resetting your password.',
+            'description' => 'If that email is registered, we’ll send a link to change your password.',
             'action' => '',
         ],
         'reset-password' => [
             'title' => 'Reset your password',
             'description' => 'Choose a new password you have not used before.',
             'action' => 'Save password',
+        ],
+        'reset-invalid' => [
+            'title' => 'This link can’t be used',
+            'description' => 'Password reset links work once and can expire.',
+            'action' => 'Request a new link',
         ],
         'update-password' => [
             'title' => 'Change password',
@@ -54,7 +59,7 @@ return [
         ],
         'verify-email' => [
             'title' => 'Verify your email address',
-            'description' => 'Open the verification link from your email to continue.',
+            'description' => 'Open the email we sent and follow the link to confirm your address.',
             'action' => 'Resend verification link',
         ],
         'confirm-password' => [
@@ -91,6 +96,7 @@ return [
         'recovery_code' => 'Recovery code',
     ],
     'hints' => [
+        'reset_email' => 'This email comes from the link and can’t be changed.',
         'new_password' => 'Choose a strong, unique password.',
         'code' => 'Enter or paste the six-digit code.',
         'recovery_code' => 'Each code can be used only once.',

@@ -35,7 +35,9 @@ class AccountCredentials implements CreatesNewUsers, ResetsUserPasswords, Update
     public function reset(User $user, array $input): void
     {
         // The broker holds the account row lock and has validated the token.
-        $user->password = $this->validatePassword($input);
+        $user->password = $this->validatePassword($input, [
+            'password.confirmed' => __('passwords.confirmation_mismatch'),
+        ]);
         app(AccountAccess::class)->revoke($user);
     }
 
@@ -149,8 +151,11 @@ class AccountCredentials implements CreatesNewUsers, ResetsUserPasswords, Update
         ])->validate();
     }
 
-    /** @param array<string, mixed> $input */
-    private function validatePassword(array $input): string
+    /**
+     * @param  array<string, mixed>  $input
+     * @param  array<string, string>  $messages
+     */
+    private function validatePassword(array $input, array $messages = []): string
     {
         return Validator::make($input, [
             'password' => ['bail', 'required', 'string', 'confirmed', Password::min(12)->max(72),
@@ -160,6 +165,6 @@ class AccountCredentials implements CreatesNewUsers, ResetsUserPasswords, Update
                     }
                 },
             ],
-        ])->validate()['password'];
+        ], $messages)->validate()['password'];
     }
 }

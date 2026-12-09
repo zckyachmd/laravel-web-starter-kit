@@ -10,6 +10,7 @@ use Illuminate\Contracts\Auth\CanResetPassword;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class AccountPasswordBroker extends PasswordBroker
@@ -85,6 +86,22 @@ class AccountPasswordBroker extends PasswordBroker
             }
 
             return $status;
+        }, $this->timeboxDuration);
+    }
+
+    public function previewResetEmail(mixed $email, #[\SensitiveParameter] mixed $token): ?string
+    {
+        return $this->timebox->call(function () use ($email, $token): ?string {
+            if (! is_string($email) || $email === '' || strlen($email) > 254
+                || ! is_string($token) || $token === '' || strlen($token) > 255) {
+                return null;
+            }
+
+            $account = $this->getUser(['email' => Str::lower(trim($email))]);
+
+            return $account instanceof User && $this->tokenExists($account, $token)
+                ? $account->getEmailForPasswordReset()
+                : null;
         }, $this->timeboxDuration);
     }
 

@@ -77,3 +77,25 @@ if (authSubmit) {
         .then(({ mountAuthSubmit }) => mountAuthSubmit(authSubmit))
         .catch(() => { /* Keep the native submit button. */ });
 }
+
+const verifyEmail = document.querySelector<HTMLElement>('[data-auth-verify-email-react]');
+
+if (verifyEmail) {
+    void import('./protected/auth/verify-email')
+        .then(({ mountVerifyEmail }) => mountVerifyEmail(verifyEmail))
+        .catch(() => { /* The server-rendered notice, resend and logout remain usable. */ });
+}
+
+const recoveryControls = document.querySelector<HTMLElement>('[data-password-recovery-controls]');
+const recoveryFeedback = document.querySelectorAll<HTMLElement>('[data-password-recovery-feedback]');
+const recoveryNavigation = document.querySelector<HTMLElement>('[data-password-recovery-navigation]');
+
+if (recoveryControls || recoveryFeedback.length || recoveryNavigation) {
+    void import('./public/auth/password-recovery')
+        .then(({ mountRecoveryControls, hydrateRecoveryFeedback, hydrateRecoveryNavigation }) => {
+            if (recoveryControls) mountRecoveryControls(recoveryControls);
+            recoveryFeedback.forEach(hydrateRecoveryFeedback);
+            if (recoveryNavigation) hydrateRecoveryNavigation(recoveryNavigation);
+        })
+        .catch(() => { /* The native Fortify screen remains available. */ });
+}
