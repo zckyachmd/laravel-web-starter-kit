@@ -38,8 +38,8 @@ export function WorkspaceRouteError({ locale, standalone = false }: { locale: ke
     const content = <section className="ds-state ds-state--centered workspace-route-error" aria-labelledby="workspace-route-error-title">
         <div className="ds-state__icon workspace-route-error__icon" aria-hidden="true">
             <svg className="ui-icon ui-icon--lg" viewBox="0 0 24 24" fill="none" focusable="false">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 8v4.5m0 3.5h.01" />
+                <path d="M7 3h6l6 6v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
+                <path d="M13 3v6h6m-7 3v2.5m0 3h.01" />
             </svg>
         </div>
         <div className="ds-state__copy">
