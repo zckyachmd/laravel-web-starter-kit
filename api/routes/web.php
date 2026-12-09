@@ -196,7 +196,7 @@ Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->
         ->name('preferences.edit');
     if (config('app.preferences_pilot') === true) {
         Route::get('/preferences/pilot', [PreferencesController::class, 'edit'])->name('preferences.pilot');
-        Route::view('/preferences/react', 'pages.account.preferences.react')->name('preferences.react');
+        Route::view('/preferences/react', 'pages.workspace-react')->name('preferences.react');
     }
     Route::put('/preferences', [PreferencesController::class, 'update'])->name('preferences.update');
     Route::delete('/preferences', [PreferencesController::class, 'reset'])->name('preferences.reset');

@@ -9,7 +9,10 @@ const dashboardHtml = workspaceHtml
     .replace('data-shell-url=""', `data-shell-url="${profileShellPath}"`)
     .replace('data-brand=""', 'data-brand="Workspace preview"');
 const profileHtml = await readFile(new URL('profile.html', output));
-const preferencesHtml = await readFile(new URL('preferences.html', output));
+const preferencesHtml = workspaceHtml
+    .replace('id="workspace-app"', 'id="workspace-app" data-preferences-pilot')
+    .replace('<title>Workspace</title>', '<title>Account preferences</title>')
+    .replace('JavaScript is required for the workspace.', 'JavaScript is required for this preferences view.');
 const assets = new Set(await readdir(new URL('assets/', output)));
 const fixture = JSON.parse(await readFile(new URL('../docs/contracts/fixtures/users-api-responses.json', import.meta.url)));
 const sample = fixture.responses.find(({ status }) => status === 200).body;

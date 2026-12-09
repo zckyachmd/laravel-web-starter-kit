@@ -48,7 +48,15 @@ try {
         assert.equal(response.status, 200);
         assert.match(await response.text(), /data-shell-url=""/);
     }
-    for (const path of ['/account/profile/react', '/account/preferences/react', '/admin/users', '/api/v1/users',
+    const preferences = await get('/account/preferences/react');
+    assert.equal(preferences.status, 200);
+    const preferencesMarkup = await preferences.text();
+    assert.match(preferencesMarkup, /id="workspace-app" data-preferences-pilot/);
+    assert.match(preferencesMarkup, /<title>Account preferences<\/title>/);
+    const preferencesAsset = preferencesMarkup.match(/src="(\/assets\/[^"]+\.js)"/)?.[1];
+    assert.ok(preferencesAsset && (await get(preferencesAsset)).ok);
+
+    for (const path of ['/account/profile/react', '/admin/users', '/api/v1/users',
         '/api/v1/account/profile', '/api/v1/account/preferences']) {
         assert.equal((await get(path)).status, 200);
     }

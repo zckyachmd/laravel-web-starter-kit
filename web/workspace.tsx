@@ -35,6 +35,7 @@ if (root) {
     const editPath = '/account/profile/edit';
     const photoPath = '/account/profile/photo/edit';
     const preferencesPath = '/account/preferences';
+    const preferencesPilot = root.hasAttribute('data-preferences-pilot');
 
     type WorkspaceContext = { showSecurity: boolean; timeZone?: string; csrfToken?: string; refreshShell: () => void };
 
@@ -96,7 +97,9 @@ if (root) {
     }
 
     const sessionsTitle = language === 'id' ? 'Sesi perangkat' : 'Device sessions';
-    const routes = [
+    const routes = preferencesPilot ? [
+        { path: preferencesPath + '/react', Component: AccountPreferences },
+    ] : [
         ...(root.hasAttribute('data-security-passkey-setup') ? [
             { path: '/account/security/passkeys/new', Component: AccountPasskeySetup },
         ] : []),
@@ -136,7 +139,7 @@ if (root) {
         const title = typeof routeTitle === 'string' ? routeTitle : pathname === editPath ? language === 'id' ? 'Edit profil' : 'Edit profile' : accountTitle;
 
         useEffect(() => {
-            document.title = brand ? title + ' · ' + brand : title;
+            if (!preferencesPilot) document.title = brand ? title + ' · ' + brand : title;
             if (pathname !== previousPath.current) {
                 const content = document.getElementById('workspace-content');
                 if (!content?.contains(document.activeElement)) content?.focus();
@@ -145,18 +148,25 @@ if (root) {
             }
         }, [pathname, title]);
 
+        const toaster = <ReactToaster label={language === 'id' ? 'Notifikasi' : 'Notifications'}
+            closeLabel={preferencesPilot ? (language === 'id' ? 'Tutup' : 'Close')
+                : (language === 'id' ? 'Tutup notifikasi' : 'Close notification')} />;
+
         return <WorkspacePaths.Provider value={(url) => routes.some(({ path }) => path !== undefined && matchPath(path, url))}>
             <ProtectedLayout language={language} title={title} brand={brand} shellUrl={shellUrl ?? ''}
                 version={version} revision={revision} pathname={pathname}>
-                {(shell) => <Suspense fallback={<p role="status">{loading}</p>}><Outlet context={{
-                    timeZone: shell?.timezone,
-                    csrfToken: shell?.csrf_token,
-                    showSecurity: shell?.account.links.some((link) => link.url === '/account/security') ?? false,
-                    refreshShell: () => setRevision((value) => value + 1),
-                } satisfies WorkspaceContext} /></Suspense>}
+                {(shell) => <>
+                    <Suspense fallback={<p role="status">{loading}</p>}><Outlet context={{
+                        timeZone: shell?.timezone,
+                        csrfToken: shell?.csrf_token,
+                        showSecurity: shell?.account.links.some((link) => link.url === '/account/security') ?? false,
+                        refreshShell: () => setRevision((value) => value + 1),
+                    } satisfies WorkspaceContext} /></Suspense>
+                    {/* Keep the comparison page's original grid spacing. */}
+                    {preferencesPilot && toaster}
+                </>}
             </ProtectedLayout>
-            <ReactToaster label={language === 'id' ? 'Notifikasi' : 'Notifications'}
-                closeLabel={language === 'id' ? 'Tutup notifikasi' : 'Close notification'} />
+            {!preferencesPilot && toaster}
         </WorkspacePaths.Provider>;
     }
 
