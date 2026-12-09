@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ViewErrorBag;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 
@@ -87,16 +88,58 @@ class AuthScreenController
             default => 'pages.auth.screen',
         };
 
+        $notice = match ($status) {
+            Fortify::PASSWORD_UPDATED => __('auth-screens.messages.password_updated'),
+            'verification-link-sent' => __('auth-screens.messages.verification_sent'),
+            __('passwords.reset') => __('passwords.reset'),
+            default => null,
+        };
+
         return view($view, [
             'screen' => $screen,
-            'status' => match ($status) {
-                Fortify::PASSWORD_UPDATED => __('auth-screens.messages.password_updated'),
-                'verification-link-sent' => __('auth-screens.messages.verification_sent'),
-                __('passwords.reset') => __('passwords.reset'),
-                default => null,
-            },
+            'status' => $notice,
             ...$data,
+            ...($screen === 'login' ? ['loginPage' => $this->loginPresentation($request, $data, $notice)] : []),
         ]);
+    }
+
+    /**
+     * @param  array{action: string, fields: list<string>, fieldLinks: array<string, array{url: string, label: string}>, navigation: ?array{url: string, label: string}, prompt: string}  $login
+     * @return array<string, mixed>
+     */
+    private function loginPresentation(Request $request, array $login, ?string $notice): array
+    {
+        $errors = $request->session()->get('errors', new ViewErrorBag);
+        $identifier = $request->old('login');
+        $fields = [];
+        foreach ($login['fields'] as $name) {
+            $fields[$name] = [
+                'label' => __('auth-screens.fields.'.$name),
+                'value' => $name === 'login' && is_string($identifier) ? $identifier : null,
+                'hint' => null,
+                'error' => $errors->first($name) ?: null,
+                'link' => $login['fieldLinks'][$name] ?? null,
+            ];
+        }
+
+        return [
+            'screen' => 'login',
+            'language' => app()->getLocale(),
+            'fields' => $fields,
+            'rememberLabel' => __('auth-screens.remember'),
+            'submitLabel' => __('auth-screens.screens.login.action'),
+            'action' => $login['action'],
+            'csrf' => $request->session()->token(),
+            'status' => $notice,
+            'errors' => array_merge(...array_values(array_diff_key($errors->getMessages(), $fields))),
+            'errorHeading' => __('auth-screens.messages.form_error'),
+            'passkey' => Route::has('login.passkey')
+                ? ['url' => route('login.passkey'), 'label' => __('auth-screens.passkey.title')]
+                : null,
+            'navigation' => isset($login['navigation'])
+                ? $login['navigation'] + ['prompt' => __('auth-screens.prompts.'.$login['prompt'])]
+                : null,
+        ];
     }
 
     /** @return array<string, mixed> */

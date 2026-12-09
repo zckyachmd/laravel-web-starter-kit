@@ -59,6 +59,28 @@ function nativeForm(html, path, fields) {
         const login = await get(guest, '/login');
         const csrf = nativeForm(login, '/login', ['login', 'password']);
         markers(login, 'auth-entry-data');
+        const badPassword = 'incorrect-cache-fixture-password';
+        const failedLogin = await guest('/login', 302, { _token: csrf, login: 'cache-fixture', password: badPassword });
+        assert.equal(new URL(failedLogin.location).pathname, '/login');
+        const rejectedLogin = await get(guest, '/login');
+        const retryCsrf = nativeForm(rejectedLogin, '/login', ['login', 'password']);
+        assert.match(rejectedLogin, /name="login"[^>]*value="cache-fixture"/);
+        assert.match(rejectedLogin, /id="auth-login-error"[^>]*>/);
+        assert.ok(!rejectedLogin.includes(badPassword), 'Never persist the entered password');
+        if (react) {
+            const raw = rejectedLogin.match(/<script type="application\/json" id="auth-entry-data">(.+?)<\/script>/s)?.[1];
+            assert.ok(raw);
+            const data = JSON.parse(raw);
+            assert.equal(data.csrf, retryCsrf);
+            assert.equal(data.fields.login.value, 'cache-fixture');
+            assert.equal(data.fields.password.value, null);
+            const nativeError = rejectedLogin.match(/id="auth-login-error"[^>]*>([^<]+)</)?.[1]?.trim();
+            assert.ok(nativeError);
+            assert.equal(data.fields.login.error, nativeError);
+            for (const link of [data.fields.password.link, data.passkey, data.navigation]) {
+                assert.ok(link?.url && rejectedLogin.includes(`href="${link.url}"`));
+            }
+        }
         const register = await get(guest, '/register');
         nativeForm(register, '/register', ['email', 'password']);
         markers(register, 'auth-entry-data');
@@ -76,7 +98,7 @@ function nativeForm(html, path, fields) {
         await guest('/user/confirm-password', 302);
         await guest('/two-factor-challenge', 302);
 
-        await guest('/login', 302, { _token: csrf, login: 'cache-fixture', password });
+        await guest('/login', 302, { _token: retryCsrf, login: 'cache-fixture', password });
         const verify = await get(guest, '/email/verify');
         const resendCsrf = nativeForm(verify, '/email/verification-notification', []);
         nativeForm(verify, '/logout', []);

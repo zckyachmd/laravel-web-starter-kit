@@ -12,7 +12,9 @@
         && array_intersect($fields ?? [], ['login', 'name', 'username', 'email']) !== [];
     $copy = 'auth-screens.screens.'.$screen;
     $fieldNames = array_map(static fn ($field) => $field === 'new_password' ? 'password' : $field, $fields ?? []);
-    $formErrors = $live ? array_diff_key($errors->getMessages(), array_flip($fieldNames)) : [];
+    $formErrors = $live && ! isset($loginPage) ? array_diff_key($errors->getMessages(), array_flip($fieldNames)) : [];
+    $displayErrors = $loginPage['errors'] ?? array_merge(...array_values($formErrors));
+    $displayNavigation = $loginPage['navigation'] ?? ($navigation ?? null);
     $canConfirmWithPasskey = $live && ($passkeyConfirmation ?? false);
     $reactSubmit = $reactFields && ! $canConfirmWithPasskey
         && in_array($screen, ['login', 'register', 'forgot-password', 'reset-password'], true);
@@ -59,11 +61,11 @@
         @endif
     @endif
 
-    @if ($formErrors !== [])
+    @if ($displayErrors !== [])
         <x-ui.alert variant="danger">
-            <p>{{ __('auth-screens.messages.form_error') }}</p>
+            <p>{{ $loginPage['errorHeading'] ?? __('auth-screens.messages.form_error') }}</p>
             <ul>
-                @foreach (array_merge(...array_values($formErrors)) as $error)
+                @foreach ($displayErrors as $error)
                     <li>{{ $error }}</li>
                 @endforeach
             </ul>
@@ -113,14 +115,14 @@
         @endif
         @foreach ($fields ?? [] as $field)
             @continue($reactPasswordRecovery && $screen === 'reset-password' && $field === 'email')
-            <x-pages::auth.components.field :field="$field" :live="$live" :react-field="$reactFields" :link="$fieldLinks[$field] ?? null" :initial-value="$fieldValues[$field] ?? null" :read-only="in_array($field, $readOnlyFields ?? [], true)" />
+            <x-pages::auth.components.field :field="$field" :live="$live" :login-field="$loginPage['fields'][$field] ?? null" :react-field="$reactFields" :link="$fieldLinks[$field] ?? null" :initial-value="$fieldValues[$field] ?? null" :read-only="in_array($field, $readOnlyFields ?? [], true)" />
         @endforeach
         @if ($remember ?? false)
-            <label class="auth-remember"><x-ui.checkbox :name="$live ? 'remember' : null" value="1" /> {{ __('auth-screens.remember') }}</label>
+            <label class="auth-remember"><x-ui.checkbox :name="$live ? 'remember' : null" value="1" /> {{ $loginPage['rememberLabel'] ?? __('auth-screens.remember') }}</label>
         @endif
         @if ($live)
             <x-ui.button type="submit" size="lg" :class="($reactPasswordRecovery || $reactEntry || $reactChallenge) ? 'w-full' : null" :data-auth-submit-fallback="$reactSubmit ? '' : null"
-                :data-password-fallback="$canConfirmWithPasskey ? '' : null">{{ __($copy.'.action') }}</x-ui.button>
+                :data-password-fallback="$canConfirmWithPasskey ? '' : null">{{ $loginPage['submitLabel'] ?? __($copy.'.action') }}</x-ui.button>
             @if ($reactSubmit)
                 <div data-auth-submit hidden></div>
             @endif
@@ -155,9 +157,9 @@
         </div>
     @endisset
 
-    @if ($live && $screen === 'login' && Route::has('login.passkey'))
-        <x-ui.button :href="route('login.passkey')" variant="outline" leading-icon="shield">
-            {{ __('auth-screens.passkey.title') }}
+    @if (isset($loginPage['passkey']))
+        <x-ui.button :href="$loginPage['passkey']['url']" variant="outline" leading-icon="shield">
+            {{ $loginPage['passkey']['label'] }}
         </x-ui.button>
     @endif
 
@@ -194,12 +196,12 @@
         </form>
     @endisset
 
-    @if (! $challengeNavigation && ! empty($navigation))
+    @if (! $challengeNavigation && ! empty($displayNavigation))
         <div class="auth-footer">
             @isset($prompt)
-                <span>{{ __('auth-screens.prompts.'.$prompt) }}</span>
+                <span>{{ $displayNavigation['prompt'] ?? __('auth-screens.prompts.'.$prompt) }}</span>
             @endisset
-            <a class="auth-link" href="{{ $navigation['url'] }}">{{ $navigation['label'] }}</a>
+            <a class="auth-link" href="{{ $displayNavigation['url'] }}">{{ $displayNavigation['label'] }}</a>
         </div>
     @endif
     @if ($reactPasswordRecovery)
