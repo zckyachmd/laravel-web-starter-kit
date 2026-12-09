@@ -52,6 +52,7 @@ async function verify() {
                 metadata: doc.querySelector('meta[name="description"]')?.content,
                 robots: doc.querySelector('meta[name="robots"]')?.content,
                 action: doc.querySelector('.public-hero a')?.getAttribute('href') ?? null,
+                data: doc.querySelector('script#landing-hero-data')?.textContent ?? null,
             };
         }, html);
         assert.equal(server.lang, lang);
@@ -64,8 +65,19 @@ async function verify() {
         assert.equal(server.metadata, expectedDescription);
         assert.equal(server.action, hasCTA ? origin + '/login' : null);
         assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
-        if (react) await page.locator('[data-react-landing-intro][data-react-ready]').waitFor();
-        else assert.equal(await page.locator('[data-react-ready]').count(), 0);
+        if (react) {
+            const hero = page.locator('[data-react-landing-intro][data-react-ready]');
+            await hero.waitFor();
+            const handoff = JSON.parse(server.data);
+            assert.equal(handoff.title, server.heading);
+            assert.equal(handoff.description, server.description);
+            assert.equal(handoff.signIn?.href ?? null, server.action);
+            assert.equal(await hero.locator('a').count(), hasCTA ? 1 : 0);
+            if (hasCTA) assert.equal(await hero.locator('a').innerText(), handoff.signIn.label);
+        } else {
+            assert.equal(await page.locator('[data-react-ready]').count(), 0);
+            if (!(await page.locator('[data-react-landing-intro]').count())) assert.equal(server.data, null);
+        }
         assert.equal(await page.locator('#landing-title').count(), 1);
         assert.equal(await page.locator('#landing-title').innerText(), server.heading);
         assert.equal(await page.locator('.public-hero__intro p').innerText(), server.description);
