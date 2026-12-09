@@ -177,7 +177,7 @@ test('retries a failed request and offers a full-page sign-in recovery after a 4
     await screen.findByText('Rina Sample');
     await waitFor(() => expect(document.activeElement?.classList.contains('ds-table-region')).toBe(true));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Masuk terakhir' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Terakhir masuk' }));
     expect(await screen.findByRole('link', { name: 'Masuk kembali' }))
         .toHaveProperty('pathname', usersPath);
     expect(screen.queryByText('Rina Sample')).toBeNull();

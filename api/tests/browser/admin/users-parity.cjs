@@ -43,19 +43,27 @@ async function capture() {
                     await signIn(origin);
                     const detail = new URL(await row.getAttribute('href'), origin).pathname;
                     assert.match(detail, /^\/admin\/users\/[0-9a-f-]{36}$/i);
+                    const dashboard = page.getByRole('heading', { level: 1, name: 'Dashboard', exact: true });
+                    const help = page.getByRole('heading', { level: 1, name: locale === 'id' ? 'Bantuan' : 'Help', exact: true });
                     const heading = page.getByRole('heading', { level: 1, name: 'Morgan Rivera', exact: true });
                     for (const [name, path, probe] of [
                         ['react-list', list, row],
                         ['react-detail', detail, heading],
+                        ['react-dashboard', '/dashboard', dashboard],
+                        ['react-help', '/dashboard/help', help],
                         ['blade-list', list, row],
                         ['blade-detail', detail, heading],
+                        ['blade-dashboard', '/dashboard', dashboard],
+                        ['blade-help', '/dashboard/help', help],
                     ]) {
                         const host = name.startsWith('react') ? origin : rollbackOrigin;
                         if (name === 'blade-list') await signIn(host);
-                        const response = await page.goto(host + path + query);
+                        const response = await page.goto(host + path + (path.startsWith(list) ? query : ''));
                         assert.equal(response.status(), 200, path);
                         assert.equal(new URL(page.url()).pathname, path);
                         await probe.waitFor();
+                        await page.getByRole('navigation', { name: locale === 'id' ? 'Navigasi ruang kerja' : 'Workspace navigation' })
+                            .first().waitFor({ state: 'attached' });
                         const sample = await page.evaluate(async () => {
                             await document.fonts.ready;
                             const root = document.documentElement;
@@ -68,6 +76,7 @@ async function capture() {
                                 jakartaFontLoaded: [...document.fonts].some((font) => font.family.includes('Plus Jakarta Sans') && font.status === 'loaded'),
                             };
                         });
+                        assert.ok(sample.pageWidth <= width + 1, name + ' has horizontal page overflow');
                         assert.equal(sample.locale, locale);
                         assert.equal(sample.prefersDark, colorScheme === 'dark');
                         assert.ok(['system', colorScheme].includes(sample.appearance), name);

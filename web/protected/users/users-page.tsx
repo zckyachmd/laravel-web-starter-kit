@@ -27,8 +27,8 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
     const advancedKeys = ['status', 'role'];
     const filtersOpen = filterPanel?.key === location.key ? filterPanel.open
         : invalid.some((key) => advancedKeys.includes(key));
-    const hasAdvancedFilters = advancedKeys.some((key) => Object.hasOwn(result.query, key));
-    const hasFilters = invalid.length > 0 || Object.keys(result.query).some((key) => key !== 'page');
+    const hasFiltersApplied = Boolean(result.query.q || result.query.status || result.query.role);
+    const hasFilters = invalid.length > 0 || hasFiltersApplied;
     const fields = edits.key === location.key ? edits.fields : {};
     const number = new Intl.NumberFormat(locale);
     const fieldLabels = {
@@ -77,7 +77,7 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
         ? copy.range(number.format((pagination.page - 1) * pagination.per_page + 1),
             number.format((pagination.page - 1) * pagination.per_page + page.data.length),
             number.format(pagination.total))
-        : copy.empty;
+        : copy.emptyCount;
     const message = result.kind === 'ready' ? range
         : result.kind === 'invalid' ? `${copy.invalid} (${new Intl.ListFormat(locale).format(invalid.map((name) => fieldLabels[name]))})`
             : copy[result.kind];
@@ -101,25 +101,27 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
                         role="search" aria-label={copy.filters} data-pilot-filters-collapsed={filtersOpen ? undefined : ''}>
                         <div className="ds-table-toolbar__search pilot-users__search">
                             <label className="ui-label" htmlFor="pilot-users-search">{copy.search}</label>
-                            <span className="pilot-users__search-control">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
-                            strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
-                            <circle cx="11" cy="11" r="6.5" />
-                            <path d="m16 16 4 4" />
-                        </svg>
+                            <span className="ds-search-control">
+                                                        <svg className="ui-icon ui-icon--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <circle cx="10.5" cy="10.5" r="6.5" />
+                                    <path d="m16 16 4 4" />
+                                </svg>
                                 <input id="pilot-users-search" ref={searchInput} className="ui-input" type="search" maxLength={100} enterKeyHint="search"
                                     autoComplete="off" placeholder={copy.searchHint} {...field('q', result.query.q ?? '', invalid.includes('q'))} />
                             </span>
                         </div>
                         <Button variant="secondary" className="pilot-users__filters-toggle"
-                            aria-expanded={filtersOpen} aria-controls="pilot-users-filters"
+                            aria-expanded={filtersOpen} aria-controls="pilot-users-filters pilot-users-actions"
                             onClick={() => setFilterPanel({ key: location.key, open: !filtersOpen })}>
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
                         strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
-                        <path d="M4 7h3m4 0h9M4 17h9m4 0h3M8 4v6m8 4v6" />
+                        <path d="M4 7h5m4 0h7M4 17h9m4 0h3M9 4v6m4 4v6" />
                     </svg>
                     {copy.filters}
-                    {hasAdvancedFilters && <span className="pilot-users__filter-dot" aria-hidden="true" />}
+                    {hasFiltersApplied && <>
+                        <span className="ds-table-toolbar__active" aria-hidden="true" />
+                        <span className="sr-only"> {copy.filterActive}</span>
+                    </>}
                 </Button>
                         <div className="ds-table-toolbar__filters pilot-users__advanced" id="pilot-users-filters" data-expanded={filtersOpen}>
                             <div className="pilot-users__field">
@@ -137,20 +139,25 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
                             aria-describedby={invalid.includes('role') ? 'pilot-users-results-status' : undefined} />
                             </div>
                         </div>
-                        <div className="ds-table-toolbar__actions pilot-users__actions">
-                            <Button type="submit">{copy.apply}</Button>
+                        <div className="ds-table-toolbar__actions" id="pilot-users-actions">
                             {hasFilters && <Button variant="ghost" onClick={(event) => {
                                 go({}, result.kind === 'invalid');
                                 if (event.detail === 0) searchInput.current?.focus({ preventScroll: true });
                                 toast.success(copy.filtersCleared, { id: 'users-filters-cleared' });
-                            }}>{copy.clear}</Button>}
+                            }}>
+                                <svg className="ui-icon ui-icon--sm ui-button__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <path d="M20 4H4l6 7v5l3 2m7-14-5 5m1 3 5 5m0-5-5 5" />
+                                </svg>
+                                {copy.clear}
+                            </Button>}
+                            <Button type="submit" aria-label={copy.apply}>{copy.applyCompact}</Button>
                         </div>
                     </form>
                 </div>
                 {result.kind === 'ready' && page?.data.length ? <p className="sr-only" id="pilot-users-results-status" role="status">{pending ? copy.loading : message}</p> : null}
-                {result.kind !== 'ready' || !page || page.data.length === 0 ? (
+                {result.kind !== 'ready' || !page ? (
                     <div className="ds-table-region__empty">
-                        <p className={result.kind === 'ready' ? 'ui-text ui-text--muted' : 'pilot-users__error'} id="pilot-users-results-status" role="status" tabIndex={-1}>{pending ? copy.loading : message}</p>
+                        <p className="pilot-users__error" id="pilot-users-results-status" role="status" tabIndex={-1}>{pending ? copy.loading : message}</p>
                         {result.kind === 'expired' && <a className={buttonVariants('outline')} href={location.pathname + location.search}>{copy.signIn}</a>}
                         {['error', 'unavailable'].includes(result.kind) && <Button variant="outline" onClick={() => {
                             focusResult.current = true;
@@ -166,14 +173,22 @@ export function UsersPage({ locale, timeZone }: { locale: UsersLocale; timeZone:
                                 options={pageSizes.map((size) => ({ value: String(size), label: number.format(size) }))} placeholder={copy.size}
                                 onValueChange={(value) => go({ ...result.query, per_page: Number(value) as UsersQuery['per_page'], page: undefined })} />
                         </div>}
-                        <p>{pagination && page?.data.length ? range : null}</p>
+                        <p>{pagination ? range : null}</p>
                         {pagination && pagination.last_page > 1 && <nav className="ds-pagination__links" aria-label={copy.pages}>
-                            {([-1, 1] as const).map((step) => {
-                                const target = pagination.page + step;
-                                const disabled = pending || target < 1 || target > pagination.last_page;
-                                return <button key={step} className="ds-action-link" type="button" aria-disabled={disabled}
-                                    onClick={() => { if (!disabled) go({ ...result.query, page: target }); }}>{step === -1 ? copy.previous : copy.next}</button>;
-                            })}
+                            <button className="ds-action-link" type="button" aria-disabled={pending || pagination.page === 1}
+                                onClick={() => { if (!pending && pagination.page > 1) go({ ...result.query, page: pagination.page - 1 }); }}>
+                                <svg className="ui-icon ui-icon--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg>
+                                <span className="sr-only">{copy.previous}</span>
+                            </button>
+                            <span aria-current="page">
+                                <span aria-hidden="true">{number.format(pagination.page)} / {number.format(pagination.last_page)}</span>
+                                <span className="sr-only">{copy.pageOf(number.format(pagination.page), number.format(pagination.last_page))}</span>
+                            </span>
+                            <button className="ds-action-link" type="button" aria-disabled={pending || pagination.page === pagination.last_page}
+                                onClick={() => { if (!pending && pagination.page < pagination.last_page) go({ ...result.query, page: pagination.page + 1 }); }}>
+                                <svg className="ui-icon ui-icon--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m10 6 6 6-6 6" /></svg>
+                                <span className="sr-only">{copy.next}</span>
+                            </button>
                         </nav>}
                     </div>
                 </div>

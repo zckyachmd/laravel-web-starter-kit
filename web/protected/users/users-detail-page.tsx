@@ -3,6 +3,7 @@ import { Link, useLoaderData, useLocation, useNavigationType, useRevalidator } f
 import type { UserDetailResult } from './users-routes';
 import { Badge } from '../../shared/ui/badge';
 import { Button, buttonVariants } from '../../shared/ui/button';
+import { UsersLastSignIn } from './users-last-sign-in';
 import { usersCopy, type UsersLocale } from './users-copy';
 import { readUsersQuery, usersPath, usersSearch } from './users-query';
 import './users.css';
@@ -66,10 +67,7 @@ export function UsersDetailPage({ locale, timeZone }: { locale: UsersLocale; tim
                             </span> : copy.noRole}
                         </DetailField>
                         <DetailField label={copy.lastLogin}>
-                            {result.member.last_login_at ? <time dateTime={result.member.last_login_at}>
-                                {new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone })
-                                    .format(new Date(result.member.last_login_at))}
-                            </time> : copy.never}
+                            <UsersLastSignIn value={result.member.last_login_at} locale={locale} timeZone={timeZone} />
                         </DetailField>
                     </dl>
                 </section>

@@ -35,11 +35,13 @@ export function createUsersRoutes({ locale, timeZone = 'UTC', apiBaseUrl }: {
         path: usersPath,
         loader: usersLoader(api.list),
         Component: Directory,
+        handle: copy.results,
         hydrateFallbackElement: <p className="ui-text ui-text--muted" role="status">{copy.loading}</p>,
     }, {
         path: usersPath + '/:user',
         loader: userDetailLoader(api.detail),
         Component: Detail,
+        handle: copy.detail,
         hydrateFallbackElement: <p className="ui-text ui-text--muted" role="status">{copy.detailLoading}</p>,
     }];
 }

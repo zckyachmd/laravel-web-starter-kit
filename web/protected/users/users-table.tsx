@@ -1,13 +1,14 @@
 import { useId } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Badge } from '../../shared/ui/badge';
+import { UsersLastSignIn } from './users-last-sign-in';
 import { usersCopy, type UsersLocale } from './users-copy';
 import { sortDirection, usersPath, usersSearch, type UsersPageData, type UsersQuery } from './users-query';
 
 function SortIcon({ direction }: { direction: 'asc' | 'desc' | null }) {
-    const path = direction === 'asc' ? 'M6 15l6-6 6 6' : direction === 'desc' ? 'M6 9l6 6 6-6' : 'M8 9l4-4 4 4M8 15l4 4 4-4';
+    const path = direction === 'asc' ? 'M12 19V5m-5 5 5-5 5 5' : direction === 'desc' ? 'M12 5v14m-5-5 5 5 5-5' : 'm8 9 4-4 4 4m-8 6 4 4 4-4';
 
-    return <svg className="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>;
+    return <svg className="ui-icon ui-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>;
 }
 
 export function UsersTable({ data, query, locale, timeZone, pending, onSort }: {
@@ -21,7 +22,6 @@ export function UsersTable({ data, query, locale, timeZone, pending, onSort }: {
     const captionId = useId();
     const navigate = useNavigate();
     const copy = usersCopy[locale];
-    const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone });
     const sortedColumn = query.sort ?? 'name';
     const direction = sortDirection(query) === 'asc' ? 'ascending' : 'descending';
 
@@ -56,7 +56,7 @@ export function UsersTable({ data, query, locale, timeZone, pending, onSort }: {
                             <tr key={user.uuid}>
                                 <th scope="row">
                                     <div className="pilot-users__identity grid min-w-0 gap-field">
-                                        <Link className="ui-text-link font-semibold" to={detail} onClick={(event) => {
+                                        <Link className="ds-text-link font-semibold" to={detail} onClick={(event) => {
                                             // A keyboard or assistive-technology click has no pointer click count.
                                             if (event.defaultPrevented || event.detail !== 0 || event.button !== 0
                                                 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -78,14 +78,26 @@ export function UsersTable({ data, query, locale, timeZone, pending, onSort }: {
                                         </Badge>)}
                                     </div> : <span className="ui-text ui-text--sm ui-text--muted">{copy.noRole}</span>}
                                 </td>
-                                <td>{user.last_login_at
-                                    ? <time dateTime={user.last_login_at}>{date.format(new Date(user.last_login_at))}</time>
-                                    : <span className="ui-text--muted">{copy.never}</span>}</td>
+                                <td><UsersLastSignIn value={user.last_login_at} locale={locale} timeZone={timeZone} /></td>
                             </tr>
                         );
                     })}
                 </tbody>
             </table>
+            {data.length === 0 && <div className="ds-table-region__empty">
+                <div className="ds-state ds-state--centered" data-state="filtered" role="status">
+                    <div className="ds-state__icon" aria-hidden="true">
+                        <svg className="ui-icon ui-icon--md" viewBox="0 0 24 24" focusable="false">
+                            <circle cx="9" cy="7" r="3" />
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-4m-3-11a3 3 0 0 1 0 6" />
+                        </svg>
+                    </div>
+                    <div className="ds-state__copy">
+                        <h2 className="ui-heading ui-heading--subsection">{copy.empty}</h2>
+                        <p className="ui-text ui-text--base ui-text--muted">{copy.emptyDescription}</p>
+                    </div>
+                </div>
+            </div>}
         </div>
     );
 }
