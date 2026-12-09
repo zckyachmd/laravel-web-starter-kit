@@ -10,6 +10,38 @@ const preferences = {
     palette: 'palette',
 };
 
+function fitSectionLinks(root, sections) {
+    const topbar = root.querySelector('[data-preview-topbar]');
+    const links = topbar?.querySelector('[data-preview-inline-sections]');
+    const actions = topbar?.querySelector('[data-preview-header-actions]');
+    const trigger = actions?.querySelector('[data-preview-sections-trigger]');
+    if (!links || !trigger || !sections?.showPopover || typeof ResizeObserver === 'undefined') return;
+
+    const desktop = matchMedia('(width >= 64rem)');
+    const sync = () => {
+        const wasInline = topbar.hasAttribute('data-preview-sections-inline');
+        // In inline mode the menu leaves the row and gives its space to the links.
+        const menuSpace = wasInline ? 0 : trigger.getBoundingClientRect().width + (parseFloat(getComputedStyle(actions).columnGap) || 0);
+        const first = links.firstElementChild?.getBoundingClientRect();
+        const last = links.lastElementChild?.getBoundingClientRect();
+        const required = first && last ? Math.max(first.right, last.right) - Math.min(first.left, last.left) : Infinity;
+        const fits = desktop.matches && Math.ceil(required) <= Math.floor(links.clientWidth + menuSpace);
+        if (fits === wasInline || (fits && (sections.matches(':popover-open') || document.activeElement === trigger))) return;
+
+        const focusedLink = links.contains(document.activeElement);
+        topbar.toggleAttribute('data-preview-sections-inline', fits);
+        if (!fits && focusedLink) trigger.focus({ preventScroll: true });
+    };
+    const observer = new ResizeObserver(sync);
+    observer.observe(topbar);
+    observer.observe(links);
+    desktop.addEventListener('change', sync);
+    document.fonts?.ready.then(sync);
+    sections.addEventListener('toggle', sync);
+    trigger.addEventListener('blur', sync);
+    sync();
+}
+
 function init() {
     const root = document.querySelector('[data-design-showcase]');
     if (!root) return;
@@ -58,6 +90,7 @@ function init() {
     });
 
     const sections = root.querySelector('[data-preview-sections]');
+    fitSectionLinks(root, sections);
     sections?.addEventListener('click', event => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         if (event.target instanceof Element && event.target.closest('a[href^="#"]')) sections.hidePopover();

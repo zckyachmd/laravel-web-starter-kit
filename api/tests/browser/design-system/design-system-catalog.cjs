@@ -28,22 +28,42 @@ const out = process.env.DESIGN_SCREENSHOT_DIR;
         assert.equal(new URL(googleFontRequests[0]).searchParams.get('family'), 'Plus Jakarta Sans:wght@200..800');
         assert.match(await page.locator('h1').evaluate(el => getComputedStyle(el).fontFamily), /Plus Jakarta Sans.+system-ui/);
         assert.equal(await page.locator('[data-catalog-entry], #catalog-index').count(), 0);
-        assert.equal(await page.locator('.ds-preview-links a').count(), 8);
         const header = page.locator('[data-preview-header]');
-        const desktopRow = await header.locator('[data-preview-topbar]').evaluate(el => {
-            const rect = selector => el.querySelector(selector).getBoundingClientRect();
-            const brand = rect('[data-preview-brand]');
-            const nav = rect('[data-preview-inline-sections]');
-            const actions = rect('[data-preview-header-actions]');
-            const middle = box => box.top + box.height / 2;
-            return { brand: middle(brand), links: middle(nav), actions: middle(actions),
-                ordered: brand.right <= nav.left && nav.right <= actions.left };
-        });
-        assert.equal(desktopRow.ordered, true);
-        assert.ok(Math.abs(desktopRow.brand - desktopRow.links) <= 2 && Math.abs(desktopRow.links - desktopRow.actions) <= 2,
-            'Desktop brand, section links and actions share one row.');
-        assert.equal(await header.locator('[data-preview-sections-trigger]').isVisible(), false);
+        const topbar = header.locator('[data-preview-topbar]');
+        const inline = header.locator('[data-preview-inline-sections]');
+        const menu = header.locator('[data-preview-sections-trigger]');
+        const popup = header.locator('#preview-sections');
+        const sectionLinks = await inline.locator('a').evaluateAll(links => links.map(link => link.getAttribute('href')));
+        assert.ok(sectionLinks.includes('#dashboard-overview'));
+        assert.ok(sectionLinks.includes('#tooltip-example-heading'));
+
+        // The catalog caps its header width even on desktops. Use the menu rather than exposing a clipped strip.
+        await page.evaluate(() => document.fonts.ready);
+        assert.equal(await inline.isVisible(), false);
+        assert.equal(await menu.isVisible(), true);
+        await menu.press('Enter');
+        await popup.waitFor();
+        assert.deepEqual(await popup.getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href'))), sectionLinks);
+        await popup.getByRole('link', { name: 'Dashboard overview', exact: true }).press('Enter');
+        await popup.waitFor({ state: 'hidden' });
+        await page.waitForURL(/#dashboard-overview$/);
         if (out) await header.screenshot({ path: join(out, 'catalog-topbar-desktop.png'), animations: 'disabled' });
+
+        // If a wider host can fit every link, inline navigation is safe. Shrinking must preserve keyboard access.
+        await topbar.evaluate(node => { node.style.maxWidth = 'none'; });
+        await inline.waitFor();
+        assert.equal(await menu.isVisible(), false);
+        assert.ok(await inline.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
+        await inline.getByRole('link', { name: 'Tooltip', exact: true }).focus();
+        await topbar.evaluate(node => { node.style.removeProperty('max-width'); });
+        await menu.waitFor();
+        assert.equal(await inline.isVisible(), false);
+        assert.equal(await menu.evaluate(node => node === document.activeElement), true);
+        await page.evaluate(() => {
+            history.replaceState(history.state, '', location.pathname + location.search);
+            window.scrollTo({ top: 0, behavior: 'instant' });
+        });
+
         const appearance = header.getByRole('button', { name: 'Appearance', exact: true });
         const language = header.getByRole('button', { name: 'Language', exact: true });
         assert.equal(await appearance.locator('svg').count(), 1);
@@ -146,7 +166,7 @@ const out = process.env.DESIGN_SCREENSHOT_DIR;
         await prefs.waitFor({ state: 'hidden' });
         await mobileMenu.tap();
         await mobileNav.waitFor();
-        assert.equal(await mobileNav.getByRole('link').count(), 8);
+        assert.deepEqual(await mobileNav.getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href'))), sectionLinks);
         if (out) await mobile.screenshot({ path: join(out, 'catalog-topbar-menu-mobile.png'), animations: 'disabled' });
         await mobile.keyboard.press('Escape');
         await mobileNav.waitFor({ state: 'hidden' });

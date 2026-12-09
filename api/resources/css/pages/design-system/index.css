@@ -90,21 +90,14 @@ html[data-design-preview] {
     .ds-preview-preferences-grid { grid-template-columns: minmax(0, 1fr); }
     .ds-preview-brand__mark { display: none; }
 }
-@supports not selector(:popover-open) {
-    .ds-preview-popover { display: none; }
-    [data-preview-appearance], [data-preview-language], [data-preview-sections-trigger] { display: none; }
-    .ds-preview-topbar { grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; }
-    .ds-preview-topbar .ds-preview-links { display: flex; }
-}
 .ds-preview-links {
     display: none;
+    visibility: hidden;
     align-items: center;
     gap: var(--space-field);
     min-inline-size: 0;
-    overflow-x: auto;
+    overflow: clip;
     padding-block: 2px .25rem;
-    overscroll-behavior-inline: contain;
-    scrollbar-width: thin;
 }
 .ds-preview-links a {
     display: inline-flex;
@@ -116,11 +109,27 @@ html[data-design-preview] {
     white-space: nowrap;
 }
 .ds-preview-links a:focus-visible { outline-offset: -2px; }
-@media (width >= 64rem) {
-    .ds-preview-topbar { grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; }
-    .ds-preview-brand { max-inline-size: 13rem; }
-    .ds-preview-links { display: flex; }
-    [data-preview-sections-trigger] { display: none; }
+@supports selector(:popover-open) {
+    @media (width >= 64rem) {
+        .ds-preview-topbar { grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; }
+        .ds-preview-brand { max-inline-size: 13rem; }
+        .ds-preview-links { display: flex; }
+    }
+    .ds-preview-topbar[data-preview-sections-inline] { grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; }
+    [data-preview-sections-inline] .ds-preview-links { display: flex; visibility: visible; }
+    [data-preview-sections-inline] [data-preview-sections-trigger] { position: absolute; visibility: hidden; }
+}
+@supports not selector(:popover-open) {
+    .ds-preview-popover, [data-preview-appearance], [data-preview-language], [data-preview-sections-trigger] { display: none; }
+    .ds-preview-links {
+        display: flex;
+        grid-column: 1 / -1;
+        grid-row: 2;
+        flex-wrap: wrap;
+        visibility: visible;
+        overflow: visible;
+    }
+    .ds-preview-links a { white-space: normal; }
 }
 @media (width < 40rem), (pointer: coarse) {
     .ds-preview-links a { min-block-size: max(44px, 1.5em); }
