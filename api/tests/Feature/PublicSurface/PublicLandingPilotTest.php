@@ -43,11 +43,9 @@ class PublicLandingPilotTest extends TestCase
                 ->assertSee('<p>'.$intro.'</p>', false)
                 ->assertSee('<meta name="description" content="'.$intro.'">', false)
                 ->assertSee('<meta name="robots" content="noindex, nofollow">', false);
-            if ($mode === 'hybrid') {
-                $landing->assertSee('href="'.route('login').'"', false);
-            } else {
-                $landing->assertDontSee('href="'.url('/login').'"', false);
-            }
+            $this->assertSame($mode === 'hybrid' ? 2 : 0,
+                substr_count((string) $landing->getContent(), 'href="'.url('/login').'"'));
+            $landing->assertDontSee('href="'.url('/sign-in').'"', false);
             if ($react === 'true') {
                 $landing->assertSee('data-react-landing-intro', false);
             } else {
@@ -73,11 +71,27 @@ class PublicLandingPilotTest extends TestCase
             ->assertSee('<p>'.$intro.'</p>', false)
             ->assertSee('<meta name="description" content="'.$intro.'">', false);
 
-        if ($mode === 'hybrid') {
-            $response->assertSee('href="'.route('login').'"', false);
-        } else {
-            $response->assertDontSee('href="'.url('/login').'"', false);
-        }
+        $this->assertSame($mode === 'hybrid' ? 2 : 0,
+            substr_count((string) $response->getContent(), 'href="'.url('/login').'"'));
+        $response->assertDontSee('href="'.url('/sign-in').'"', false);
+    }
+
+    public function test_public_brand_mark_shares_the_configured_image_in_chrome_and_hero(): void
+    {
+        config(['app.brand_logo' => null]);
+        $this->withoutVite();
+        $default = $this->get('/')->assertOk();
+        $this->assertMatchesRegularExpression('/class="public-brand__mark"[^>]*>\s*<svg/', (string) $default->getContent());
+        $this->assertMatchesRegularExpression('/class="public-hero__emblem"[^>]*>\s*<svg/', (string) $default->getContent());
+
+        config(['app.brand_logo' => 'preview-brand.svg']);
+        $source = asset('preview-brand.svg');
+        $this->get('/')->assertOk()
+            ->assertSee('<img src="'.$source.'" width="36" height="36" alt="">', false)
+            ->assertSee('<img src="'.$source.'" width="72" height="72" alt="">', false);
+        $this->get('/login')->assertOk()
+            ->assertSee('<img src="'.$source.'" width="36" height="36" alt="">', false)
+            ->assertDontSee('<nav aria-label="'.__('public.navigation').'">', false);
     }
 
     public function test_handoff_encodes_brand_text_without_ending_the_json_script(): void

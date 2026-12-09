@@ -14,6 +14,7 @@ use App\Http\Controllers\Auth\AuthScreenController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DevAuthController;
 use App\Http\Controllers\DevDesignSystemController;
+use App\Http\Controllers\PublicLandingController;
 use App\Http\Middleware\PrepareAuthenticationRequest;
 use App\Support\ApplicationMode;
 use Illuminate\Http\Request;
@@ -23,10 +24,10 @@ use Laravel\Fortify\Features;
 $mode = ApplicationMode::current();
 
 if ($mode->hasPublicPages()) {
-    Route::view('/', 'pages.public.home.index')->name('public.home');
+    Route::get('/', PublicLandingController::class)->name('public.home');
 
     if (config('app.landing_pilot') === true) {
-        Route::view('/landing/pilot', 'pages.public.home.index', ['landingPilot' => true])->name('public.home.pilot');
+        Route::get('/landing/pilot', PublicLandingController::class)->name('public.home.pilot');
     }
 } else {
     Route::get('/', fn (Request $request) => redirect()->route($request->user() === null ? 'login' : 'dashboard'));
