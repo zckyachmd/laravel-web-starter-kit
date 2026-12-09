@@ -61,10 +61,10 @@ try {
             const { window } = new JSDOM(html);
             try {
                 const { document } = window;
-                // Do not ship inert React-only password UI into the JS-off proof surface.
-                document.querySelector('button[aria-controls="auth-password"]')?.remove();
-                document.querySelector('#auth-password-visibility')?.remove();
-                document.querySelector('#auth-password')?.removeAttribute('aria-describedby');
+                // Verify the component output, not an artifact patched to look safe.
+                assert.equal(document.querySelector('[aria-controls="auth-password"], #auth-password-visibility'), null);
+                const description = document.querySelector('#auth-password').getAttribute('aria-describedby') ?? '';
+                assert.ok(!description.split(/\s+/).includes('auth-password-visibility'));
                 const root = document.createElement('div');
                 root.className = 'contents';
                 root.setAttribute('data-login-ssr-proof-body', '');
