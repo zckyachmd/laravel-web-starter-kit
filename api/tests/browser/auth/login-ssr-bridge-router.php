@@ -59,25 +59,27 @@ function bindLoginBridge(array $page, Request $request, string $artifactDir): ?E
     $language = $page['language'] ?? '';
     $error = $identifier['error'] ?? null;
     $csrf = $page['csrf'] ?? null;
+    $status = $page['status'] ?? null;
+    $origin = $request->getSchemeAndHttpHost();
     if (($page['screen'] ?? null) !== 'login' || ! in_array($language, ['en', 'id'], true)
-        || ($page['action'] ?? null) !== $request->getSchemeAndHttpHost().'/login'
+        || ($page['action'] ?? null) !== $origin.'/login'
         || ! is_string($csrf) || $csrf !== $request->session()->token()
-        || ($page['status'] ?? null) !== null || ($page['errors'] ?? []) !== []
-        || ($page['passkey'] ?? null) !== null || ($page['navigation'] ?? null) !== null
+        || ($status !== null && ! is_string($status)) || ($page['errors'] ?? []) !== []
         || ($identifier['hint'] ?? null) !== null || ($identifier['link'] ?? null) !== null
         || ($password['hint'] ?? null) !== null || ($password['error'] ?? null) !== null
-        || ($password['value'] ?? null) !== null || ($password['link'] ?? null) !== null
+        || ($password['value'] ?? null) !== null
         || ($error !== null && ! is_string($error))) {
         return null;
     }
 
-    $fixture = $artifactDir.'/'.$language.'-'.($error === null ? 'ready' : 'error').'.html';
+    $fixture = $artifactDir.'/'.$language.'.html';
     $html = is_file($fixture) ? file_get_contents($fixture) : false;
     if ($html === false) {
         return null;
     }
     $document = HTMLDocument::createFromString($html, LIBXML_NOERROR, 'UTF-8');
-    $form = $document->querySelector('form[method="post"][action="/login"]');
+    $body = $document->querySelector('[data-login-ssr-proof-body]');
+    $form = $body?->querySelector('form[method="post"][action="/login"]');
     if (! $form) {
         return null;
     }
@@ -87,7 +89,6 @@ function bindLoginBridge(array $page, Request $request, string $artifactDir): ?E
         'label[for="auth-login"]' => $identifier['label'] ?? null,
         'label[for="auth-password"]' => $password['label'] ?? null,
         'button[type="submit"]' => $page['submitLabel'] ?? null,
-        ...($error === null ? [] : ['#auth-login-error' => $error]),
     ] as $selector => $value) {
         $slot = $form->querySelector($selector);
         if (! $slot || ! is_string($value)) {
@@ -103,9 +104,60 @@ function bindLoginBridge(array $page, Request $request, string $artifactDir): ?E
     if (! $remember || ! $checkbox || ! $token || ! $login || ! is_string($page['rememberLabel'] ?? null) || ! is_string($old)) {
         return null;
     }
+    $fieldError = $form->querySelector('#auth-login-error[role="alert"]');
+    $notice = $body->querySelector('[role="status"]');
+    $noticeCopy = $notice?->querySelector('.ui-alert__content');
+    $footer = $body->querySelector('.auth-footer');
+    $prompt = $footer?->querySelector('span');
+    if (! $fieldError || ! $notice || ! $noticeCopy || ! $footer || ! $prompt
+        || ! bindLoginBridgeLink($form->querySelector('.auth-text-link'), $password['link'] ?? null, $origin, '/forgot-password')
+        || ! bindLoginBridgeLink($body->querySelector('a.ui-button'), $page['passkey'] ?? null, $origin, '/login/passkey')
+        || ! bindLoginBridgeLink($footer->querySelector('a.auth-link'), $page['navigation'] ?? null, $origin, '/register')) {
+        return null;
+    }
+    if ($error === null) {
+        $fieldError->remove();
+        $login->removeAttribute('aria-invalid');
+        $login->removeAttribute('aria-describedby');
+    } else {
+        $fieldError->replaceChildren($error);
+    }
+    if ($status === null) {
+        $notice->remove();
+    } else {
+        $noticeCopy->replaceChildren($status);
+    }
+    if (($page['navigation'] ?? null) === null) {
+        $footer->remove();
+    } elseif (is_string($page['navigation']['prompt'] ?? null)) {
+        $prompt->replaceChildren($page['navigation']['prompt']);
+    } else {
+        return null;
+    }
+
     $remember->replaceChildren($checkbox, $page['rememberLabel']);
     $token->setAttribute('value', $csrf);
     $login->setAttribute('value', $old);
 
-    return $form;
+    return $body;
+}
+
+function bindLoginBridgeLink(?Element $anchor, mixed $link, string $origin, string $path): bool
+{
+    if (! $anchor || $anchor->tagName !== 'A' || $anchor->getAttribute('href') !== $path) {
+        return false;
+    }
+    if ($link === null) {
+        $anchor->remove();
+
+        return true;
+    }
+    // The compiled anchor already contains the allowlisted relative URL; never copy a presenter href into it.
+    if (! is_array($link) || ($link['url'] ?? null) !== $origin.$path || ! is_string($link['label'] ?? null)) {
+        return false;
+    }
+    $icon = $anchor->querySelector('svg');
+    $anchor->replaceChildren(...($icon ? [$icon, $link['label']] : [$link['label']]));
+
+    return true;
 }
