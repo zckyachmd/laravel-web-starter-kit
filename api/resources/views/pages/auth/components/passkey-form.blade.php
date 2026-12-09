@@ -27,8 +27,15 @@
             <x-ui.input id="passkey-name" name="name" required maxlength="100" :data-passkey-name-required="__('account-security.passkey_setup.name_required')" :placeholder="__('account-security.passkeys.placeholder')" />
         </div>
     @endif
+    @if ($mode === 'login')
+        <p class="ui-alert ui-alert--danger" role="alert" data-passkey-login-error hidden></p>
+    @endif
     @unless ($footerSubmit)
-        <x-ui.button type="submit" variant="primary" size="lg" leading-icon="shield" disabled>
+        <x-ui.button type="submit" variant="primary" size="lg" :leading-icon="$mode === 'login' ? null : 'shield'" disabled>
+            @if ($mode === 'login')
+                <span data-passkey-login-idle aria-hidden="true"><x-ui.icon name="shield" class="ui-button__icon" /></span>
+                <span data-passkey-login-pending aria-hidden="true" hidden><x-ui.spinner decorative class="ui-button__spinner" /></span>
+            @endif
             {{ __($label) }}
         </x-ui.button>
     @endunless

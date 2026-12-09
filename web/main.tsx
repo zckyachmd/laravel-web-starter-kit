@@ -99,3 +99,11 @@ if (recoveryControls || recoveryFeedback.length || recoveryNavigation) {
         })
         .catch(() => { /* The native Fortify screen remains available. */ });
 }
+
+const authEntry = document.querySelector<HTMLElement>('[data-auth-entry]');
+
+if (authEntry) {
+    void import('./public/auth/entry-form')
+        .then(({ mountAuthEntry }) => mountAuthEntry(authEntry))
+        .catch(() => { /* Native sign-in and registration remain available. */ });
+}

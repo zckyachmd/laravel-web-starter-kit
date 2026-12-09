@@ -22,7 +22,13 @@ class AccountCredentials implements CreatesNewUsers, ResetsUserPasswords, Update
     public function create(array $input): User
     {
         $identity = $this->validateIdentity($input);
-        $password = $this->validatePassword($input);
+        $password = $this->validatePassword($input, [
+            'password.required' => __('auth.registration.password_required'),
+            'password.string' => __('auth.registration.password_required'),
+            'password.confirmed' => __('auth.registration.password_confirmed'),
+            'password.min' => __('auth.registration.password_min'),
+            'password.max' => __('auth.registration.password_max'),
+        ]);
 
         try {
             return User::query()->create([...$identity, 'password' => $password]);
@@ -148,6 +154,20 @@ class AccountCredentials implements CreatesNewUsers, ResetsUserPasswords, Update
         ], [
             'username.unique' => __('auth.username_taken'),
             'email.unique' => __('auth.email_taken'),
+            ...($user === null ? [
+                'name.required' => __('auth.registration.name_required'),
+                'name.string' => __('auth.registration.name_required'),
+                'name.max' => __('auth.registration.name_max'),
+                'username.required' => __('auth.registration.username_required'),
+                'username.string' => __('auth.registration.username_required'),
+                'username.min' => __('auth.registration.username_min'),
+                'username.max' => __('auth.registration.username_max'),
+                'username.regex' => __('auth.registration.username_format'),
+                'email.required' => __('auth.registration.email_required'),
+                'email.string' => __('auth.registration.email_required'),
+                'email.email' => __('auth.registration.email_required'),
+                'email.max' => __('auth.registration.email_max'),
+            ] : []),
         ])->validate();
     }
 

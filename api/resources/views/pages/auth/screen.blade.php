@@ -3,7 +3,9 @@
     $reactPasswordRecovery = config('app.react_workspace') === true
         && request()->routeIs('password.request', 'password.reset')
         && in_array($screen, ['forgot-password', 'forgot-sent', 'reset-password', 'reset-invalid'], true);
-    $reactFields = ! $reactPasswordRecovery && $live && ! request()->routeIs('dev.*') && config('app.auth_fields_pilot') === true
+    $reactEntry = $live && config('app.react_workspace') === true && request()->routeIs('login', 'register')
+        && in_array($screen, ['login', 'register'], true);
+    $reactFields = ! $reactEntry && ! $reactPasswordRecovery && $live && ! request()->routeIs('dev.*') && config('app.auth_fields_pilot') === true
         && array_intersect($fields ?? [], ['login', 'name', 'username', 'email']) !== [];
     $copy = 'auth-screens.screens.'.$screen;
     $fieldNames = array_map(static fn ($field) => $field === 'new_password' ? 'password' : $field, $fields ?? []);
@@ -13,7 +15,7 @@
         && in_array($screen, ['login', 'register', 'forgot-password', 'reset-password'], true);
     $challengeNavigation = isset($cancelAction, $navigation) && in_array($screen, ['two-factor', 'recovery-code'], true);
 @endphp
-<x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'" :back-link="$backLink ?? null" :passkey-client="$canConfirmWithPasskey || ($live && $screen === 'two-factor')" :react-intro="$reactPasswordRecovery || (! request()->routeIs('dev.*') && config('app.auth_presentation_pilot') === true)" :react-fields="$reactFields">
+<x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'" :back-link="$backLink ?? null" :passkey-client="$canConfirmWithPasskey || ($live && $screen === 'two-factor')" :react-intro="$reactPasswordRecovery || (! request()->routeIs('dev.*') && config('app.auth_presentation_pilot') === true)" :react-fields="$reactFields || $reactEntry">
     @if (isset($catalogUrl, $themeUrl))
         <x-slot:headerActions>
             <nav class="auth-preview-controls" aria-label="{{ __('auth-screens.catalog') }}">
@@ -72,6 +74,8 @@
 
         @if ($reactPasswordRecovery)
             <div class="contents" data-password-recovery-fallback>
+        @elseif ($reactEntry)
+            <div class="contents" data-auth-entry-fallback>
         @endif
         @foreach ($fields ?? [] as $field)
             <x-pages::auth.components.field :field="$field" :live="$live" :react-field="$reactFields" :link="$fieldLinks[$field] ?? null" :initial-value="$fieldValues[$field] ?? null" :read-only="in_array($field, $readOnlyFields ?? [], true)" />
@@ -80,7 +84,7 @@
             <label class="auth-remember"><x-ui.checkbox :name="$live ? 'remember' : null" value="1" /> {{ __('auth-screens.remember') }}</label>
         @endif
         @if ($live)
-            <x-ui.button type="submit" size="lg" :class="$reactPasswordRecovery ? 'w-full' : null" :data-auth-submit-fallback="$reactSubmit ? '' : null"
+            <x-ui.button type="submit" size="lg" :class="($reactPasswordRecovery || $reactEntry) ? 'w-full' : null" :data-auth-submit-fallback="$reactSubmit ? '' : null"
                 :data-password-fallback="$canConfirmWithPasskey ? '' : null">{{ __($copy.'.action') }}</x-ui.button>
             @if ($reactSubmit)
                 <div data-auth-submit hidden></div>
@@ -97,6 +101,9 @@
         @if ($reactPasswordRecovery)
             </div>
             <div class="contents" data-password-recovery-controls hidden></div>
+        @elseif ($reactEntry)
+            </div>
+            <div data-auth-entry="{{ $screen }}" hidden></div>
         @endif
 
         @if ($live)
