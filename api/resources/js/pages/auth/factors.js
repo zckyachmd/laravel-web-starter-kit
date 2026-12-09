@@ -9,7 +9,7 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
     const wizard = registering ? form.closest('[data-account-passkey-wizard]') : null;
     const button = wizard?.querySelector('[data-passkey-submit]') ?? form.querySelector('button[type="submit"]');
     const feedback = form.querySelector('[role="status"]');
-    const loginError = form.querySelector('[data-passkey-login-error]');
+    const failure = form.querySelector('[data-passkey-login-error], [data-passkey-confirmation-error]');
     const loginIdle = button?.querySelector('[data-passkey-login-idle]');
     const loginPending = button?.querySelector('[data-passkey-login-pending]');
     const showLoginProgress = (active) => {
@@ -20,13 +20,13 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
         else button.removeAttribute('aria-busy');
     };
     const showFailure = (message) => {
-        if (!loginError) {
+        if (!failure) {
             feedback.textContent = message;
             return;
         }
         feedback.textContent = '';
-        loginError.hidden = false;
-        loginError.textContent = message;
+        failure.hidden = false;
+        failure.textContent = message;
     };
     const name = registering ? form.elements.namedItem('name') : null;
     name?.addEventListener('input', () => name.setCustomValidity(''));
@@ -54,9 +54,9 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
         }
         pending = true;
         button.setAttribute('aria-disabled', 'true');
-        if (loginError) {
-            loginError.hidden = true;
-            loginError.textContent = '';
+        if (failure) {
+            failure.hidden = true;
+            failure.textContent = '';
         }
         showLoginProgress(true);
         feedback.textContent = form.dataset.waiting;

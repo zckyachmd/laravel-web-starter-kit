@@ -1,4 +1,4 @@
-@props(['mode', 'formId' => null, 'footerSubmit' => false])
+@props(['mode', 'formId' => null, 'footerSubmit' => false, 'confirmationAlert' => false])
 
 @php
     [$optionsRoute, $submitRoute, $label] = match ($mode) {
@@ -29,6 +29,8 @@
     @endif
     @if ($mode === 'login')
         <p class="ui-alert ui-alert--danger" role="alert" data-passkey-login-error hidden></p>
+    @elseif ($mode === 'confirm' && $confirmationAlert)
+        <p class="ui-alert ui-alert--danger" role="alert" data-passkey-confirmation-error hidden></p>
     @endif
     @unless ($footerSubmit)
         <x-ui.button type="submit" variant="primary" size="lg" :leading-icon="$mode === 'login' ? null : 'shield'" disabled>

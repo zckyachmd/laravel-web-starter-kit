@@ -1,0 +1,73 @@
+<?php
+
+namespace Tests\Feature\Auth;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ConfirmPasswordReactTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function createApplication()
+    {
+        $previous = $_ENV;
+        $_ENV = [...$_ENV, 'AUTH_PASSKEYS' => 'true', 'AUTH_EMAIL_VERIFICATION' => 'false'];
+
+        try {
+            return parent::createApplication();
+        } finally {
+            $_ENV = $previous;
+        }
+    }
+
+    public function test_native_confirmation_still_owns_validation_and_the_intended_redirect(): void
+    {
+        $this->withoutVite();
+        $confirm = route('password.confirm', absolute: false);
+        $this->get($confirm)->assertRedirectToRoute('login');
+
+        config(['app.react_workspace' => true]);
+        $password = 'fixture-native-confirmation';
+        $account = User::factory()->create(['password' => $password]);
+        $account->preferences()->create(['locale' => 'id']);
+
+        $this->actingAs($account)->get('/account/security')->assertRedirectToRoute('password.confirm');
+        $this->get($confirm)->assertOk()
+            ->assertSee('data-auth-confirm-password-react', false)
+            ->assertSee('data-auth-confirm-password-fallback', false)
+            ->assertSee('autocomplete="current-password"', false)
+            ->assertSee('name="_token"', false);
+        $this->from($confirm)->post($confirm, ['password' => 'fixture-incorrect'])->assertRedirect($confirm)
+            ->assertSessionHasErrors('password');
+        $this->post($confirm, ['password' => $password])->assertRedirect('/account/security');
+        $this->getJson('/user/confirmed-password-status')->assertExactJson(['confirmed' => true]);
+    }
+
+    public function test_fortify_passkey_controls_remain_origin_gated_and_rollback_keeps_blade(): void
+    {
+        $this->withoutVite();
+        config(['app.react_workspace' => true, 'passkeys.allowed_origins' => ['http://localhost']]);
+        $account = User::factory()->create();
+        $account->preferences()->create(['locale' => 'en']);
+        $account->passkeys()->create(['name' => 'Fixture device', 'credential_id' => 'Zml4dHVyZQ', 'credential' => []]);
+        $confirm = route('password.confirm', absolute: false);
+        $this->actingAs($account)->get('http://localhost'.$confirm)->assertOk()
+            ->assertSee('Verify your identity')
+            ->assertSee('Use a passkey')
+            ->assertSee('data-passkey-confirmation-error', false)
+            ->assertSee(route('passkey.confirm-options'))
+            ->assertSee(route('password.confirm.store'));
+        $this->get('http://localhost:8277'.$confirm)->assertOk()
+            ->assertDontSee('data-passkey-form', false)
+            ->assertSee(route('password.confirm.store'));
+
+        config(['app.react_workspace' => false]);
+        $this->get('http://localhost'.$confirm)->assertOk()
+            ->assertDontSee('data-auth-confirm-password-react', false)
+            ->assertDontSee('data-passkey-confirmation-error', false)
+            ->assertSee('Use a passkey')
+            ->assertSee('name="password"', false);
+    }
+}
