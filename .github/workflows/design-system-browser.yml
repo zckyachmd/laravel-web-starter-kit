@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 2
     outputs:
       skip_heavy: ${{ steps.classify.outputs.skip_heavy }}
+      browser_scope: ${{ steps.classify.outputs.browser_scope }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,14 +74,16 @@ jobs:
       - name: Build assets
         id: m02-build
         run: npm --prefix api run build
+      - name: Install Playwright
+        run: npm install --prefix "$RUNNER_TEMP/m02-playwright" --no-audit --no-fund --ignore-scripts playwright@1.65.2
       - name: Verify native previews and browser interactions
+        if: ${{ needs.scope.outputs.browser_scope != 'account' }}
         working-directory: api
         run: |
           set -euo pipefail
           export SELECT_CHROMIUM_PATH
           SELECT_CHROMIUM_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
           "$SELECT_CHROMIUM_PATH" --version
-          npm install --prefix "$RUNNER_TEMP/m02-playwright" --no-audit --no-fund --ignore-scripts playwright@1.65.2
           export NODE_PATH="$RUNNER_TEMP/m02-playwright/node_modules"
           node "$NODE_PATH/playwright/cli.js" install chromium --no-shell
           cat > "$RUNNER_TEMP/m02-server.sh" <<'M02_SERVER'
