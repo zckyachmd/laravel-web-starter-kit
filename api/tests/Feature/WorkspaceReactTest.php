@@ -54,6 +54,26 @@ class WorkspaceReactTest extends TestCase
         }
     }
 
+    public function test_workspace_boot_recovery_keeps_native_actions_and_noindex(): void
+    {
+        $this->bootWorkspace('hybrid', true);
+        $this->get('/account/preferences')->assertRedirectToRoute('login')->assertDontSee('id="workspace-boot"', false);
+        $this->actingAs(User::factory()->make());
+
+        $preferences = $this->get('/account/preferences?fixture=one&next=two')->assertOk()
+            ->assertHeader('X-Robots-Tag', 'noindex')
+            ->assertSeeInOrder(['id="workspace-app"', 'id="workspace-boot"', 'id="workspace-boot-title"'], false)
+            ->assertSee('<noscript><p', false)
+            ->assertSeeText(__('workspace.javascript_required'))
+            ->assertSee('href="/dashboard"', false);
+        $preferences->assertSee('href="'.e(url('/account/preferences').'?fixture=one&next=two').'"', false);
+
+        $this->get('/dashboard')->assertOk()
+            ->assertSee('id="workspace-boot"', false)
+            ->assertSeeText(__('workspace.boot_reload'))
+            ->assertDontSeeText(__('workspace.boot_dashboard'));
+    }
+
     public function test_workspace_preserves_feature_and_verification_guards(): void
     {
         $this->bootWorkspace('hybrid', true, verification: true, updates: false);

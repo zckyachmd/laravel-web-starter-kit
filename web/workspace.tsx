@@ -149,6 +149,7 @@ if (root) {
         const title = typeof routeTitle === 'string' ? routeTitle : (pathname === editPath || comparisonEditing) ? language === 'id' ? 'Edit profil' : 'Edit profile' : accountTitle;
 
         useEffect(() => {
+            document.getElementById('workspace-boot')?.remove();
             if (!preferencesPilot && !profilePilot) document.title = brand ? title + ' · ' + brand : title;
             if (pathname !== previousPath.current) {
                 const content = document.getElementById('workspace-content');

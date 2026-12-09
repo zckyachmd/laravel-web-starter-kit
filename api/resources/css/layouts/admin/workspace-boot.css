@@ -1,0 +1,24 @@
+.workspace-boot {
+    display: grid;
+    align-content: safe center;
+    justify-items: center;
+    min-block-size: 100svh;
+    padding: var(--space-section) var(--space-page-inline);
+    /* Let a normal entry render before showing neutral recovery instructions. */
+    animation: workspace-boot-ready 0s var(--motion-slow) both;
+}
+
+#workspace-app:not(:empty) + .workspace-boot { display: none; }
+
+.ds-state.workspace-boot__panel {
+    inline-size: 100%;
+    max-inline-size: 26rem;
+    padding: var(--space-panel);
+    border-color: light-dark(var(--border), transparent);
+    background: var(--elevated);
+}
+
+@keyframes workspace-boot-ready {
+    from { visibility: hidden; }
+    to { visibility: visible; }
+}
