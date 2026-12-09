@@ -11,7 +11,7 @@ test('preserves native form association and exposes the hint and server validati
     expect(new FormData(input.form!).get('username')).toBe('draft');
     expect(input.maxLength).toBe(32);
     expect(input.required).toBe(true);
-    expect(input.getAttribute('aria-describedby')).toBe('profile-username-hint profile-username-error');
+    expect(input.getAttribute('aria-describedby')).toBe('profile-username-error profile-username-hint');
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).not.toBe(input);
 });

@@ -45,6 +45,7 @@ export function PasskeySetupPage({ language, optionsUrl, storeUrl, originAllowed
     const attempt = useRef<AbortController | null>(null);
     const [pending, setPending] = useState(false);
     const [feedback, setFeedback] = useState<Feedback>();
+    const [nameError, setNameError] = useState<string>();
     const available = window.isSecureContext && originAllowed && optionsUrl && storeUrl;
     const supported = typeof window.PublicKeyCredential?.parseCreationOptionsFromJSON === 'function'
         && typeof window.PublicKeyCredential?.prototype?.toJSON === 'function'
@@ -69,14 +70,16 @@ export function PasskeySetupPage({ language, optionsUrl, storeUrl, originAllowed
         if (!(name instanceof HTMLInputElement)) return;
         const label = name.value.trim();
         if (!label) {
-            name.setCustomValidity(t.invalid);
-            name.reportValidity();
+            setNameError(t.invalid);
+            setFeedback(undefined);
+            name.focus();
             return;
         }
 
         const controller = new AbortController();
         attempt.current = controller;
         setPending(true);
+        setNameError(undefined);
         setFeedback('waiting');
         try {
             const headers = { Accept: 'application/json', ...securityWriteHeaders() };
@@ -96,6 +99,17 @@ export function PasskeySetupPage({ language, optionsUrl, storeUrl, originAllowed
                 ...options, method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
                 body: JSON.stringify({ name: label, credential: credential.toJSON() }),
             });
+            if (response.status === 422) {
+                const failure: { errors?: { name?: string[] } } = await response.json();
+                const message = failure.errors?.name?.[0];
+                if (message) {
+                    setNameError(message);
+                    setFeedback(undefined);
+                    name.focus();
+                    return;
+                }
+                throw new Error();
+            }
             if (handleStatus(response)) return;
             const result: { status?: string; id?: string } = await response.json();
             if (result.status !== 'passkey-registered' || typeof result.id !== 'string') throw new Error();
@@ -135,11 +149,21 @@ export function PasskeySetupPage({ language, optionsUrl, storeUrl, originAllowed
                     <div className="auth-field">
                         <label className="ui-label" htmlFor="react-passkey-name">{t.name}</label>
                         <Input id="react-passkey-name" name="name" required maxLength={100} autoComplete="off" readOnly={pending}
-                            placeholder={t.placeholder} onChange={(event) => event.currentTarget.setCustomValidity('')} />
+                            placeholder={t.placeholder} aria-invalid={nameError ? true : undefined}
+                            aria-describedby={nameError ? 'react-passkey-name-error' : undefined}
+                            onChange={() => setNameError(undefined)}
+                            onInvalid={(event) => {
+                                if (!event.currentTarget.validity.valueMissing) return;
+                                event.preventDefault();
+                                setNameError(t.invalid);
+                                setFeedback(undefined);
+                                event.currentTarget.focus();
+                            }} />
+                        {nameError && <p id="react-passkey-name-error" className="ui-text--sm text-danger" role="alert">{nameError}</p>}
                     </div>
                 </form>
-                {status === 'cancelled' ? <p className="ui-alert ui-alert--danger" role="alert">{t[status]}</p>
-                    : status && <p className="auth-factor-feedback" role="status">{t[status]}</p>}
+                {status === 'waiting' ? <p className="auth-factor-feedback" role="status">{t.waiting}</p>
+                    : status && <p className="ui-alert ui-alert--danger" role="alert">{t[status]}</p>}
                 <p className="ui-text ui-text--sm ui-text--muted">{t.fallback}</p>
             </div>
             <footer className="ds-overlay-footer">

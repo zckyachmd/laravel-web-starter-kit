@@ -72,6 +72,7 @@ function PasskeyRow({ passkey, language, timeZone, onRename }: {
 }) {
     const t = copy[language];
     const [error, setError] = useState('');
+    const [actionError, setActionError] = useState(false);
     const [pending, setPending] = useState(false);
     const labelId = 'passkey-label-' + passkey.id;
     const date = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short', timeZone });
@@ -81,6 +82,7 @@ function PasskeyRow({ passkey, language, timeZone, onRename }: {
         if (pending) return;
         const field = event.currentTarget.elements.namedItem('name') as HTMLInputElement;
         const name = field.value.trim();
+        setActionError(false);
         if (!name) { setError(t.renameError); field.focus(); return; }
         setPending(true);
         setError('');
@@ -90,8 +92,9 @@ function PasskeyRow({ passkey, language, timeZone, onRename }: {
             });
             if (response.status === 204) { onRename(passkey.id, name); toast.success(t.renamed); }
             else if ([401, 419, 423].includes(response.status)) window.location.reload();
-            else { setError(response.status === 422 ? failure?.errors?.name?.[0] ?? t.renameError : t.renameError); field.focus(); }
-        } catch { setError(t.renameError); }
+            else if (response.status === 422 && failure?.errors?.name?.[0]) { setError(failure.errors.name[0]); field.focus(); }
+            else setActionError(true);
+        } catch { setActionError(true); }
         finally { setPending(false); }
     }
 
@@ -112,9 +115,17 @@ function PasskeyRow({ passkey, language, timeZone, onRename }: {
                     <div className="auth-field">
                         <label htmlFor={labelId} className="ui-label">{t.name}</label>
                         <input id={labelId} name="name" className="ui-input" defaultValue={passkey.name} required maxLength={100}
-                            aria-invalid={!!error} aria-describedby={error ? labelId + '-error' : undefined} />
-                        {error && <p className="ui-text ui-text--sm text-danger" id={labelId + '-error'} role="alert">{error}</p>}
+                            aria-invalid={error ? true : undefined} aria-describedby={error ? labelId + '-error' : undefined}
+                            onChange={() => setError('')} onInvalid={(event) => {
+                                if (!event.currentTarget.validity.valueMissing) return;
+                                event.preventDefault();
+                                setActionError(false);
+                                setError(t.renameError);
+                                event.currentTarget.focus();
+                            }} />
+                        {error && <p className="ui-text--sm text-danger" id={labelId + '-error'} role="alert">{error}</p>}
                     </div>
+                    {actionError && <p className="ui-alert ui-alert--danger" role="alert">{t.renameError}</p>}
                     <div className="account-security-inline-actions">
                         <Button type="submit" className="ui-button--sm" disabled={pending}>{t.save}</Button>
                         <a className={buttonVariants('outline') + ' ui-button--sm'} aria-label={t.remove + ' ' + passkey.name}
