@@ -571,8 +571,8 @@ paths:
       description: >
         Available in hybrid and internal modes when the profile pilot and Fortify profile
         updates are enabled. Email is optional to keep existing name/username clients
-        compatible. A persisted non-canonical email requires an explicit email and
-        confirm_legacy_email=true; otherwise the request returns profile_conflict.
+        compatible. Omitted email and addresses equivalent after trimming and lowercasing
+        leave the stored email, verification and sessions unchanged.
         Requires the same-origin Fortify session and, when configured,
         a verified email. Send the session's CSRF proof using Laravel's web middleware
         protocol. Browser clients can copy the fresh XSRF-TOKEN cookie, URL-decoded, into
@@ -601,10 +601,11 @@ paths:
                   type: string
                   format: email
                   maxLength: 254
-                  description: Optional. Trimmed and lowercased before validation. A changed email follows Fortify verification and session revocation behavior.
+                  description: Optional. A different address is trimmed and lowercased before validation and follows Fortify verification and session revocation behavior.
                 confirm_legacy_email:
                   type: boolean
-                  description: Explicitly accepts normalization of a stored non-canonical email. Submit it only after user confirmation, with an explicit email. Case-only changes follow the same verification and session revocation behavior.
+                  deprecated: true
+                  description: Accepted for compatibility only. Does not change how email updates are handled.
                 current_password:
                   type: string
                   format: password
@@ -652,7 +653,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '409':
-          description: The stored email is non-canonical and was not explicitly confirmed
+          description: Legacy response from older deployments that required email format confirmation
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }

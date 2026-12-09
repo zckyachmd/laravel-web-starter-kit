@@ -19,7 +19,7 @@ const savedName = 'Legacy Profile Updated';
 
 async function signIn(browser, username) {
     const context = await browser.newContext({
-        viewport: mobile ? { width: 390, height: 1260 } : { width: 1440, height: 1160 },
+        viewport: mobile ? { width: 390, height: 1050 } : { width: 1440, height: 1160 },
         colorScheme: verifyEmail ? 'light' : 'dark',
         reducedMotion: 'reduce',
     });
@@ -55,28 +55,18 @@ async function verify() {
         }
 
         const { context, page } = await signIn(browser, 'legacy-profile');
+        const otherSession = await signIn(browser, 'legacy-profile');
         try {
             const react = page.locator('#workspace-app form.profile-editor');
             await react.waitFor();
             assert.equal(await react.locator('[name=email]').inputValue(), mixedEmail);
             const readProfile = async () => (await (await context.request.get(origin + api)).json()).data;
             const original = await readProfile();
-            const consent = react.getByRole('checkbox');
-            await consent.waitFor();
-            assert.equal(await consent.isChecked(), false);
+            assert.equal(await react.getByRole('checkbox').count(), 0);
             const email = react.locator('[name=email]');
             const currentPassword = react.locator('[name=current_password]');
             const name = react.locator('[name=name]');
             const save = react.locator('button[type=submit]');
-            const csrfCookie = (await context.cookies(origin)).find(({ name }) => name === 'XSRF-TOKEN');
-            assert.ok(csrfCookie);
-            const rejected = await context.request.patch(origin + api, {
-                headers: { 'X-XSRF-TOKEN': decodeURIComponent(csrfCookie.value) },
-                data: { name: savedName, username: original.username, email: mixedEmail, current_password: password },
-            });
-            assert.equal(rejected.status(), 409);
-            assert.deepEqual(await rejected.json(), { code: 'profile_conflict' });
-            assert.deepEqual(await readProfile(), original);
 
             const capture = async (state) => {
                 if (!evidence) return;
@@ -89,13 +79,7 @@ async function verify() {
                 const name = (mobile ? 'mobile-' : '') + (verifyEmail ? 'en-light-' : 'id-dark-') + state + '.png';
                 await page.screenshot({ path: join(evidence, name), animations: 'disabled' });
             };
-            await capture('unchecked');
-            await consent.check();
-            await email.fill('different@example.test');
-            assert.equal(await consent.isChecked(), false);
-            await email.fill(mixedEmail);
-            await consent.check();
-            await capture('checked');
+            await capture('original');
 
             await name.fill(savedName);
             await currentPassword.fill('wrong-fixture');
@@ -107,11 +91,46 @@ async function verify() {
             assert.deepEqual(await readProfile(), original);
             await capture('password-error');
 
+            const submit = async () => {
+                await currentPassword.fill(password);
+                const saved = page.waitForResponse(response => response.url() === origin + api && response.request().method() === 'PATCH');
+                await save.press('Enter');
+                const response = await saved;
+                assert.equal(response.status(), 200);
+                return response;
+            };
+
+            // Case-only edits do not become an email update.
+            await email.fill(mixedEmail.toLowerCase());
+            const unchanged = await submit();
+            const unchangedBody = unchanged.request().postDataJSON();
+            assert.equal(Object.hasOwn(unchangedBody, 'email'), false);
+            assert.deepEqual((await unchanged.json()).data, {
+                name: savedName, username: original.username, email: mixedEmail,
+            });
+            await page.waitForURL(origin + profile);
+            assert.equal((await readProfile()).email, mixedEmail);
+            assert.equal((await otherSession.context.request.get(origin + api)).status(), 200);
+
+            await page.goto(origin + edit);
+            await react.waitFor();
+            const changedEmail = 'new-contact@example.test';
+            await email.evaluate(element => { element.value = 'silently-replaced@example.test'; });
             await currentPassword.fill(password);
-            const success = page.waitForResponse(response => response.url() === origin + api && response.request().method() === 'PATCH');
+            const unnoticed = [];
+            const observeWrite = request => { if (request.method() === 'PATCH') unnoticed.push(request.url()); };
+            page.on('request', observeWrite);
             await save.press('Enter');
-            const response = await success;
-            assert.equal(response.status(), 200);
+            await react.locator('[name=email][aria-invalid=true]').waitFor();
+            assert.deepEqual(unnoticed, []);
+            page.off('request', observeWrite);
+            assert.equal((await readProfile()).email, mixedEmail);
+            await email.fill(changedEmail);
+            await currentPassword.clear();
+            await react.locator('[name=email][aria-invalid=true]').waitFor({ state: 'detached' });
+            await capture('changed-email');
+            const changed = await submit();
+            assert.equal(changed.request().postDataJSON().email, changedEmail);
             if (verifyEmail) {
                 await page.waitForURL(origin + '/email/verify');
                 await page.locator('#auth-title').waitFor();
@@ -119,17 +138,16 @@ async function verify() {
             } else {
                 await page.waitForURL(origin + profile);
                 await page.locator('#workspace-app').getByRole('heading', { name: savedName, exact: true }).waitFor();
-                assert.equal((await readProfile()).email, mixedEmail.toLowerCase());
+                assert.equal((await readProfile()).email, changedEmail);
             }
+            assert.equal((await otherSession.context.request.get(origin + api)).status(), 401);
         } finally {
+            await otherSession.context.close();
             await context.close();
         }
 
         const old = await signIn(browser, 'legacy-native');
         try {
-            const fallback = old.page.locator('form.profile-editor a[href="' + legacy + '"]');
-            await fallback.waitFor();
-            assert.equal(await fallback.getAttribute('href'), legacy);
             const noScript = await browser.newContext({ javaScriptEnabled: false, storageState: await old.context.storageState() });
             try {
                 const page = await noScript.newPage();
@@ -146,11 +164,10 @@ async function verify() {
                     && response.request().method() === 'POST' && response.request().isNavigationRequest());
                 await native.locator('button[type=submit]').press('Enter');
                 assert.ok([302, 303].includes((await saved).status()));
-                await page.waitForURL(origin + (verifyEmail ? '/email/verify' : profile));
-                if (!verifyEmail) {
-                    const account = await (await noScript.request.get(origin + api)).json();
-                    assert.equal(account.data.name, 'Native Profile Updated');
-                }
+                await page.waitForURL(origin + profile);
+                const account = await (await noScript.request.get(origin + api)).json();
+                assert.equal(account.data.name, 'Native Profile Updated');
+                assert.equal(account.data.email, 'Native-Legacy@Example.test');
             } finally {
                 await noScript.close();
             }
@@ -167,7 +184,7 @@ async function verify() {
         } finally {
             await modern.context.close();
         }
-        console.log('PASS legacy profile: old 409/no mutation, explicit React consent/current password, native fallback, canonical account, guest & public guard.');
+        console.log('PASS legacy profile: unchanged mixed-case address, real change via current password, native fallback, canonical account, guest & public guard.');
     } finally {
         await browser.close();
     }

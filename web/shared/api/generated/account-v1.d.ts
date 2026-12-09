@@ -261,7 +261,7 @@ export interface paths {
         head?: never;
         /**
          * Update the signed-in account's name, username, and optionally email
-         * @description Available in hybrid and internal modes when the profile pilot and Fortify profile updates are enabled. Email is optional to keep existing name/username clients compatible. A persisted non-canonical email requires an explicit email and confirm_legacy_email=true; otherwise the request returns profile_conflict. Requires the same-origin Fortify session and, when configured, a verified email. Send the session's CSRF proof using Laravel's web middleware protocol. Browser clients can copy the fresh XSRF-TOKEN cookie, URL-decoded, into X-XSRF-TOKEN. The current password is required on every request. This operation shares the Fortify profile-update limit of six attempts per minute per account. Responses are private and not stored by caches.
+         * @description Available in hybrid and internal modes when the profile pilot and Fortify profile updates are enabled. Email is optional to keep existing name/username clients compatible. Omitted email and addresses equivalent after trimming and lowercasing leave the stored email, verification and sessions unchanged. Requires the same-origin Fortify session and, when configured, a verified email. Send the session's CSRF proof using Laravel's web middleware protocol. Browser clients can copy the fresh XSRF-TOKEN cookie, URL-decoded, into X-XSRF-TOKEN. The current password is required on every request. This operation shares the Fortify profile-update limit of six attempts per minute per account. Responses are private and not stored by caches.
          */
         patch: operations["updateOwnProfile"];
         trace?: never;
@@ -1568,10 +1568,13 @@ export interface operations {
                     username: string;
                     /**
                      * Format: email
-                     * @description Optional. Trimmed and lowercased before validation. A changed email follows Fortify verification and session revocation behavior.
+                     * @description Optional. A different address is trimmed and lowercased before validation and follows Fortify verification and session revocation behavior.
                      */
                     email?: string;
-                    /** @description Explicitly accepts normalization of a stored non-canonical email. Submit it only after user confirmation, with an explicit email. Case-only changes follow the same verification and session revocation behavior. */
+                    /**
+                     * @deprecated
+                     * @description Accepted for compatibility only. Does not change how email updates are handled.
+                     */
                     confirm_legacy_email?: boolean;
                     /**
                      * Format: password
@@ -1636,7 +1639,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description The stored email is non-canonical and was not explicitly confirmed */
+            /** @description Legacy response from older deployments that required email format confirmation */
             409: {
                 headers: {
                     [name: string]: unknown;

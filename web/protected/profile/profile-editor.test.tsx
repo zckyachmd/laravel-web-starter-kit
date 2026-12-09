@@ -22,7 +22,7 @@ test('submits only the editable fields and current password with same-origin CSR
         expect(request.redirect).toBe('error');
         expect(request.headers.get('X-XSRF-TOKEN')).toBe('fixture=');
         expect(await request.json()).toEqual({
-            name: 'Éka Wijanarko', username: ' EKA.42 ', email: 'eka@example.test', current_password: ' current password ',
+            name: 'Éka Wijanarko', username: ' EKA.42 ', current_password: ' current password ',
         });
 
         return Response.json({ data: { name: 'Éka Wijanarko', username: 'eka.42', email: 'eka@example.test' } });
@@ -125,38 +125,44 @@ test('does not send the password when there is no CSRF cookie', async () => {
     expect(onSaved).not.toHaveBeenCalled();
 });
 
-test('requires explicit consent for a legacy email and clears consent when the email is edited', async () => {
+test.each([
+    ['Legacy@Example.test', undefined],
+    ['legacy@example.test', undefined],
+    ['new@example.test', 'new@example.test'],
+])('saves a legacy profile using only a changed address (%s)', async (typed, submitted) => {
     const fetch = vi.fn(async (request: Request) => {
-        expect(await request.json()).toMatchObject({
-            email: 'Legacy@Example.test', current_password: 'fixture password', confirm_legacy_email: true,
+        expect(await request.json()).toEqual({
+            name: 'Legacy Profile', username: 'legacy', current_password: 'fixture password',
+            ...(submitted ? { email: submitted } : {}),
         });
-        return Response.json({ data: { name: 'Legacy Profile', username: 'legacy', email: 'legacy@example.test' } });
+        return Response.json({ data: { name: 'Legacy Profile', username: 'legacy', email: submitted ?? 'Legacy@Example.test' } });
     });
     vi.stubGlobal('fetch', fetch);
     render(<ProfileEditor profile={{ name: 'Legacy Profile', username: 'legacy', email: 'Legacy@Example.test', email_verification: 'verified' }}
         language="en" onCancel={vi.fn()} onSaved={vi.fn()} />);
 
-    const consent = screen.getByRole('checkbox', { name: 'I agree to save this email' }) as HTMLInputElement;
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    const email = screen.getByLabelText('Email address') as HTMLInputElement;
     const password = screen.getByLabelText('Current password') as HTMLInputElement;
-    expect(consent.checked).toBe(false);
-    expect(consent.required).toBe(true);
-    expect(screen.getByText(/verify this address again/)).toBeTruthy();
+    fireEvent.input(email, { target: { value: typed } });
     fireEvent.input(password, { target: { value: 'fixture password' } });
-    fireEvent.submit(password.form!);
-    expect(fetch).not.toHaveBeenCalled();
-
-    const email = screen.getByLabelText('Email address');
-    fireEvent.click(consent);
-    fireEvent.change(email, { target: { value: 'new@example.test' } });
-    expect(consent.checked).toBe(false);
-    fireEvent.click(consent);
-    (email as HTMLInputElement).value = 'Legacy@Example.test';
-    fireEvent.submit(password.form!);
-    expect(fetch).not.toHaveBeenCalled();
-    expect(consent.checked).toBe(false);
-
-    fireEvent.click(consent);
     fireEvent.submit(password.form!);
     expect(await screen.findByText('Profile updated.')).toBeTruthy();
     expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+test('never submits an email value that silently changed in the DOM', () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    render(<ProfileEditor profile={{ name: 'Legacy Profile', username: 'legacy', email: 'Legacy@Example.test', email_verification: 'verified' }}
+        language="en" onCancel={vi.fn()} onSaved={vi.fn()} />);
+
+    const email = screen.getByLabelText('Email address') as HTMLInputElement;
+    const password = screen.getByLabelText('Current password') as HTMLInputElement;
+    email.value = 'silently-replaced@example.test';
+    fireEvent.input(password, { target: { value: 'fixture password' } });
+    fireEvent.submit(password.form!);
+    expect(screen.getByText(/edit it directly/)).toBeTruthy();
+    expect(document.activeElement).toBe(email);
+    expect(fetch).not.toHaveBeenCalled();
 });
