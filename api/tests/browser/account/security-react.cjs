@@ -61,13 +61,34 @@ async function verify() {
             await form.locator('[name="password"]').fill(next);
             await form.locator('[name="password_confirmation"]').fill(next);
         }
+        const neutralBorder = await current.evaluate((field) => getComputedStyle(field.closest('.ui-password-input')).borderBottomColor);
         await fill('wrong-password-browser-fixture');
-        await save.click();
-        await workspace.getByRole('alert').getByText('Periksa isian berikut.').waitFor();
+        const [rejected] = await Promise.all([
+            page.waitForResponse((response) => response.url() === origin + '/user/password' && response.request().method() === 'PUT'),
+            save.click(),
+        ]);
+        assert.equal(rejected.status(), 422);
+        const error = form.locator('#security-current_password-error');
+        await error.waitFor();
+        assert.ok((await error.innerText()).trim(), 'the invalid field must display its validation message');
         assert.equal(await current.getAttribute('aria-invalid'), 'true');
+        const errorId = await error.getAttribute('id');
+        assert.ok((await current.getAttribute('aria-describedby'))?.split(/\s+/).includes(errorId));
+        assert.equal(await current.evaluate((field) => field === document.activeElement), true);
+        await page.waitForFunction(({ errorId, neutralBorder }) => {
+            const message = document.getElementById(errorId);
+            const control = message?.previousElementSibling;
+            if (!control?.matches('.ui-password-input') || !message.classList.contains('text-danger')) return false;
+            const border = getComputedStyle(control).borderBottomColor;
+            return message.getBoundingClientRect().top >= control.getBoundingClientRect().bottom
+                && border !== neutralBorder && getComputedStyle(message).color === border;
+        }, { errorId, neutralBorder });
+        assert.equal(await workspace.getByRole('alert').count(), 0, 'field errors do not duplicate into a page alert');
         await fill(password);
         await save.click();
         await page.getByText('Kata sandi berhasil diganti.', { exact: true }).waitFor();
+        assert.equal(await error.count(), 0);
+        assert.notEqual(await current.getAttribute('aria-invalid'), 'true');
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
         console.log('React Security: Fortify confirmation, revocation, retained session, validation, password change and 320px reflow passed.');
     } finally {
