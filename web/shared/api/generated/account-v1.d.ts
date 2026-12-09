@@ -227,12 +227,12 @@ export interface paths {
         };
         /**
          * Read the signed-in account's preferences
-         * @description Available in hybrid and internal modes with the preferences pilot enabled. Uses the same-origin session and requires email verification when configured. Null stored values inherit the corresponding default; system is an explicit appearance choice. Browser-local settings are excluded. Responses are private and not stored by caches.
+         * @description Available in hybrid and internal modes when APP_REACT_WORKSPACE or APP_PREFERENCES_PILOT is enabled. Uses the same-origin session and requires email verification when configured. Null stored values inherit the corresponding default; system is an explicit appearance choice. Browser-local settings are excluded. Responses are private and not stored by caches.
          */
         get: operations["getOwnPreferences"];
         /**
          * Replace the signed-in account's preferences
-         * @description Available in hybrid and internal modes with the preferences pilot enabled. Uses the same-origin session, email verification when configured, and Laravel's session-bound CSRF proof. Send the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN. All fields are required; null inherits the application default, while system is an explicit appearance choice. All null values reset preferences. Shares the auth-write throttle. Responses are private and not stored by caches.
+         * @description Available in hybrid and internal modes when APP_REACT_WORKSPACE or APP_PREFERENCES_PILOT is enabled. Uses the same-origin session, email verification when configured, and Laravel's session-bound CSRF proof. Send the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN. All fields are required; null inherits the application default, while system is an explicit appearance choice. All null values reset preferences. Shares the auth-write throttle. Responses are private and not stored by caches.
          */
         put: operations["replaceOwnPreferences"];
         post?: never;
@@ -1348,7 +1348,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Preferences pilot is unavailable */
+            /** @description Preferences API is unavailable */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1415,7 +1415,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Preferences pilot is unavailable */
+            /** @description Preferences API is unavailable */
             404: {
                 headers: {
                     [name: string]: unknown;
