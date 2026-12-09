@@ -17,6 +17,7 @@ export default defineConfig({
                 'resources/js/pages/auth/confirm-password.js',
                 'resources/js/pages/auth/password-recovery.js',
                 'resources/js/pages/auth/entry.js',
+                'resources/js/pages/errors/not-found.js',
                 'resources/css/layouts/admin.css',
                 'resources/css/layouts/public.css',
                 'resources/css/layouts/auth.css',
