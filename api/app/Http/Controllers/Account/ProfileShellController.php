@@ -62,7 +62,7 @@ class ProfileShellController
                 'value' => $request->attributes->get('account.theme', 'system'),
                 'url' => route('account.preferences.appearance.update', absolute: false),
             ],
-            'timezone' => $account->preferences?->timezone ?? AccountPreferences::defaultTimezone(),
+            'timezone' => $account->preferences->timezone ?? AccountPreferences::defaultTimezone(),
             'csrf_token' => csrf_token(),
         ]])->header('Cache-Control', 'no-store, private');
     }
