@@ -10,6 +10,15 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
     const button = wizard?.querySelector('[data-passkey-submit]') ?? form.querySelector('button[type="submit"]');
     const feedback = form.querySelector('[role="status"]');
     const loginError = form.querySelector('[data-passkey-login-error]');
+    const loginIdle = button?.querySelector('[data-passkey-login-idle]');
+    const loginPending = button?.querySelector('[data-passkey-login-pending]');
+    const showLoginProgress = (active) => {
+        if (!loginIdle || !loginPending) return;
+        loginIdle.hidden = active;
+        loginPending.hidden = !active;
+        if (active) button.setAttribute('aria-busy', 'true');
+        else button.removeAttribute('aria-busy');
+    };
     const showFailure = (message) => {
         if (!loginError) {
             feedback.textContent = message;
@@ -49,6 +58,7 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
             loginError.hidden = true;
             loginError.textContent = '';
         }
+        showLoginProgress(true);
         feedback.textContent = form.dataset.waiting;
 
         try {
@@ -100,6 +110,7 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
                 : error?.name === 'SecurityError' ? form.dataset.unavailable : form.dataset.error);
         } finally {
             pending = false;
+            showLoginProgress(false);
             button.removeAttribute('aria-disabled');
         }
     });

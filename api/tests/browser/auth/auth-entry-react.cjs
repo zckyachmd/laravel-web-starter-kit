@@ -58,14 +58,26 @@ async function verify() {
             await shot('05-passkey-sign-in');
 
             await page.evaluate(() => {
-                navigator.credentials.get = () => Promise.reject(new DOMException('Synthetic cancel', 'NotAllowedError'));
+                navigator.credentials.get = () => new Promise((_, reject) => {
+                    window.cancelPasskeyFixture = () => reject(new DOMException('Synthetic cancel', 'NotAllowedError'));
+                });
             });
             await passkeyButton.click();
+            const progress = passkeyButton.locator('[data-passkey-login-pending]');
+            await progress.waitFor();
+            assert.equal(await passkeyButton.getAttribute('aria-busy'), 'true');
+            assert.equal(await passkeyButton.getAttribute('aria-disabled'), 'true');
+            await page.waitForFunction(() => typeof window.cancelPasskeyFixture === 'function');
+            await shot('07-passkey-waiting');
+            await page.evaluate(() => window.cancelPasskeyFixture());
             const passkeyError = passkeyForm.getByRole('alert');
             await passkeyError.waitFor();
             const cancellation = lang === 'id' ? 'Permintaan passkey ditutup atau kedaluwarsa. Kamu bisa coba lagi.'
                 : 'The passkey prompt was closed or timed out. You can try again.';
             assert.equal(await passkeyError.innerText(), cancellation);
+            assert.equal(await progress.isVisible(), false);
+            assert.equal(await passkeyButton.getAttribute('aria-busy'), null);
+            assert.ok((await passkeyError.boundingBox()).y < (await passkeyButton.boundingBox()).y);
             await passkeyButton.evaluate((button) => {
                 if (button.getAttribute('aria-disabled') === 'true') throw new Error('Retry remains disabled.');
             });
