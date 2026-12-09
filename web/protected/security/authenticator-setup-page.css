@@ -1,0 +1,34 @@
+.authenticator-setup:modal { overscroll-behavior: contain; }
+.authenticator-setup::backdrop { overscroll-behavior: contain; }
+.authenticator-setup[data-setup-hidden] { visibility: hidden; }
+
+.authenticator-setup .account-authenticator-scan { margin: 0; }
+.authenticator-setup .auth-factor-qr img { display: block; inline-size: 100%; block-size: auto; }
+.authenticator-setup .account-authenticator-app { grid-template-columns: minmax(0, 1fr) auto; }
+.authenticator-setup-back { justify-self: center; }
+
+.authenticator-setup-codes,
+.authenticator-setup-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-action);
+}
+
+.authenticator-setup-codes {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22ch), 1fr));
+    margin: 0;
+    padding: var(--space-group);
+    list-style: none;
+}
+
+.authenticator-setup-actions .ui-button { white-space: normal; }
+
+.authenticator-setup .auth-otp__slots span { border-color: var(--control-boundary); }
+
+@media (width < 40rem) {
+    .authenticator-setup .ds-overlay-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-field);
+    }
+}

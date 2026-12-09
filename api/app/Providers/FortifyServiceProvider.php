@@ -148,11 +148,17 @@ class FortifyServiceProvider extends ServiceProvider
             ];
         });
         RateLimiter::for('auth-write', function (Request $request): Limit {
-            $action = $request->routeIs('api.v1.account.profile.update')
-                ? 'user-profile-information.update'
-                : $request->route()?->getName();
+            $action = match ($request->route()?->getName()) {
+                'api.v1.account.profile.update' => 'user-profile-information.update',
+                'api.v1.account.security.authenticator.verify' => 'account.security.totp.verify',
+                'api.v1.account.security.authenticator.activate' => 'account.security.totp.activate',
+                'api.v1.account.security.authenticator.cancel' => 'account.security.totp.cancel',
+                default => $request->route()?->getName(),
+            };
 
-            return Limit::perMinute(6)->by($action.'|'.($request->user()?->getAuthIdentifier() ?? $request->ip()));
+            $attempts = $action === 'api.v1.account.security.authenticator.state' ? 20 : 6;
+
+            return Limit::perMinute($attempts)->by($action.'|'.($request->user()?->getAuthIdentifier() ?? $request->ip()));
         });
 
         $authView = static fn (string $screen): \Closure => static fn (Request $request): View => app(AuthScreenController::class)($request, $screen);

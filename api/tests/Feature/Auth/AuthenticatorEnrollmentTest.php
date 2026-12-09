@@ -46,7 +46,8 @@ class AuthenticatorEnrollmentTest extends TestCase
         $this->get($setup)->assertOk()->assertSee($secret)->assertSee('data-recovery-copy', false)
             ->assertSee('data-authenticator-stage="app"', false);
         $this->get($setup.'?step=code')->assertOk()->assertDontSee($secret);
-        $this->get($setup.'?step=recovery')->assertOk()->assertDontSee('data-recovery-download-started', false);
+        $this->get($setup.'?step=recovery')->assertOk()->assertSee('data-authenticator-stage="app"', false)
+            ->assertDontSee('data-recovery-download-started', false);
         $this->postJson(route('two-factor.enable'))->assertStatus(409);
         $this->postJson(route('two-factor.confirm'), ['code' => $otp])->assertStatus(409);
         $this->postJson($activate, ['setup' => $pending->nonce, 'stored' => '1'])->assertStatus(409);
