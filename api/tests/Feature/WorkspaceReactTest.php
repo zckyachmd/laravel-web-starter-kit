@@ -12,9 +12,14 @@ class WorkspaceReactTest extends TestCase
     public function test_canonical_account_routes_use_the_workspace_host(string $mode, bool $react): void
     {
         $this->bootWorkspace($mode, $react);
-        $paths = ['/account/profile', '/account/profile/edit', '/account/profile/photo/edit', '/account/preferences'];
+        $paths = [
+            '/account/profile' => ['data-account-profile-actions', 'workspace-reviewer@example.test'],
+            '/account/profile/edit' => ['data-account-profile-edit', 'name="current_password"'],
+            '/account/profile/photo/edit' => ['id="account-avatar-form"', 'enctype="multipart/form-data"', 'name="photo"'],
+            '/account/preferences' => ['data-account-preferences-form', 'name="locale"', 'name="timezone"'],
+        ];
 
-        foreach ($paths as $path) {
+        foreach (array_keys($paths) as $path) {
             $response = $this->get($path);
             if ($mode === 'public') {
                 $response->assertNotFound();
@@ -30,19 +35,22 @@ class WorkspaceReactTest extends TestCase
         }
 
         $this->actingAs(User::factory()->make(['email' => 'workspace-reviewer@example.test']));
-        foreach ($paths as $path) {
+        foreach ($paths as $path => $nativeMarkers) {
             $response = $this->get($path)->assertOk();
             $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
 
             if ($react) {
                 $response->assertSee('id="workspace-app"', false)->assertDontSee('workspace-reviewer@example.test');
             } else {
-                $response->assertDontSee('id="workspace-app"', false);
+                $response->assertDontSee('id="workspace-app"', false)->assertSee($nativeMarkers, false);
             }
         }
 
         if ($react) {
             $this->getJson('/api/v1/account/profile-shell')->assertOk()->assertJsonPath('data.timezone', 'UTC');
+        } else {
+            $this->getJson('/api/v1/account/profile-shell')->assertNotFound();
+            $this->getJson('/api/v1/account/preferences')->assertNotFound();
         }
     }
 
@@ -80,7 +88,8 @@ class WorkspaceReactTest extends TestCase
             'hybrid' => ['hybrid', true],
             'internal' => ['internal', true],
             'public' => ['public', true],
-            'rollback' => ['hybrid', false],
+            'hybrid rollback' => ['hybrid', false],
+            'internal rollback' => ['internal', false],
         ];
     }
 
@@ -91,6 +100,8 @@ class WorkspaceReactTest extends TestCase
             ...$_ENV,
             'APP_MODE' => $mode,
             'APP_REACT_WORKSPACE' => $react ? 'true' : 'false',
+            'APP_PROFILE_PILOT' => 'false',
+            'APP_PREFERENCES_PILOT' => 'false',
             'AUTH_EMAIL_VERIFICATION' => $verification ? 'true' : 'false',
             'AUTH_PROFILE_UPDATE' => $updates ? 'true' : 'false',
         ];
