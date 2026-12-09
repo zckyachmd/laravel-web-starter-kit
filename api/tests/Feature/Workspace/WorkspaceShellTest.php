@@ -29,7 +29,9 @@ class WorkspaceShellTest extends TestCase
             ->assertSee('Jamie Reader')
             ->assertSee('data-app-shell', false)
             ->assertSee(route('dashboard.help'))
-            ->assertSee('No workspace data yet')
+            ->assertSee('No activity to display')
+            ->assertSee('Open workspace guide')
+            ->assertDontSee(route('admin.users.index'))
             ->assertDontSee('/__dev/')
             ->assertDontSee('Alya Maulana')
             ->assertDontSee('workspace-preview-security', false)
@@ -107,7 +109,8 @@ class WorkspaceShellTest extends TestCase
             ->assertSee(route('dev.workspace.help'))
             ->assertSee('id="workspace-command"', false)
             ->assertSee('id="workspace-recent"', false)
-            ->assertSee('View chart data');
+            ->assertSee('View chart data')
+            ->assertDontSee('Open workspace guide');
 
         $this->get(route('dev.workspace.help'))->assertOk()->assertSee('Find your way around');
     }

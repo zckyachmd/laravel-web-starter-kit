@@ -23,12 +23,21 @@ async function verify() {
         await login.getByRole('button', { name: 'Masuk', exact: true }).click();
         await page.waitForURL(dashboard);
         await page.getByRole('heading', { level: 1, name: 'Dashboard' }).waitFor();
-        await page.getByRole('heading', { level: 2, name: 'Belum ada data ruang kerja' }).waitFor();
+        await page.getByRole('heading', { level: 2, name: 'Belum ada aktivitas untuk ditampilkan' }).waitFor();
         assert.equal(await page.locator('#workspace-app').count(), 1);
         assert.equal(await page.locator('main h1').count(), 1);
         await page.waitForFunction(() => Boolean(document.querySelector('a[aria-current="page"][href="/dashboard"]')));
 
         await page.evaluate(() => { window.dashboardDocument = true; });
+        const emptyAction = page.locator('main [data-state="empty"]').getByRole('link', { name: 'Buka panduan ruang kerja' });
+        assert.equal(await emptyAction.getAttribute('href'), '/dashboard/help');
+        await emptyAction.press('Enter');
+        await page.waitForURL(help);
+        await page.getByRole('heading', { level: 2, name: 'Cara menggunakan ruang kerja' }).waitFor();
+        assert.equal(await page.evaluate(() => window.dashboardDocument), true);
+        await page.goBack();
+        await page.waitForURL(dashboard);
+        await emptyAction.waitFor();
         await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');
         const search = page.locator('#workspace-command input');
         await search.waitFor();

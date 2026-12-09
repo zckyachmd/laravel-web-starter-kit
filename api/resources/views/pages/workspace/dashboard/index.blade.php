@@ -31,6 +31,9 @@
         <x-composite.state :title="__('workspace.no_data_heading')">
             <x-slot:icon><x-ui.icon name="monitor" /></x-slot:icon>
             <x-ui.text tone="muted">{{ __('workspace.no_data_description') }}</x-ui.text>
+            <x-ui.button :href="route('dashboard.help')" variant="outline" size="lg" leading-icon="book" class="justify-self-start">
+                {{ __('workspace.dashboard_empty_help') }}
+            </x-ui.button>
         </x-composite.state>
     @endif
 </x-pages::workspace.components.admin-shell>

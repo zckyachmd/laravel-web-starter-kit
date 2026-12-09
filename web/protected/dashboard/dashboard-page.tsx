@@ -1,22 +1,28 @@
+import { WorkspaceLink } from '../layout/workspace-link';
+import { buttonVariants } from '../../shared/ui/button';
+
 type DashboardCopy = {
     heading: string;
     description: string;
     emptyHeading: string;
     emptyDescription: string;
+    emptyHelp: string;
 };
 
 const pageCopy = {
     en: {
         heading: 'Dashboard',
         description: 'An overview of workspace activity and access.',
-        emptyHeading: 'No workspace data yet',
-        emptyDescription: 'Workspace activity will appear here when data is available.',
+        emptyHeading: 'No activity to display',
+        emptyDescription: 'The workspace guide covers navigation and keyboard shortcuts.',
+        emptyHelp: 'Open workspace guide',
     },
     id: {
         heading: 'Dashboard',
         description: 'Ringkasan aktivitas dan akses workspace.',
-        emptyHeading: 'Belum ada data ruang kerja',
-        emptyDescription: 'Aktivitas ruang kerja akan tampil di sini saat datanya tersedia.',
+        emptyHeading: 'Belum ada aktivitas untuk ditampilkan',
+        emptyDescription: 'Panduan menjelaskan menu dan pintasan keyboard yang tersedia.',
+        emptyHelp: 'Buka panduan ruang kerja',
     },
 } satisfies Record<'en' | 'id', DashboardCopy>;
 
@@ -41,6 +47,12 @@ export function DashboardPage({ locale }: { locale: keyof typeof pageCopy }) {
                 <div className="ds-state__copy">
                     <h2 className="ui-heading ui-heading--subsection">{copy.emptyHeading}</h2>
                     <p className="ui-text ui-text--base ui-text--muted">{copy.emptyDescription}</p>
+                    <WorkspaceLink className={buttonVariants('outline', 'ui-button--lg justify-self-start')} href="/dashboard/help">
+                        <svg className="ui-icon ui-icon--md ui-button__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14" />
+                        </svg>
+                        {copy.emptyHelp}
+                    </WorkspaceLink>
                 </div>
             </div>
         </>
