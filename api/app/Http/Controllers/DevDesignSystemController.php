@@ -146,7 +146,12 @@ class DevDesignSystemController
         $dateDefaults = ['example_date' => '2026-11-04', 'example_date_time' => '2026-11-04T09:30', 'example_time' => '09:30', 'example_date_time_zone' => 'Asia/Jakarta'];
         $dateValues = $dateSpecimen ? array_replace(array_fill_keys(array_keys($dateDefaults), null), array_intersect_key($validated, $dateDefaults)) : $dateDefaults;
 
+        $dashboardRange = ['from' => '2026-12-02', 'to' => '2026-12-04'];
+        $dashboardCount = count(array_filter($this->rows(workspace: true), static fn (array $row): bool => $row['updated'] >= $dashboardRange['from'] && $row['updated'] <= $dashboardRange['to']));
+
         return view('pages.design-system.index', [
+            'dashboardRange' => $dashboardRange,
+            'dashboardCount' => $dashboardCount,
             'timezones' => self::TIMEZONES,
             'dateSpecimen' => $dateSpecimen,
             'toastPreview' => ($validated['toast_preview'] ?? null) === '1' ? 'bottom-end' : ($validated['toast_preview'] ?? null),

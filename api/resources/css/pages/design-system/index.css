@@ -169,3 +169,15 @@ html[data-design-preview] {
 @media (width < 23rem) {
     [data-listing-preview] .ds-table-toolbar__filters { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Catalog-only composition; the state, cards and controls keep their shared styles. */
+.ds-dashboard-overview__columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-group);
+}
+.ds-dashboard-overview__columns > .ds-card { align-content: start; }
+
+@media (min-width: 48rem) {
+    .ds-dashboard-overview__columns { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+}

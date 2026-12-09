@@ -1,5 +1,6 @@
 @php
     $sectionLinks = [
+        'dashboard-overview' => __('design-system.dashboard_overview.title'),
         'listing-preview' => __('design-system.catalog.nav_workspace'),
         'primitives-heading' => __('design-system.catalog.controls'),
         'date-input-heading' => __('design-system.catalog.nav_datetime'),
