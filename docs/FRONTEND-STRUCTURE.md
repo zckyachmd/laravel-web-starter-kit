@@ -2,9 +2,9 @@
 
 Laravel source paths in this document are relative to `api/`; React source paths are relative to the repository root under `web/`.
 
-## React pilot ownership
+## React ownership
 
-Blade rules below remain active. See the [M03-04 ADR](M03-04.md) for the proposed React tree and deployment boundaries. For the pilot, root files compose the app, `web/public/<module>/` is reserved for public React pages, and `web/protected/<module>/` contains signed-in product modules. Do not create empty area folders. Keep feature files and tests together; prefer `area/module/file` over type-heavy or deeply nested trees. `shared/` contains only real cross-module UI/contracts/transport and cannot depend on an area. Neither area may import the other. These names are not URL or permission checks.
+Blade rules below remain active. See the [M03-04 ADR](M03-04.md) for the React tree and deployment boundaries. Root files compose the app, `web/public/<module>/` is reserved for public React pages, and `web/protected/<module>/` contains signed-in product modules. Do not create empty area folders. Keep feature files and tests together; prefer `area/module/file` over type-heavy or deeply nested trees. `shared/` contains only real cross-module UI/contracts/transport and cannot depend on an area. Neither area may import the other. These names are not URL or permission checks.
 
 For React, first reuse the owned components in `web/shared/ui/`. If a suitable primitive is missing, prefer the shadcn/ui Base UI variant over a custom implementation when it preserves the design and removes code or interaction complexity. Keep native HTML for simple links and form controls when an adapter adds no value. Do not add a parallel primitive or migrate Blade just to adopt a component.
 
