@@ -53,24 +53,25 @@ class PublicSurfaceTest extends TestCase
             ->get('/missing-appearance-specimen')->assertNotFound()->assertSee('data-theme="system"', false);
     }
 
-    public function test_not_found_renders_without_blade_or_an_optional_frontend_bundle(): void
+    #[DataProvider('clientErrorStatuses')]
+    public function test_client_errors_render_without_blade_or_an_optional_frontend_bundle(int $status, string $message): void
     {
         config(['app.debug' => false, 'app.react_workspace' => true]);
         app()->setLocale('id');
         $resolver = app('view.engine.resolver');
         $resolver->forget('blade');
         $resolver->register('blade', static function (): never {
-            throw new \LogicException('The standalone 404 must not resolve the Blade engine.');
+            throw new \LogicException('Standalone 4xx documents must not resolve the Blade engine.');
         });
-        $this->app->instance(Vite::class, (new Vite)->useBuildDirectory('absent-404-fixture'));
+        $this->app->instance(Vite::class, (new Vite)->useBuildDirectory('absent-http-error-fixture'));
 
-        Route::post('/error-404-fixture', fn () => abort(404, 'private diagnostic', ['X-Error-Fixture' => 'kept']));
+        Route::post('/client-error-fixture', fn () => abort($status, 'private diagnostic', ['Retry-After' => '10']));
         $response = $this->withUnencryptedCookie('starter_kit_appearance', 'dark')
-            ->post('/error-404-fixture')
-            ->assertNotFound()->assertHeader('X-Error-Fixture', 'kept')
+            ->post('/client-error-fixture')
+            ->assertStatus($status)->assertHeader('Retry-After', '10')
             ->assertSee('lang="id" data-theme="dark"', false)
             ->assertSee('content="noindex, nofollow"', false)
-            ->assertSee('Halaman tidak ditemukan')
+            ->assertSee($message)
             ->assertSee('href="'.url('/').'"', false)
             ->assertDontSee('private diagnostic')
             ->assertDontSee('<script', false)
@@ -86,7 +87,7 @@ class PublicSurfaceTest extends TestCase
         config(['app.debug' => false, 'app.react_workspace' => true]);
         $this->mock(Vite::class, function ($vite): void {
             $vite->shouldReceive('isRunningHot')->once()->andReturn(false);
-            $vite->shouldReceive('asset')->once()->with('resources/js/pages/errors/not-found.js')
+            $vite->shouldReceive('asset')->once()->with('resources/js/pages/errors/http-error.js')
                 ->andThrow(new \TypeError('Invalid asset manifest fixture.'));
         });
 
@@ -94,19 +95,44 @@ class PublicSurfaceTest extends TestCase
             ->assertSee('id="error-title"', false)->assertDontSee('<script', false);
     }
 
-    public function test_not_found_emits_only_a_same_origin_optional_entry_with_visible_native_copy(): void
+    #[DataProvider('clientErrorStatuses')]
+    public function test_client_error_handoff_preserves_its_http_status_and_uses_a_same_origin_entry(int $status, string $message): void
     {
         config(['app.debug' => false, 'app.react_workspace' => true]);
         $this->mock(Vite::class, function ($vite): void {
             $vite->shouldReceive('isRunningHot')->once()->andReturn(false);
-            $vite->shouldReceive('asset')->once()->with('resources/js/pages/errors/not-found.js')
-                ->andReturn('https://assets.example.invalid/build/assets/not-found-fixture.js');
+            $vite->shouldReceive('asset')->once()->with('resources/js/pages/errors/http-error.js')
+                ->andReturn('https://assets.example.invalid/build/assets/http-error-fixture.js');
         });
 
-        $this->get('/missing-react-document')->assertNotFound()
-            ->assertSeeInOrder(['id="error-copy-native"', 'id="error-title"', 'id="error-404-data"', 'type="module" src="/build/assets/not-found-fixture.js"'], false)
+        app()->setLocale('id');
+        Route::get('/client-error-handoff', fn () => abort($status, 'private diagnostic', ['Retry-After' => '10']));
+        $this->get('/client-error-handoff')->assertStatus($status)->assertHeader('Retry-After', '10')
+            ->assertSee($message)->assertSee('"status":'.$status, false)
+            ->assertSeeInOrder(['id="error-copy-native"', 'id="error-title"', 'id="http-error-data"', 'type="module" src="/build/assets/http-error-fixture.js"'], false)
+            ->assertDontSee('private diagnostic')
             ->assertDontSee('assets.example.invalid')
             ->assertDontSee('workspace-react');
+    }
+
+    public function test_server_failures_never_resolve_the_frontend_build(): void
+    {
+        config(['app.debug' => false, 'app.react_workspace' => true]);
+        $this->mock(Vite::class, function ($vite): void {
+            $vite->shouldNotReceive('isRunningHot');
+            $vite->shouldNotReceive('asset');
+        });
+        foreach ([500, 502, 503] as $status) {
+            Route::get('/server-error-'.$status, fn () => abort($status, 'private diagnostic', ['Retry-After' => '10']));
+            $this->get('/server-error-'.$status)->assertStatus($status)->assertHeader('Retry-After', '10')
+                ->assertSee('HTTP '.$status)->assertDontSee('<script', false)->assertDontSee('private diagnostic');
+        }
+    }
+
+    /** @return list<array{int, string}> */
+    public static function clientErrorStatuses(): array
+    {
+        return array_values(array_filter(self::errorStatuses(), fn ($case) => $case[0] < 500));
     }
 
     #[DataProvider('errorStatuses')]
