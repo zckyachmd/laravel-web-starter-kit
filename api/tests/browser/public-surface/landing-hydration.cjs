@@ -56,6 +56,8 @@ async function verify() {
                 data: doc.querySelector('script#landing-hero-data')?.textContent ?? null,
             };
         }, html);
+        const builtHero = page.locator('.public-hero__body[data-landing-hero-build]');
+        assert.equal(await builtHero.count(), process.env.LANDING_EXPECT_HERO_BUILD === 'true' && origin !== rollback ? 1 : 0);
         assert.equal(server.lang, lang);
         assert.match(server.heading, lang === 'id' ? /^Selamat datang/ : /^Welcome/);
         assert.equal(server.robots, 'noindex, nofollow');
@@ -126,6 +128,13 @@ async function verify() {
         await verifyLanding(native.page, publicOnly, { lang: 'id', theme: 'dark', react: false, hasCTA: false });
         assert.equal(await native.page.locator('[data-react-landing-intro]').count(), 1);
         await native.context.close();
+
+        const hybridNative = await session(hybrid, { ...desktopLight, javaScriptEnabled: false });
+        await appearance(hybridNative.context, hybrid, 'light');
+        await verifyLanding(hybridNative.page, hybrid, { lang: 'en', theme: 'light', react: false, hasCTA: true });
+        await hybridNative.page.locator('.public-hero a').press('Enter');
+        await hybridNative.page.waitForURL(hybrid + '/login');
+        await hybridNative.context.close();
 
         const degraded = await session(hybrid, desktopLight, { blockLandingBundle: true });
         await appearance(degraded.context, hybrid, 'light');
