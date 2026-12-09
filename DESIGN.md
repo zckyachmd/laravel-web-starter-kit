@@ -43,6 +43,8 @@ M02-01's isolated local specimen leads with one realistic workspace selection ta
 
 The [M02-02 listing patterns](docs/DESIGN-SYSTEM-LISTINGS.md) compose native forms and tables with the foundation. Use the local listing specimen for GET filters, contextual actions, page editing, native confirmation / detail overlays and session-only feedback. Do not turn it into a production feature or the #8 showcase catalog.
 
+Use the [Dashboard overview composition](docs/design-system/dashboard-overview.md) to keep live empty and populated states honest and reuse the same visual hierarchy.
+
 ## Information architecture
 Sidebar: Workspace > Dashboard; Administration > Users, Roles, Navigation, Settings; Others > Activity Logs, Backups, Guides. Default item/group ordering stable, catalog controls show/hide only; all eligible items remain searchable in command palette. Empty groups removed; no gaps/placeholder; restored items keep order. Topbar: app identity, sidebar toggle, global command search, contextual help, language, appearance, avatar/account menu. Account menu: profile, security, preferences, logout. Page header: title, description, primary action. Toolbar: search/filter/sort/export; row actions contextual; no visible share-URL widget. System info via Guides/contextual protected view. Footer present (copyright/support/guide/optional version), sticky footer layout not fixed overlay. Public/auth have dedicated branded headers/footers. Never render unauthorized navigation or palette entries.
 
