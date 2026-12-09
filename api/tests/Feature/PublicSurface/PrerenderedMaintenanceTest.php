@@ -8,7 +8,7 @@ use Tests\TestCase;
 
 class PrerenderedMaintenanceTest extends TestCase
 {
-    public function test_html_maintenance_response_works_before_composer_is_loaded(): void
+    public function test_html_maintenance_response_is_generated_without_blade_and_works_before_composer(): void
     {
         $files = new Filesystem;
         $fixture = sys_get_temp_dir().'/starter-kit-maintenance-'.bin2hex(random_bytes(8));
@@ -20,7 +20,7 @@ class PrerenderedMaintenanceTest extends TestCase
             $files->ensureDirectoryExists($fixture.'/storage/framework/views');
             $files->copy(public_path('index.php'), $fixture.'/public/index.php');
 
-            // Both Artisan's maintenance state and Blade's compilation are confined to this fixture.
+            // Confine Artisan's maintenance artifacts to a disposable installation.
             $this->app->useStoragePath($fixture.'/storage');
             $this->assertSame($fixture.'/storage/framework/down', storage_path('framework/down'));
             config([
@@ -29,6 +29,12 @@ class PrerenderedMaintenanceTest extends TestCase
                 'view.compiled' => $fixture.'/storage/framework/views',
             ]);
             app()->setLocale('id');
+
+            $resolver = app('view.engine.resolver');
+            $resolver->forget('blade');
+            $resolver->register('blade', static function (): never {
+                throw new \LogicException('Artisan must be able to prerender the 503 without Blade.');
+            });
 
             $this->artisan('down', ['--render' => 'errors.503', '--retry' => 60])->assertSuccessful();
             $this->assertFileExists($fixture.'/storage/framework/maintenance.php');

@@ -115,17 +115,32 @@ class PublicSurfaceTest extends TestCase
             ->assertDontSee('workspace-react');
     }
 
-    public function test_server_failures_never_resolve_the_frontend_build(): void
+    public function test_server_failures_render_without_blade_or_frontend_assets(): void
     {
         config(['app.debug' => false, 'app.react_workspace' => true]);
+        app()->setLocale('id');
+        $resolver = app('view.engine.resolver');
+        $resolver->forget('blade');
+        $resolver->register('blade', static function (): never {
+            throw new \LogicException('Server errors must not need the Blade engine.');
+        });
         $this->mock(Vite::class, function ($vite): void {
             $vite->shouldNotReceive('isRunningHot');
             $vite->shouldNotReceive('asset');
         });
-        foreach ([500, 502, 503] as $status) {
+        foreach ([500 => 'Terjadi kesalahan', 502 => 'Terjadi kesalahan', 503 => 'Sementara tidak tersedia'] as $status => $title) {
             Route::get('/server-error-'.$status, fn () => abort($status, 'private diagnostic', ['Retry-After' => '10']));
-            $this->get('/server-error-'.$status)->assertStatus($status)->assertHeader('Retry-After', '10')
-                ->assertSee('HTTP '.$status)->assertDontSee('<script', false)->assertDontSee('private diagnostic');
+            $response = $this->withUnencryptedCookie('starter_kit_appearance', 'dark')
+                ->get('/server-error-'.$status)->assertStatus($status)->assertHeader('Retry-After', '10')
+                ->assertHeader('X-Robots-Tag', 'noindex')
+                ->assertSee('lang="id" data-theme="dark"', false)
+                ->assertSee('content="noindex, nofollow"', false)
+                ->assertSee('HTTP '.$status)->assertSee($title)
+                ->assertSee('href="'.url('/').'"', false)
+                ->assertDontSee('<script', false)->assertDontSee('<link', false)->assertDontSee('private diagnostic');
+            $reference = $response->headers->get('X-Request-ID');
+            $this->assertNotEmpty($reference);
+            $response->assertSee($reference);
         }
     }
 
