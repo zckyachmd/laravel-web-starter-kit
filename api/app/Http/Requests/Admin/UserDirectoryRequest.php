@@ -3,12 +3,14 @@
 namespace App\Http\Requests\Admin;
 
 use App\Actions\Access\SyncAccessCatalog;
-use Illuminate\Foundation\Http\Attributes\ErrorBag;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
-#[ErrorBag('userDirectoryFilters')]
 class UserDirectoryRequest extends FormRequest
 {
     public const SIZES = [10, 25, 50];
@@ -21,7 +23,7 @@ class UserDirectoryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'q' => ['nullable', 'string', 'max:100'],
+            'q' => ['nullable', 'string', 'max:100', 'encoding:UTF-8'],
             'status' => ['nullable', Rule::in(['active', 'inactive'])],
             'role' => ['nullable', Rule::in(self::ROLES)],
             'sort' => ['nullable', Rule::in(['name', 'last_login'])],
@@ -31,11 +33,42 @@ class UserDirectoryRequest extends FormRequest
         ];
     }
 
-    protected function getRedirectUrl(): string
+    /** @return array<string, mixed> */
+    public function validationData(): array
     {
-        $validKeys = array_diff(array_keys($this->rules()), array_keys($this->validator->failed()), ['page']);
+        $query = Arr::only($this->query(), array_keys($this->rules()));
 
-        return route('admin.users.index', Arr::only($this->query(), $validKeys));
+        if (is_string($query['q'] ?? null)) {
+            $query['q'] = Str::trim($query['q']);
+        }
+
+        return array_map(fn (mixed $value): mixed => is_string($value) && Str::trim($value) === '' ? null : $value, $query);
+    }
+
+    protected function failedValidation(Validator $validator): never
+    {
+        $filters = $this->retainedFilters($validator);
+
+        if ($this->routeIs('api.v1.users.index')) {
+            throw new HttpResponseException(response()->json([
+                'code' => 'invalid_query',
+                'invalid_fields' => array_keys($validator->failed()),
+                'canonical_query' => (object) $filters,
+            ], 422));
+        }
+
+        if ($this->expectsJson()) {
+            throw new ValidationException($validator);
+        }
+
+        throw new HttpResponseException(to_route('admin.users.index', $filters)
+            ->withErrors($validator, 'userDirectoryFilters'));
+    }
+
+    /** @return array{q?: string, status?: string, role?: string, sort?: string, dir?: string, per_page?: int} */
+    private function retainedFilters(Validator $validator): array
+    {
+        return $this->normalizeFilters(Arr::except($this->validationData(), [...array_keys($validator->failed()), 'page']));
     }
 
     /** @return array{q?: string, status?: string, role?: string, sort?: string, dir?: string, per_page?: int, page?: int} */
@@ -48,7 +81,7 @@ class UserDirectoryRequest extends FormRequest
      * @param  array<string, mixed>  $values
      * @return array{q?: string, status?: string, role?: string, sort?: string, dir?: string, per_page?: int, page?: int}
      */
-    protected function normalizeFilters(array $values): array
+    private function normalizeFilters(array $values): array
     {
         $result = array_filter(Arr::only($values, ['q', 'status', 'role', 'sort', 'dir']), is_string(...));
 
