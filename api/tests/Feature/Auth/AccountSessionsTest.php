@@ -34,6 +34,7 @@ class AccountSessionsTest extends TestCase
         $foreign = $this->device(User::factory()->create(), 'Mozilla iPad Version/1 Safari/1');
         $expired = $this->device($owner, 'Mozilla Linux Firefox/140.0', expired: true);
 
+        $this->getJson('/api/v1/account/security/sessions')->assertNotFound();
         $this->get(route('account.security.sessions'))->assertOk()
             ->assertHeader('Referrer-Policy', 'no-referrer')
             ->assertSee('This device')->assertSee('Chrome on Android')
@@ -111,6 +112,57 @@ class AccountSessionsTest extends TestCase
             'confirmed' => '1',
         ])->assertRedirectToRoute('password.confirm');
         $this->assertDatabaseHas('sessions', ['id' => $target]);
+    }
+
+    public function test_react_sessions_use_the_same_scope_and_recent_confirmation_checks(): void
+    {
+        $previous = $_ENV;
+        $_ENV = [...$_ENV, 'APP_REACT_WORKSPACE' => 'true'];
+
+        try {
+            $this->refreshApplication();
+            $this->withoutVite();
+        } finally {
+            $_ENV = $previous;
+        }
+
+        $endpoint = '/api/v1/account/security/sessions';
+        $this->getJson($endpoint)->assertUnauthorized();
+
+        config(['app.locale' => 'en']);
+        $owner = User::factory()->create();
+        $current = $this->useDatabaseSession($owner, confirmed: false);
+        $target = $this->device($owner, 'Mozilla Android Chrome/140.0');
+        $foreign = $this->device(User::factory()->create(), 'Mozilla iPad Version/1 Safari/1');
+        $expired = $this->device($owner, expired: true);
+
+        $this->get('/account/security/sessions')->assertOk()->assertViewIs('pages.workspace-react');
+        $list = $this->getJson($endpoint)->assertOk()
+            ->assertJsonCount(1, 'data.sessions')
+            ->assertJsonPath('data.sessions.0.device', 'Chrome on Android')
+            ->assertJsonPath('data.has_others', true)
+            ->assertDontSee($target)->assertDontSee($current)->assertDontSee($foreign)->assertDontSee('192.0.2.1');
+        $this->assertTrue($list->headers->hasCacheControlDirective('no-store'));
+        $this->assertTrue($list->headers->hasCacheControlDirective('private'));
+        $reference = $list->json('data.sessions.0.reference');
+        $query = '?session='.urlencode($reference);
+        $body = ['session_reference' => $reference, 'confirmed' => true];
+
+        $this->get('/account/security/sessions/confirm'.$query)->assertRedirectToRoute('password.confirm');
+        $this->getJson($endpoint.'/confirm'.$query)->assertStatus(423);
+        $this->deleteJson($endpoint, $body)->assertStatus(423);
+        $this->withSession(['auth.password_confirmed_at' => time()]);
+        $this->get('/account/security/sessions/confirm'.$query)->assertOk()->assertViewIs('pages.workspace-react');
+        $this->getJson($endpoint.'/confirm'.$query)->assertOk();
+        $this->getJson($endpoint.'/confirm?session='.urlencode($this->reference($foreign)))->assertNotFound();
+        $this->deleteJson($endpoint, ['session_reference' => $reference])->assertUnprocessable();
+        $this->deleteJson($endpoint, ['session_reference' => $this->reference($current), 'confirmed' => true])->assertNotFound();
+        $this->deleteJson($endpoint, $body)->assertExactJson(['data' => ['removed' => 1]]);
+        $this->assertDatabaseMissing('sessions', ['id' => $target]);
+        foreach ([$current, $foreign, $expired] as $id) {
+            $this->assertDatabaseHas('sessions', ['id' => $id]);
+        }
+        $this->assertAuthenticatedAs($owner);
     }
 
     private function useDatabaseSession(User $owner, bool $confirmed = true): string

@@ -57,6 +57,22 @@ class WorkspaceReactTest extends TestCase
         $this->getJson('/api/v1/account/profile-shell')->assertForbidden();
     }
 
+    public function test_password_route_uses_react_and_rolls_back_with_the_workspace(): void
+    {
+        foreach ([true, false] as $workspace) {
+            $this->bootWorkspace('hybrid', $workspace);
+            $this->get('/account/password')->assertRedirectToRoute('login');
+            $this->actingAs(User::factory()->make());
+            $page = $this->get('/account/password')->assertOk();
+
+            if ($workspace) {
+                $page->assertViewIs('pages.workspace-react')->assertSee('data-security-password', false);
+            } else {
+                $page->assertViewIs('pages.account.security.password')->assertDontSee('data-security-password', false);
+            }
+        }
+    }
+
     /** @return array<string, array{string, bool}> */
     public static function deployments(): array
     {

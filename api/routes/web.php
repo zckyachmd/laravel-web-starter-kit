@@ -142,6 +142,17 @@ if ($totp || $passkeys || $deviceSessions || Features::enabled(Features::updateP
     }
 }
 
+if ($deviceSessions && config('app.react_workspace') === true) {
+    Route::prefix('api/v1/account/security/sessions')->name('api.v1.account.sessions.')
+        ->middleware(['auth', ...$verified])->group(function (): void {
+            Route::get('/', [AccountSessionsController::class, 'json'])->name('index');
+            Route::get('/confirm', [AccountSessionsController::class, 'json'])
+                ->middleware('password.confirm')->name('confirm');
+            Route::delete('/', [AccountSessionsController::class, 'destroy'])
+                ->middleware(['password.confirm', 'throttle:auth-write'])->name('destroy');
+        });
+}
+
 Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->group(function () use ($totp, $deviceSessions): void {
     $react = config('app.react_workspace') === true;
 
@@ -229,9 +240,13 @@ Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->
     }
 
     if (Features::enabled(Features::updatePasswords())) {
-        Route::get('/password', AuthScreenController::class)
-            ->defaults('screen', 'update-password')
-            ->name('password.edit');
+        if ($react) {
+            Route::view('/password', 'pages.workspace-react')->name('password.edit');
+        } else {
+            Route::get('/password', AuthScreenController::class)
+                ->defaults('screen', 'update-password')
+                ->name('password.edit');
+        }
 
         if (config('app.account_password_pilot') === true) {
             Route::get('/password/pilot', AuthScreenController::class)
