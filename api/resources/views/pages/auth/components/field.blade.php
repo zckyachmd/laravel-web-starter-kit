@@ -1,4 +1,4 @@
-@props(['field', 'live' => false, 'link' => null, 'initialValue' => null, 'errorBag' => 'default', 'reactField' => false, 'readOnly' => false])
+@props(['field', 'live' => false, 'link' => null, 'initialValue' => null, 'errorBag' => 'default', 'reactField' => false, 'readOnly' => false, 'inlineErrorFirst' => false])
 
 @php
     [$name, $type, $autocomplete] = match ($field) {
@@ -57,10 +57,13 @@
         :spellcheck="in_array($field, ['code', 'recovery_code'], true) ? 'false' : null"
     />
     @endif
+    @if ($error && $inlineErrorFirst)
+        <x-ui.field-error :for="$id" role="alert">{{ $error }}</x-ui.field-error>
+    @endif
     @if ($hint)
         <small id="{{ $id }}-hint">{{ $hint }}</small>
     @endif
-    @if ($error)
+    @if ($error && ! $inlineErrorFirst)
         <small id="{{ $id }}-error" class="ui-field-error" role="alert">{{ $error }}</small>
     @endif
 </div>

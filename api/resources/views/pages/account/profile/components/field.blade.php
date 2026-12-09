@@ -20,11 +20,11 @@
     <x-ui.input size="lg" :id="$id" :$name :$type :$autocomplete :maxlength="$limit"
         :value="is_string($value) ? $value : null" :$error :reveal="$type === 'password'"
         :aria-describedby="$hint ? $id.'-hint' : null" required />
+    @if ($error)
+        <x-ui.field-error :for="$id">{{ $error }}</x-ui.field-error>
+    @endif
     @if ($hint)
         <x-ui.text :id="$id.'-hint'" size="sm" tone="muted" :class="$desktopHint ? 'account-profile-desktop-hint' : null">{{ $hint }}</x-ui.text>
-    @endif
-    @if ($error)
-        <small id="{{ $id }}-error" class="text-danger">{{ $error }}</small>
     @endif
 </div>
 

@@ -37,8 +37,8 @@
                     <x-ui.input :id="'passkey-label-'.$passkey->id" name="name" required maxlength="100"
                         :value="$renameErrors->any() && is_string(old('name')) ? old('name') : $passkey->name"
                         :error="$renameErrors->first('name')" />
-                    @if ($renameErrors->any())
-                        <x-ui.text :id="'passkey-label-'.$passkey->id.'-error'" size="sm">{{ $renameErrors->first('name') }}</x-ui.text>
+                    @if ($renameErrors->has('name'))
+                        <x-ui.field-error :for="'passkey-label-'.$passkey->id">{{ $renameErrors->first('name') }}</x-ui.field-error>
                     @endif
                 </div>
                 <div class="account-security-inline-actions">

@@ -2,9 +2,11 @@
     $status = session('status');
     $securityOverviewPilot = request()->routeIs('account.security.pilot');
     $isConfirmation = in_array($overlay, ['remove-passkey', 'disable-authenticator', 'replace-recovery'], true);
-    $pageErrors = $isConfirmation
-        ? array_merge(...array_values(array_diff_key($errors->getMessages(), ['confirmed' => true])))
-        : $errors->all();
+    $inlineErrorKeys = $isConfirmation ? ['confirmed' => true] : [];
+    if ($overlay === 'enrollment' && ($wizard['step'] ?? null) === 'recovery') {
+        $inlineErrorKeys['stored'] = true;
+    }
+    $pageErrors = array_merge(...array_values(array_diff_key($errors->getMessages(), $inlineErrorKeys)));
 @endphp
 
 <x-pages::account.components.layout tab="security" :page-assets="[

@@ -1,4 +1,6 @@
 @php
+    $fieldMessages = array_intersect_key($errors->getMessages(), array_flip(['name', 'username', 'email', 'current_password']));
+    $formMessages = array_diff_key($errors->getMessages(), $fieldMessages);
     $profileEditPilot = request()->routeIs('account.profile.pilot.edit');
     $profileBack = route($profileEditPilot ? 'account.profile.pilot' : 'account.profile.show');
     $pageAssets = ['resources/css/pages/account/profile.css'];
@@ -23,7 +25,7 @@
                 @method('PUT')
 
                 <div class="account-profile-fields">
-                    @if ($errors->any())
+                    @if (count($fieldMessages) > 1 || $formMessages !== [])
                         <x-ui.alert variant="danger">
                             <p>{{ __('account.profile.correct_errors') }}</p>
                             <ul class="list-disc ps-group">
@@ -31,6 +33,9 @@
                                     @if ($errors->has($field))
                                         <li><a class="underline" href="#profile-{{ $field }}">{{ $errors->first($field) }}</a></li>
                                     @endif
+                                @endforeach
+                                @foreach (array_merge(...array_values($formMessages)) as $message)
+                                    <li>{{ $message }}</li>
                                 @endforeach
                             </ul>
                         </x-ui.alert>

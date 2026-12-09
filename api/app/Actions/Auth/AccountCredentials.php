@@ -50,7 +50,9 @@ class AccountCredentials implements CreatesNewUsers, ResetsUserPasswords, Update
     /** @param array<string, mixed> $input */
     public function update(User $user, array $input): void
     {
-        $password = $this->validatePassword($input);
+        $password = $this->validatePassword($input, [
+            'password.confirmed' => __('passwords.confirmation_mismatch'),
+        ]);
 
         $this->checkCurrentPassword($user, $input);
 

@@ -51,7 +51,11 @@ class PreferencesController
 
     public function update(Request $request): RedirectResponse
     {
-        $values = $request->validate($this->rules());
+        $values = $request->validate($this->rules(), [
+            'appearance.in' => __('account.preferences.invalid_appearance'),
+            'locale.in' => __('account.preferences.invalid_locale'),
+            'timezone.in' => __('account.preferences.invalid_timezone'),
+        ]);
 
         $this->save($this->account($request), $values);
 
