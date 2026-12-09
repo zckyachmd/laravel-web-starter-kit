@@ -142,7 +142,7 @@ return [
         'or_password' => 'Atau gunakan kata sandi',
         'use_password' => 'Gunakan kata sandi',
         'waiting' => 'Ikuti petunjuk dari perangkat atau pengelola kata sandimu.',
-        'startup' => 'Kalau passkey tidak muncul, masuk dengan kata sandi.',
+        'startup' => 'Jika passkey tidak tersedia, masuk dengan kata sandi.',
         'unavailable' => 'Passkey tidak tersedia di halaman ini.',
         'unsupported' => 'Passkey tidak tersedia di browser atau koneksi ini.',
         'cancelled' => 'Permintaan passkey ditutup atau kedaluwarsa. Kamu bisa coba lagi.',

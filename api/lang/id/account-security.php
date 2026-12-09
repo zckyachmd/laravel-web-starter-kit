@@ -52,6 +52,7 @@ return [
         'placeholder' => 'Contoh: Laptop pribadi',
         'add' => 'Tambahkan passkey',
         'save_name' => 'Simpan nama',
+        'name_max' => 'Gunakan maksimal 100 karakter untuk nama passkey.',
         'remove' => 'Hapus',
         'remove_named' => 'Hapus passkey :name',
         'remove_confirm_title' => 'Hapus passkey ini?',

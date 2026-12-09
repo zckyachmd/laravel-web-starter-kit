@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { AuthenticatorSetupPage } from './authenticator-setup-page';
 
 const { post } = vi.hoisted(() => ({ post: vi.fn() }));
@@ -23,13 +23,16 @@ afterEach(() => {
     post.mockReset();
 });
 
-test('keeps activation unavailable until the user confirms storage and submits explicitly', async () => {
+beforeEach(() => {
     Object.defineProperty(dialogPrototype, 'showModal', { configurable: true, value(this: HTMLDialogElement) {
         this.setAttribute('open', '');
     } });
     Object.defineProperty(dialogPrototype, 'close', { configurable: true, value(this: HTMLDialogElement) {
         this.removeAttribute('open');
     } });
+});
+
+test('keeps activation unavailable until the user confirms storage and submits explicitly', async () => {
     post.mockResolvedValueOnce({
         data: { data: { step: 'recovery', setup: 'fixture', expires_in: 600, codes: ['EXAMPLE-ONLY'] } },
         response: { status: 200 },
@@ -55,4 +58,25 @@ test('keeps activation unavailable until the user confirms storage and submits e
     });
     await screen.findByRole('alert');
     expect(screen.queryByText('EXAMPLE-ONLY')).toBeNull();
+});
+
+
+test('shows incorrect OTP directly under the input without a general failure banner', async () => {
+    post.mockResolvedValueOnce({ data: { data: { step: 'code', setup: 'fixture', expires_in: 600 } }, response: { status: 200 } })
+        .mockResolvedValueOnce({ response: { status: 422 } });
+
+    render(<MemoryRouter initialEntries={['/account/security/authenticator/setup?step=code']}>
+        <AuthenticatorSetupPage language="en" />
+    </MemoryRouter>);
+
+    const field = await screen.findByLabelText('6-digit code');
+    fireEvent.change(field, { target: { value: '000000' } });
+    fireEvent.submit(field.closest('form')!);
+
+    const error = await screen.findByRole('alert');
+    expect(error).toBe(field.parentElement?.nextElementSibling);
+    expect(error.classList.contains('text-danger')).toBe(true);
+    expect(error.classList.contains('ui-alert')).toBe(false);
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    expect(field.getAttribute('aria-describedby')?.split(' ')).toContain(error.id);
 });

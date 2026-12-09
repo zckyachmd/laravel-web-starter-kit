@@ -32,3 +32,5 @@
         gap: var(--space-field);
     }
 }
+
+.authenticator-setup .auth-otp:has([aria-invalid='true']) .auth-otp__slots span { border-color: var(--danger); }

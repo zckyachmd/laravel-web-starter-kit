@@ -1,5 +1,7 @@
 @php
     $copy = 'auth-screens.screens.update-password';
+    $fieldMessages = array_intersect_key($errors->getMessages(), array_flip(['current_password', 'password', 'password_confirmation']));
+    $formMessages = array_diff_key($errors->getMessages(), $fieldMessages);
     $passwordPilot = request()->routeIs('account.password.pilot');
     $pageAssets = ['resources/css/layouts/auth.css'];
     if ($passwordPilot) {
@@ -20,7 +22,7 @@
         @if ($status)
             <x-composite.toast density="compact" variant="success" icon="circle-check" position="bottom-right" :duration="5000" :title="$status" />
         @endif
-        @if ($errors->any())
+        @if (count($fieldMessages) > 1 || $formMessages !== [])
             <x-ui.alert variant="danger">{{ __('auth-screens.messages.form_error') }}</x-ui.alert>
         @endif
 
@@ -28,7 +30,7 @@
             @csrf
             @method($method)
             @foreach ($fields as $field)
-                <x-pages::auth.components.field :$field :live="true" />
+                <x-pages::auth.components.field :$field :live="true" inline-error-first />
             @endforeach
             <div class="account-password-actions" @if ($passwordPilot) data-password-pilot-fallback="actions" @endif>
                 <x-ui.button :href="route('account.security')" variant="outline" size="lg">{{ __('account.profile.cancel') }}</x-ui.button>

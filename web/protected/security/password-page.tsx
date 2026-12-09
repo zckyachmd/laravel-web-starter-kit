@@ -11,10 +11,10 @@ import { securityClient, securityWriteHeaders } from './security-api';
 const copy = {
     en: { account: 'Account settings', intro: 'Manage your profile, preferences, and account security.', profile: 'Profile', preferences: 'Preferences', security: 'Security',
         title: 'Change password', description: 'Enter your current password, then choose a new one.', current_password: 'Current password', password: 'New password', password_confirmation: 'Confirm password',
-        hint: 'Choose a strong, unique password.', cancel: 'Cancel', save: 'Save', saved: 'Your password has been changed.', validation: 'Check the following fields.', failure: 'Could not change your password. Try again.' },
+        hint: 'Choose a strong, unique password.', cancel: 'Cancel', save: 'Save', saved: 'Your password has been changed.', failure: 'Could not change your password. Try again.' },
     id: { account: 'Pengaturan akun', intro: 'Kelola profil, preferensi, dan keamanan akunmu.', profile: 'Profil', preferences: 'Preferensi', security: 'Keamanan',
         title: 'Ganti kata sandi', description: 'Masukkan kata sandi saat ini, lalu pilih kata sandi baru.', current_password: 'Kata sandi saat ini', password: 'Kata sandi baru', password_confirmation: 'Konfirmasi kata sandi',
-        hint: 'Gunakan kata sandi yang kuat dan unik.', cancel: 'Batal', save: 'Simpan', saved: 'Kata sandi berhasil diganti.', validation: 'Periksa isian berikut.', failure: 'Kata sandi belum bisa diganti. Coba lagi.' },
+        hint: 'Gunakan kata sandi yang kuat dan unik.', cancel: 'Batal', save: 'Simpan', saved: 'Kata sandi berhasil diganti.', failure: 'Kata sandi belum bisa diganti. Coba lagi.' },
 };
 
 type PasswordFields = paths['/user/password']['put']['requestBody']['content']['application/json'];
@@ -48,9 +48,9 @@ export function PasswordPage({ language }: { language: 'en' | 'id' }) {
                 toast.success(t.saved);
             } else if (response.status === 422 && error?.errors) {
                 setErrors(error.errors);
-                setFeedback(t.validation);
                 const first = fields.find((field) => error.errors[field]?.length);
                 if (first) form.querySelector<HTMLInputElement>('#security-' + first)?.focus();
+                else setFeedback(t.failure);
             } else {
                 if (response.status === 401 || response.status === 419) {
                     window.location.reload();
@@ -80,14 +80,14 @@ export function PasswordPage({ language }: { language: 'en' | 'id' }) {
                     {fields.map((field) => {
                         const id = 'security-' + field;
                         const error = errors[field]?.[0];
-                        const hints = [field === 'password' ? id + '-hint' : '', error ? id + '-error' : ''].filter(Boolean).join(' ');
+                        const hint = error ? id + '-error' : field === 'password' ? id + '-hint' : undefined;
                         return <div className="grid gap-field" key={field}>
                             <label className="ui-label" htmlFor={id}>{t[field]}</label>
                             <PasswordInput id={id} name={field} language={language} size="lg" required
                                 autoComplete={field === 'current_password' ? 'current-password' : 'new-password'}
-                                aria-describedby={hints || undefined} aria-invalid={Boolean(error)} />
-                            {field === 'password' && <p id={id + '-hint'} className="ui-text ui-text--sm ui-text--muted">{t.hint}</p>}
-                            {error && <p id={id + '-error'} className="ui-text ui-text--sm text-danger">{error}</p>}
+                                aria-describedby={hint} aria-invalid={Boolean(error)} />
+                            {error ? <p id={id + '-error'} className="ui-text--sm text-danger">{error}</p>
+                                : field === 'password' && <p id={id + '-hint'} className="ui-text ui-text--sm ui-text--muted">{t.hint}</p>}
                         </div>;
                     })}
                     <div className="account-password-actions">

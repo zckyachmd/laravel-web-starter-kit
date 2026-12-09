@@ -220,7 +220,7 @@ export function AuthenticatorSetupPage({ language }: { language: 'en' | 'id' }) 
             </header>
             <div className="ds-overlay-body grid gap-group" aria-busy={busy}>
                 {loading && !setup && <p role="status" className="ui-text ui-text--muted">{t.loading}</p>}
-                {error && <p id="authenticator-setup-error" role="alert" className="ui-alert ui-alert--danger">{t[error]}</p>}
+                {error && !isInvalid && <p role="alert" className="ui-alert ui-alert--danger">{t[error]}</p>}
                 {setup?.step === 'app' && <>
                     <p id="authenticator-setup-instructions" className="ui-text account-authenticator-intro">{t.scan}</p>
                     <figure className="account-authenticator-scan" data-authenticator-enlarged={zoomed || undefined}>
@@ -257,6 +257,11 @@ export function AuthenticatorSetupPage({ language }: { language: 'en' | 'id' }) 
                             </div>
                             <Input id="authenticator-setup-code" name="code" type="text" autoComplete="one-time-code"
                                 inputMode="numeric" maxLength={6} pattern="[0-9]{6}" disabled={busy} required spellCheck={false}
+                                onInvalid={(event) => {
+                                    event.preventDefault();
+                                    setError('invalid');
+                                    event.currentTarget.focus();
+                                }}
                                 aria-invalid={isInvalid || undefined}
                                 aria-describedby={'authenticator-setup-instructions' + (isInvalid ? ' authenticator-setup-error' : '')}
                                 value={code} onChange={(event) => {
@@ -265,6 +270,7 @@ export function AuthenticatorSetupPage({ language }: { language: 'en' | 'id' }) 
                                     if (isInvalid) setError(undefined);
                                 }} onSelect={(event) => setCaret(event.currentTarget.selectionStart ?? 0)} />
                         </div>
+                        {isInvalid && <p id="authenticator-setup-error" className="ui-text--sm text-danger" role="alert">{t.invalid}</p>}
                     </form>
                     <Button variant="ghost" disabled={busy} className="authenticator-setup-back" onClick={() => move('app')}>{t.back}</Button>
                 </>}

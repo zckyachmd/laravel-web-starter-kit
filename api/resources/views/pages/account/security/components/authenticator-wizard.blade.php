@@ -68,7 +68,7 @@
         <form class="auth-form account-security-code-form" id="verify-account-authenticator" method="post" action="{{ route('account.security.totp.verify') }}">
             @csrf
             <input type="hidden" name="setup" value="{{ $wizard['nonce'] }}">
-            <x-pages::auth.components.field field="code" :live="true" error-bag="confirmTwoFactorAuthentication" />
+            <x-pages::auth.components.field field="code" :live="true" error-bag="confirmTwoFactorAuthentication" inline-error-first />
         </form>
         <div class="text-center">
             <x-ui.button :href="$setupUrl('app')" variant="back">{{ __('account-security.authenticator.back_to_app') }}</x-ui.button>
@@ -86,7 +86,7 @@
                 <span>{{ __('account-security.authenticator.stored') }}</span>
             </label>
             @error('stored')
-                <x-ui.text id="account-authenticator-stored-error" role="alert">{{ $message }}</x-ui.text>
+                <x-ui.field-error for="account-authenticator-stored" role="alert">{{ $message }}</x-ui.field-error>
             @enderror
         </form>
     @endif

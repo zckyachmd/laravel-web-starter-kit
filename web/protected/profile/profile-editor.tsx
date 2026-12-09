@@ -20,7 +20,6 @@ const labels = {
         identity: 'Sign-in details', identityHint: 'Use either one to sign in.', emailHint: 'You can also sign in with this email address.', emailVerificationHint: 'Changing your email requires verification again.',
         confirmIdentity: 'Confirm identity',
         cancel: 'Cancel edit', save: 'Save profile', saving: 'Saving profile…', saved: 'Profile updated.',
-        correct: 'Check the highlighted fields and try again.',
         expired: 'Your session has expired. Sign in again before retrying.',
         refresh: 'Reload the page to refresh your session before retrying.',
         forbidden: 'This account cannot update the profile right now.',
@@ -39,7 +38,6 @@ const labels = {
         identity: 'Informasi masuk', identityHint: 'Pakai salah satu untuk masuk.', emailHint: 'Alamat ini juga bisa dipakai untuk masuk.', emailVerificationHint: 'Alamat email baru perlu diverifikasi ulang.',
         confirmIdentity: 'Konfirmasi identitas',
         cancel: 'Batal edit', save: 'Simpan profil', saving: 'Menyimpan profil…', saved: 'Profil diperbarui.',
-        correct: 'Periksa kolom yang ditandai lalu coba lagi.',
         expired: 'Sesi berakhir. Masuk kembali sebelum mencoba lagi.',
         refresh: 'Muat ulang halaman untuk memperbarui sesi sebelum mencoba lagi.',
         forbidden: 'Akun ini belum bisa memperbarui profil saat ini.',
@@ -56,8 +54,8 @@ const failureMessages = {
     409: 'conflict', 419: 'refresh', 429: 'limited',
 } as const satisfies Partial<Record<keyof Mutation['responses'], keyof typeof labels.en>>;
 
-type Failure = typeof failureMessages[keyof typeof failureMessages] | 'failed' | 'correct';
-type Feedback = { kind: 'saving' | 'saved' } | { kind: 'error'; message: Failure; errors?: Errors };
+type Failure = typeof failureMessages[keyof typeof failureMessages] | 'failed';
+type Feedback = { kind: 'saving' | 'saved' } | { kind: 'error'; message?: Failure; errors?: Errors };
 
 type ProfileEditorProps = {
     profile: Pick<OwnProfile, 'name' | 'username' | 'email' | 'email_verification'>;
@@ -74,6 +72,7 @@ export function ProfileEditor({ profile, language, onCancel, onSaved }: ProfileE
     const [feedback, setFeedback] = useState<Feedback>();
     const errors = feedback?.kind === 'error' ? feedback.errors : undefined;
     const saving = feedback?.kind === 'saving';
+    const emailError = errors?.email?.[0];
     const passwordError = errors?.current_password?.[0];
 
     useEffect(() => {
@@ -120,8 +119,8 @@ export function ProfileEditor({ profile, language, onCancel, onSaved }: ProfileE
                 setFeedback({ kind: 'saved' });
             } else if (response.status === 422 && error?.code === 'validation_failed' && 'errors' in error) {
                 const invalid = error.errors;
-                const hasFieldError = invalid.name || invalid.username || invalid.email || invalid.current_password;
-                setFeedback({ kind: 'error', message: hasFieldError ? 'correct' : 'failed', errors: invalid });
+                const hasFieldError = invalid.name?.[0] || invalid.username?.[0] || invalid.email?.[0] || invalid.current_password?.[0];
+                setFeedback({ kind: 'error', message: hasFieldError ? undefined : 'failed', errors: invalid });
             } else {
                 const message = failureMessages[response.status as keyof typeof failureMessages] ?? 'failed';
                 setFeedback({ kind: 'error', message });
@@ -154,8 +153,8 @@ export function ProfileEditor({ profile, language, onCancel, onSaved }: ProfileE
             <div role="status" className="ui-text">
                 {saving ? copy.saving : feedback?.kind === 'saved' ? copy.saved : null}
             </div>
-            {feedback?.kind === 'error' && (
-                <div data-profile-edit-error tabIndex={-1} className="ui-alert ui-alert--danger">
+            {feedback?.kind === 'error' && feedback.message && (
+                <div data-profile-edit-error tabIndex={-1} className="ui-alert ui-alert--danger" role="alert">
                     <p>{copy[feedback.message]}</p>
                     {feedback.message === 'conflict' && <a href="/account/profile/edit?legacy=1" className="underline">{copy.standard}</a>}
                 </div>
@@ -181,10 +180,10 @@ export function ProfileEditor({ profile, language, onCancel, onSaved }: ProfileE
                             <label className="ui-label" htmlFor="profile-editor-email">{copy.email}</label>
                             <input id="profile-editor-email" name="email" type="email" autoComplete="email" maxLength={254}
                                 defaultValue={profile.email} required className="ui-input ui-input--lg"
-                                aria-invalid={errors?.email ? true : undefined}
-                                aria-describedby={errors?.email ? 'profile-editor-email-error' : 'profile-editor-email-hint'} />
-                            <p id="profile-editor-email-hint" className="ui-text ui-text--sm ui-text--muted">{profile.email_verification === 'not_required' ? copy.emailHint : copy.emailVerificationHint}</p>
-                            {errors?.email?.[0] && <small id="profile-editor-email-error" className="text-danger">{errors.email[0]}</small>}
+                                aria-invalid={emailError ? true : undefined}
+                                aria-describedby={emailError ? 'profile-editor-email-error' : 'profile-editor-email-hint'} />
+                            {emailError ? <small id="profile-editor-email-error" className="text-danger">{emailError}</small>
+                                : <p id="profile-editor-email-hint" className="ui-text ui-text--sm ui-text--muted">{profile.email_verification === 'not_required' ? copy.emailHint : copy.emailVerificationHint}</p>}
                         </div>
                     </div>
                 </section>
@@ -195,8 +194,8 @@ export function ProfileEditor({ profile, language, onCancel, onSaved }: ProfileE
                         <PasswordInput language={language} id={passwordId} name="current_password" size="lg" autoComplete="current-password"
                             required disabled={saving} aria-invalid={Boolean(passwordError)}
                             aria-describedby={passwordError ? passwordId + '-error' : passwordId + '-hint'} />
-                        <p id={passwordId + '-hint'} className="ui-text ui-text--sm ui-text--muted">{copy.passwordHint}</p>
-                        {passwordError && <small id={passwordId + '-error'} className="text-danger">{passwordError}</small>}
+                        {passwordError ? <small id={passwordId + '-error'} className="text-danger">{passwordError}</small>
+                            : <p id={passwordId + '-hint'} className="ui-text ui-text--sm ui-text--muted">{copy.passwordHint}</p>}
                     </div>
                 </section>
             </fieldset>

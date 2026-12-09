@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { ProfileEditor } from './profile-editor';
 
@@ -68,6 +68,8 @@ test('keeps drafts and focuses the field with a localized validation error', asy
     fireEvent.submit(password.form!);
 
     const error = await screen.findByText('Nama pengguna sudah digunakan.');
+    expect(username.nextElementSibling).toBe(error);
+    expect(screen.queryByRole('alert')).toBeNull();
     expect(username.getAttribute('aria-invalid')).toBe('true');
     expect(username.getAttribute('aria-describedby')?.split(' ')).toContain(error.id);
     expect(document.activeElement).toBe(username);
@@ -102,7 +104,7 @@ test.each([
 
     expect(await screen.findByText('This field is invalid.')).toBeTruthy();
     expect(input.getAttribute('aria-invalid')).toBe('true');
-    expect(document.activeElement).toBe(input);
+    await waitFor(() => expect(document.activeElement).toBe(input));
 });
 
 test('does not send the password when there is no CSRF cookie', async () => {

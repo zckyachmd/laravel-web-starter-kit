@@ -12,7 +12,7 @@ type TextProfileFieldProps = {
 
 export function TextProfileField({ name, label, value, hint, desktopHint, error }: TextProfileFieldProps) {
     const id = 'profile-' + name;
-    const describedBy = [hint ? id + '-hint' : '', error ? id + '-error' : ''].filter(Boolean).join(' ');
+    const describedBy = [error ? id + '-error' : '', hint ? id + '-hint' : ''].filter(Boolean).join(' ');
 
     return (
         <div className="account-profile-field grid min-w-0 gap-field">
@@ -21,8 +21,9 @@ export function TextProfileField({ name, label, value, hint, desktopHint, error 
                 maxLength={name === 'name' ? 255 : 32} defaultValue={value} required
                 className="ui-input ui-input--lg" aria-invalid={error ? true : undefined}
                 aria-describedby={describedBy || undefined} />
+            {error ? <small id={id + '-error'} className="text-danger">{error}</small>
+                : null}
             {hint && <p id={id + '-hint'} className={'ui-text ui-text--sm ui-text--muted' + (desktopHint ? ' account-profile-desktop-hint' : '')}>{hint}</p>}
-            {error && <small id={id + '-error'} className="text-danger">{error}</small>}
         </div>
     );
 }

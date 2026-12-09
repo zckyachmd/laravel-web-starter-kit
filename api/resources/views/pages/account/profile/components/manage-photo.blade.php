@@ -36,10 +36,10 @@
             <x-ui.label for="account-avatar-photo">{{ __('account.avatar.file') }}</x-ui.label>
             <x-ui.input id="account-avatar-photo" name="photo" type="file" size="lg" accept="image/jpeg,image/png,image/webp"
                 aria-describedby="account-avatar-photo-hint" :error="$photoError ?: null" required />
-            <x-ui.text id="account-avatar-photo-hint" tone="muted" size="sm">{{ __('account.avatar.file_hint') }}</x-ui.text>
             @if ($photoError)
-                <p id="account-avatar-photo-error" class="text-sm text-danger" role="alert">{{ $photoError }}</p>
+                <x-ui.field-error for="account-avatar-photo" role="alert">{{ $photoError }}</x-ui.field-error>
             @endif
+            <x-ui.text id="account-avatar-photo-hint" tone="muted" size="sm">{{ __('account.avatar.file_hint') }}</x-ui.text>
         </form>
         <x-slot:footer>
             <x-ui.button :href="route('account.profile.show')" variant="outline" size="lg" data-overlay-cancel>{{ __('account.avatar.cancel') }}</x-ui.button>

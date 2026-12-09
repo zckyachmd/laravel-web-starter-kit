@@ -12,6 +12,19 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
     const failure = form.querySelector('[data-passkey-login-error], [data-passkey-confirmation-error]');
     const loginIdle = button?.querySelector('[data-passkey-login-idle]');
     const loginPending = button?.querySelector('[data-passkey-login-pending]');
+    const reactLogin = form.querySelector('[data-auth-passkey-sign-in]');
+    const publishLoginPresentation = () => {
+        if (!reactLogin) return;
+        form.dataset.passkeyLoginBound = '';
+        form.dispatchEvent(new CustomEvent('passkey-login-presentation', {
+            detail: {
+                disabled: button.disabled,
+                pending: button.hasAttribute('aria-busy'),
+                status: feedback.textContent,
+                error: failure.textContent,
+            },
+        }));
+    };
     const showLoginProgress = (active) => {
         if (!loginIdle || !loginPending) return;
         loginIdle.hidden = active;
@@ -33,6 +46,7 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
     const validOrigin = window.isSecureContext && form.dataset.originAllowed === 'true';
     if (!validOrigin || !canUsePasskeys) {
         feedback.textContent = validOrigin ? form.dataset.unsupported : form.dataset.unavailable;
+        publishLoginPresentation();
         continue;
     }
 
@@ -60,6 +74,7 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
         }
         showLoginProgress(true);
         feedback.textContent = form.dataset.waiting;
+        publishLoginPresentation();
 
         try {
             const headers = { Accept: 'application/json', 'X-CSRF-TOKEN': form.elements._token.value };
@@ -112,8 +127,10 @@ for (const form of document.querySelectorAll('[data-passkey-form]')) {
             pending = false;
             showLoginProgress(false);
             button.removeAttribute('aria-disabled');
+            publishLoginPresentation();
         }
     });
+    publishLoginPresentation();
 }
 
 for (const input of document.querySelectorAll('[data-auth-otp]')) {

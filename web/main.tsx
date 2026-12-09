@@ -22,7 +22,7 @@ if (profileEditFields.length) {
         .catch(() => { /* Keep the native edit fields if the React module cannot load. */ });
 }
 
-const landingIntro = document.getElementById('landing-intro-pilot');
+const landingIntro = document.querySelector<HTMLElement>('[data-react-landing-intro]');
 
 if (landingIntro) {
     void import('./public/home/landing-intro')
@@ -126,4 +126,12 @@ if (challengeControls || challengeNavigation) {
             if (challengeNavigation) hydrateChallengeNavigation(challengeNavigation);
         })
         .catch(() => { /* Keep the native challenge and its cancel form usable. */ });
+}
+
+const passkeySignIn = document.querySelector<HTMLElement>('[data-auth-passkey-sign-in]');
+
+if (passkeySignIn) {
+    void import('./public/auth/passkey-sign-in')
+        .then(({ mountPasskeySignIn }) => mountPasskeySignIn(passkeySignIn))
+        .catch(() => { /* Keep the native passkey form and password link. */ });
 }

@@ -10,6 +10,8 @@
     $appearanceError = $errors->first('appearance');
     $localeError = $errors->first('locale');
     $timezoneError = $errors->first('timezone');
+    $fieldMessages = array_intersect_key($errors->getMessages(), array_flip(['appearance', 'locale', 'timezone']));
+    $formMessages = array_diff_key($errors->getMessages(), $fieldMessages);
     $currentAppearance = old('appearance', $preference?->appearance);
     $currentLocale = old('locale', $preference?->locale) ?? '';
     $currentTimezone = old('timezone', $preference?->timezone) ?? '';
@@ -40,7 +42,7 @@
                         <x-ui.text tone="muted" size="sm">{{ __('account.preferences.saved_scope') }}</x-ui.text>
                     </header>
 
-                    @if ($errors->any())
+                    @if (count($fieldMessages) > 1 || $formMessages !== [])
                         <x-ui.alert variant="danger">{{ __('account.profile.correct_errors') }}</x-ui.alert>
                     @endif
 
@@ -54,7 +56,7 @@
                                 @endforeach
                             </x-ui.select>
                             @if ($localeError)
-                                <p id="preferences-locale-error" class="text-sm text-danger">{{ $localeError }}</p>
+                                <x-ui.field-error for="preferences-locale">{{ $localeError }}</x-ui.field-error>
                             @endif
                         </div>
 
@@ -67,7 +69,7 @@
                                 @endforeach
                             </x-ui.select>
                             @if ($timezoneError)
-                                <p id="preferences-timezone-error" class="text-sm text-danger">{{ $timezoneError }}</p>
+                                <x-ui.field-error for="preferences-timezone">{{ $timezoneError }}</x-ui.field-error>
                             @endif
                             <x-ui.text id="preferences-timezone-clock" size="sm" tone="muted">
                                 {{ __('account.preferences.effective_time', ['timezone' => $timezone]) }}:
@@ -107,7 +109,7 @@
                             <div data-preferences-theme-pilot hidden></div>
                         @endif
                         @if ($appearanceError)
-                            <p id="preferences-appearance-error" class="text-sm text-danger">{{ $appearanceError }}</p>
+                            <x-ui.field-error for="preferences-appearance">{{ $appearanceError }}</x-ui.field-error>
                         @endif
                     </fieldset>
                 </div>

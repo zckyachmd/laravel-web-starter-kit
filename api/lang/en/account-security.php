@@ -52,6 +52,7 @@ return [
         'placeholder' => 'e.g. Personal laptop',
         'add' => 'Add a passkey',
         'save_name' => 'Save name',
+        'name_max' => 'Use 100 characters or fewer for the passkey name.',
         'remove' => 'Remove',
         'remove_named' => 'Remove passkey :name',
         'remove_confirm_title' => 'Remove this passkey?',

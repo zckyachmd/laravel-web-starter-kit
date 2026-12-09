@@ -33,7 +33,9 @@ test('submits to the Fortify action, clears passwords, and focuses invalid field
     fireEvent.change(confirmation, { target: { value: 'new fixture phrase' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    await screen.findByText('Incorrect current password.');
+    const error = await screen.findByText('Incorrect current password.');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(current.getAttribute('aria-describedby')?.split(' ')).toContain(error.id);
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(current.value).toBe('');
     expect(password.value).toBe('');

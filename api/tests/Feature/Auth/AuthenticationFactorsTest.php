@@ -27,6 +27,25 @@ class AuthenticationFactorsTest extends TestCase
         }
     }
 
+    public function test_passkey_sign_in_workspace_toggle_only_switches_presentation(): void
+    {
+        foreach ([true, false] as $react) {
+            config(['app.react_workspace' => $react]);
+
+            $response = $this->get('/login/passkey?lang=id')->assertOk()
+                ->assertSee('data-passkey-form', false)
+                ->assertSee('data-passkey-login-error hidden', false)
+                ->assertSee('name="_token"', false)
+                ->assertSee(route('passkey.login-options'))
+                ->assertSee(route('passkey.login'))
+                ->assertSee(__('auth-screens.passkey.use_password', [], 'id'));
+
+            $react
+                ? $response->assertSee('data-auth-passkey-sign-in hidden', false)
+                : $response->assertDontSee('data-auth-passkey-sign-in', false);
+        }
+    }
+
     public function test_real_login_links_to_passkeys_and_management_requires_recent_password_confirmation(): void
     {
         $this->get('/login')->assertOk()

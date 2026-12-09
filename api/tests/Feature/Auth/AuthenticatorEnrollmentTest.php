@@ -62,6 +62,15 @@ class AuthenticatorEnrollmentTest extends TestCase
             ->assertSee('data-recovery-download-started', false)->assertDontSee($secret);
 
         $this->postJson($activate, ['setup' => $pending->nonce])->assertUnprocessable()->assertJsonValidationErrors('stored');
+
+        $recovery = $setup.'?step=recovery';
+        $this->from($recovery)->post($activate, ['setup' => $pending->nonce])
+            ->assertRedirect($recovery)->assertSessionHasErrors('stored');
+        $error = $this->app['session.store']->get('errors')->first('stored');
+        $response = $this->get($recovery)->assertOk()
+            ->assertSee('aria-describedby="account-authenticator-stored-error"', false)
+            ->assertSee('id="account-authenticator-stored-error" class="ui-field-error"', false);
+        $this->assertSame(1, substr_count($response->getContent(), e($error)));
         $this->assertNull($owner->fresh()->two_factor_confirmed_at);
         $this->post($activate, ['setup' => $pending->nonce, 'stored' => '1'])->assertStatus(303)->assertRedirectToRoute('account.security');
         $fresh = $owner->fresh();
