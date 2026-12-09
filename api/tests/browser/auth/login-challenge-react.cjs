@@ -14,10 +14,10 @@ for (const url of [origin, rollback]) assert.match(url ?? '', /^http:\/\/localho
 assert.ok(password?.length >= 12 && recovery?.length >= 12);
 if (capture) mkdirSync(capture, { recursive: true });
 
-async function signIn(page, url, username) {
+async function signIn(page, url, username, enhanced = url === origin) {
     await page.goto(url + '/login');
     const form = page.locator('form[action$="/login"]');
-    if (url === origin && await page.evaluate(() => Boolean(window.chrome))) {
+    if (enhanced) {
         await form.locator('[data-auth-entry]:not([hidden])').waitFor();
     }
     await form.locator('[name=login]').fill(username);
@@ -26,6 +26,17 @@ async function signIn(page, url, username) {
         page.waitForURL(url + '/two-factor-challenge'),
         form.locator('button[type=submit]').click(),
     ]);
+}
+
+async function assertHandoff(response, field, secret) {
+    const html = await response.text();
+    const json = html.match(/<script type="application\/json" id="auth-challenge-data">(.+?)<\/script>/s)?.[1];
+    assert.ok(json);
+    const data = JSON.parse(json);
+    assert.deepEqual(Object.keys(data), ['name', 'label', 'hint', 'error', 'submit']);
+    assert.equal(data.name, field);
+    assert.equal(typeof data.error, 'string');
+    assert.ok(!json.includes(secret), 'The presentation handoff must not contain the submitted factor');
 }
 
 async function verify() {
@@ -42,7 +53,7 @@ async function verify() {
             await page.goto(origin + '/login?lang=' + language);
             const username = 'challenge-' + mode;
             const controls = page.locator('[data-auth-challenge-controls]:not([hidden])');
-            const nav = page.locator('[data-auth-challenge-navigation][data-auth-challenge-ready]');
+            const nav = page.locator('[data-auth-challenge-navigation]');
             const back = page.locator('[data-auth-challenge-back] button[type=submit]');
             const form = page.locator('form[action$="/two-factor-challenge"]');
             const otp = controls.locator('input[name=code]');
@@ -81,6 +92,12 @@ async function verify() {
             await signIn(page, origin, username);
             await otp.waitFor();
             await nav.waitFor();
+            assert.equal(await page.locator('[data-auth-challenge-fallback]').count(), 0);
+            assert.equal(await page.locator('#auth-challenge-data').count(), 0);
+            if (mode === 'mobile') {
+                const missingCsrf = await context.request.post(origin + '/two-factor-challenge', { form: {}, maxRedirects: 0 });
+                assert.equal(missingCsrf.status(), 419);
+            }
             assert.equal(await otp.count(), 1);
             assert.equal(await controls.locator('[aria-hidden=true] span').count(), 6);
             assert.equal(await page.evaluate(() => document.activeElement?.matches('[name=code]')), false);
@@ -89,7 +106,8 @@ async function verify() {
             const good = currentCode();
             const wrong = good.slice(0, 5) + ((Number(good[5]) + 1) % 10);
             await otp.fill(wrong);
-            await Promise.all([page.waitForNavigation(), submit.click()]);
+            const [invalidCode] = await Promise.all([page.waitForNavigation(), submit.click()]);
+            await assertHandoff(invalidCode, 'code', wrong);
             await controls.getByRole('alert').filter({ hasText: /kode terbaru|latest code/i }).waitFor();
             await redError(otp);
             await shot('02-authenticator-error');
@@ -127,7 +145,8 @@ async function verify() {
             await signIn(page, origin, username);
             await nav.getByRole('link').click();
             await recoveryField.fill(recovery);
-            await Promise.all([page.waitForNavigation(), submit.click()]);
+            const [invalidRecovery] = await Promise.all([page.waitForNavigation(), submit.click()]);
+            await assertHandoff(invalidRecovery, 'recovery_code', recovery);
             assert.ok(page.url().endsWith('?method=recovery'));
             await controls.getByRole('alert').filter({ hasText: /sudah dipakai|already been used/i }).waitFor();
             await redError(recoveryField);
@@ -138,16 +157,33 @@ async function verify() {
             await context.close();
         }
 
-        const native = await browser.newContext({ javaScriptEnabled: false });
-        const page = await native.newPage();
-        await signIn(page, rollback, 'challenge-native');
-        assert.equal(await page.locator('[data-auth-challenge-controls]').count(), 0);
-        await page.getByRole('link', { name: /kode pemulihan/i }).click();
-        await page.locator('input[name=recovery_code]').fill(recovery);
-        await Promise.all([page.waitForURL(rollback + '/dashboard'), page.locator('form[action$="/two-factor-challenge"] button[type=submit]').click()]);
-        await native.close();
+        for (const [mode, url, javascript, blockEntry] of [
+            ['native', rollback, true, false],
+            ['no-js', origin, false, false],
+            ['blocked', origin, true, true],
+        ]) {
+            const context = await browser.newContext({ javaScriptEnabled: javascript });
+            let blocked = false;
+            await context.route('**/*', (route) => {
+                const endpoint = new URL(route.request().url());
+                if (blockEntry && /\/login-challenge(?:-[^/]+)?\.js$/.test(endpoint.pathname)) {
+                    blocked = true;
+                    return route.abort();
+                }
+                return endpoint.origin === url ? route.continue() : route.abort();
+            });
+            const page = await context.newPage();
+            await signIn(page, url, 'challenge-' + mode, javascript && url === origin);
+            assert.equal(await page.locator('[data-auth-challenge-controls]').isVisible(), false);
+            if (url === origin) assert.equal(await page.locator('[data-auth-challenge-fallback]').isVisible(), true);
+            if (blockEntry) assert.ok(blocked);
+            await page.getByRole('link', { name: /kode pemulihan/i }).click();
+            await page.locator('input[name=recovery_code]').fill(recovery);
+            await Promise.all([page.waitForURL(url + '/dashboard'), page.locator('form[action$="/two-factor-challenge"] button[type=submit]').click()]);
+            await context.close();
+        }
 
-        console.log('PASS: mobile ID and desktop EN TOTP, paste and caret, localized validation, one-use recovery, cancel, Blade/JS-off.');
+        console.log('PASS TOTP/recovery native POST, alerts, caret/paste, one-use recovery, cancellation, CSRF rejection, JS-off/bundle-failed/Blade rollback.');
     } finally {
         await browser.close();
     }

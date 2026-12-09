@@ -1,6 +1,6 @@
-import { useEffect, useState, type ClipboardEvent, type FormEvent } from 'react';
+import { useState, type ClipboardEvent, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { createRoot, hydrateRoot } from 'react-dom/client';
+import { createRoot } from 'react-dom/client';
 import { Button } from '../../shared/ui/button';
 import { Input } from '../../shared/ui/input';
 
@@ -77,41 +77,46 @@ function ChallengeControls({ name, label, hint, error, submit }: Challenge) {
     </>;
 }
 
-export function mountChallengeControls(target: HTMLElement) {
-    const fallback = target.previousElementSibling;
-    const form = target.closest('form[method="post"]');
-    if (!(form instanceof HTMLFormElement) || !fallback?.hasAttribute('data-auth-challenge-fallback')
+function isText(value: unknown): value is string {
+    return typeof value === 'string' && value.trim().length > 0;
+}
+
+function readChallenge(script: HTMLScriptElement): Challenge | undefined {
+    try {
+        const data = JSON.parse(script.textContent ?? '') as Partial<Challenge> | null;
+        if (data && (data.name === 'code' || data.name === 'recovery_code')
+            && isText(data.label) && isText(data.submit) && isText(data.hint)) {
+            return {
+                name: data.name, label: data.label, submit: data.submit, hint: data.hint,
+                error: isText(data.error) ? data.error : undefined,
+            };
+        }
+    } catch {
+        // Keep the native Fortify form if the handoff cannot be read.
+    }
+}
+
+export function mountChallengeControls(target: HTMLElement, fallback: HTMLElement, script: HTMLScriptElement) {
+    const form = target.closest('form');
+    if (!form || form.method !== 'post' || fallback.closest('form') !== form
         || fallback.contains(document.activeElement)) return;
 
-    const inputs = fallback.querySelectorAll('input');
-    const input = inputs[0];
-    const name = input?.name;
-    if (inputs.length !== 1 || (name !== 'code' && name !== 'recovery_code') || input.form !== form
-        || input.id !== `auth-${name}` || input.type !== 'text' || !input.required || input.value !== '') return;
+    const data = readChallenge(script);
+    if (!data) return;
 
-    const label = fallback.querySelector('label')?.textContent?.trim();
-    const button = fallback.querySelector<HTMLButtonElement>('button[type="submit"]');
-    const submit = button?.textContent?.trim();
-    if (!label || !submit || button?.form !== form) return;
+    // Never replace an input that already holds a typed or autofilled factor.
+    const input = form.elements.namedItem(data.name);
+    if (!(input instanceof HTMLInputElement) || !fallback.contains(input) || input.id !== `auth-${data.name}`
+        || input.type !== 'text' || !input.required || input.value !== '') return;
 
-    const hint = fallback.querySelector(`#${input.id}-hint`)?.textContent?.trim();
-    const error = fallback.querySelector(`#${input.id}-error`)?.textContent?.trim();
     const root = createRoot(target);
-    flushSync(() => root.render(<ChallengeControls name={name} label={label} hint={hint} error={error} submit={submit} />));
-    fallback.remove();
-    target.hidden = false;
-}
-
-function NavigationCopy({ text, marker }: { text: string; marker?: HTMLElement }) {
-    useEffect(() => marker?.setAttribute('data-auth-challenge-ready', ''), [marker]);
-
-    return text;
-}
-
-export function hydrateChallengeNavigation(navigation: HTMLElement) {
-    // Keep the alternate method's server URL and the independent native cancel form.
-    const alternate = navigation.querySelector('a > span');
-    if (alternate?.childNodes.length === 1 && alternate.firstChild?.nodeType === Node.TEXT_NODE) {
-        hydrateRoot(alternate, <NavigationCopy text={alternate.textContent ?? ''} marker={navigation} />);
+    flushSync(() => root.render(<ChallengeControls {...data} />));
+    if (!target.querySelector('button[type="submit"]')) {
+        root.unmount();
+        return;
     }
+
+    fallback.remove();
+    script.remove();
+    target.hidden = false;
 }

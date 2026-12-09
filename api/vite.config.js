@@ -11,6 +11,7 @@ export default defineConfig({
                 'resources/css/app.css',
                 'resources/js/app.js',
                 'resources/js/pages/auth/factors.js',
+                'resources/js/pages/auth/login-challenge.js',
                 'resources/js/pages/auth/verify-email.js',
                 'resources/js/pages/auth/entry.js',
                 'resources/css/layouts/admin.css',

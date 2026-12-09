@@ -100,18 +100,6 @@ if (confirmPassword) {
         .catch(() => { /* The native identity confirmation form remains available. */ });
 }
 
-const challengeControls = document.querySelector<HTMLElement>('[data-auth-challenge-controls]');
-const challengeNavigation = document.querySelector<HTMLElement>('[data-auth-challenge-navigation]');
-
-if (challengeControls || challengeNavigation) {
-    void import('./public/auth/login-challenge')
-        .then(({ mountChallengeControls, hydrateChallengeNavigation }) => {
-            if (challengeControls) mountChallengeControls(challengeControls);
-            if (challengeNavigation) hydrateChallengeNavigation(challengeNavigation);
-        })
-        .catch(() => { /* Keep the native challenge and its cancel form usable. */ });
-}
-
 const passkeySignIn = document.querySelector<HTMLElement>('[data-auth-passkey-sign-in]');
 
 if (passkeySignIn) {
