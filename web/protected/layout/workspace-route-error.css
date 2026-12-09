@@ -19,11 +19,14 @@
     background: var(--elevated);
 }
 
-.workspace-route-error .workspace-route-error__icon {
+.workspace-route-error .workspace-route-error__badge {
     inline-size: 2.5rem;
     min-block-size: 2.5rem;
     border: 0;
-    color: var(--foreground);
+    color: var(--muted-foreground);
+    font-size: var(--type-support-size);
+    font-weight: var(--type-label-weight);
+    font-variant-numeric: tabular-nums;
     background: color-mix(in oklab, var(--foreground) 7%, var(--elevated));
 }
 
