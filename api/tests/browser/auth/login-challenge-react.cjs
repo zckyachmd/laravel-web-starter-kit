@@ -18,7 +18,7 @@ async function signIn(page, url, username, enhanced = url === origin) {
     await page.goto(url + '/login');
     const form = page.locator('form[action$="/login"]');
     if (enhanced) {
-        await form.locator('[data-auth-entry]:not([hidden])').waitFor();
+        await page.locator('[data-auth-entry=login]:not([hidden])').waitFor();
     }
     await form.locator('[name=login]').fill(username);
     await form.locator('[name=password]').fill(password);
@@ -33,7 +33,11 @@ async function assertHandoff(response, field, secret) {
     const json = html.match(/<script type="application\/json" id="auth-challenge-data">(.+?)<\/script>/s)?.[1];
     assert.ok(json);
     const data = JSON.parse(json);
-    assert.deepEqual(Object.keys(data), ['name', 'label', 'hint', 'error', 'submit']);
+    assert.deepEqual(Object.keys(data), [
+        'name', 'label', 'hint', 'error', 'submit', 'action', 'csrf', 'status', 'errors', 'errorHeading', 'navigation',
+    ]);
+    assert.equal(new URL(data.action).origin, origin);
+    assert.ok(data.csrf.length > 0);
     assert.equal(data.name, field);
     assert.equal(typeof data.error, 'string');
     assert.ok(!json.includes(secret), 'The presentation handoff must not contain the submitted factor');
@@ -66,7 +70,7 @@ async function verify() {
                 assert.ok(backBox && heading && backBox.y + backBox.height <= heading.y);
                 assert.ok(Math.abs(backBox.x - heading.x) < 1 && backBox.height >= 44);
                 if (capture) {
-                    const values = await controls.locator('input').evaluateAll((inputs) => inputs.map((input) => input.value));
+                    const values = await controls.locator('input:not([type=hidden])').evaluateAll((inputs) => inputs.map((input) => input.value));
                     assert.ok(values.every((value) => value === ''), 'Never capture an entered code');
                     await page.evaluate(() => document.fonts.ready);
                     await page.screenshot({ path: join(capture, mode + '-' + name + '.png'), animations: 'disabled' });
@@ -91,7 +95,9 @@ async function verify() {
 
             await signIn(page, origin, username);
             await otp.waitFor();
-            await nav.waitFor();
+            await controls.locator('[data-auth-challenge-navigation]').waitFor();
+            assert.equal(await page.locator('form[data-auth-challenge-back][method=post]').count(), 1);
+            assert.equal(await controls.locator('form.auth-form[method=post]').count(), 1);
             assert.equal(await page.locator('[data-auth-challenge-fallback]').count(), 0);
             assert.equal(await page.locator('#auth-challenge-data').count(), 0);
             if (mode === 'mobile') {
