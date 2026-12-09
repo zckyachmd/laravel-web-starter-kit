@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Actions\Access\SyncAccessCatalog;
 use App\Http\Requests\Admin\UserDirectoryRequest;
-use App\Http\Requests\Admin\UsersPilotRequest;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -51,7 +50,7 @@ class UserDirectoryController
         ]);
     }
 
-    public function json(UsersPilotRequest $request): JsonResponse
+    public function json(UserDirectoryRequest $request): JsonResponse
     {
         $filters = $request->filters();
         $sort = $filters['sort'] ?? 'name';

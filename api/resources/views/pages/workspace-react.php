@@ -2,6 +2,13 @@
 
 use Illuminate\Foundation\Vite;
 
+$profilePilot = request()->routeIs('account.profile.react');
+$preferencesPilot = request()->routeIs('account.preferences.react');
+$comparison = match (true) {
+    $profilePilot => ['account.profile.title', 'account.profile.show'],
+    $preferencesPilot => ['account.preferences.title', 'account.preferences.edit'],
+    default => null,
+};
 $sessionsPage = request()->routeIs('account.security.sessions', 'account.security.sessions.confirm');
 $passwordPage = request()->routeIs('account.password.edit');
 $securityOverview = request()->routeIs('account.security');
@@ -24,7 +31,7 @@ $securityNotice = $securityOverview && in_array(session('status'), [
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="robots" content="noindex">
-    <title><?= e(__('workspace.title')) ?></title>
+    <title><?= e(__($comparison[0] ?? 'workspace.title')) ?></title>
     <?= view('partials.head.appearance')->render() ?>
     <?= view('partials.head.fonts')->render() ?>
     <?php if ($sessionsPage || $securityOverview || $factorConfirmation || $recoveryPage || $authenticatorSetup || $passkeySetup) { ?>
@@ -38,6 +45,8 @@ $securityNotice = $securityOverview && in_array(session('status'), [
 <body class="app-shell-page">
     <div id="workspace-app" data-brand="<?= e(config('app.name')) ?>"
         data-shell-url="<?= e(route('api.v1.account.profile-shell', absolute: false)) ?>"
+        <?php if ($profilePilot) { ?> data-profile-pilot <?php } ?>
+        <?php if ($preferencesPilot) { ?> data-preferences-pilot <?php } ?>
         <?php if ($sessionsPage) { ?> data-security-sessions <?php } ?>
         <?php if ($passwordPage) { ?> data-security-password <?php } ?>
         <?php if ($securityOverview) { ?> data-security-overview <?php } ?>
@@ -52,6 +61,10 @@ $securityNotice = $securityOverview && in_array(session('status'), [
         <?php } ?>
         <?php if ($recoveryPage) { ?> data-security-recovery <?php } ?>
         data-version="<?= e(config('app.version')) ?>"></div>
-    <noscript><?= e(__('workspace.javascript_required')) ?></noscript>
+    <noscript><?php if ($comparison !== null) { ?>
+        <a href="<?= e(route($comparison[1])) ?>"><?= e(__($comparison[0])) ?></a>
+    <?php } else { ?>
+        <?= e(__('workspace.javascript_required')) ?>
+    <?php } ?></noscript>
 </body>
 </html>

@@ -35,6 +35,9 @@ $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 $owner = \App\Models\User::factory()->unverified()->create([
     'username' => 'cache-fixture', 'email' => 'cache-fixture@example.test', 'password' => getenv('FIXTURE_PASSWORD'),
 ]);
+\App\Models\User::factory()->create([
+    'username' => 'confirm-fixture', 'email' => 'confirm-fixture@example.test', 'password' => getenv('FIXTURE_PASSWORD'),
+]);
 $factor = \App\Models\User::factory()->create([
     'username' => 'factor-fixture', 'email' => 'factor-fixture@example.test', 'password' => getenv('FIXTURE_PASSWORD'),
 ]);
@@ -52,7 +55,7 @@ for scenario in hybrid-react hybrid-blade public internal; do
     features=true
     [[ "$mode" != internal ]] || features=false
     APP_MODE="$mode" APP_REACT_WORKSPACE="$react" \
-        AUTH_REGISTRATION="$features" AUTH_PASSWORD_RESET="$features" AUTH_EMAIL_VERIFICATION="$features" AUTH_TWO_FACTOR="$features" AUTH_PASSKEYS="$features" \
+        AUTH_REGISTRATION="$features" AUTH_PASSWORD_RESET="$features" AUTH_EMAIL_VERIFICATION="$features" AUTH_TWO_FACTOR="$features" AUTH_PASSKEYS="$features" AUTH_PASSWORD_CONFIRMATION="$features" \
         php artisan config:cache >/dev/null
     php artisan route:cache >/dev/null
     APP_MODE=invalid php -r '

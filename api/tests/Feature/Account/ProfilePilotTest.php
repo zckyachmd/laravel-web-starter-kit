@@ -15,6 +15,7 @@ class ProfilePilotTest extends TestCase
         $this->bootDeployment($mode, $flag);
 
         $this->assertSame($available, Route::has('account.profile.pilot'));
+        $this->assertSame($available, Route::has('account.profile.react'));
         $this->assertSame($available, Route::has('api.v1.account.profile.update'));
         $guest = $this->get('/account/profile/pilot');
 
@@ -62,8 +63,12 @@ class ProfilePilotTest extends TestCase
             ->assertSee(route('user-profile-information.update'));
         $this->get('/account/profile/edit')->assertOk()->assertDontSee('data-profile-edit-field', false);
 
-        $shell = $this->get('/account/profile/react')->assertOk()
-            ->assertSee('id="profile-app"', false)
+        $shell = $this->get('/account/profile/react')->assertOk()->assertViewIs('pages.workspace-react')
+            ->assertSee('id="workspace-app"', false)
+            ->assertSee('data-profile-pilot', false)
+            ->assertSee('<title>'.__('account.profile.title').'</title>', false)
+            ->assertSeeInOrder(['<noscript>', 'href="'.route('account.profile.show').'"', '</noscript>'], false)
+            ->assertDontSee('id="profile-app"', false)
             ->assertDontSee('profile-reviewer@example.test')
             ->assertDontSee('id="profile-facts-fallback"', false);
         $this->assertTrue($shell->headers->hasCacheControlDirective('no-store'));

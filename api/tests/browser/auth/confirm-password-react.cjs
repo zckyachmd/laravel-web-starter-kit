@@ -56,8 +56,16 @@ async function verify(browser, { origin, mode, width, height, theme, javascript,
         await login();
         const target = card.locator('[data-auth-confirm-password-react]');
         const form = card.locator('form[action$="/user/confirm-password"]');
-        if (enhanced) await target.waitFor();
-        else assert.equal(await target.isVisible(), false);
+        if (enhanced) {
+            await target.waitFor();
+            assert.equal(await target.locator('form').count(), 1);
+            assert.equal(await card.locator('[data-auth-confirm-password-fallback]').count(), 0);
+            assert.equal(await card.locator('#confirm-password-page-data').count(), 0);
+            if (mode === 'mobile') {
+                const noToken = await context.request.post(origin + identity, { form: {}, maxRedirects: 0 });
+                assert.equal(noToken.status(), 419);
+            }
+        } else assert.equal(await target.isVisible(), false);
         if (blockBundle) {
             assert.equal(await target.count(), 1);
             assert.ok(blocked > 0, 'Exercise the native form with the real dedicated entry blocked.');
@@ -86,7 +94,17 @@ async function verify(browser, { origin, mode, width, height, theme, javascript,
         await page.waitForURL(origin + identity);
         if (enhanced) await target.waitFor();
         await input.fill('incorrect-fixture');
+        const redirect = page.waitForResponse((response) =>
+            response.request().method() === 'GET' && new URL(response.url()).pathname === identity);
         await form.locator('button[type=submit]').click();
+        if (enhanced) {
+            const html = await (await redirect).text();
+            const raw = html.match(/<script type="application\/json" id="confirm-password-page-data">(.+?)<\/script>/s)?.[1];
+            assert.ok(raw && !raw.includes('incorrect-fixture'));
+            const data = JSON.parse(raw);
+            assert.equal(new URL(data.action).origin, origin);
+            assert.equal(data.error.length > 0, true);
+        }
         const error = card.locator('#auth-password-error');
         await error.waitFor();
         if (enhanced) await target.waitFor();

@@ -2,23 +2,27 @@ import { act, fireEvent } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { mountChallengeControls } from './login-challenge';
 
-function setup(name: 'code' | 'recovery_code', raw?: string) {
-    document.body.innerHTML = `<form method="post" action="/two-factor-challenge">
+function setup(name: 'code' | 'recovery_code', raw?: string | Record<string, unknown>) {
+    document.body.innerHTML = `<div data-auth-challenge-fallback>
+      <form class="auth-form" method="post" action="/two-factor-challenge">
         <input type="hidden" name="_token" value="csrf-fixture">
-        <div data-auth-challenge-fallback>
-          <label for="auth-${name}">Native fallback label</label>
-          <input id="auth-${name}" name="${name}" type="text" required>
+        <label for="auth-${name}">Native fallback label</label>
+        <input id="auth-${name}" name="${name}" type="text" required>
+        <button type="submit">Verify</button>
+      </form>
+    </div>
+    <div data-auth-challenge-controls hidden></div>
+    <script type="application/json"></script>`;
 
-          <button type="submit">Verify</button>
-        </div>
-        <div data-auth-challenge-controls hidden></div>
-        <script type="application/json"></script>
-    </form>`;
     const fallback = document.querySelector<HTMLElement>('[data-auth-challenge-fallback]')!;
     const target = document.querySelector<HTMLElement>('[data-auth-challenge-controls]')!;
     const script = document.querySelector('script')!;
-    script.textContent = raw ?? JSON.stringify({
+    script.textContent = typeof raw === 'string' ? raw : JSON.stringify({
         name, label: 'Authentication code', hint: 'Enter an unused code.', error: 'Check the code and try again.', submit: 'Verify code',
+        action: '/two-factor-challenge', csrf: 'csrf-fixture', status: 'Continue here.', errors: ['Check the form.'],
+        errorHeading: 'Fix the following.',
+        navigation: { url: '/two-factor-challenge?method=recovery', ariaLabel: 'Verification method', label: 'Use a recovery code' },
+        ...raw,
     });
 
     return {
@@ -32,8 +36,9 @@ function setup(name: 'code' | 'recovery_code', raw?: string) {
 afterEach(() => document.body.replaceChildren());
 
 it('uses six decorative cells and one native OTP input with paste and caret synchronization', () => {
-    const { form, target, script, mount } = setup('code');
+    const { target, script, mount } = setup('code');
     mount();
+    const form = target.querySelector('form')!;
 
     const input = form.querySelector<HTMLInputElement>('input[name=code]')!;
     const cells = target.querySelector('.auth-otp__slots')!;
@@ -45,7 +50,12 @@ it('uses six decorative cells and one native OTP input with paste and caret sync
     expect(input.autocomplete).toBe('one-time-code');
     expect(input.inputMode).toBe('numeric');
     expect(document.activeElement).toBe(document.body);
-    expect(target.querySelectorAll('input')).toHaveLength(1);
+    expect(form.method).toBe('post');
+    expect(form.getAttribute('action')).toBe('/two-factor-challenge');
+    expect(target.querySelector('[role=status]')?.textContent).toBe('Continue here.');
+    expect(target.querySelector('.ui-alert--danger')?.nextElementSibling).toBe(form);
+    expect(target.querySelector('nav a')?.getAttribute('href')).toBe('/two-factor-challenge?method=recovery');
+    expect(target.querySelectorAll('input:not([type=hidden])')).toHaveLength(1);
     expect(input.getAttribute('aria-describedby')).toBe('auth-code-hint auth-code-error');
 
     fireEvent.paste(input, { clipboardData: { getData: () => '123-456' } });
@@ -59,12 +69,13 @@ it('uses six decorative cells and one native OTP input with paste and caret sync
 });
 
 it('preserves the native recovery form and one accessible error without retaining a secret', () => {
-    const { form, target, mount } = setup('recovery_code');
+    const { target, mount } = setup('recovery_code');
     mount();
+    const form = target.querySelector('form')!;
     const input = form.querySelector<HTMLInputElement>('input[name=recovery_code]')!;
     expect(input.value).toBe('');
     expect(input.maxLength).toBe(64);
-    expect(target.querySelector('[role=alert]')?.textContent).toBe('Check the code and try again.');
+    expect(target.querySelector('#auth-recovery_code-error[role=alert]')?.textContent).toBe('Check the code and try again.');
     expect(form.querySelector<HTMLButtonElement>('button[type=submit]')?.form).toBe(form);
 });
 
@@ -82,7 +93,8 @@ it('keeps a focused or already populated native fallback rather than replacing i
 
 it.each([
     '{', 'null', '{"name":"wrong"}',
-    '{"name":"recovery_code","label":"Code","hint":"Use an unused code.","submit":"Verify"}',
+    { name: 'recovery_code' }, { action: '/login' }, { csrf: 'wrong-token' },
+    { navigation: { url: 'https://example.test/other', ariaLabel: 'Methods', label: 'Unavailable' } },
 ])('leaves the native form on an invalid or mismatched handoff', (raw) => {
     const { fallback, target, mount } = setup('code', raw);
     mount();

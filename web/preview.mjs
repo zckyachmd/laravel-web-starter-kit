@@ -3,13 +3,24 @@ import { readFile, readdir } from 'node:fs/promises';
 
 const output = new URL('./dist/', import.meta.url);
 const html = await readFile(new URL('index.html', output));
+const authPreviewHtml = await readFile(new URL('auth-preview.html', output));
 const workspaceHtml = await readFile(new URL('workspace.html', output), 'utf8');
 const profileShellPath = '/api/v1/account/profile-shell';
+const securityPath = '/account/security';
+const sessionsPath = securityPath + '/sessions';
+const securityApi = '/api/v1' + securityPath;
+const sessionsApi = '/api/v1' + sessionsPath;
 const dashboardHtml = workspaceHtml
     .replace('data-shell-url=""', `data-shell-url="${profileShellPath}"`)
     .replace('data-brand=""', 'data-brand="Workspace preview"');
-const profileHtml = await readFile(new URL('profile.html', output));
-const preferencesHtml = await readFile(new URL('preferences.html', output));
+const profileHtml = workspaceHtml
+    .replace('id="workspace-app"', 'id="workspace-app" data-profile-pilot')
+    .replace('<title>Workspace</title>', '<title>Account profile</title>')
+    .replace('JavaScript is required for the workspace.', 'JavaScript is required for this profile view.');
+const preferencesHtml = workspaceHtml
+    .replace('id="workspace-app"', 'id="workspace-app" data-preferences-pilot')
+    .replace('<title>Workspace</title>', '<title>Account preferences</title>')
+    .replace('JavaScript is required for the workspace.', 'JavaScript is required for this preferences view.');
 const assets = new Set(await readdir(new URL('assets/', output)));
 const fixture = JSON.parse(await readFile(new URL('../docs/contracts/fixtures/users-api-responses.json', import.meta.url)));
 const sample = fixture.responses.find(({ status }) => status === 200).body;
@@ -31,9 +42,48 @@ const dashboardShell = {
     },
 };
 
+const securitySummary = { data: {
+    authenticator_confirmed: null, passkeys_available: false, passkeys: [],
+    device_sessions_available: true, password_update_available: false,
+} };
+const specimenDevices = [
+    { device: 'Firefox on Android', active_at: '5 minutes ago', reference: 'preview-only-firefox' },
+    { device: 'Safari on iPhone', active_at: 'yesterday', reference: 'preview-only-safari' },
+];
+
+function securityPreview(pathname, searchParams, response) {
+    if (pathname === securityPath || pathname === sessionsPath) {
+        const marker = pathname === securityPath ? 'data-security-overview' : 'data-security-sessions data-security-sessions-preview';
+        const markup = dashboardHtml.replace('id="workspace-app"', `id="workspace-app" ${marker}`);
+        return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store' }).end(markup);
+    }
+    if (pathname === securityApi || pathname === sessionsApi) {
+        const number = Number(searchParams.get('page'));
+        const page = Number.isSafeInteger(number) && number > 0 ? number : 1;
+        const listing = { data: {
+            current_device: 'Chrome on macOS', has_others: true,
+            sessions: specimenDevices.slice(page - 1, page),
+            previous_page: page > 1 ? page - 1 : null,
+            next_page: page < specimenDevices.length ? page + 1 : null,
+        } };
+        return response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' })
+            .end(JSON.stringify(pathname === securityApi ? securitySummary : listing));
+    }
+}
+
 createServer(async (request, response) => {
     const { pathname, searchParams } = new URL(request.url, 'http://127.0.0.1');
     if (request.method !== 'GET') return response.writeHead(405).end();
+    if ([securityPath, sessionsPath, securityApi, sessionsApi].includes(pathname)) {
+        return securityPreview(pathname, searchParams, response);
+    }
+    if (pathname === '/__preview/auth/login' || pathname === '/__preview/auth/register') {
+        return response.writeHead(200, {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-store',
+            'Content-Security-Policy': "default-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
+        }).end(authPreviewHtml);
+    }
     if (pathname === '/dashboard' || pathname === '/dashboard/help') {
         return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(dashboardHtml);
     }

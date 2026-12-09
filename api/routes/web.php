@@ -185,7 +185,7 @@ Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->
         ->name('profile.show');
     if (config('app.profile_pilot') === true) {
         Route::get('/profile/pilot', [ProfileController::class, 'show'])->name('profile.pilot');
-        Route::view('/profile/react', 'pages.account.profile.react')->name('profile.react');
+        Route::view('/profile/react', 'pages.workspace-react')->name('profile.react');
     }
     ($react ? Route::view('/profile/photo/edit', 'pages.workspace-react') : Route::get('/profile/photo/edit', [ProfileController::class, 'show']))
         ->name('avatar.edit');
@@ -196,7 +196,7 @@ Route::prefix('account')->name('account.')->middleware(['auth', ...$verified])->
         ->name('preferences.edit');
     if (config('app.preferences_pilot') === true) {
         Route::get('/preferences/pilot', [PreferencesController::class, 'edit'])->name('preferences.pilot');
-        Route::view('/preferences/react', 'pages.account.preferences.react')->name('preferences.react');
+        Route::view('/preferences/react', 'pages.workspace-react')->name('preferences.react');
     }
     Route::put('/preferences', [PreferencesController::class, 'update'])->name('preferences.update');
     Route::delete('/preferences', [PreferencesController::class, 'reset'])->name('preferences.reset');

@@ -4,6 +4,8 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Tests\TestCase;
 
 class ConfirmPasswordReactTest extends TestCase
@@ -47,11 +49,41 @@ class ConfirmPasswordReactTest extends TestCase
             'error' => null,
             'language' => 'id',
             'passkeyEnabled' => false,
+            'action' => route('password.confirm.store'),
+            'csrf' => session()->token(),
+            'errors' => [],
+            'errorHeading' => __('auth-screens.messages.form_error', [], 'id'),
         ], json_decode($handoff[1], true, flags: JSON_THROW_ON_ERROR));
         $this->from($confirm)->post($confirm, ['password' => 'fixture-incorrect'])->assertRedirect($confirm)
             ->assertSessionHasErrors(['password' => 'Kata sandi tidak cocok. Coba lagi.']);
         $this->post($confirm, ['password' => $password])->assertRedirect('/account/security');
         $this->getJson('/user/confirmed-password-status')->assertExactJson(['confirmed' => true]);
+    }
+
+    public function test_the_confirm_view_encodes_form_and_field_errors_as_separate_plain_text(): void
+    {
+        $this->withoutVite();
+        $message = 'Try confirmation again. </script><p>Text only.</p>';
+        $errors = (new ViewErrorBag)->put('default', new MessageBag([
+            'confirmation' => [$message],
+            'password' => ['Incorrect password.'],
+        ]));
+
+        $this->withSession([]);
+        $markup = (string) $this->view('pages.auth.confirm-password', [
+            'errors' => $errors,
+            'backLink' => ['url' => route('dashboard'), 'label' => __('auth-screens.links.cancel')],
+            'action' => route('password.confirm.store'),
+            'passkeyConfirmation' => false,
+        ]);
+
+        $this->assertStringContainsString(e($message), $markup);
+        $this->assertStringNotContainsString($message, $markup);
+        preg_match('~<script type="application/json" id="confirm-password-page-data">(.*?)</script>~s', $markup, $handoff);
+        $this->assertArrayHasKey(1, $handoff);
+        $data = json_decode($handoff[1], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame([$message], $data['errors']);
+        $this->assertSame('Incorrect password.', $data['error']);
     }
 
     public function test_fortify_passkey_controls_remain_origin_gated_and_rollback_keeps_blade(): void

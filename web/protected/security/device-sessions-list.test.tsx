@@ -19,6 +19,17 @@ test('shows localized device facts and preserves native navigation to confirmati
     expect(document.activeElement).toBe(document.body);
 });
 
+test('the read-only preview lists device facts without confirmation links', () => {
+    render(<DeviceSessionsList showActions={false} data={{ rows: [{
+        device: 'Example browser', active: '5 minutes ago',
+        action: { href: confirm, name: 'Sign out', label: 'Sign out example browser' },
+    }] }} />);
+
+    expect(screen.getByRole('heading', { name: 'Example browser' })).toBeTruthy();
+    expect(screen.getByText('5 minutes ago')).toBeTruthy();
+    expect(screen.queryByRole('link')).toBeNull();
+});
+
 test('shows the localized empty state without creating an action', () => {
     render(<DeviceSessionsList data={{ empty: 'Tidak ada perangkat lain.' }} />);
     expect(screen.getByText('Tidak ada perangkat lain.')).toBeTruthy();

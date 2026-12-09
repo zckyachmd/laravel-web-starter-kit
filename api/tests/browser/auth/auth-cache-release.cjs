@@ -32,22 +32,26 @@ function nativeForm(html, path, fields) {
 
 (async () => {
     const guest = client();
-    const paths = ['/login', '/register', '/forgot-password', '/reset-password/disabled', '/email/verify',
-        '/user/confirm-password', '/two-factor-challenge', '/login/passkey', '/dashboard'];
+    const featureGets = ['/register', '/forgot-password', '/reset-password/disabled', '/email/verify',
+        '/user/confirm-password', '/user/confirmed-password-status', '/two-factor-challenge',
+        '/two-factor-challenge?method=recovery', '/login/passkey', '/passkeys/login/options'];
+    const featurePosts = ['/register', '/forgot-password', '/reset-password', '/email/verification-notification',
+        '/user/confirm-password', '/two-factor-challenge', '/two-factor-challenge/cancel', '/passkeys/login'];
     if (scenario === 'public') {
         const { html } = await guest('/', 200);
         assert.match(html, /<h1 id="landing-title">/);
         assert.doesNotMatch(html, /href="[^"]*\/login"/);
-        for (const path of paths) await guest(path, 404);
-        await guest('/login', 404, {});
+        for (const path of ['/login', '/dashboard', ...featureGets]) await guest(path, 404);
+        for (const path of ['/login', ...featurePosts]) await guest(path, 404, {});
     } else if (scenario === 'internal') {
         assert.equal(new URL((await guest('/', 302)).location).pathname, '/login');
         const { html } = await guest('/login', 200);
-        nativeForm(html, '/login', ['login', 'password']);
+        const csrf = nativeForm(html, '/login', ['login', 'password']);
         assert.match(html, /id="auth-entry-data"/);
-        for (const path of ['/sign-in', '/register', '/forgot-password', '/reset-password/disabled', '/email/verify', '/two-factor-challenge', '/login/passkey']) {
-            await guest(path, 404);
-        }
+        assert.doesNotMatch(html, /href="[^"]*\/(?:register|forgot-password|login\/passkey)"/);
+        for (const path of ['/sign-in', ...featureGets]) await guest(path, 404);
+        // Fortify's disabled confirmation route is guarded after CSRF, so send the real guest token.
+        for (const path of featurePosts) await guest(path, 404, { _token: csrf });
     } else {
         const react = scenario === 'hybrid-react';
         const markers = (html, id) => assert.equal(html.includes('id="' + id + '"'), react, 'Wrong renderer for ' + id);
@@ -74,21 +78,47 @@ function nativeForm(html, path, fields) {
 
         await guest('/login', 302, { _token: csrf, login: 'cache-fixture', password });
         const verify = await get(guest, '/email/verify');
-        nativeForm(verify, '/email/verification-notification', []);
+        const resendCsrf = nativeForm(verify, '/email/verification-notification', []);
         nativeForm(verify, '/logout', []);
         markers(verify, 'verify-email-page-data');
-        const confirmation = await get(guest, '/user/confirm-password');
-        nativeForm(confirmation, '/user/confirm-password', ['password']);
+        await guest('/email/verification-notification', 419, {});
+        assert.equal(new URL((await guest('/email/verification-notification', 302, { _token: resendCsrf })).location).pathname, '/email/verify');
+        const resent = await get(guest, '/email/verify');
+        assert.match(resent, /A new verification link was sent\./);
+        assert.equal((resent.match(/role="status" class="ui-alert ui-alert--info"/g) ?? []).length, 1);
+
+        const confirmer = client();
+        const signInCsrf = nativeForm(await get(confirmer, '/login'), '/login', ['password']);
+        await confirmer('/login', 302, { _token: signInCsrf, login: 'confirm-fixture', password });
+        assert.equal(new URL((await confirmer('/account/security', 302)).location).pathname, '/user/confirm-password');
+        const confirmation = await get(confirmer, '/user/confirm-password');
+        const confirmCsrf = nativeForm(confirmation, '/user/confirm-password', ['password']);
         markers(confirmation, 'confirm-password-page-data');
+        await confirmer('/user/confirm-password', 419, { password });
+        const wrong = 'wrong-synthetic-password';
+        assert.equal(new URL((await confirmer('/user/confirm-password', 302, { _token: confirmCsrf, password: wrong })).location).pathname, '/user/confirm-password');
+        const rejected = await get(confirmer, '/user/confirm-password');
+        assert.match(rejected, /id="auth-password-error"/);
+        assert.ok(!rejected.includes(wrong), 'Never persist the entered password');
+        assert.deepEqual(JSON.parse((await confirmer('/user/confirmed-password-status', 200)).html), { confirmed: false });
+        assert.equal(new URL((await confirmer('/user/confirm-password', 302, { _token: confirmCsrf, password })).location).pathname, '/account/security');
+        assert.deepEqual(JSON.parse((await confirmer('/user/confirmed-password-status', 200)).html), { confirmed: true });
+        await confirmer('/account/security', 200);
 
         const factor = client();
         const factorCsrf = nativeForm(await get(factor, '/login'), '/login', ['password']);
         assert.equal(new URL((await factor('/login', 302, { _token: factorCsrf, login: 'factor-fixture', password })).location).pathname, '/two-factor-challenge');
+        let cancelCsrf;
         for (const [suffix, field] of [['', 'code'], ['?method=recovery', 'recovery_code']]) {
             const challenge = await get(factor, '/two-factor-challenge' + suffix);
             nativeForm(challenge, '/two-factor-challenge', [field]);
-            nativeForm(challenge, '/two-factor-challenge/cancel', []);
+            cancelCsrf = nativeForm(challenge, '/two-factor-challenge/cancel', []);
             markers(challenge, 'auth-challenge-data');
+        }
+        await factor('/two-factor-challenge/cancel', 419, {});
+        assert.equal(new URL((await factor('/two-factor-challenge/cancel', 302, { _token: cancelCsrf })).location).pathname, '/login');
+        for (const suffix of ['', '?method=recovery']) {
+            assert.equal(new URL((await factor('/two-factor-challenge' + suffix, 302)).location).pathname, '/login');
         }
     }
     console.log('PASS cached auth release:', scenario);

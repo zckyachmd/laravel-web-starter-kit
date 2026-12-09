@@ -41,14 +41,21 @@ class AuthenticationFactorsTest extends TestCase
                 ->assertSee(__('auth-screens.passkey.use_password', [], 'id'));
 
             if ($react) {
-                $response->assertSee('data-auth-passkey-sign-in hidden', false);
+                $response->assertSee('data-auth-passkey-sign-in hidden', false)
+                    ->assertSee('data-auth-passkey-navigation hidden', false)
+                    ->assertSee('data-auth-passkey-navigation-fallback', false);
                 preg_match('~<script type="application/json" id="passkey-sign-in-data">(.+?)</script>~s', (string) $response->getContent(), $matches);
                 $this->assertArrayHasKey(1, $matches);
                 $this->assertSame([
                     'label' => __('auth-screens.passkey.continue', [], 'id'),
+                    'password' => [
+                        'path' => route('login', absolute: false),
+                        'label' => __('auth-screens.passkey.use_password', [], 'id'),
+                    ],
                 ], json_decode($matches[1], true, flags: JSON_THROW_ON_ERROR));
             } else {
-                $response->assertDontSee('data-auth-passkey-sign-in', false)->assertDontSee('passkey-sign-in-data');
+                $response->assertDontSee('data-auth-passkey-sign-in', false)->assertDontSee('passkey-sign-in-data')
+                    ->assertDontSee('data-auth-passkey-navigation', false);
             }
         }
     }
@@ -279,6 +286,16 @@ class AuthenticationFactorsTest extends TestCase
                 'hint' => __('auth-screens.hints.'.$field, [], 'id'),
                 'error' => null,
                 'submit' => __('auth-screens.screens.'.$screen.'.action', [], 'id'),
+                'action' => route('two-factor.login.store'),
+                'csrf' => session()->token(),
+                'status' => null,
+                'errors' => [],
+                'errorHeading' => __('auth-screens.messages.form_error', [], 'id'),
+                'navigation' => [
+                    'url' => route('two-factor.login', $field === 'code' ? ['method' => 'recovery'] : []),
+                    'label' => __('auth-screens.links.'.($field === 'code' ? 'recovery' : 'authenticator'), [], 'id'),
+                    'ariaLabel' => __('auth-screens.links.verification_navigation', [], 'id'),
+                ],
             ], json_decode($matches[1], true, flags: JSON_THROW_ON_ERROR));
         }
 

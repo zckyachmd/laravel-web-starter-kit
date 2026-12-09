@@ -92,6 +92,51 @@ class UserDirectoryTest extends TestCase
         $this->get($index)->assertOk()->assertDontSee('data-user-directory-filter-feedback', false);
     }
 
+    public function test_directory_and_api_canonicalize_the_same_search_and_detail_context(): void
+    {
+        $admin = $this->administrator();
+        $match = User::factory()->create(['name' => 'Canonical fixture']);
+        $context = ['q' => $match->name, 'status' => 'active'];
+        $untrimmed = urlencode("\u{00A0}{$match->name}\u{3000}");
+
+        $this->actingAs($admin)->get("/api/v1/users?q={$untrimmed}&status=active&dir=%C2%A0")
+            ->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.uuid', $match->uuid)
+            ->assertJsonPath('query', $context);
+
+        $this->get("/admin/users?q={$untrimmed}&status=active&dir=%C2%A0")
+            ->assertOk()->assertSee(route('admin.users.show', ['user' => $match->uuid, ...$context]));
+        $this->get("/admin/users/{$match->uuid}?q={$untrimmed}&status=active&dir=%C2%A0")
+            ->assertOk()->assertSee(route('admin.users.index', $context));
+    }
+
+    public function test_directory_and_api_reject_invalid_encoding_in_the_query(): void
+    {
+        $admin = $this->administrator();
+        $suffix = 'q=%FF&role=user&sort%5B%5D=name&page=3&irrelevant=discard-me';
+
+        $this->actingAs($admin)->get("/api/v1/users?{$suffix}", ['Accept' => 'text/html'])
+            ->assertUnprocessable()->assertExactJson([
+                'code' => 'invalid_query',
+                'invalid_fields' => ['q', 'sort'],
+                'canonical_query' => ['role' => 'user'],
+            ]);
+
+        $this->getJson("/admin/users?{$suffix}")
+            ->assertUnprocessable()->assertJsonStructure(['message', 'errors' => ['q', 'sort']])
+            ->assertJsonMissingPath('code');
+
+        $redirect = $this->get("/admin/users?{$suffix}")
+            ->assertRedirectToRoute('admin.users.index', ['role' => 'user'])
+            ->assertSessionHasErrorsIn('userDirectoryFilters', ['q', 'sort'])
+            ->assertSessionMissing('_old_input');
+        $cookie = config('session.cookie');
+        $this->withCookie($cookie, $redirect->getCookie($cookie)->getValue())
+            ->get('/admin/users?role=user')->assertOk()
+            ->assertSee('data-user-directory-filter-feedback', false)
+            ->assertDontSee('discard-me');
+    }
+
     public function test_directory_uses_real_bilingual_navigation_and_an_empty_state(): void
     {
         $admin = $this->administrator();
