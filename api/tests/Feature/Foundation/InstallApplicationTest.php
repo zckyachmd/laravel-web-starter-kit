@@ -3,6 +3,7 @@
 namespace Tests\Feature\Foundation;
 
 use App\Actions\Access\SyncAccessCatalog;
+use App\Actions\Auth\AccountAccess;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -50,6 +51,29 @@ class InstallApplicationTest extends TestCase
         $this->assertDatabaseCount('users', 1);
         $this->post('/login', ['login' => 'admin.local', 'password' => $password])->assertRedirectToRoute('dashboard');
         $this->assertAuthenticatedAs($admin);
+    }
+
+    public function test_install_will_not_recover_or_bypass_a_disabled_initial_admin(): void
+    {
+        $password = Str::random(24);
+        $this->install('first.admin', 'first@example.test', $password, $password)->assertSuccessful();
+        $admin = User::query()->sole();
+        app(AccountAccess::class)->setActive($admin, false);
+        $disabled = $admin->fresh();
+        $this->assertFalse($disabled->is_active);
+        $credentialState = $disabled->only(['username', 'email', 'email_verified_at', 'password', 'auth_version', 'remember_token']);
+
+        $this->artisan('app:install', ['--no-interaction' => true])
+            ->expectsOutput(__('installer.already_provisioned'))
+            ->assertSuccessful();
+
+        $this->assertDatabaseCount('users', 1);
+        $after = User::role(SyncAccessCatalog::SUPER_ADMIN, SyncAccessCatalog::GUARD)->sole();
+        $this->assertTrue($after->is($disabled));
+        $this->assertFalse($after->is_active);
+        $this->assertEquals($credentialState, $after->only(array_keys($credentialState)));
+        $this->postJson('/login', ['login' => $after->username, 'password' => $password])->assertUnprocessable();
+        $this->assertGuest();
     }
 
     public function test_missing_application_key_stops_before_creating_an_account(): void
