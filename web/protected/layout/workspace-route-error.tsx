@@ -5,7 +5,6 @@ import './workspace-route-error.css';
 
 const copy = {
     en: {
-        label: 'Error',
         failed: 'This page couldn’t load',
         help: 'Reload the page to try again, or return to the dashboard.',
         missing: 'This page isn’t available',
@@ -14,7 +13,6 @@ const copy = {
         home: 'Go to dashboard',
     },
     id: {
-        label: 'Galat',
         failed: 'Halaman ini gagal dimuat',
         help: 'Muat ulang untuk mencoba lagi, atau kembali ke dashboard.',
         missing: 'Halaman ini tidak tersedia',
@@ -38,7 +36,7 @@ export function WorkspaceRouteError({ locale, standalone = false }: { locale: ke
     }, [key, standalone, title]);
 
     const content = <section className="ds-state ds-state--centered workspace-route-error" aria-labelledby="workspace-route-error-title">
-        <span className="ds-state__icon workspace-route-error__badge" aria-hidden="true">{missing ? '404' : text.label}</span>
+        {missing && <span className="ds-state__icon workspace-route-error__badge" aria-hidden="true">404</span>}
         <div className="ds-state__copy">
             <h1 ref={heading} id="workspace-route-error-title" tabIndex={-1} className="ui-heading ui-heading--title workspace-route-error__heading">{title}</h1>
             <p className="ui-text ui-text--base ui-text--muted">{missing ? text.missingHelp : text.help}</p>

@@ -21,7 +21,7 @@ it('shows a localized, focused recovery state for a thrown loader failure withou
     const heading = await screen.findByRole('heading', { name: 'Halaman ini gagal dimuat', level: 1 });
     await waitFor(() => expect(document.activeElement).toBe(heading));
     expect(screen.getByText('Workspace shell')).toBeTruthy();
-    expect(screen.getByText('Galat', { exact: true }).getAttribute('aria-hidden')).toBe('true');
+    expect(document.querySelector('.workspace-route-error__badge')).toBeNull();
     expect(screen.queryByText('404', { exact: true })).toBeNull();
     expect(screen.queryByText(/synthetic-internal-details|Unexpected Application Error/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Muat ulang halaman' })).toBeTruthy();
@@ -57,7 +57,7 @@ it('uses 404 for a structured not-found response without exposing status text or
 
     render(<RouterProvider router={router} />);
     expect(await screen.findByRole('heading', { name: 'Halaman ini tidak tersedia' })).toBeTruthy();
-    expect(screen.getByText('404', { exact: true })).toBeTruthy();
+    expect(screen.getAllByText('404', { exact: true })).toHaveLength(1);
     expect(screen.queryByText(/internal-fake-body|private-fake-status/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Muat ulang halaman' })).toBeNull();
 });
