@@ -23,7 +23,12 @@ async function assertHandoff(response, screen, values, forbidden) {
     assert.ok(json, 'The canonical response should include an explicit entry handoff');
     const data = JSON.parse(json);
     assert.equal(data.screen, screen);
-    assert.deepEqual(Object.keys(data), ['screen', 'language', 'fields', 'rememberLabel', 'submitLabel']);
+    assert.deepEqual(Object.keys(data), [
+        'screen', 'language', 'fields', 'rememberLabel', 'submitLabel', 'action', 'csrf', 'status',
+        'errors', 'errorHeading', 'passkey', 'navigation',
+    ]);
+    assert.ok(data.csrf.length > 0);
+    assert.equal(new URL(data.action).origin, origin);
     for (const [key, value] of Object.entries(values)) assert.equal(data.fields[key].value, value);
     for (const key of ['password', 'new_password', 'password_confirmation']) {
         if (key in data.fields) assert.equal(data.fields[key].value, null);
@@ -57,7 +62,10 @@ async function verify() {
                 const noToken = await context.request.post(origin + '/login', { form: {}, maxRedirects: 0 });
                 assert.equal(noToken.status(), 419);
             }
-            await page.locator('a[href$="/login/passkey"]').waitFor();
+            await controls.locator('a[href$="/login/passkey"]').waitFor();
+            await controls.locator('.auth-footer a[href$="/register"]').waitFor();
+            assert.equal(await page.locator('form[action$="/login"]').count(), 1);
+            assert.equal(await page.locator('#auth-password').count(), 1);
             await shot('01-login');
             await controls.locator('input[name=login]').fill('missing-' + device);
             await controls.locator('input[name=password]').fill('incorrect synthetic password');
@@ -129,6 +137,9 @@ async function verify() {
             await page.locator('a[href$="/register"]').click();
             const register = page.locator('[data-auth-entry=register]:not([hidden])');
             await register.waitFor();
+            await register.locator('.auth-footer a[href$="/login"]').waitFor();
+            assert.equal(await register.locator('a[href$="/login/passkey"]').count(), 0);
+            assert.equal(await page.locator('form[action$="/register"]').count(), 1);
             await shot('03-register');
             await register.locator('input[name=name]').fill('Synthetic Review');
             await register.locator('input[name=username]').fill('entry-' + device);
