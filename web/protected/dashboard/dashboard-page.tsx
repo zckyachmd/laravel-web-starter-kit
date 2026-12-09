@@ -1,15 +1,27 @@
-import { useLayoutEffect } from 'react';
-import { mountPilotContent } from '../../shared/pilot-content';
-
-export type DashboardCopy = {
+type DashboardCopy = {
     heading: string;
     description: string;
     emptyHeading: string;
     emptyDescription: string;
 };
 
-export function DashboardPilot({ copy, onReady }: { copy: DashboardCopy; onReady: () => void }) {
-    useLayoutEffect(onReady, [onReady]);
+const pageCopy = {
+    en: {
+        heading: 'Dashboard',
+        description: 'An overview of workspace activity and access.',
+        emptyHeading: 'No workspace data yet',
+        emptyDescription: 'Workspace activity will appear here when data is available.',
+    },
+    id: {
+        heading: 'Dashboard',
+        description: 'Ringkasan aktivitas dan akses workspace.',
+        emptyHeading: 'Belum ada data ruang kerja',
+        emptyDescription: 'Aktivitas ruang kerja akan tampil di sini saat datanya tersedia.',
+    },
+} satisfies Record<'en' | 'id', DashboardCopy>;
+
+export function DashboardPage({ locale }: { locale: keyof typeof pageCopy }) {
+    const copy = pageCopy[locale];
 
     return (
         <>
@@ -33,14 +45,4 @@ export function DashboardPilot({ copy, onReady }: { copy: DashboardCopy; onReady
             </div>
         </>
     );
-}
-
-export function mountDashboardPilot(element: HTMLElement) {
-    const { heading, description, emptyHeading, emptyDescription } = element.dataset;
-
-    if (!heading || !description || !emptyHeading || !emptyDescription) return;
-
-    mountPilotContent(element, 'dashboard-pilot-fallback', (onReady) => (
-        <DashboardPilot copy={{ heading, description, emptyHeading, emptyDescription }} onReady={onReady} />
-    ));
 }

@@ -14,7 +14,7 @@ export interface paths {
         /**
          * List directory users
          * @description This read-only endpoint is available in internal and hybrid deployments
-         *     when the Users pilot is enabled. The server checks availability first.
+         *     in internal or hybrid mode. The server checks availability first.
          *     It then requires the application's existing same-origin authenticated
          *     session, account eligibility (including email verification when enabled),
          *     and both the access-admin and users.view permissions. The deployment
@@ -73,7 +73,7 @@ export interface paths {
         };
         /**
          * Read one directory user
-         * @description Uses the same pilot availability, session, verification and permissions as the Users list. Does not change account data.
+         * @description Uses the same deployment mode, session, verification and permissions as the Users list. Does not change account data.
          */
         get: operations["getUser"];
         put?: never;
@@ -247,7 +247,7 @@ export interface operations {
                     "application/json": components["schemas"]["Forbidden"];
                 };
             };
-            /** @description The deployment mode or pilot setting makes the endpoint unavailable. */
+            /** @description The deployment mode makes the endpoint unavailable. */
             404: {
                 headers: {
                     "Cache-Control": components["headers"]["NoStore"];
@@ -337,7 +337,7 @@ export interface operations {
                     "application/json": components["schemas"]["Forbidden"];
                 };
             };
-            /** @description No matching user, invalid UUID, or this deployment does not enable the pilot. */
+            /** @description No matching user, invalid UUID, or the deployment mode makes the endpoint unavailable. */
             404: {
                 headers: {
                     "Cache-Control": components["headers"]["NoStore"];

@@ -12,6 +12,18 @@ class UserDirectoryTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function createApplication()
+    {
+        $previous = $_ENV;
+        $_ENV['APP_REACT_WORKSPACE'] = 'false';
+
+        try {
+            return parent::createApplication();
+        } finally {
+            $_ENV = $previous;
+        }
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

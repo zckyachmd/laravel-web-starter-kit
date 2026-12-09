@@ -1,0 +1,87 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { createBrowserRouter, matchPath, Outlet, RouterProvider, useLocation, useMatches, useNavigate, useOutletContext } from 'react-router';
+import { DashboardPage } from './protected/dashboard/dashboard-page';
+import { WorkspaceHelpPage } from './protected/help/workspace-help-page';
+import { createUsersRoutes } from './protected/users/users-routes';
+import { ProtectedLayout } from './protected/layout/protected-layout';
+import { WorkspacePaths } from './protected/layout/workspace-link';
+import { ReactToaster } from './shared/ui/sonner';
+
+const ProfilePage = lazy(() => import('./protected/profile/profile-page').then(({ ProfilePage }) => ({ default: ProfilePage })));
+const PreferencesPage = lazy(() => import('./protected/preferences/preferences-page').then(({ PreferencesPage }) => ({ default: PreferencesPage })));
+
+const root = document.getElementById('workspace-app');
+
+if (root) {
+    const language = document.documentElement.lang === 'id' ? 'id' : 'en';
+    const { brand, shellUrl, version } = root.dataset;
+    const accountTitle = language === 'id' ? 'Pengaturan akun' : 'Account settings';
+    const loading = language === 'id' ? 'Memuat halaman…' : 'Loading page…';
+    const profilePath = '/account/profile';
+    const editPath = '/account/profile/edit';
+    const photoPath = '/account/profile/photo/edit';
+    const preferencesPath = '/account/preferences';
+
+    type WorkspaceContext = { showSecurity: boolean; timeZone?: string; csrfToken?: string; refreshShell: () => void };
+
+    function AccountProfile() {
+        const { pathname } = useLocation();
+        const navigate = useNavigate();
+        const { refreshShell } = useOutletContext<WorkspaceContext>();
+
+        return <ProfilePage language={language} editing={pathname === editPath} photoOpen={pathname === photoPath}
+            onEditingChange={(editing) => void navigate(editing ? editPath : profilePath)}
+            onPhotoOpenChange={(open) => void navigate(open ? photoPath : profilePath, { replace: !open })}
+            onProfileChanged={refreshShell} />;
+    }
+
+    function AccountPreferences() {
+        const { showSecurity } = useOutletContext<WorkspaceContext>();
+        return <PreferencesPage language={language} showSecurity={showSecurity} />;
+    }
+
+    const routes = [
+        { path: '/dashboard', element: <DashboardPage locale={language} />, handle: 'Dashboard' },
+        { path: '/dashboard/help', element: <WorkspaceHelpPage locale={language} />, handle: language === 'id' ? 'Bantuan' : 'Help' },
+        ...createUsersRoutes({ locale: language }),
+        { path: profilePath, Component: AccountProfile },
+        { path: editPath, Component: AccountProfile },
+        { path: photoPath, Component: AccountProfile },
+        { path: preferencesPath, Component: AccountPreferences },
+    ];
+
+    function Workspace() {
+        const { pathname } = useLocation();
+        const previousPath = useRef(pathname);
+        const [revision, setRevision] = useState(0);
+        const routeTitle = useMatches().at(-1)?.handle;
+        const title = typeof routeTitle === 'string' ? routeTitle : pathname === editPath ? language === 'id' ? 'Edit profil' : 'Edit profile' : accountTitle;
+
+        useEffect(() => {
+            document.title = brand ? title + ' · ' + brand : title;
+            if (pathname !== previousPath.current) {
+                const content = document.getElementById('workspace-content');
+                if (!content?.contains(document.activeElement)) content?.focus();
+                window.scrollTo(0, 0);
+                previousPath.current = pathname;
+            }
+        }, [pathname, title]);
+
+        return <WorkspacePaths.Provider value={(url) => routes.some(({ path }) => path !== undefined && matchPath(path, url))}>
+            <ProtectedLayout language={language} title={title} brand={brand} shellUrl={shellUrl ?? ''}
+                version={version} revision={revision} pathname={pathname}>
+                {(shell) => <Suspense fallback={<p role="status">{loading}</p>}><Outlet context={{
+                    timeZone: shell?.timezone,
+                    csrfToken: shell?.csrf_token,
+                    showSecurity: shell?.account.links.some((link) => link.url === '/account/security') ?? false,
+                    refreshShell: () => setRevision((value) => value + 1),
+                } satisfies WorkspaceContext} /></Suspense>}
+            </ProtectedLayout>
+            <ReactToaster label={language === 'id' ? 'Notifikasi' : 'Notifications'}
+                closeLabel={language === 'id' ? 'Tutup notifikasi' : 'Close notification'} />
+        </WorkspacePaths.Provider>;
+    }
+
+    createRoot(root).render(<RouterProvider router={createBrowserRouter([{ Component: Workspace, children: routes }])} />);
+}

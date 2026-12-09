@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Account;
 
 use App\Actions\Access\SyncAccessCatalog;
 use App\Models\User;
+use App\Support\AccountPreferences;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -61,6 +62,7 @@ class ProfileShellController
                 'value' => $request->attributes->get('account.theme', 'system'),
                 'url' => route('account.preferences.appearance.update', absolute: false),
             ],
+            'timezone' => $account->preferences->timezone ?? AccountPreferences::defaultTimezone(),
             'csrf_token' => csrf_token(),
         ]])->header('Cache-Control', 'no-store, private');
     }

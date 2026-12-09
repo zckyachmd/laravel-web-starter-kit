@@ -359,7 +359,7 @@ paths:
                   data: { $ref: '#/components/schemas/ProfileShell' }
         '401': { description: No active session }
         '403': { description: Account cannot access the workspace }
-        '404': { description: Profile and preferences pilots both disabled }
+        '404': { description: Workspace unavailable or shared React shell disabled }
 components:
   schemas:
     FieldErrors:
@@ -383,7 +383,7 @@ components:
         meta: { type: string }
     ProfileShell:
       type: object
-      required: [navigation, commands, account, appearance, csrf_token]
+      required: [navigation, commands, account, appearance, timezone, csrf_token]
       properties:
         navigation:
           type: array
@@ -415,4 +415,5 @@ components:
           properties:
             value: { type: string, enum: [system, light, dark] }
             url: { type: string }
+        timezone: { type: string }
         csrf_token: { type: string }

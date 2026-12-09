@@ -1,10 +1,11 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, useLoaderData, useLocation, useNavigationType, useRevalidator } from 'react-router';
-import type { UserDetailResult } from '../../router';
+import type { UserDetailResult } from './users-routes';
 import { Badge } from '../../shared/ui/badge';
 import { Button, buttonVariants } from '../../shared/ui/button';
+import { UsersLastSignIn } from './users-last-sign-in';
 import { usersCopy, type UsersLocale } from './users-copy';
-import { readUsersQuery, usersSearch } from './users-query';
+import { readUsersQuery, usersPath, usersSearch } from './users-query';
 import './users.css';
 
 function DetailField({ label, children, breakAnywhere = false }: { label: string; children: ReactNode; breakAnywhere?: boolean }) {
@@ -23,7 +24,7 @@ export function UsersDetailPage({ locale, timeZone }: { locale: UsersLocale; tim
     const revalidator = useRevalidator();
     const copy = usersCopy[locale];
     const heading = useRef<HTMLHeadingElement>(null);
-    const back = '/admin/pilot/users' + usersSearch(readUsersQuery(new URLSearchParams(search)).query);
+    const back = usersPath + usersSearch(readUsersQuery(new URLSearchParams(search)).query);
 
     useEffect(() => {
         if (navigationType === 'PUSH' && state?.focusHeading === true) {
@@ -66,10 +67,7 @@ export function UsersDetailPage({ locale, timeZone }: { locale: UsersLocale; tim
                             </span> : copy.noRole}
                         </DetailField>
                         <DetailField label={copy.lastLogin}>
-                            {result.member.last_login_at ? <time dateTime={result.member.last_login_at}>
-                                {new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone })
-                                    .format(new Date(result.member.last_login_at))}
-                            </time> : copy.never}
+                            <UsersLastSignIn value={result.member.last_login_at} locale={locale} timeZone={timeZone} />
                         </DetailField>
                     </dl>
                 </section>

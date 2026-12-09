@@ -61,9 +61,13 @@ export function PreferencesPage({ language, showSecurity = false }: { language: 
         return () => window.removeEventListener('account-sidebar-change', update);
     }, []);
     const zone = values.timezone ?? data?.defaults.timezone ?? 'UTC';
+    const now = new Date();
+    const localDay = new Intl.DateTimeFormat('en-GB', { timeZone: zone, day: 'numeric' }).format(now);
+    const localMonth = new Intl.DateTimeFormat(language, { timeZone: zone, month: 'short' }).format(now);
+    const localTime = new Intl.DateTimeFormat(language, { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now).replace('.', ':');
     return <div className="profile-route"><div className="profile-route__account mx-auto grid w-full max-w-[61.75rem] gap-group" data-account-layout>
         <header className="grid justify-items-start gap-field text-start"><h1 className="ui-heading ui-heading--display">{t.account}</h1><p className="ui-text ui-text--base ui-text--muted">{t.description}</p></header>
-        <AccountNavigation title={t.account} profile={t.profile} preferences={t.preferences} security={t.security} showSecurity={showSecurity} active="preferences" profileUrl="/account/profile" preferencesUrl="/account/preferences/react" />
+        <AccountNavigation title={t.account} profile={t.profile} preferences={t.preferences} security={t.security} showSecurity={showSecurity} active="preferences" />
         <section className="ds-card account-preferences-card" aria-label={t.preferences}>
         {state !== 'ready' || !data ? <div className="account-preferences-fields"><p role="status">{state === 'loading' ? t.loading : t.error}</p>{state === 'expired' ? <a href="/login">{t.signIn}</a> : state === 'error' && <Button variant="outline" onClick={() => { setState('loading'); setAttempt(attempt + 1); }}>{t.retry}</Button>}</div> : <>
         <form onSubmit={(event: FormEvent) => { event.preventDefault(); void save(values); }}>
@@ -79,7 +83,7 @@ export function PreferencesPage({ language, showSecurity = false }: { language: 
                     </Combobox.Trigger>
                 </div>
                 <Combobox.Portal><Combobox.Positioner className="react-select__positioner" sideOffset={4}><Combobox.Popup className="react-select__popup"><Combobox.Empty>{t.empty}</Combobox.Empty><Combobox.List className="react-select__listbox">{(item: string) => <Combobox.Item key={item} value={item} className="react-select__option">{item}</Combobox.Item>}</Combobox.List></Combobox.Popup></Combobox.Positioner></Combobox.Portal>
-            </Combobox.Root><p id="preferences-timezone-clock" className="ui-text ui-text--sm ui-text--muted">{t.current} {zone}: <time>{new Intl.DateTimeFormat(language, { timeZone: zone, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date())}</time></p></div></div>
+            </Combobox.Root><p id="preferences-timezone-clock" className="ui-text ui-text--sm ui-text--muted">{t.current} {zone}: <time dateTime={now.toISOString()}>{localDay} {localMonth}, {localTime}</time></p></div></div>
             <fieldset className="grid min-w-0 gap-action" aria-describedby="preferences-theme-hint"><legend className="mb-field font-semibold">{t.theme}</legend><p id="preferences-theme-hint" className="ui-text ui-text--sm ui-text--muted">{t.hint} {values.appearance === null && `${t.inherited}: ${t[data.defaults.appearance]}.`}</p><ThemeOptions options={(['light', 'dark', 'system'] as const).map((theme) => ({ value: theme, label: t[theme], checked: values.appearance === theme, invalid: false }))}
                 onChange={(appearance) => setValues({ ...values, appearance })} /></fieldset></div>
             <div className="account-preferences-actions"><Button variant="ghost" className="ui-button--lg" disabled={pending} onClick={() => void save({ locale: null, timezone: null, appearance: null }, true)}>{t.reset}</Button><Button type="submit" className="ui-button--lg" disabled={pending}>{t.save}</Button></div>

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'javascript_required' => 'Aktifkan JavaScript untuk menggunakan ruang kerja.',
     'title' => 'Workspace',
     'dashboard' => 'Dashboard',
     'no_data_heading' => 'Belum ada data ruang kerja',

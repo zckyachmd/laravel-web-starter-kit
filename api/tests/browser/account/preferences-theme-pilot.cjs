@@ -56,12 +56,20 @@ async function verify() {
         assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
         assert.equal(await page.locator('[data-preferences-theme-pilot]').count(), 0);
 
-        await page.locator('button[form="account-preferences-reset"]').click();
-        await page.locator('[data-theme-choice] input:checked').waitFor({ state: 'detached' });
+        const workspace = page.locator('#workspace-app');
+        await workspace.waitFor();
+        const reset = page.waitForResponse((candidate) => candidate.url() === origin + '/api/v1/account/preferences'
+            && candidate.request().method() === 'PUT');
+        const reload = page.waitForEvent('framenavigated', { predicate: (frame) => frame === page.mainFrame() });
+        await workspace.getByRole('button', { name: 'Gunakan bawaan aplikasi' }).click();
+        assert.equal((await reset).status(), 204);
+        await reload;
+        await workspace.locator('[data-theme-choice="system"]').waitFor();
+        assert.equal(await workspace.locator('[data-theme-choice] input:checked').count(), 0);
         await page.goto(url);
         await group.locator('[data-theme-choice="system"]').waitFor();
         assert.equal(await group.locator('input:checked').count(), 0);
-        console.log('Preferences theme pilot: native save/reset, fallback, no-store, and 320px reflow passed.');
+        console.log('Preferences theme pilot: native save, canonical React reset, fallback, no-store, and 320px reflow passed.');
     } finally {
         await browser.close();
     }

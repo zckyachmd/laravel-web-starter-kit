@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
-class UsersPilotApiTest extends TestCase
+class UsersApiTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -20,7 +20,7 @@ class UsersPilotApiTest extends TestCase
         $_ENV = [
             ...$_ENV,
             'APP_MODE' => 'hybrid',
-            'APP_USERS_PILOT' => 'true',
+            'APP_REACT_WORKSPACE' => 'true',
             'AUTH_EMAIL_VERIFICATION' => 'true',
         ];
 
@@ -38,7 +38,7 @@ class UsersPilotApiTest extends TestCase
         app(SyncAccessCatalog::class)();
     }
 
-    public function test_each_permission_is_required_on_both_pilot_routes(): void
+    public function test_each_permission_is_required_on_the_directory_and_api(): void
     {
         $member = User::factory()->create()->assignRole(SyncAccessCatalog::USER);
         $this->assertDeniedOnBothRoutes($member);
@@ -51,21 +51,17 @@ class UsersPilotApiTest extends TestCase
         $unverified = User::factory()->unverified()->create()->assignRole(SyncAccessCatalog::ADMIN);
         $this->actingAs($unverified)->get('/api/v1/users', ['Accept' => 'text/html'])
             ->assertForbidden()->assertExactJson(['code' => 'forbidden']);
-        $this->get('/admin/pilot/users')->assertRedirectToRoute('verification.notice');
+        $this->get('/admin/users')->assertRedirectToRoute('verification.notice');
     }
 
-    public function test_the_active_navigation_points_to_the_directory_being_viewed(): void
+    public function test_canonical_detail_keeps_not_found_status_and_uses_the_react_view_for_an_existing_user(): void
     {
         $admin = User::factory()->create()->assignRole(SyncAccessCatalog::ADMIN);
+        $member = User::factory()->create();
 
-        foreach (['admin.pilot.users.index', 'admin.users.index'] as $directory) {
-            $response = $this->actingAs($admin)->get(route($directory))->assertOk();
-
-            $this->assertMatchesRegularExpression(
-                '/class="app-shell-nav__link" href="'.preg_quote(route($directory), '/').'"\s+aria-current="page"/',
-                (string) $response->getContent(),
-            );
-        }
+        $this->withoutVite()->actingAs($admin)->get(route('admin.users.show', ['user' => $member->uuid]))
+            ->assertOk()->assertViewIs('pages.workspace-react')->assertDontSee($member->email);
+        $this->get(route('admin.users.show', ['user' => (string) Str::uuid()]))->assertNotFound();
     }
 
     public function test_fortify_session_can_read_the_api_and_a_revoked_session_cannot(): void
@@ -82,7 +78,7 @@ class UsersPilotApiTest extends TestCase
         $admin->forceFill(['auth_version' => $admin->auth_version + 1])->save();
         Auth::forgetGuards();
         $this->get('/api/v1/users')->assertUnauthorized()->assertExactJson(['code' => 'unauthenticated']);
-        $this->get('/admin/pilot/users')->assertRedirectToRoute('login');
+        $this->get('/admin/users')->assertRedirectToRoute('login');
     }
 
     public function test_detail_is_read_only_and_uses_the_same_guards_and_cache_policy(): void
@@ -202,6 +198,6 @@ class UsersPilotApiTest extends TestCase
         $response = $this->actingAs($user)->get('/api/v1/users?sort[]=invalid')
             ->assertForbidden()->assertExactJson(['code' => 'forbidden']);
         $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
-        $this->get('/admin/pilot/users')->assertForbidden();
+        $this->get('/admin/users')->assertForbidden();
     }
 }

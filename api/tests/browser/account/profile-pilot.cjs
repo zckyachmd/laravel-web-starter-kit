@@ -70,7 +70,7 @@ async function verify() {
         await managePhoto.click();
         const avatarDialog = reactProfile.getByRole('dialog', { name: 'Kelola foto' });
         await avatarDialog.waitFor();
-        assert.equal(await avatarDialog.evaluate((node) => node === document.activeElement), true);
+        assert.equal(await avatarDialog.locator('[data-avatar-dialog-panel]').evaluate((node) => node === document.activeElement), true);
         await page.keyboard.press('Tab');
         const closePhoto = avatarDialog.getByRole('button', { name: 'Tutup dialog' });
         assert.equal(await closePhoto.evaluate((node) => node === document.activeElement && node.matches(':focus-visible')), true);
@@ -79,7 +79,7 @@ async function verify() {
         assert.equal(await managePhoto.evaluate((node) => node === document.activeElement), true);
         await managePhoto.press('Enter');
         await avatarDialog.waitFor();
-        assert.equal(await avatarDialog.evaluate((node) => node === document.activeElement), true);
+        assert.equal(await avatarDialog.locator('[data-avatar-dialog-panel]').evaluate((node) => node === document.activeElement), true);
         await page.keyboard.press('Escape');
         await avatarDialog.waitFor({ state: 'hidden' });
         const plainShell = await fallbackPage.goto(standalone);

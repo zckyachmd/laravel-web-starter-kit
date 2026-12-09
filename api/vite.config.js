@@ -20,6 +20,7 @@ export default defineConfig({
                 'resources/css/pages/workspace/dashboard.css',
                 'resources/css/pages/admin/users.css',
                 'resources/js/react-users-pilot.js',
+                'resources/js/workspace-react.js',
                 'resources/js/profile-react.js',
                 'resources/js/preferences-react.js',
                 'resources/css/pages/account/layout.css',

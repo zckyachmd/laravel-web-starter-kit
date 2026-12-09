@@ -1,5 +1,7 @@
 import type { operations } from '../../shared/api/generated/users-v1';
 
+export const usersPath = '/admin/users';
+
 type ListUsers = operations['listUsers'];
 export type UsersQuery = NonNullable<ListUsers['parameters']['query']>;
 export type UsersPageData = ListUsers['responses'][200]['content']['application/json'];

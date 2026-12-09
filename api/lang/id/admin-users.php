@@ -5,7 +5,6 @@ return [
     'filters_reset_description' => 'Filter lain yang valid tetap berlaku. Periksa filter, urutan, atau jumlah baris per halaman, lalu coba lagi.',
     'title' => 'Pengguna',
     'description' => 'Cari akun dan tinjau status serta aksesnya.',
-    'pilot_fallback' => 'Buka direktori standar',
     'search' => 'Cari pengguna',
     'search_placeholder' => 'Nama, email, atau nama pengguna',
     'identity' => 'Akun',

@@ -157,7 +157,7 @@ export function ProfileEditor({ profile, language, onCancel, onSaved }: ProfileE
             {feedback?.kind === 'error' && (
                 <div data-profile-edit-error tabIndex={-1} className="ui-alert ui-alert--danger">
                     <p>{copy[feedback.message]}</p>
-                    {feedback.message === 'conflict' && <a href="/account/profile/edit" className="underline">{copy.standard}</a>}
+                    {feedback.message === 'conflict' && <a href="/account/profile/edit?legacy=1" className="underline">{copy.standard}</a>}
                 </div>
             )}
             <fieldset disabled={saving} className="account-profile-fields grid min-w-0 border-0">

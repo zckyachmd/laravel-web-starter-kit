@@ -1,14 +1,14 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { RouterProvider } from 'react-router';
+import { createBrowserRouter, RouterProvider } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
-import { createUsersRouter } from '../../router';
+import { createUsersRoutes } from './users-routes';
 import type { operations } from '../../shared/api/generated/users-v1';
 import { readUsersQuery } from './users-query';
 
 type Responses = operations['listUsers']['responses'];
 const mockOrigin = 'http://users.mock.test';
-const pilotPath = '/admin/pilot/users';
-let router: ReturnType<typeof createUsersRouter> | undefined;
+const usersPath = '/admin/users';
+let router: ReturnType<typeof createBrowserRouter> | undefined;
 
 afterEach(() => {
     cleanup();
@@ -16,9 +16,9 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-function showUsers(search = '', locale: 'en' | 'id' = 'en', path = pilotPath) {
+function showUsers(search = '', locale: 'en' | 'id' = 'en', path = usersPath) {
     window.history.replaceState(null, '', path + search);
-    router = createUsersRouter({ locale, timeZone: 'Asia/Jakarta', apiBaseUrl: mockOrigin });
+    router = createBrowserRouter(createUsersRoutes({ locale, timeZone: 'Asia/Jakarta', apiBaseUrl: mockOrigin }));
     render(<RouterProvider router={router} />);
 }
 
@@ -177,9 +177,9 @@ test('retries a failed request and offers a full-page sign-in recovery after a 4
     await screen.findByText('Rina Sample');
     await waitFor(() => expect(document.activeElement?.classList.contains('ds-table-region')).toBe(true));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Masuk terakhir' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Terakhir masuk' }));
     expect(await screen.findByRole('link', { name: 'Masuk kembali' }))
-        .toHaveProperty('pathname', pilotPath);
+        .toHaveProperty('pathname', usersPath);
     expect(screen.queryByText('Rina Sample')).toBeNull();
     await waitFor(() => expect(requests).toHaveBeenCalledTimes(3));
 });
@@ -239,7 +239,7 @@ test('opens detail through the name link and returns to the filtered list', asyn
 
     showUsers('?q=Rina', 'id');
     const open = await screen.findByRole('link', { name: 'Rina Sample' });
-    expect(open.getAttribute('href')).toBe(pilotPath + '/' + detailId + '?q=Rina');
+    expect(open.getAttribute('href')).toBe(usersPath + '/' + detailId + '?q=Rina');
     fireEvent.click(open);
     const heading = await screen.findByRole('heading', { name: 'Rina Sample', level: 1 });
     await waitFor(() => expect(document.activeElement).toBe(heading));
@@ -247,7 +247,7 @@ test('opens detail through the name link and returns to the filtered list', asyn
     expect(screen.getByText('rina')).toBeTruthy();
     fireEvent.click(screen.getByRole('link', { name: 'Kembali ke pengguna' }));
     await screen.findByRole('link', { name: 'Rina Sample' });
-    expect(window.location.pathname + window.location.search).toBe(pilotPath + '?q=Rina');
+    expect(window.location.pathname + window.location.search).toBe(usersPath + '?q=Rina');
 });
 
 test.each([
@@ -256,7 +256,7 @@ test.each([
     [404, 'not_found', /User not found/],
 ] as const)('shows the right state when a direct detail request receives %s', async (status, code, message) => {
     vi.stubGlobal('fetch', vi.fn(async () => json({ code }, status)));
-    showUsers('?role=user', 'en', pilotPath + '/' + detailId);
+    showUsers('?role=user', 'en', usersPath + '/' + detailId);
     expect(await screen.findByText(message)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back to users' }).getAttribute('href')).toBe(pilotPath + '?role=user');
+    expect(screen.getByRole('link', { name: 'Back to users' }).getAttribute('href')).toBe(usersPath + '?role=user');
 });
