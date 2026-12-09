@@ -18,6 +18,7 @@ trap 'exit 143' TERM
 export APP_ENV=production APP_DEBUG=false APP_MODE=hybrid APP_REACT_WORKSPACE=true
 export APP_URL=http://127.0.0.1 APP_LOCALE=en APP_KEY="base64:$(php -r 'echo base64_encode(random_bytes(32));')"
 export APP_CONFIG_CACHE="$work/config.php" APP_ROUTES_CACHE="$work/routes.php" VIEW_COMPILED_PATH="$work/views" LARAVEL_STORAGE_PATH="$work/storage"
+export APP_PACKAGES_CACHE="$work/packages.php" APP_SERVICES_CACHE="$work/services.php" APP_EVENTS_CACHE="$work/events.php"
 export CACHE_STORE=array DB_CONNECTION=sqlite DB_DATABASE="$work/fixture.sqlite" DB_URL=''
 export SESSION_DRIVER=database SESSION_CONNECTION=sqlite SESSION_DOMAIN='' SESSION_SECURE_COOKIE=false QUEUE_CONNECTION=sync MAIL_MAILER=array
 export APP_MAINTENANCE_DRIVER=file APP_LANDING_PILOT=false APP_AUTH_FIELDS_PILOT=false APP_AUTH_PRESENTATION_PILOT=false
