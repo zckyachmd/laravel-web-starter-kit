@@ -53,7 +53,11 @@ class AuthenticationFactorsController
 
     public function confirmAuthenticatorDisable(Request $request): Response
     {
-        return $this->page($this->activeAuthenticator($request), overlay: 'disable-authenticator');
+        $user = $this->activeAuthenticator($request);
+
+        return config('app.react_workspace') === true
+            ? response()->view('pages.workspace-react')
+            : $this->page($user, overlay: 'disable-authenticator');
     }
 
     public function confirmPasskeyRemoval(Request $request, string $passkeyId): Response
@@ -61,7 +65,38 @@ class AuthenticationFactorsController
         $user = $this->account($request);
         $target = $user->passkeys()->select(['id', 'name'])->findOrFail($passkeyId);
 
+        if (config('app.react_workspace') === true) {
+            return response()->view('pages.workspace-react');
+        }
+
         return $this->page($user, overlay: 'remove-passkey', removal: ['id' => $target->id, 'name' => $target->name]);
+    }
+
+    public function factorConfirmation(Request $request): JsonResponse
+    {
+        $user = $this->account($request);
+
+        if ($request->query('factor') === 'authenticator') {
+            abort_unless(Route::has('two-factor.disable'), 404);
+            $this->activeAuthenticator($request);
+
+            return response()->json(['data' => [
+                'factor' => 'authenticator',
+                'action' => route('two-factor.disable', absolute: false),
+                'name' => null,
+            ]]);
+        }
+
+        $passkeyId = $request->query('passkey_id');
+        abort_unless($request->query('factor') === 'passkey' && Route::has('passkey.destroy')
+            && is_string($passkeyId) && ctype_digit($passkeyId), 404);
+        $target = $user->passkeys()->select(['id', 'name'])->findOrFail($passkeyId);
+
+        return response()->json(['data' => [
+            'factor' => 'passkey',
+            'action' => route('passkey.destroy', $target, absolute: false),
+            'name' => $target->name,
+        ]]);
     }
 
     public function showRecovery(Request $request): Response

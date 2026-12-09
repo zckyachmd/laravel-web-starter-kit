@@ -38,9 +38,23 @@ async function verify() {
         await page.getByText('Laptop review',{exact: true }).waitFor();
         await page.locator('summary').filter({ hasText: 'Laptop review' }).click();
         await page.getByRole('link',{ name: 'Hapus Laptop review',exact: true }).click();
-        await p.getByRole('heading',{ name: 'Hapus passkey ini?' }).waitFor();
-        assert.equal(await p.locator('#workspace-app').count(),0);
-        await p.goto(origin + '/account/security');
+        const removal = page.getByRole('dialog', { name: 'Hapus passkey ini?' });
+        await removal.waitFor();
+        const cancel = removal.getByRole('link', { name: 'Batal', exact: true });
+        assert.equal(await removal.locator('[data-factor-confirmation-panel]')
+            .evaluate((node) => node === document.activeElement), true);
+        assert.equal(await cancel.evaluate((node) => node.matches(':focus-visible')), false);
+        await p.keyboard.press('Tab');
+        assert.equal(await cancel.evaluate((node) => node === document.activeElement && node.matches(':focus-visible')), true);
+        await p.keyboard.press('Escape');
+        await p.waitForURL(origin + '/account/security');
+        await page.getByText('Laptop review', { exact: true }).waitFor();
+        await page.locator('summary').filter({ hasText: 'Laptop review' }).click();
+        await page.getByRole('link', { name: 'Hapus Laptop review', exact: true }).click();
+        await removal.getByRole('button', { name: 'Hapus', exact: true }).click();
+        await p.waitForURL(origin + '/account/security');
+        await page.getByText('Belum ada passkey yang ditambahkan.', { exact: true }).waitFor();
+        await p.getByText('Passkey dihapus.', { exact: true }).waitFor();
         await page.getByRole('link',{ name: 'Kelola sesi',exact: true }).click();
         await p.waitForURL(origin + '/account/security/sessions');
         await page.getByRole('heading',{ name: 'Sesi perangkat',exact: true }).waitFor();
@@ -49,11 +63,11 @@ async function verify() {
         await p.waitForURL(origin + '/account/password');
         await page.getByRole('heading',{ name: 'Ganti kata sandi',exact: true }).waitFor();
         await p.goto(origin + '/account/security');
-        await page.getByText('Laptop review',{exact: true }).waitFor();
+        await page.getByText('Belum ada passkey yang ditambahkan.', { exact: true }).waitFor();
         await page.getByRole('button',{ name: 'Siapkan autentikator',exact: true }).click();
         await p.waitForURL((url) => url.pathname === '/account/security/authenticator/setup');
         assert.equal(await p.locator('#workspace-app').count(),0);
-        console.log('PASS overview: native identity gate, passkey rename and persistence, protected remove handoff, sessions/password links, and native authenticator handoff.');
+        console.log('PASS overview: native identity gate, passkey rename and persistence, protected remove and cancel, sessions/password links, and native authenticator handoff.');
     } finally {
         await browser.close();
     }

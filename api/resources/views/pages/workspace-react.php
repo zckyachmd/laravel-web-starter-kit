@@ -5,6 +5,7 @@ use Illuminate\Foundation\Vite;
 $sessionsPage = request()->routeIs('account.security.sessions', 'account.security.sessions.confirm');
 $passwordPage = request()->routeIs('account.password.edit');
 $securityOverview = request()->routeIs('account.security');
+$factorConfirmation = request()->routeIs('account.security.totp.disable.confirm', 'account.security.passkeys.remove.confirm');
 $securityNotice = $securityOverview && in_array(session('status'), [
     'passkey-registered', 'passkey-renamed', 'passkey-deleted',
     'two-factor-authentication-enabled', 'two-factor-authentication-confirmed', 'two-factor-authentication-disabled',
@@ -23,10 +24,10 @@ $securityNotice = $securityOverview && in_array(session('status'), [
     <title><?= e(__('workspace.title')) ?></title>
     <?= view('partials.head.appearance')->render() ?>
     <?= view('partials.head.fonts')->render() ?>
-    <?php if ($sessionsPage || $securityOverview) { ?>
+    <?php if ($sessionsPage || $securityOverview || $factorConfirmation) { ?>
         <?= app(Vite::class)(['resources/css/pages/account/authenticator.css']) ?>
     <?php } ?>
-    <?php if ($passwordPage || $securityOverview) { ?>
+    <?php if ($passwordPage || $securityOverview || $factorConfirmation) { ?>
         <?= app(Vite::class)(['resources/css/layouts/auth.css']) ?>
     <?php } ?>
     <?= app(Vite::class)(['resources/css/app.css', 'resources/css/layouts/admin.css', 'resources/css/pages/account/layout.css', 'resources/css/pages/account/profile.css', 'resources/css/pages/account/preferences.css', 'resources/js/workspace-react.js']) ?>
@@ -38,6 +39,7 @@ $securityNotice = $securityOverview && in_array(session('status'), [
         <?php if ($passwordPage) { ?> data-security-password <?php } ?>
         <?php if ($securityOverview) { ?> data-security-overview <?php } ?>
         <?php if ($securityNotice !== null) { ?> data-security-notice="<?= e($securityNotice) ?>" <?php } ?>
+        <?php if ($factorConfirmation) { ?> data-security-factor-confirmation <?php } ?>
         data-version="<?= e(config('app.version')) ?>"></div>
     <noscript><?= e(__('workspace.javascript_required')) ?></noscript>
 </body>

@@ -97,6 +97,35 @@ paths:
                       items: { type: string }
         '423': { description: Recent identity confirmation required }
         '429': { description: Too many requests }
+  /api/v1/account/security/confirmation:
+    get:
+      operationId: getOwnFactorConfirmation
+      summary: Read display metadata for a protected factor-removal confirmation
+      parameters:
+        - { name: factor, in: query, required: true, schema: { type: string, enum: [authenticator, passkey] } }
+        - { name: passkey_id, in: query, schema: { type: string, pattern: '^[0-9]+$' } }
+      responses:
+        '200':
+          description: Display name and same-origin Fortify action
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [factor, action, name]
+                    properties:
+                      factor: { type: string, enum: [authenticator, passkey] }
+                      action: { type: string, pattern: '^/[^/]' }
+                      name: { type: [string, 'null'] }
+        '401': { description: No authenticated session }
+        '403': { description: Account is not eligible }
+        '404': { description: Factor unavailable }
+        '423': { description: Recent identity confirmation required }
   /api/v1/account/security/sessions:
     get:
       operationId: listOwnSessions

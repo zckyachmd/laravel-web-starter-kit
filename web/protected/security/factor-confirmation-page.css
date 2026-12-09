@@ -1,0 +1,33 @@
+/* Keep the confirmation distinct from the dimmed workspace in both themes. */
+dialog.factor-confirmation[data-variant='confirm']:has([data-account-security-dialog]) {
+    --factor-confirmation-surface: color-mix(in srgb, var(--elevated) 94%, var(--foreground));
+    background: var(--factor-confirmation-surface);
+    border-color: color-mix(in srgb, var(--control-boundary) 72%, var(--border));
+}
+
+
+@media (forced-colors: none) {
+    :root[data-theme='dark'] dialog.factor-confirmation[data-variant='confirm']:has([data-account-security-dialog]) {
+        border-color: transparent;
+    }
+}
+
+@media (prefers-color-scheme: dark) and (forced-colors: none) {
+    :root[data-theme='system'] dialog.factor-confirmation[data-variant='confirm']:has([data-account-security-dialog]) {
+        border-color: transparent;
+    }
+}
+
+.factor-confirmation::backdrop {
+    background: color-mix(in srgb, var(--ref-black) 62%, transparent);
+}
+
+.factor-confirmation [data-factor-confirmation-panel] {
+    background: var(--factor-confirmation-surface);
+    color: var(--foreground);
+}
+
+/* The neutral panel receives initial focus; controls retain their focus rings. */
+.factor-confirmation [data-factor-confirmation-panel]:focus { outline: none; }
+
+.factor-confirmation #factor-confirm-description { color: var(--foreground); }
