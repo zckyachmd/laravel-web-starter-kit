@@ -125,9 +125,7 @@ try {
     assert.equal(home.status, 302);
     assert.equal(home.headers.get('location'), '/admin/users');
     assert.equal((await get('/dashboard/not-a-route')).status, 404);
-    console.log('Standalone workspace smoke passed: Dashboard/Help, Security/Device Sessions, OpenAPI reads and read-only boundary.');
-    }
-    console.log('Standalone workspace smoke passed: Dashboard/Help, OpenAPI shell, read-only auth routes and existing previews.');
+    console.log('Standalone workspace smoke passed: Dashboard/Help, Security/Device Sessions, read-only auth previews and OpenAPI reads.');
 } finally {
     lines.close();
     child.kill();
