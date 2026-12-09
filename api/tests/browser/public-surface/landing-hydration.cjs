@@ -14,10 +14,19 @@ async function verify() {
     const browser = await chromium.launch({ executablePath: process.env.SELECT_CHROMIUM_PATH || undefined });
     const errors = [];
 
-    async function session(origin, options) {
+    async function session(origin, options, { blockLandingBundle = false } = {}) {
         const context = await browser.newContext(options);
-        await context.route('**/*', (route) => new URL(route.request().url()).origin === origin
-            ? route.continue() : route.abort());
+        let blocked = 0;
+        await context.route('**/*', (route) => {
+            const request = route.request();
+            const url = new URL(request.url());
+            if (url.origin !== origin) return route.abort();
+            if (blockLandingBundle && request.resourceType() === 'script' && /\/react-users-pilot(?:-[^/]+)?\.js$/.test(url.pathname)) {
+                blocked++;
+                return route.abort();
+            }
+            return route.continue();
+        });
         const page = await context.newPage();
         page.on('pageerror', () => errors.push('Uncaught browser error'));
         page.on('console', (message) => {
@@ -25,7 +34,7 @@ async function verify() {
                 errors.push('Hydration mismatch');
             }
         });
-        return { context, page };
+        return { context, page, blocked: () => blocked };
     }
 
     async function verifyLanding(page, origin, { lang, theme, react, hasCTA, shot }) {
@@ -34,14 +43,33 @@ async function verify() {
         assert.equal(response.headers()['x-robots-tag'], 'noindex');
         assert.equal(response.headers()['content-language'], lang);
         const html = await response.text();
-        assert.match(html, /<h1 id="landing-title">[^<]+<\/h1>/);
-        assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
-        assert.match(html, /<meta name="description" content="[^"]+">/);
+        const server = await page.evaluate((source) => {
+            const doc = new DOMParser().parseFromString(source, 'text/html');
+            return {
+                lang: doc.documentElement.lang,
+                heading: doc.querySelector('#landing-title')?.textContent,
+                description: doc.querySelector('.public-hero__intro p')?.textContent,
+                metadata: doc.querySelector('meta[name="description"]')?.content,
+                robots: doc.querySelector('meta[name="robots"]')?.content,
+                action: doc.querySelector('.public-hero a')?.getAttribute('href') ?? null,
+            };
+        }, html);
+        assert.equal(server.lang, lang);
+        assert.match(server.heading, lang === 'id' ? /^Selamat datang/ : /^Welcome/);
+        assert.equal(server.robots, 'noindex, nofollow');
+        const expectedDescription = hasCTA
+            ? lang === 'id' ? 'Masuk untuk melanjutkan ke aplikasi.' : 'Sign in to continue to the application.'
+            : lang === 'id' ? 'Halaman ini terbuka untuk semua orang.' : 'This page is open to everyone.';
+        assert.equal(server.description, expectedDescription);
+        assert.equal(server.metadata, expectedDescription);
+        assert.equal(server.action, hasCTA ? origin + '/login' : null);
         assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
         if (react) await page.locator('[data-react-landing-intro][data-react-ready]').waitFor();
         else assert.equal(await page.locator('[data-react-ready]').count(), 0);
         assert.equal(await page.locator('#landing-title').count(), 1);
-        assert.match(await page.locator('#landing-title').innerText(), lang === 'id' ? /^Selamat datang/ : /^Welcome/);
+        assert.equal(await page.locator('#landing-title').innerText(), server.heading);
+        assert.equal(await page.locator('.public-hero__intro p').innerText(), server.description);
+        if (hasCTA) assert.equal(await page.locator('.public-hero a').getAttribute('href'), server.action);
         assert.equal(await page.locator('.public-hero a').count(), hasCTA ? 1 : 0);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
         if (shot && captures) await page.screenshot({ path: join(captures, shot), animations: 'disabled' });
@@ -52,7 +80,8 @@ async function verify() {
     }
 
     try {
-        const desktop = await session(hybrid, { viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+        const desktopLight = { viewport: { width: 1440, height: 900 }, colorScheme: 'light' };
+        const desktop = await session(hybrid, desktopLight);
         await appearance(desktop.context, hybrid, 'light');
         await verifyLanding(desktop.page, hybrid, { lang: 'en', theme: 'light', react: true, hasCTA: true, shot: 'desktop-en-light.png' });
         await desktop.page.locator('.public-hero a').click();
@@ -85,11 +114,29 @@ async function verify() {
         assert.equal(await native.page.locator('[data-react-landing-intro]').count(), 1);
         await native.context.close();
 
+        const degraded = await session(hybrid, desktopLight, { blockLandingBundle: true });
+        await appearance(degraded.context, hybrid, 'light');
+        await verifyLanding(degraded.page, hybrid, { lang: 'en', theme: 'light', react: false, hasCTA: true, shot: 'desktop-en-light-bundle-blocked.png' });
+        assert.equal(await degraded.page.locator('[data-react-landing-intro]').count(), 1);
+        assert.equal(degraded.blocked(), 1, 'Exercise a missing landing bundle, not the configured Blade rollback.');
+        await degraded.page.locator('.public-hero a').press('Enter');
+        await degraded.page.waitForURL(hybrid + '/login');
+        await degraded.context.close();
+
         const fallback = await session(rollback, device);
         await appearance(fallback.context, rollback, 'dark');
         await verifyLanding(fallback.page, rollback, { lang: 'en', theme: 'dark', react: false, hasCTA: true });
         assert.equal(await fallback.page.locator('[data-react-landing-intro]').count(), 0);
         await fallback.context.close();
+
+        const nativeFallback = await session(rollback, { ...desktopLight, javaScriptEnabled: false });
+        await appearance(nativeFallback.context, rollback, 'light');
+        await nativeFallback.page.goto(rollback + '/login?lang=id');
+        await verifyLanding(nativeFallback.page, rollback, { lang: 'id', theme: 'light', react: false, hasCTA: true, shot: 'desktop-id-light-blade.png' });
+        assert.equal(await nativeFallback.page.locator('[data-react-landing-intro]').count(), 0);
+        await nativeFallback.page.locator('.public-hero a').press('Enter');
+        await nativeFallback.page.waitForURL(rollback + '/login');
+        await nativeFallback.context.close();
 
         const closed = await session(internal, device);
         await closed.page.goto(internal);
@@ -97,7 +144,7 @@ async function verify() {
         assert.equal(await closed.page.locator('#landing-title').count(), 0);
         await closed.context.close();
         assert.deepEqual(errors, []);
-        console.log('PASS: Chrome hybrid EN/light + ID/dark at 320px, guest/signed-in CTA, public, internal, Blade rollback and no JS.');
+        console.log('PASS: Chrome public/hybrid/internal, 1440/320, EN/ID light/dark, guest/signed-in CTA, initial SSR parity, Blade rollback, no JS and blocked hydration bundle.');
     } finally {
         await browser.close();
     }

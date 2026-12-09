@@ -17,7 +17,7 @@
         && in_array($screen, ['two-factor', 'recovery-code'], true);
     $challengeNavigation = isset($cancelAction, $navigation) && in_array($screen, ['two-factor', 'recovery-code'], true);
 @endphp
-<x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'" :back-link="$backLink ?? null" :passkey-client="$canConfirmWithPasskey || ($live && $screen === 'two-factor')" :react-intro="$reactChallenge || $reactPasswordRecovery || (! request()->routeIs('dev.*') && config('app.auth_presentation_pilot') === true)" :react-fields="$reactFields || $reactEntry">
+<x-layouts::auth :title="__($copy.'.title')" :description="__($copy.'.description')" :context="$context ?? 'workspace'" :theme="$theme ?? 'system'" :back-link="$backLink ?? null" :passkey-client="$canConfirmWithPasskey || ($live && $screen === 'two-factor')" :react-intro="$reactChallenge || $reactPasswordRecovery || (! request()->routeIs('dev.*') && config('app.auth_presentation_pilot') === true)" :react-fields="$reactFields">
     @if ($challengeNavigation)
         <x-slot:backNavigation>
             <form method="post" action="{{ $cancelAction }}" data-auth-challenge-back>
@@ -116,7 +116,7 @@
             <div class="contents" data-password-recovery-controls hidden></div>
         @elseif ($reactEntry)
             </div>
-            <div data-auth-entry="{{ $screen }}" hidden></div>
+            @include('pages.auth.components.entry-handoff')
         @elseif ($reactChallenge)
             </div>
             <div class="contents" data-auth-challenge-controls hidden></div>
