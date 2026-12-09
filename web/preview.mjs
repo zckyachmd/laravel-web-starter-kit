@@ -3,7 +3,11 @@ import { readFile, readdir } from 'node:fs/promises';
 
 const output = new URL('./dist/', import.meta.url);
 const html = await readFile(new URL('index.html', output));
-const workspaceHtml = await readFile(new URL('workspace.html', output));
+const workspaceHtml = await readFile(new URL('workspace.html', output), 'utf8');
+const profileShellPath = '/api/v1/account/profile-shell';
+const dashboardHtml = workspaceHtml
+    .replace('data-shell-url=""', `data-shell-url="${profileShellPath}"`)
+    .replace('data-brand=""', 'data-brand="Workspace preview"');
 const profileHtml = await readFile(new URL('profile.html', output));
 const preferencesHtml = await readFile(new URL('preferences.html', output));
 const assets = new Set(await readdir(new URL('assets/', output)));
@@ -11,9 +15,32 @@ const fixture = JSON.parse(await readFile(new URL('../docs/contracts/fixtures/us
 const sample = fixture.responses.find(({ status }) => status === 200).body;
 const pageSizes = [10, 25, 50];
 
+const navigation = [
+    { label: 'Workspace', links: [{ url: '/dashboard', label: 'Dashboard', icon: 'grid' }] },
+    { label: 'Resources', links: [{ url: '/dashboard/help', label: 'Help', icon: 'info' }] },
+];
+// Read-only synthetic projection of the ProfileShell contract. No account data or credentials.
+const dashboardShell = {
+    data: {
+        navigation,
+        commands: navigation.flatMap(({ label, links }) => links.map((link) => ({ ...link, meta: label }))),
+        account: { name: 'Preview account', avatar: null, initials: 'PA', links: [], logout: null },
+        appearance: { value: 'system', url: '/account/preferences/appearance' },
+        timezone: 'UTC',
+        csrf_token: 'preview-read-only',
+    },
+};
+
 createServer(async (request, response) => {
     const { pathname, searchParams } = new URL(request.url, 'http://127.0.0.1');
     if (request.method !== 'GET') return response.writeHead(405).end();
+    if (pathname === '/dashboard' || pathname === '/dashboard/help') {
+        return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(dashboardHtml);
+    }
+    if (pathname === profileShellPath) {
+        return response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' })
+            .end(JSON.stringify(dashboardShell));
+    }
     if (['/account/profile', '/account/profile/edit', '/account/profile/photo/edit', '/account/preferences'].includes(pathname)) {
         return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(workspaceHtml);
     }
