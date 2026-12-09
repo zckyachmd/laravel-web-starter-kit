@@ -18,6 +18,8 @@ const SecurityOverviewPage = lazy(() => import('./protected/security/security-ov
 
 const FactorConfirmationPage = lazy(() => import('./protected/security/factor-confirmation-page').then(({ FactorConfirmationPage }) => ({ default: FactorConfirmationPage })));
 
+const RecoveryPage = lazy(() => import('./protected/security/recovery-page').then(({ RecoveryPage }) => ({ default: RecoveryPage })));
+
 const root = document.getElementById('workspace-app');
 
 if (root) {
@@ -63,8 +65,21 @@ if (root) {
         </>;
     }
 
+    function AccountRecovery() {
+        const { pathname } = useLocation();
+        const { csrfToken, timeZone } = useOutletContext<WorkspaceContext>();
+        return <>
+            <SecurityOverviewPage language={language} csrfToken={csrfToken} timeZone={timeZone} />
+            <RecoveryPage key={pathname} language={language} replacing={pathname.endsWith('/replace')} />
+        </>;
+    }
+
     const sessionsTitle = language === 'id' ? 'Sesi perangkat' : 'Device sessions';
     const routes = [
+        ...(root.hasAttribute('data-security-recovery') ? [
+            { path: '/account/security/recovery-codes', Component: AccountRecovery },
+            { path: '/account/security/recovery-codes/replace', Component: AccountRecovery },
+        ] : []),
         ...(root.hasAttribute('data-security-factor-confirmation') ? [
             { path: '/account/security/authenticator/disable', Component: AccountFactorConfirmation },
             { path: '/account/security/passkeys/:passkeyId/remove', Component: AccountFactorConfirmation },

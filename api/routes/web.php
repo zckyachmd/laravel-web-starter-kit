@@ -150,6 +150,14 @@ if ($totp || $passkeys || $deviceSessions || Features::enabled(Features::updateP
     }
 }
 
+if ($totp && config('app.react_workspace') === true) {
+    Route::prefix('api/v1/account/security/recovery')->name('api.v1.account.security.recovery.')
+        ->middleware(['auth', ...$verified, 'password.confirm', 'throttle:auth-write'])->group(function (): void {
+            Route::post('/reveal', [AuthenticationFactorsController::class, 'revealRecovery'])->name('reveal');
+            Route::post('/replace', [AuthenticationFactorsController::class, 'replaceRecovery'])->name('replace');
+        });
+}
+
 if ($deviceSessions && config('app.react_workspace') === true) {
     Route::prefix('api/v1/account/security/sessions')->name('api.v1.account.sessions.')
         ->middleware(['auth', ...$verified])->group(function (): void {

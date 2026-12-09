@@ -103,14 +103,22 @@ class AuthenticationFactorsController
     {
         $user = $this->activeAuthenticator($request);
         $grant = $request->session()->pull(self::RECOVERY_REVEAL);
+        if (config('app.react_workspace') === true) {
+            return response()->view('pages.workspace-react');
+        }
+
         $revealed = is_array($grant) && ($grant['owner'] ?? null) === $user->uuid;
 
         return $this->page($user, overlay: 'recovery', codes: $revealed ? array_values($user->recoveryCodes()) : null, rotated: $revealed && ($grant['rotated'] ?? false) === true);
     }
 
-    public function revealRecovery(Request $request): RedirectResponse
+    public function revealRecovery(Request $request): RedirectResponse|JsonResponse
     {
         $user = $this->activeAuthenticator($request);
+        if ($request->routeIs('api.v1.account.security.recovery.reveal')) {
+            return response()->json(['data' => ['codes' => array_values($user->recoveryCodes())]]);
+        }
+
         $request->session()->flash(self::RECOVERY_REVEAL, ['owner' => $user->uuid]);
 
         return to_route('account.security.recovery', status: 303);
@@ -118,10 +126,14 @@ class AuthenticationFactorsController
 
     public function confirmRecoveryReplacement(Request $request): Response
     {
-        return $this->page($this->activeAuthenticator($request), overlay: 'replace-recovery');
+        $user = $this->activeAuthenticator($request);
+
+        return config('app.react_workspace') === true
+            ? response()->view('pages.workspace-react')
+            : $this->page($user, overlay: 'replace-recovery');
     }
 
-    public function replaceRecovery(Request $request, GenerateNewRecoveryCodes $generate): RedirectResponse
+    public function replaceRecovery(Request $request, GenerateNewRecoveryCodes $generate): RedirectResponse|Response
     {
         $user = $this->activeAuthenticator($request);
         $request->validate(['confirmed' => ['accepted']]);
@@ -132,6 +144,12 @@ class AuthenticationFactorsController
 
             $generate($locked);
         }, 3);
+
+        if ($request->routeIs('api.v1.account.security.recovery.replace')) {
+            $request->session()->forget(self::RECOVERY_REVEAL);
+
+            return response()->noContent();
+        }
 
         $request->session()->flash(self::RECOVERY_REVEAL, ['owner' => $user->uuid, 'rotated' => true]);
 
