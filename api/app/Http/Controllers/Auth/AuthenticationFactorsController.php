@@ -215,6 +215,10 @@ class AuthenticationFactorsController
             $key = $account->passkeys()->findOrFail($passkeyId);
             $validated = $request->validateWithBag('renamePasskey'.$key->getKey(), [
                 'name' => ['required', 'string', 'max:100'],
+            ], [
+                'name.required' => __('account-security.passkey_setup.name_required'),
+                'name.string' => __('account-security.passkey_setup.name_required'),
+                'name.max' => __('account-security.passkeys.name_max'),
             ]);
             $key->update(['name' => $validated['name']]);
         }, 3);
