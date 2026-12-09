@@ -21,6 +21,14 @@ Open `/__dev/design-system#dashboard-overview` in a local or testing installatio
 
 ## Layout and review
 
-Keep DOM and keyboard order aligned with the anatomy above. Stack sections at narrow widths; on wider screens an optional neighboring panel may share a row, but it must not precede the main summary in reading order. Let long EN/ID labels wrap without hiding actions or causing horizontal page scroll. Use native links for navigation and keep focus visible. Do not rely on icons or color alone to identify a next step.
+Keep DOM and keyboard order aligned with the anatomy above. The catalog stacks the main summary and next step below `48rem` and uses a 2:1 grid from `48rem`, with the shared group gap. The main summary stays first in both layouts. When there is no next step, use a single column; do not keep an empty track. Let long EN/ID labels wrap without hiding actions or causing horizontal page scroll. Use native links for navigation and keep focus visible. Do not rely on icons or color alone to identify a next step.
 
 Review the initial empty state in the real app with React and Blade rollback. For the full composition, verify 320/390, 768 and 1440 px, EN/ID, light/dark, 200% zoom, keyboard order, and missing optional slots. For native Chrome zoom, set Page zoom to 200% in a disposable profile and record the resulting CSS viewport and device pixel ratio. Report a narrowed viewport as a reflow approximation, not browser zoom. Review the populated specimen separately from the live empty state; a fixture or a passing test does not approve a production data design.
+
+## Verified baseline (#59)
+
+On main `3e8cd89`, the live Dashboard and the local catalog each passed 16 Chrome Mac combinations (320/390/768/1440 CSS px × EN/ID × light/dark). Native 200% Chrome zoom used a 720 CSS px viewport (DPR 2); EN/light and ID/dark were checked across the live and catalog runs. Keyboard focus and action targets of at least 44 CSS px were checked; the live Help shortcut was also tested with emulated touch. A limited-role account could reach Help but not Users, and the catalog routes returned 404 in production mode.
+
+The measured lowest text contrast for the catalog heading/body/labels/links was 6.92:1 in light and 12.00:1 in dark. These are measurements for the specimen's flat text surfaces, not a site-wide accessibility claim. The catalog presents the count and period as text and links to the five matching fixture records; it does not need a chart to convey these values. No fixture reaches the production Dashboard and no chart is added there.
+
+The owner reviewed the actual Dashboard in [#111](https://github.com/zckyachmd/laravel-web-starter-kit/pull/111), the catalog in [#112](https://github.com/zckyachmd/laravel-web-starter-kit/pull/112), and its navigation in [#113](https://github.com/zckyachmd/laravel-web-starter-kit/pull/113). Captures used the running app on Mac, not an Actions job. Physical handset, Safari and VoiceOver were not part of this follow-up; a production KPI is deferred until a consuming module has suitable, authorized data.
