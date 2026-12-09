@@ -43,12 +43,12 @@ export function WorkspaceRouteError({ locale, standalone = false }: { locale: ke
             </svg>
         </div>
         <div className="ds-state__copy">
-            <h1 ref={heading} id="workspace-route-error-title" tabIndex={-1} className="ui-heading ui-heading--display workspace-route-error__heading">{title}</h1>
+            <h1 ref={heading} id="workspace-route-error-title" tabIndex={-1} className="ui-heading ui-heading--title workspace-route-error__heading">{title}</h1>
             <p className="ui-text ui-text--base ui-text--muted">{missing ? text.missingHelp : text.help}</p>
         </div>
         <div className="ds-state__actions workspace-route-error__actions">
             {!missing && <Button className="ui-button--lg" onClick={() => window.location.reload()}>{text.retry}</Button>}
-            <a className={buttonVariants(missing ? 'primary' : 'outline', 'ui-button--lg')} href="/dashboard">{text.home}</a>
+            <a className={buttonVariants(missing ? 'primary' : 'ghost', 'ui-button--lg')} href="/dashboard">{text.home}</a>
         </div>
     </section>;
 
