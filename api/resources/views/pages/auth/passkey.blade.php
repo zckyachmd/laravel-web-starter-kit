@@ -3,14 +3,14 @@
     context="security" :passkey-client="! $reactPasskey" :react-intro="! request()->routeIs('dev.*') && config('app.auth_presentation_pilot') === true">
     <x-pages::auth.components.passkey-form mode="login" :react-login="$reactPasskey" />
 
-    @if ($reactPasskey)
-        {{-- Separate ordered entries: subscribe first, but bind the native form even if presentation fails. --}}
-        @vite(['resources/js/pages/auth/passkey-sign-in.js', 'resources/js/pages/auth/factors.js'])
-    @endif
-
-    <div class="auth-footer">
+    <div class="auth-footer" @if ($reactPasskey) data-auth-passkey-navigation-fallback @endif>
         <x-ui.button :href="route('login')" variant="back">
             {{ __('auth-screens.passkey.use_password') }}
         </x-ui.button>
     </div>
+
+    @if ($reactPasskey)
+        {{-- Subscribe first, but bind the native ceremony even if presentation fails. --}}
+        @include('pages.auth.components.passkey-sign-in-handoff')
+    @endif
 </x-layouts::auth>

@@ -44,6 +44,5 @@
     <p class="auth-factor-feedback" role="status">{{ $mode === 'confirm' ? '' : __($register ? 'account-security.passkey_setup.startup' : 'auth-screens.passkey.startup') }}</p>
     @if ($mode === 'login' && $reactLogin)
         <div class="contents" data-auth-passkey-sign-in hidden></div>
-        <script type="application/json" id="passkey-sign-in-data">{!! \Illuminate\Support\Js::encode(['label' => __($label)]) !!}</script>
     @endif
 </form>

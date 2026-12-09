@@ -78,10 +78,15 @@ async function verify(browser, origin, mode, { enhanced, mobile = false, javascr
         if (enhanced && javascript) {
             await target.waitFor();
             assert.equal(await page.locator('#passkey-sign-in-data').count(), 0);
+            assert.equal(await page.locator('[data-auth-passkey-navigation-fallback]').count(), 0);
+            assert.equal(await page.locator('[data-auth-passkey-navigation] a[href="/login"]').isVisible(), true);
         } else {
             assert.equal(await target.isVisible(), false);
+            assert.equal(await page.locator('[data-auth-passkey-navigation]').isVisible(), false);
+            if (origin !== blade) assert.equal(await page.locator('[data-auth-passkey-navigation-fallback] a').isVisible(), true);
         }
         if (blockEntry || delayEntry) assert.equal(interceptedEntry, true);
+        assert.equal(await fallback.count(), 1);
         assert.ok(await fallback.isVisible());
         assert.ok(await form.locator('input[name=_token]').inputValue());
         assert.equal(await start.count(), 1);
